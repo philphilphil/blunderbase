@@ -1,4 +1,4 @@
-import { usePlotArea, useXAxisScale, useYAxisScale } from 'recharts'
+import { DefaultZIndexes, usePlotArea, useXAxisScale, useYAxisScale, ZIndexLayer } from 'recharts'
 
 import type { Classification, Color } from '@/lib/api/types'
 import { GLYPHS, glyphFor } from '@/lib/chess/classification'
@@ -161,6 +161,10 @@ const MARK_INK: Record<MarkedGlyph, string> = {
  * to the inside when the plot's edge is nearer than the tab is tall. A dot renderer is
  * handed one point and no room to ask.
  *
+ * In a `ZIndexLayer` because recharts paints by layer, not by the order of the JSX: areas
+ * and reference lines are lifted into layers of their own, and a plain `<g>` stays under
+ * both however late it is written. `scatter` is the layer its own dots take.
+ *
  * No `<title>` on either shape: the plot's own hover readout already names the move, its
  * glyph and its eval, and a native SVG tooltip on top of that would be a second box saying
  * less, on its own delay, in the browser's font.
@@ -189,72 +193,74 @@ export function PlotMarks({
   if (marks === 'none') return null
 
   return (
-    <g data-testid={testId}>
-      {points.map((point) => {
-        const glyph = markFor(point.classification)
-        if (!glyph) return null
-        if (only && pointSide(point) !== only) return null
-        const x = xScale(point.ply)
-        const y = yScale(point.value)
-        if (x === undefined || y === undefined) return null
-        const colour = GLYPHS[glyph].color
+    <ZIndexLayer zIndex={DefaultZIndexes.scatter}>
+      <g data-testid={testId}>
+        {points.map((point) => {
+          const glyph = markFor(point.classification)
+          if (!glyph) return null
+          if (only && pointSide(point) !== only) return null
+          const x = xScale(point.ply)
+          const y = yScale(point.value)
+          if (x === undefined || y === undefined) return null
+          const colour = GLYPHS[glyph].color
 
-        if (marks === 'dots') {
+          if (marks === 'dots') {
+            return (
+              <circle
+                key={point.ply}
+                cx={x}
+                cy={y}
+                r={scalePx(3)}
+                fill={colour}
+                stroke={GRAPH_BG}
+                strokeWidth={scalePx(1.5)}
+              />
+            )
+          }
+
+          const label = GLYPHS[glyph].glyph
+          const width = scalePx(label.length > 1 ? 15 : 11)
+          // Outside the fill — up when the column stands above the axis, down when below —
+          // unless that is where the plot ends, in which case it hangs the other way.
+          let top = point.value >= axis ? y - stem - height : y + stem
+          if (top < plot.y) top = y + stem
+          if (top + height > floor) top = y - stem - height
+          top = Math.min(Math.max(top, plot.y), floor - height)
+          // The tab stays whole at the ends of the game; the stem keeps the true ply.
+          const cx = Math.min(Math.max(x, plot.x + width / 2), plot.x + plot.width - width / 2)
           return (
-            <circle
-              key={point.ply}
-              cx={x}
-              cy={y}
-              r={scalePx(3)}
-              fill={colour}
-              stroke={GRAPH_BG}
-              strokeWidth={scalePx(1.5)}
-            />
+            <g key={point.ply}>
+              <line
+                x1={x}
+                y1={y}
+                x2={x}
+                y2={top > y ? top : top + height}
+                stroke={colour}
+                strokeWidth={scalePx(1.2)}
+              />
+              <rect
+                x={cx - width / 2}
+                y={top}
+                width={width}
+                height={height}
+                rx={scalePx(3)}
+                fill={colour}
+              />
+              <text
+                x={cx}
+                y={top + height / 2}
+                textAnchor="middle"
+                dominantBaseline="central"
+                className="font-mono font-bold"
+                fontSize={scalePx(8.5)}
+                fill={MARK_INK[glyph]}
+              >
+                {label}
+              </text>
+            </g>
           )
-        }
-
-        const label = GLYPHS[glyph].glyph
-        const width = scalePx(label.length > 1 ? 15 : 11)
-        // Outside the fill — up when the column stands above the axis, down when below —
-        // unless that is where the plot ends, in which case it hangs the other way.
-        let top = point.value >= axis ? y - stem - height : y + stem
-        if (top < plot.y) top = y + stem
-        if (top + height > floor) top = y - stem - height
-        top = Math.min(Math.max(top, plot.y), floor - height)
-        // The tab stays whole at the ends of the game; the stem keeps the true ply.
-        const cx = Math.min(Math.max(x, plot.x + width / 2), plot.x + plot.width - width / 2)
-        return (
-          <g key={point.ply}>
-            <line
-              x1={x}
-              y1={y}
-              x2={x}
-              y2={top > y ? top : top + height}
-              stroke={colour}
-              strokeWidth={scalePx(1.2)}
-            />
-            <rect
-              x={cx - width / 2}
-              y={top}
-              width={width}
-              height={height}
-              rx={scalePx(3)}
-              fill={colour}
-            />
-            <text
-              x={cx}
-              y={top + height / 2}
-              textAnchor="middle"
-              dominantBaseline="central"
-              className="font-mono font-bold"
-              fontSize={scalePx(8.5)}
-              fill={MARK_INK[glyph]}
-            >
-              {label}
-            </text>
-          </g>
-        )
-      })}
-    </g>
+        })}
+      </g>
+    </ZIndexLayer>
   )
 }

@@ -376,7 +376,7 @@ export function EvalGraph({
                 activeDot={false}
                 dot={false}
               />
-              {/* Last, so a mark is never under a fill or a column. */}
+              {/* Over every fill, column and line: `PlotMarks` takes a layer of its own. */}
               <PlotMarks
                 points={plotPoints}
                 axis={AXIS}
