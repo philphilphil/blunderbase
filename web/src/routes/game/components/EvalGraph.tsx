@@ -83,10 +83,9 @@ function splitSeries(points: CurvePoint[]): SeriesPoint[] {
  * axis and Black's below it, with a side dot pinned to each edge of the plot as the key.
  * Which of the two shapes draws that is a per-browser preference (`lib/ui/evalGraphPrefs`,
  * set from the gear under the board) and nothing else in here changes with it — the same
- * data, scales, hover readout, cursor and marks either way. Bars are the default because a
- * column that starts on the axis and reaches toward a side names that side by pointing at
- * it, where the filled curve leaves over half the plot as a third grey belonging to nobody
- * and asks the reader to hold the convention in their head.
+ * data, scales, hover readout, cursor and marks either way. The curve is the default
+ * because it shows the shape of the game at a glance; bars are for the reader who would
+ * rather have each move name its side by pointing at it.
  *
  * A mark is the move table's `??` or `?` (`PlotMarks`), a plain disc, or nothing, as the
  * same preference says. Whose it was is already told by the direction the curve jumps, so
@@ -174,8 +173,8 @@ export function EvalGraph({
       })),
     [points],
   )
-  // The shape this browser reads the balance in. Bars unless the reader asked for the
-  // curve; the split series is computed either way because it is what the tooltip and the
+  // The shape this browser reads the balance in. The curve unless the reader asked for
+  // bars; the split series is computed either way because it is what the tooltip and the
   // marks index against, and it costs one pass over a list the length of a game.
   const prefs = useEvalGraphPrefs()
   const bars = prefs.style === 'bars'

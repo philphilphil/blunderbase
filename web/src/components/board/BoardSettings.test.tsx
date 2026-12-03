@@ -80,20 +80,20 @@ describe('BoardSettingsButton', () => {
     })
   })
 
-  // Bars are what an unconfigured browser draws; the curve is here for whoever prefers the
-  // shape of the game to the direction of each move, and nothing is stored until they say so.
-  it('offers the eval graph’s two shapes, bars first', async () => {
+  // The curve is what an unconfigured browser draws; bars are here for whoever prefers the
+  // direction of each move to the shape of the game, and nothing is stored until they say so.
+  it('offers the eval graph’s two shapes, the filled curve by default', async () => {
     render(<BoardSettingsButton />)
     await userEvent.click(screen.getByRole('button', { name: 'Board settings' }))
     await userEvent.click(screen.getByRole('tab', { name: 'Eval graph' }))
 
     const shape = screen.getByLabelText('Shape')
-    expect(shape).toHaveValue('bars')
+    expect(shape).toHaveValue('area')
     expect(window.localStorage.getItem(EVAL_GRAPH_KEY)).toBeNull()
 
-    await userEvent.selectOptions(shape, 'area')
+    await userEvent.selectOptions(shape, 'bars')
     expect(JSON.parse(window.localStorage.getItem(EVAL_GRAPH_KEY) ?? '{}')).toMatchObject({
-      style: 'area',
+      style: 'bars',
     })
   })
 

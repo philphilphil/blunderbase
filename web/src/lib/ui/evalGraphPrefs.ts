@@ -2,12 +2,11 @@
  * How the evaluation pane draws the balance: one column per ply, or the filled curve — and
  * what it marks a flagged move with.
  *
- * Bars are the default because they answer "who is this half of the plot" without a
- * convention to recall — every column starts on the 50 % axis and reaches toward the side
- * it favours, so the direction is the reading. The filled curve says the same thing as two
- * thin shapes against a third grey, which is exactly the ambiguity the bars remove; it
- * stays available because it is the better picture of the *shape* of a game, and which of
- * the two a reader wants is taste.
+ * The filled curve is the default because it is the better picture of the *shape* of a
+ * game, which is what a glance at the pane is for. Bars stay available because they answer
+ * "who is this half of the plot" without a convention to recall — every column starts on
+ * the 50 % axis and reaches toward the side it favours — and which of the two a reader
+ * wants is taste.
  *
  * A per-browser reading preference like `lib/board/arrowPrefs` and stored the same way — a
  * localStorage blob behind `useSyncExternalStore`, sanitised field by field so a stale or
@@ -32,7 +31,7 @@ export interface EvalGraphPrefs {
   marks: EvalGraphMarks
 }
 
-export const EVAL_GRAPH_DEFAULTS: EvalGraphPrefs = { style: 'bars', marks: 'glyphs' }
+export const EVAL_GRAPH_DEFAULTS: EvalGraphPrefs = { style: 'area', marks: 'glyphs' }
 
 export const EVAL_GRAPH_KEY = 'blunderbase.evalGraph'
 
