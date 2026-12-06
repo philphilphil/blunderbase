@@ -265,13 +265,13 @@ describe('the rail footer', () => {
 })
 
 describe('the engines line', () => {
-  it('names the engines and leads to Compute › Engines, never lit', () => {
+  it('names the enabled engines and leads to Compute › Engines, never lit', () => {
     stub('open', 0)
     useEngines.mockReturnValue({
       data: [
-        { id: 1, name: 'Stockfish 17', enabled: true },
-        { id: 2, name: 'Maia', enabled: true },
-        { id: 3, name: 'Old', enabled: false },
+        { id: 1, name: 'Stockfish 17', label: 'Stockfish 17', enabled: true },
+        { id: 2, name: 'maia3', label: 'Maia', enabled: true },
+        { id: 3, name: 'Old', label: 'Old', enabled: false },
       ],
       isPending: false,
     })
@@ -283,20 +283,40 @@ describe('the engines line', () => {
       </Shell>,
     )
 
-    // One line per engine, a disabled one included and marked so, each the way in.
-    const lines = ['Stockfish 17', 'Maia', 'Old'].map((name) =>
-      screen.getByRole('link', { name }),
-    )
+    // One line per enabled engine, each the way in; a disabled one has none. Each is read
+    // by its label — the owner's display name — never by the identity under it.
+    const lines = ['Stockfish 17', 'Maia'].map((name) => screen.getByRole('link', { name }))
+    expect(screen.queryByText('Old')).not.toBeInTheDocument()
+    expect(screen.queryByText('maia3')).not.toBeInTheDocument()
     for (const line of lines) {
       expect(line).toHaveAttribute('href', '/compute/engines')
       expect(line).not.toHaveAttribute('aria-current')
     }
     expect(lines[0]).toHaveTextContent(/^Stockfish 17$/)
-    expect(lines[2]).toHaveAttribute('title', 'Old, disabled — Compute › Engines')
+    expect(lines[0]).toHaveAttribute('title', 'Stockfish 17, enabled — Compute › Engines')
     expect(lines[0]!.compareDocumentPosition(lines[1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // On the Engines page it is the Engines row under Compute that is lit, not the line.
     expect(lit()).toHaveLength(1)
     expect(lit()[0]).toHaveTextContent('Engines')
+  })
+
+  it('keeps one line, and the way in, when every engine is disabled', () => {
+    stub('open', 0)
+    useEngines.mockReturnValue({
+      data: [{ id: 3, name: 'Old', label: 'Old', enabled: false }],
+      isPending: false,
+    })
+    render(
+      <Shell>
+        <MemoryRouter>
+          <SideNav />
+        </MemoryRouter>
+      </Shell>,
+    )
+    const line = screen.getByRole('link', { name: 'No engine enabled' })
+    expect(line).toHaveAttribute('href', '/compute/engines')
+    expect(line).toHaveAttribute('title', 'Compute › Engines: enable one')
+    expect(screen.queryByText('Old')).not.toBeInTheDocument()
   })
 
   it('says so when there are none, and where to set one up', () => {

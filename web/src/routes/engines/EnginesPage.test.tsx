@@ -300,6 +300,34 @@ describe('EnginesPage', () => {
     expect(screen.queryByText(MAIA.path)).not.toBeInTheDocument()
   })
 
+  it('renames a local engine by its display name and lists it by that name', async () => {
+    const named = { ...STOCKFISH, display_name: 'Desk Fish', label: 'Desk Fish' }
+    const fetchMock = stubFetch({
+      '/api/engines': [named],
+      '/api/engines/roles': ROLES,
+      '/api/engines/probe': PROBE,
+      '/api/runners/status': runnersStatus(),
+      'PATCH /api/engines/1': STOCKFISH,
+    })
+    renderPage(<EnginesPage />)
+
+    // The row reads by its label; the identity is the field's placeholder and its mono ID.
+    await openEngine('Desk Fish')
+    const field = await screen.findByLabelText<HTMLInputElement>('Name')
+    expect(field).toHaveValue('Desk Fish')
+    expect(field).toHaveAttribute('placeholder', 'stockfish')
+    expect(screen.getByText('stockfish', { selector: '.font-mono' })).toBeInTheDocument()
+
+    // Emptied, it goes back to the ID: the identity itself is never sent.
+    await userEvent.clear(field)
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(true),
+    )
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')!
+    expect(JSON.parse(String(patch[1]?.body))).toEqual({ display_name: null })
+  })
+
   it('edits the options the probe declares and refuses one the engine would reject', async () => {
     stubFetch({
       '/api/engines': [STOCKFISH],
@@ -419,11 +447,41 @@ describe('EnginesPage — engines on other machines', () => {
     ).toBeInTheDocument()
     expect(screen.getByText(/Options come from the runner.s own probe\./)).toBeInTheDocument()
     expect(screen.getByLabelText<HTMLInputElement>('Path')).toHaveAttribute('readonly')
-    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
+    // The name is the owner's and stays editable; with nothing typed there is nothing to save.
+    expect(screen.getByLabelText<HTMLInputElement>('Name')).not.toHaveAttribute('readonly')
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Test run' })).not.toBeInTheDocument()
     // Probing here would start whatever *this* host has at /usr/games/stockfish.
     await waitFor(() => expect(requestedPaths(fetchMock)).toContain('/api/runners/status'))
     expect(requestedPaths(fetchMock)).not.toContain('/api/engines/probe')
+  })
+
+  it('renames a runner-bound engine through its display name, and nothing else', async () => {
+    const fetchMock = stubFetch({
+      '/api/engines': [SF_REMOTE],
+      '/api/engines/roles': ROLES,
+      '/api/runners/status': runnersStatus([
+        runner({ id: 3, name: 'gpu-box', engines: [remoteEngine({ id: 7, name: 'sf-remote' })] }),
+      ]),
+      'PATCH /api/engines/7': { ...SF_REMOTE, display_name: 'Big box', label: 'Big box' },
+    })
+    renderPage(<EnginesPage />)
+
+    await openEngine('sf-remote')
+    expect(await screen.findByText(/The name is the one thing editable here/)).toBeInTheDocument()
+    const field = screen.getByLabelText<HTMLInputElement>('Name')
+    // Empty with the identity as its placeholder, and the identity shown beside it.
+    expect(field).toHaveValue('')
+    expect(field).toHaveAttribute('placeholder', 'sf-remote')
+    await userEvent.type(field, 'Big box')
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(true),
+    )
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')!
+    expect(String(patch[0]).split('?')[0]).toBe('/api/engines/7')
+    expect(JSON.parse(String(patch[1]?.body))).toEqual({ display_name: 'Big box' })
   })
 
 
@@ -524,7 +582,8 @@ describe('EngineDetail', () => {
   it('follows a runner-bound row when the runner re-advertises it', () => {
     // The card is keyed on the engine id, so it does not remount when the row's *contents*
     // change — and a runner that reconnects with a renamed engine rewrites exactly those.
-    // A read-only field has no draft to protect, so it says what the row says.
+    // A read-only field has no draft to protect, so it says what the row says; the name
+    // field is the owner's display name, and shows the new identity as its placeholder.
     const hosts = hostByEngineId(
       runnersStatus([
         runner({ id: 3, name: 'gpu-box', engines: [remoteEngine({ id: 7, name: 'sf-remote' })] }),
@@ -545,10 +604,18 @@ describe('EngineDetail', () => {
     )
 
     const view = render(tree(SF_REMOTE))
-    expect(screen.getByLabelText<HTMLInputElement>('Name')).toHaveValue('sf-remote')
+    expect(screen.getByLabelText<HTMLInputElement>('Name')).toHaveAttribute(
+      'placeholder',
+      'sf-remote',
+    )
 
-    view.rerender(tree({ ...SF_REMOTE, name: 'sf-fast', path: '/opt/sf/stockfish' }))
-    expect(screen.getByLabelText<HTMLInputElement>('Name')).toHaveValue('sf-fast')
+    view.rerender(
+      tree({ ...SF_REMOTE, name: 'sf-fast', label: 'sf-fast', path: '/opt/sf/stockfish' }),
+    )
+    expect(screen.getByLabelText<HTMLInputElement>('Name')).toHaveAttribute(
+      'placeholder',
+      'sf-fast',
+    )
     expect(screen.getByLabelText<HTMLInputElement>('Path')).toHaveValue('/opt/sf/stockfish')
     // The header of the same card, which never had a stale copy to disagree with.
     expect(screen.getAllByText('sf-fast').length).toBeGreaterThan(0)
@@ -585,6 +652,7 @@ describe('EngineDetail', () => {
             engine={{
               id: 8,
               name: 'Stockfish (Chrome on macOS)',
+              label: 'Stockfish (Chrome on macOS)',
               kind: 'uci',
               path: 'wasm:stockfish-18',
               path_scheme: 'wasm',

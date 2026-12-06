@@ -967,7 +967,7 @@ class CorrespondenceSearches:
             "node_id": context.get("node_id"),
             "game_id": context.get("game_id"),
             "engine_id": context.get("engine_id"),
-            "engine_name": context.get("engine_name"),
+            "engine_name": context.get("engine_label") or context.get("engine_name"),
             "seq": run.seq,
             **frame,
         }

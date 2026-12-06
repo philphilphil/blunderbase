@@ -12,6 +12,7 @@ function engine(over: Partial<RunnerEngine> & { id: number; name: string }): Run
     path_scheme: null,
     enabled: true,
     streams: true,
+    label: over.name,
     ...over,
   }
 }

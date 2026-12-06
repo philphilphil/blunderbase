@@ -56,7 +56,7 @@ class LocalMoveBackend:
 
     async def play(self, target: Destination, fen: str, movetime_ms: int) -> str | None:
         if target.spec is None:  # pragma: no cover - the broker always builds one here
-            raise PracticeUnavailableError(f"{target.engine!r} has no local process to start")
+            raise PracticeUnavailableError(f"{target.engine_label!r} has no local process to start")
 
         def work(adapter: Any) -> str | None:
             import chess
@@ -76,7 +76,7 @@ class LocalMoveBackend:
             raise
         except Exception as exc:
             raise PracticeUnavailableError(
-                f"{target.engine!r} could not play a move: {_message(exc)}"
+                f"{target.engine_label!r} could not play a move: {_message(exc)}"
             ) from exc
 
 
@@ -123,7 +123,7 @@ class RemoteMoveBackend:
     async def play(self, target: Destination, fen: str, movetime_ms: int) -> str | None:
         runner_id = target.runner_id
         if runner_id is None:  # pragma: no cover - the broker resolves one before it gets here
-            raise PracticeUnavailableError(f"{target.engine!r} belongs to no runner")
+            raise PracticeUnavailableError(f"{target.engine_label!r} belongs to no runner")
         reason = self.refusal(runner_id)
         if reason is not None:
             raise PracticeUnavailableError(reason)

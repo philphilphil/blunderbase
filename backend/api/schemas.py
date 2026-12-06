@@ -1359,7 +1359,12 @@ class DimensionList(BaseModel):
 
 class EngineResponse(Row):
     id: int
+    # `name` is the engine's identity — unique, and for a runner's engine written by its
+    # yaml. `display_name` is the owner's label for it, and `label` is what every screen
+    # shows: the display name, else the name (`Engine.label`).
     name: str
+    display_name: str | None = None
+    label: str
     kind: EngineKind
     path: str
     version: str | None = None
@@ -1389,9 +1394,14 @@ class EngineCreate(Input):
 
 
 class EngineUpdate(Input):
-    """Only the fields that are present are changed."""
+    """Only the fields that are present are changed.
+
+    `display_name` is the only one a runner's engine accepts; blank or null clears it, and
+    the engine reads as its `name` again.
+    """
 
     name: str | None = Field(default=None, min_length=1, max_length=64)
+    display_name: str | None = Field(default=None, max_length=64)
     path: str | None = Field(default=None, min_length=1, max_length=512)
     kind: EngineKind | None = None
     options: dict[str, Any] | None = None
@@ -2339,6 +2349,8 @@ class RunnerEngine(Payload):
 
     id: int
     name: str
+    display_name: str | None = None
+    label: str = Field(description="`display_name`, or `name` where there is none")
     kind: EngineKind
     version: str | None = None
     path: str | None = None

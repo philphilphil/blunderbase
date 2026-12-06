@@ -101,6 +101,8 @@ export function requestedPaths(fetchMock: ReturnType<typeof stubFetch>): string[
 export const STOCKFISH: EngineResponse = {
   id: 1,
   name: 'stockfish',
+  display_name: null,
+  label: 'stockfish',
   kind: 'uci',
   path: '/opt/homebrew/bin/stockfish',
   version: 'Stockfish 18',
@@ -112,6 +114,8 @@ export const STOCKFISH: EngineResponse = {
 export const MAIA: EngineResponse = {
   id: 2,
   name: 'maia3',
+  display_name: null,
+  label: 'maia3',
   kind: 'maia',
   path: '/models/maia-1500.pb.gz',
   version: 'lc0 maia-1500',
@@ -167,6 +171,7 @@ export function remoteEngine(
     path: '/usr/games/stockfish',
     enabled: true,
     streams: true,
+    label: over.display_name || over.name,
     ...over,
   }
 }
@@ -223,6 +228,8 @@ export function runnersStatus(
 export const SF_REMOTE: EngineResponse = {
   id: 7,
   name: 'sf-remote',
+  display_name: null,
+  label: 'sf-remote',
   kind: 'uci',
   path: '/usr/games/stockfish',
   version: 'Stockfish 17',

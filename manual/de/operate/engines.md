@@ -27,6 +27,15 @@ sie sind, was ein *Prozess* der Engine kostet; wie viele Prozesse eine Maschine 
 laufen lässt, wird nicht hier entschieden, sondern unter [Maschinen](runners.md), der Seite
 daneben.
 
+Der **Name** auf der Karte ist das, wie die Engine überall heißt – in der Leiste, in den
+Auswahllisten, bei den Rollen, am Analysebrett, in den Fernschach-Bereichen –, und du kannst
+ihn bei jeder Engine ändern, auch bei einer, die ein Runner anbietet. Er liegt über der
+**ID** der Engine, dem Namen, mit dem sie hinzugefügt wurde oder den ihr das `runner.yaml`
+ihres Runners gibt, und diese ID ändert sich hier nie: Sie steht als Platzhalter im Feld und
+darunter, und nach ihr richten sich `runner.yaml` und die
+[Kommandozeile](#from-the-command-line). Leerst du das Feld, heißt die Engine wieder wie
+ihre ID. Zwei Engines können nicht unter demselben Namen erscheinen.
+
 ## Eine Engine hinzufügen { #adding-an-engine }
 
 **Engine hinzufügen**, in der Titelleiste der Engines-Seite, fragt drei Dinge. Eine Engine
@@ -36,7 +45,7 @@ eine Installation mit einem Klick unter Maschinen.
 
 | Feld | Was hineingehört |
 |---|---|
-| Name | Deine Wahl. Eindeutig, und so heißt die Engine überall sonst |
+| Name | Deine Wahl, und eindeutig. Er wird zur ID der Engine, und so heißt sie, bis du ihr auf ihrer Karte einen anderen Namen gibst |
 | Pfad | Eine Datei, eine vollständige Kommandozeile mit Argumenten oder ein Name im `PATH` |
 | Art | `uci` für eine Suchengine, `maia` für ein Modell menschlicher Züge |
 
@@ -80,9 +89,9 @@ Was jede Rolle kostet und wann sie läuft, steht unter [Analyse](../guide/analys
   **Stellung**, **Knoten** und **Varianten** ein; eine Maia-Engine bietet stattdessen
   **Wertungen**.
 
-Eine Engine, die ein Runner anbietet, ist hier nur lesbar, und ihr Testlauf wird abgelehnt,
-statt zu starten, was *dieser* Host unter dem Pfad liegen hat. Maßgeblich ist die
-Konfigurationsdatei des Runners.
+Eine Engine, die ein Runner anbietet, ist hier bis auf ihren Namen nur lesbar, und ihr
+Testlauf wird abgelehnt, statt zu starten, was *dieser* Host unter dem Pfad liegen hat.
+Maßgeblich ist die Konfigurationsdatei des Runners.
 
 ## Kapazität { #capacity }
 
@@ -210,6 +219,10 @@ Namens, statt abzulehnen; damit lässt sich der Befehl gefahrlos erneut ausführ
 folgst du einer Datei, die umgezogen ist. `--role` nimmt eine Rolle dem weg, der sie hält;
 ohne die Option werden nur freie Rollen besetzt. Eine Engine, die ein Runner anbietet, lässt
 sich hier nicht ändern.
+
+Die Kommandozeile kennt jede Engine nur unter ihrer ID, nie unter dem Namen, den du ihr auf
+der Seite gegeben hast: `add`, `remove` und `--engine` nehmen die ID, und `list` zeigt den
+Namen der Seite und, wo beide sich unterscheiden, die ID in Klammern daneben.
 
 Alle Optionen stehen unter [Kommandozeile](cli.md#engines).
 

@@ -1532,7 +1532,12 @@ export interface DimensionList {
 
 export interface EngineResponse {
   id: number
+  /** The engine's identity: unique, and for a runner's engine written by its yaml. */
   name: string
+  /** The owner's name for it; null ⇒ it is shown by `name`. */
+  display_name?: string | null
+  /** What every screen shows: `display_name`, else `name`. */
+  label: string
   kind: EngineKind
   path: string
   version?: string | null
@@ -1558,6 +1563,8 @@ export interface EngineCreate {
 
 export interface EngineUpdate {
   name?: string
+  /** The only field a runner's engine accepts; blank or null clears it back to `name`. */
+  display_name?: string | null
   path?: string
   kind?: EngineKind
   options?: Record<string, unknown>
@@ -1854,6 +1861,9 @@ export type RunnerTransport = 'websocket' | 'poll'
 export interface RunnerEngine extends Extra {
   id: number
   name: string
+  /** As on `EngineResponse`: the owner's name for it, and what the screen shows. */
+  display_name?: string | null
+  label: string
   kind: EngineKind
   version?: string | null
   /** The path on THAT machine; read-only here. */

@@ -175,6 +175,7 @@ const RUNNERS_STATUS: RunnersStatus = {
       {
         id: 1,
         name: 'stockfish',
+        label: 'stockfish',
         kind: 'uci',
         path: '/usr/games/stockfish',
         enabled: true,

@@ -72,7 +72,7 @@ function MachineEngineRow({
       {/* The name is what the row is read for, so the path gives way first: a `m…` beside
           forty characters of path was the row saying the least important thing. */}
       <span className="max-w-[60%] flex-none truncate text-data text-body">
-        {engine.name}
+        {engine.label}
       </span>
       <KindBadge kind={engine.kind} />
       {queueOnly ? (

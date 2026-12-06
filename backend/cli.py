@@ -456,14 +456,22 @@ def _print_engines(session: Any) -> None:
         engine = engines_service.engine_for_role(session, role)
         if engine is not None:
             held.setdefault(engine.id, []).append(str(role))
-    width = max(len(engine.name) for engine in rows)
+    # The label the pages show, and the identity beside it where the owner renamed the
+    # engine — the name is what `engines add`/`remove` and a runner's yaml go by.
+    shown = {
+        engine.id: engine.label
+        if engine.label == engine.name
+        else f"{engine.label} ({engine.name})"
+        for engine in rows
+    }
+    width = max(len(label) for label in shown.values())
     host = max(len(engines_service.engine_host(session, engine)) for engine in rows)
     for engine in rows:
         where = engines_service.engine_host(session, engine)
         state = "on" if engine.enabled else "off"
         roles = ", ".join(held.get(engine.id, [])) or "no role"
         print(
-            f"{engine.name:{width}}  {str(engine.kind):4}  {state:3}  {where:{host}}  "
+            f"{shown[engine.id]:{width}}  {str(engine.kind):4}  {state:3}  {where:{host}}  "
             f"{roles:11}  {engine.path}"
         )
 
@@ -479,6 +487,8 @@ def command_engines(args: argparse.Namespace, settings: Settings) -> int:
 
     An engine advertised by a runner is not touched: its row is that machine's
     advertisement, rewritten every time it connects, and the service refuses to edit it.
+    Engines are named here by their identity, `name`, never by the display name the
+    Engines page gives them.
     """
     upgrade_to_head(settings)
     with session_scope(settings) as session:

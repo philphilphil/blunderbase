@@ -202,3 +202,17 @@ def test_list_names_each_engine_where_it_lives_and_what_it_serves(
     assert len(lines) == 2
     assert "sf-local" in lines[0] and "this host" in lines[0] and "analysis" in lines[0]
     assert "maia-local" in lines[1] and "human" in lines[1]
+
+
+def test_list_shows_the_display_name_and_the_name_it_stands_for(
+    settings: Settings, uci: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["engines", "add", "sf-local", uci]) == 0
+    with session_scope(settings) as session:
+        engine = session.scalars(select(Engine)).one()
+        engines_service.update_engine(session, engine.id, display_name="Desk Fish")
+    capsys.readouterr()
+
+    assert main(["engines", "list"]) == 0
+
+    assert capsys.readouterr().out.startswith("Desk Fish (sf-local)  ")

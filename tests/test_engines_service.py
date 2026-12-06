@@ -268,6 +268,70 @@ def test_a_rename_onto_another_engines_name_is_refused(
         update_engine(session, first.id, name="Two")
 
 
+def test_a_display_name_renames_an_engine_without_touching_its_identity(
+    session: Session, stockfish_path: str
+) -> None:
+    engine = register(session, stockfish_path, name="sf")
+
+    def refuse(*_: Any, **__: Any) -> Any:
+        raise AssertionError("the binary must not be probed for a rename")
+
+    updated = update_engine(session, engine.id, display_name="  Desk Stockfish ", probe=refuse)
+
+    assert (updated.name, updated.display_name, updated.label) == (
+        "sf",
+        "Desk Stockfish",
+        "Desk Stockfish",
+    )
+    assert role_status(session, EngineRole.ANALYSIS).engine_name == "Desk Stockfish"
+    # The one definition works in SQL as well as on the row.
+    assert session.scalars(select(Engine.label).where(Engine.id == engine.id)).one() == (
+        "Desk Stockfish"
+    )
+
+
+def test_a_blank_display_name_falls_back_to_the_name(session: Session, stockfish_path: str) -> None:
+    engine = register(session, stockfish_path, name="sf")
+    update_engine(session, engine.id, display_name="Desk Stockfish")
+
+    for blank in ("   ", "", None):
+        updated = update_engine(session, engine.id, display_name=blank)
+        assert (updated.display_name, updated.label) == (None, "sf")
+        update_engine(session, engine.id, display_name="Desk Stockfish")
+
+
+def test_a_display_name_that_reads_like_another_engine_is_refused(
+    session: Session, stockfish_path: str
+) -> None:
+    first = register(session, stockfish_path, name="One")
+    second = register(session, stockfish_path, name="Two")
+    register(session, stockfish_path, name="Three")
+    update_engine(session, second.id, display_name="Desk")
+
+    with pytest.raises(DuplicateEngineError, match="already called 'Three'"):
+        update_engine(session, first.id, display_name="Three")
+    session.rollback()
+    with pytest.raises(DuplicateEngineError, match="already called 'Desk'"):
+        update_engine(session, first.id, display_name="Desk")
+    session.rollback()
+    # Labels are what is compared: a renamed engine's old name is free to be used, an
+    # engine's own name is no clash with itself, and an unchanged label is not rechecked.
+    assert update_engine(session, first.id, display_name="Two").label == "Two"
+    assert update_engine(session, first.id, display_name="One").label == "One"
+    assert update_engine(session, second.id, enabled=False).label == "Desk"
+
+
+def test_error_sentences_name_the_engine_by_its_label(
+    session: Session, stockfish_path: str
+) -> None:
+    engine = register(session, stockfish_path, name="sf")
+    update_engine(session, engine.id, display_name="Desk Stockfish", enabled=False)
+
+    assert role_status(session, EngineRole.ANALYSIS).reason == (
+        "'Desk Stockfish' is assigned to the analysis role and is switched off"
+    )
+
+
 def test_editing_an_engine_that_is_not_there(session: Session) -> None:
     with pytest.raises(UnknownEngineError):
         update_engine(session, 4242, name="ghost")

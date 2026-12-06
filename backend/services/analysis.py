@@ -1664,9 +1664,9 @@ def _require_one_host(session: Session, engine: Engine) -> None:
     if stranded is None:
         return
     raise AnalysisRequestError(
-        f"a run's engine and its Maia model must be on one machine: {engine.name!r} is on "
+        f"a run's engine and its Maia model must be on one machine: {engine.label!r} is on "
         f"{engines_service.engine_host(session, engine)} and the model chosen for human "
-        f"moves, {stranded.name!r}, is on {engines_service.engine_host(session, stranded)}. "
+        f"moves, {stranded.label!r}, is on {engines_service.engine_host(session, stranded)}. "
         f"Install a Maia there and choose it, or leave human moves unassigned."
     )
 
@@ -1700,13 +1700,13 @@ def _run_trouble(session: Session, engine: Engine, *, maia: bool) -> str | None:
         and engines_service.is_binary_path(engine.path)
         and not engines_service.binary_present(engine.path)
     ):
-        return f"the binary for {engine.name!r} is no longer at {engine.path}"
+        return f"the binary for {engine.label!r} is no longer at {engine.path}"
     if maia:
         stranded = engines_service.stranded_maia(session, engine)
         if stranded is not None:
             return (
-                f"{engine.name!r} is on {engines_service.engine_host(session, engine)} and the "
-                f"Maia model for human moves, {stranded.name!r}, is on "
+                f"{engine.label!r} is on {engines_service.engine_host(session, engine)} and the "
+                f"Maia model for human moves, {stranded.label!r}, is on "
                 f"{engines_service.engine_host(session, stranded)}"
             )
     return None
@@ -1728,11 +1728,11 @@ def _resolve_engine(session: Session, engine_id: int | None) -> Engine:
         engine = engines_service.require_engine(session, engine_id)
         if engine.kind is not EngineKind.UCI:
             raise AnalysisRequestError(
-                f"{engine.name!r} is a human-move model and cannot search; pick a UCI engine"
+                f"{engine.label!r} is a human-move model and cannot search; pick a UCI engine"
             )
         if not engine.enabled and engine.runner_id is None:
             raise engines_service.EngineUnavailableError(
-                f"{engine.name!r} is switched off; enable it or pick another engine"
+                f"{engine.label!r} is switched off; enable it or pick another engine"
             )
         return engine
     engine = engines_service.engine_for_role(session, EngineRole.ANALYSIS)
@@ -2999,7 +2999,7 @@ def analyze_position(
         return {
             "fen": board.fen(),
             "engine_id": engine.id,
-            "engine_name": engine.name,
+            "engine_name": engine.label,
             "nodes": 0,
             "cp": pov.stored_cp,
             "mate": pov.mate_in,
@@ -3016,14 +3016,14 @@ def analyze_position(
         ):
             result = adapter.analyse(board, chess.engine.Limit(nodes=nodes), multipv=1)
     except EngineError as exc:
-        raise AnalysisError(f"{engine.name} could not analyse the position: {exc}") from exc
+        raise AnalysisError(f"{engine.label} could not analyse the position: {exc}") from exc
 
     pov = result.score.pov(board.turn)
     best = result.best
     return {
         "fen": board.fen(),
         "engine_id": engine.id,
-        "engine_name": engine.name,
+        "engine_name": engine.label,
         "depth": result.depth,
         "nodes": result.nodes,
         "cp": pov.stored_cp,

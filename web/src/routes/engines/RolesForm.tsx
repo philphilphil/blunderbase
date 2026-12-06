@@ -78,7 +78,7 @@ function optionLabel(
   i18n: I18n,
 ): string {
   const where = host ? (host.runnerName ?? i18n._(LOCAL)) : null
-  const name = where === null ? engine.name : `${engine.name} · ${where}`
+  const name = where === null ? engine.label : `${engine.label} · ${where}`
   return engine.enabled ? name : i18n._(msg`${name} (off)`)
 }
 

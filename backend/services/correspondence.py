@@ -945,7 +945,7 @@ def start_search(
     ).first()
     if live is not None:
         raise SearchBusyError(
-            f"{engine.name!r} is already on that position ({live.status}); "
+            f"{engine.label!r} is already on that position ({live.status}); "
             f"pause or stop that search before starting another"
         )
 
@@ -965,7 +965,7 @@ def start_search(
     )
     session.add(row)
     session.commit()
-    return _announce_search(session, row, {engine.id: engine.name})
+    return _announce_search(session, row, {engine.id: engine.label})
 
 
 def pause_search(session: Session, search_id: int) -> dict[str, Any]:
@@ -1234,7 +1234,7 @@ def engine_entries(
     return [
         {
             "engine_id": engine.id,
-            "name": engine.name,
+            "name": engine.label,
             "version": engine.version,
             "hash_mb": _hash_mb(engine.options),
             "default": chosen is not None and engine.id == chosen.id,
@@ -1273,10 +1273,10 @@ def task_engine(session: Session, engine_id: int | None = None) -> Engine:
     if engine is None:
         raise CorrespondenceError(f"no engine with id {wanted}")
     if not engine.enabled:
-        raise CorrespondenceError(f"{engine.name!r} is switched off")
+        raise CorrespondenceError(f"{engine.label!r} is switched off")
     if engine.kind is not EngineKind.UCI:
         raise CorrespondenceError(
-            f"{engine.name!r} is a human-move model, and a task needs a UCI engine"
+            f"{engine.label!r} is a human-move model, and a task needs a UCI engine"
         )
     return engine
 
@@ -1320,7 +1320,7 @@ def queue_task(
     ).first()
     if live is not None:
         raise SearchBusyError(
-            f"{engine.name!r} is already on that position ({live.status}); "
+            f"{engine.label!r} is already on that position ({live.status}); "
             f"cancel that first if you want another look"
         )
 
@@ -1361,9 +1361,9 @@ def queue_task(
         # page refetch the tree from before its own task existed, and nothing after that to
         # tell it otherwise.
         session.flush()
-        return _search_payload(row, {engine.id: engine.name})
+        return _search_payload(row, {engine.id: engine.label})
     session.commit()
-    return _announce_search(session, row, {engine.id: engine.name})
+    return _announce_search(session, row, {engine.id: engine.label})
 
 
 def _announce_all(session: Session, payloads: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -2054,7 +2054,10 @@ def search_context(session: Session, search_id: int) -> dict[str, Any] | None:
         "node_id": node.id,
         "game_id": node.game_id,
         "engine_id": row.engine_id,
+        # The identity, which is what a runner is told to start; `engine_label` is what the
+        # page reads it as.
         "engine_name": engine.name if engine else None,
+        "engine_label": engine.label if engine else None,
         # A pool key is a promise this host can start the binary; a runner's engine is
         # started over there, by name.
         "spec": None if remote or engine is None else engines_service.spec_for(engine),
@@ -2710,7 +2713,7 @@ def _write_eval(
         stored = CorrespondenceEval(
             epd=epd,
             engine_id=engine_id,
-            engine_name=engine.name if engine else "engine",
+            engine_name=engine.label if engine else "engine",
             engine_version=engine.version if engine else None,
             history=[],
         )
@@ -2718,7 +2721,7 @@ def _write_eval(
     if engine is not None:
         # An engine that has been upgraded under a running search: the verdict is the new
         # binary's from here on, and the row says which one wrote it.
-        stored.engine_name = engine.name
+        stored.engine_name = engine.label
         stored.engine_version = engine.version
     stored.time_ms = (stored.time_ms or 0) + max(0, int(time_delta_ms))
     if picture is not None and picture["depth"] >= (stored.depth or 0):
@@ -2766,7 +2769,7 @@ def _reading(
     versions: dict[int, str | None] = {}
     if ids:
         for engine in session.scalars(select(Engine).where(Engine.id.in_(sorted(ids)))):
-            names[engine.id] = engine.name
+            names[engine.id] = engine.label
             versions[engine.id] = engine.version
     return _Reading(
         names=names,
@@ -2781,7 +2784,7 @@ def _running(session: Session, game_ids: Sequence[int]) -> dict[int, list[dict[s
     if not game_ids:
         return found
     rows = session.execute(
-        select(CorrespondenceSearch, CorrespondenceNode.game_id, Engine.name)
+        select(CorrespondenceSearch, CorrespondenceNode.game_id, Engine.label)
         .join(CorrespondenceNode, CorrespondenceNode.id == CorrespondenceSearch.node_id)
         .join(Engine, Engine.id == CorrespondenceSearch.engine_id, isouter=True)
         .where(
@@ -2877,25 +2880,25 @@ def _engine_trouble(
     if engine is None:
         return f"the engine that search was started on (id {engine_id}) is gone"
     if not engine.enabled:
-        return f"{engine.name!r} is switched off"
+        return f"{engine.label!r} is switched off"
     if engine.kind is not EngineKind.UCI:
-        return f"{engine.name!r} is a human-move model, and a search needs a UCI engine"
+        return f"{engine.label!r} is a human-move model, and a search needs a UCI engine"
     if engine.runner_id is not None:
         runner = session.get(Runner, engine.runner_id)
         if runner is None:
-            return f"{engine.name!r} belongs to a runner that is gone"
+            return f"{engine.label!r} belongs to a runner that is gone"
         if not engine.streams:
             return (
-                f"{engine.name!r} on runner {runner.name!r} takes queue work but no search: "
+                f"{engine.label!r} on runner {runner.name!r} takes queue work but no search: "
                 f"that link carries no stream"
             )
         if not runner.connected and not away_ok:
-            return f"{engine.name!r} lives on runner {runner.name!r}, which is not connected"
+            return f"{engine.label!r} lives on runner {runner.name!r}, which is not connected"
         return None
     if not engine.streams:
-        return f"{engine.name!r} does not drive a board, so it cannot run a search"
+        return f"{engine.label!r} does not drive a board, so it cannot run a search"
     if not engines_service.binary_present(engine.path):
-        return f"the binary for {engine.name!r} is no longer at {engine.path}"
+        return f"the binary for {engine.label!r} is no longer at {engine.path}"
     return None
 
 
@@ -2915,7 +2918,7 @@ def _names_for(session: Session, rows: Sequence[CorrespondenceSearch]) -> dict[i
     if not ids:
         return {}
     return {
-        engine.id: engine.name
+        engine.id: engine.label
         for engine in session.scalars(select(Engine).where(Engine.id.in_(ids)))
     }
 

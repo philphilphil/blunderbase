@@ -500,10 +500,12 @@ function SearchSlots() {
 }
 
 /**
- * The engines, at the head of the foot: one line per engine, its status dot (green enabled,
- * grey disabled) and its name, each a way to Compute › Engines; in correspondence mode a
- * line for the searches under them (`SearchSlots`). One line per engine rather than the
- * names run together, which cut off after the second at 200px and left the rest to guess.
+ * The engines, at the head of the foot: one line per enabled engine, a green dot and its
+ * name, each a way to Compute › Engines; in correspondence mode a line for the searches
+ * under them (`SearchSlots`). One line per engine rather than the names run together, which
+ * cut off after the second at 200px and left the rest to guess. A disabled engine does no
+ * work, so it has no line here and is found on the Engines page; with every one disabled, a
+ * single grey line says so, so the way there does not go with them.
  * Not nav rows: they have no pill and never light, even on the Engines page, since they are
  * a status and the rail already marks where you are. Folded, one chip with the dot of the
  * whole set.
@@ -515,14 +517,19 @@ function EnginesLine({ correspondence }: { correspondence: boolean }) {
   const list = engines.data ?? []
   const enabled = list.filter((engine) => engine.enabled)
   const none = engines.data !== undefined && list.length === 0
-  const names = (enabled.length > 0 ? enabled : list).map((engine) => engine.name).join(', ')
+  const allDisabled = list.length > 0 && enabled.length === 0
+  const names = enabled.map((engine) => engine.label).join(', ')
   const dot =
     list.length === 0 ? (
       <span aria-hidden className="size-1.5 flex-none rounded-full border border-faint" />
     ) : (
       <StatusDot tone={enabled.length > 0 ? 'healthy' : 'away'} />
     )
-  const title = none ? t`Compute › Engines: set one up` : t`${names} — Compute › Engines`
+  const title = none
+    ? t`Compute › Engines: set one up`
+    : allDisabled
+      ? t`Compute › Engines: enable one`
+      : t`${names} — Compute › Engines`
   // Folded, the chip with its dot on its corner: the same status, the same way in.
   if (collapsed) {
     return (
@@ -547,32 +554,26 @@ function EnginesLine({ correspondence }: { correspondence: boolean }) {
   return (
     <div className="flex min-w-0 flex-col">
       {/* Nothing while the list is on its way: a placeholder line would only jump. */}
-      {none ? (
+      {none || allDisabled ? (
         <Link to="/compute/engines" title={title} className={row}>
           {dot}
           <span className="min-w-0 truncate underline-offset-2 group-hover:underline">
-            {t`No engines`}
+            {none ? t`No engines` : t`No engine enabled`}
           </span>
           <ChevronRight className="-ml-0.5 size-3 flex-none text-faint" aria-hidden />
         </Link>
       ) : (
-        list.map((engine) => {
-          const state = engine.enabled ? t`enabled` : t`disabled`
-          const name = engine.name
+        enabled.map((engine) => {
+          const name = engine.label
           return (
             <Link
               key={engine.id}
               to="/compute/engines"
-              title={t`${name}, ${state} — Compute › Engines`}
+              title={t`${name}, enabled — Compute › Engines`}
               className={row}
             >
-              <StatusDot tone={engine.enabled ? 'healthy' : 'away'} />
-              <span
-                className={cn(
-                  'min-w-0 truncate underline-offset-2 group-hover:underline',
-                  !engine.enabled && 'text-dim-2',
-                )}
-              >
+              <StatusDot tone="healthy" />
+              <span className="min-w-0 truncate underline-offset-2 group-hover:underline">
                 {name}
               </span>
             </Link>

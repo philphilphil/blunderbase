@@ -140,7 +140,7 @@ Jeder Schlüssel, mit seiner Voreinstellung.
 
 | Schlüssel | Voreinstellung | Was es ist |
 |---|---|---|
-| `name` | erforderlich | Eindeutig auf dieser Maschine; wird zum Namen der Engine auf dem Server |
+| `name` | erforderlich | Eindeutig auf dieser Maschine; wird zur ID der Engine auf dem Server und ist ihr angezeigter Name, bis du sie dort [umbenennst](engines.md#the-engines-page) |
 | `path` | erforderlich | Der Pfad auf **dieser** Maschine; eine Datei oder eine vollständige Kommandozeile |
 | `kind` | `uci` | `uci` oder `maia` |
 | `options` | `{}` | UCI-Optionen, beim Start gegen das geprüft, was die Datei meldet |

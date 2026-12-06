@@ -426,6 +426,10 @@ def engine_payload(engine: Engine) -> dict[str, Any]:
     return {
         "id": engine.id,
         "name": engine.name,
+        # The owner's label, the one part of the row that is not the runner's (`label` is
+        # it or else `name`), so the runner card reads the engine as every picker does.
+        "display_name": engine.display_name,
+        "label": engine.label,
         "kind": engine.kind.value,
         "version": engine.version,
         "path": engine.path,

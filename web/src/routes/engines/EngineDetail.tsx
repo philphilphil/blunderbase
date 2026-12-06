@@ -73,6 +73,12 @@ function Section({
  * spawning whatever this host happens to have at a remote path is the one thing worse than
  * a disabled button.
  *
+ * The one exception is the Name field, which writes `display_name` on every engine, a
+ * runner's included: the label is the owner's and the runner never touches it. The
+ * identity — `name`, unique, what a runner's yaml and the command line go by — is its
+ * placeholder and is shown under it as a mono ID, never edited here, so renaming an engine
+ * cannot change which engine a runner or a script means.
+ *
  * A browser runner is the same kind of row and needs different words for all of it. There
  * is no yaml to send anybody to, no machine to log into, and `path` is `wasm:stockfish-18`,
  * which is an identifier rather than a location — printed under a label saying "Path" it
@@ -114,7 +120,8 @@ export function EngineDetail({
   /** Known to be somebody else's, or not yet known to be ours. */
   const locked = remote || !hostKnown
   const runnerName = host?.runnerName ?? t`that machine`
-  const engineName = engine.name
+  const engineName = engine.label
+  const engineId = engine.name
   const enginePath = engine.path
   /**
    * Whether this engine lives inside a browser tab rather than on a filesystem.
@@ -131,7 +138,7 @@ export function EngineDetail({
   const here = installedHere(host)
   const whereItRuns = here ? t`in this browser` : t`in ${runnerName}`
   const whereItRunsLeading = here ? t`In this browser` : t`In ${runnerName}`
-  const [name, setName] = useState(engine.name)
+  const [name, setName] = useState(engine.display_name ?? '')
   const [path, setPath] = useState(engine.path)
   const [draft, setDraft] = useState<OptionDraft>(() => draftFrom(engine.options))
   const [probeAsked, setProbeAsked] = useState(false)
@@ -166,7 +173,7 @@ export function EngineDetail({
 
   const update = useUpdateEngine({
     onSuccess: (saved) => {
-      setName(saved.name)
+      setName(saved.display_name ?? '')
       setPath(saved.path)
       setDraft(draftFrom(saved.options))
     },
@@ -179,17 +186,19 @@ export function EngineDetail({
   const threads = engine.options?.Threads === undefined ? t`the default, one` : String(threadCount)
   const hashMb = engineHashMb(engine)
   const hash = hashMb === null ? t`the default` : t`${hashMb} MB`
-  const renamed = name.trim() !== engine.name
-  const repathed = path.trim() !== engine.path
+  // Blank is no display name at all: the engine reads as its ID again.
+  const renamed = (name.trim() || null) !== (engine.display_name ?? null)
+  // A locked row offers its name and nothing else, so nothing else can make it dirty.
+  const repathed = !locked && path.trim() !== engine.path
   // An options change can only be trusted once the probe has said what this binary
   // declares; until then the editor is read-only anyway.
-  const optionsChanged = probe.isSuccess && resolved.changed
+  const optionsChanged = !locked && probe.isSuccess && resolved.changed
   const dirty = renamed || repathed || optionsChanged
   const blocked = Object.keys(resolved.errors).length > 0
 
   function save() {
     const body: EngineUpdate = {}
-    if (renamed) body.name = name.trim()
+    if (renamed) body.display_name = name.trim() || null
     if (repathed) body.path = path.trim()
     if (optionsChanged && resolved.options) body.options = resolved.options
     if (Object.keys(body).length === 0) return
@@ -224,11 +233,11 @@ export function EngineDetail({
       <div className="flex items-center gap-2.5 border-b border-hairline px-3.5 py-3">
         {embedded ? (
           <span className="text-label text-dim">
-            {locked ? t`Runner-owned settings are read-only here` : t`Engine settings`}
+            {locked ? t`Only the name is editable here` : t`Engine settings`}
           </span>
         ) : (
           <>
-            <span className="text-data font-semibold text-ink">{engine.name}</span>
+            <span className="text-data font-semibold text-ink">{engine.label}</span>
             <KindBadge kind={engine.kind} />
             {engine.version ? (
               <span className="truncate font-mono text-meta text-dim">
@@ -256,27 +265,28 @@ export function EngineDetail({
           // would be three wrong instructions in a row.
           <p className="rounded-md border border-edge bg-elevated px-3 py-2.5 text-label leading-[1.6] text-dim">
             <Trans>
-              Runs <span className="font-medium text-soft">{whereItRuns}</span>. This row is the
-              tab&rsquo;s own advertisement and is rewritten every time it connects — there is no
-              file to point at and nothing here to edit. It goes away when the browser runner is
+              Runs <span className="font-medium text-soft">{whereItRuns}</span>. Everything here
+              but its name is the tab&rsquo;s own advertisement and is rewritten every time it
+              connects — there is no file to point at. It goes away when the browser runner is
               uninstalled.
             </Trans>
           </p>
         ) : remote ? (
           <p className="rounded-md border border-edge bg-elevated px-3 py-2.5 text-label leading-[1.6] text-dim">
             <Trans>
-              Advertised by <span className="font-medium text-soft">{runnerName}</span>. This row
-              is that machine&rsquo;s advertisement and is rewritten every time it connects —
-              change it in <span className="font-mono text-soft">runner.yaml</span> over there.
-              Its path is a path on that machine.
+              Advertised by <span className="font-medium text-soft">{runnerName}</span>. Apart
+              from its name, this row is that machine&rsquo;s advertisement and is rewritten
+              every time it connects — change it in{' '}
+              <span className="font-mono text-soft">runner.yaml</span> over there. Its path is a
+              path on that machine.
             </Trans>
           </p>
         ) : hostKnown ? null : (
           <p className="rounded-md border border-edge bg-elevated px-3 py-2.5 text-label leading-[1.6] text-dim">
             <Trans>
-              Which machine advertises this engine is not known yet, so nothing here is editable
-              and the binary is not probed — a runner&rsquo;s path is a path on that machine, not
-              on this one.
+              Which machine advertises this engine is not known yet, so nothing here but its name
+              is editable and the binary is not probed — a runner&rsquo;s path is a path on that
+              machine, not on this one.
             </Trans>
           </p>
         )}
@@ -285,17 +295,32 @@ export function EngineDetail({
             <Trans>Name</Trans>
           </Label>
           {/*
-            A row nobody can edit has no draft to preserve, and the runner rewrites it on
-            every connection — so it is read from the row rather than from the state this
-            card started with, which the header next to it would otherwise contradict.
+            The display name, on every engine: renaming touches no binary and no runner, so
+            it is open even while the host is unknown. Empty shows the ID, which is why the
+            ID is the placeholder.
           */}
           <Input
             id={`engine-${engine.id}-name`}
-            value={remote ? engine.name : name}
+            value={name}
+            placeholder={engineId}
             spellCheck={false}
-            readOnly={locked}
+            maxLength={64}
             onChange={(event) => setName(event.target.value)}
           />
+          <p className="text-label text-dim">
+            {remote && !inBrowser ? (
+              <Trans>
+                ID <span className="font-mono text-soft">{engineId}</span> — what{' '}
+                <span className="font-mono">runner.yaml</span> and the command line know it by.
+                Leave the name empty to show the ID.
+              </Trans>
+            ) : (
+              <Trans>
+                ID <span className="font-mono text-soft">{engineId}</span> — what the command line
+                knows it by. Leave the name empty to show the ID.
+              </Trans>
+            )}
+          </p>
         </div>
         {/*
           There is no field here for what this engine runs, and there was one: a "default
@@ -573,29 +598,45 @@ export function EngineDetail({
       <div className="mt-auto flex items-center gap-2 border-t border-hairline px-3.5 py-2.5 max-md:flex-wrap max-md:justify-end">
         {remote ? (
           // Removing the row would delete an advertisement the runner recreates on its next
-          // connection. Revoking the runner in the section below is the honest way out.
-          <p className="text-label leading-[1.6] text-dim">
-            {inBrowser ? (
-              <Trans>
-                Nothing here is editable. This row belongs to a browser tab — uninstall it under{' '}
-                <span className="font-medium text-soft">This browser</span> on{' '}
-                <TextLink to="/compute/machines" placement="inline">
-                  Machines
-                </TextLink>
-                , or revoke the runner there.
-              </Trans>
-            ) : (
-              <Trans>
-                Nothing here is editable. Change this engine in{' '}
-                <span className="font-mono text-soft">runner.yaml</span> on {runnerName}, or open{' '}
-                {runnerName} on{' '}
-                <TextLink to="/compute/machines" placement="inline">
-                  Machines
-                </TextLink>{' '}
-                to revoke it.
-              </Trans>
-            )}
-          </p>
+          // connection. Revoking the runner in the section below is the honest way out. The
+          // name is the owner's, so it is saved here like any other engine's.
+          <>
+            <p className="min-w-0 flex-1 text-label leading-[1.6] text-dim">
+              {update.isError ? (
+                <span className="text-blunder">{update.error.message}</span>
+              ) : inBrowser ? (
+                <Trans>
+                  The name is the one thing editable here. This row belongs to a browser tab —
+                  uninstall it under <span className="font-medium text-soft">This browser</span>{' '}
+                  on{' '}
+                  <TextLink to="/compute/machines" placement="inline">
+                    Machines
+                  </TextLink>
+                  , or revoke the runner there.
+                </Trans>
+              ) : (
+                <Trans>
+                  The name is the one thing editable here. Change everything else in{' '}
+                  <span className="font-mono text-soft">runner.yaml</span> on {runnerName}, or
+                  open {runnerName} on{' '}
+                  <TextLink to="/compute/machines" placement="inline">
+                    Machines
+                  </TextLink>{' '}
+                  to revoke it.
+                </Trans>
+              )}
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!renamed || update.isPending}
+              title={!renamed ? t`Nothing has changed` : undefined}
+              onClick={save}
+            >
+              {update.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+              <Trans>Save changes</Trans>
+            </Button>
+          </>
         ) : confirmDelete ? (
           <>
             <span className="flex-1 text-label text-blunder">
@@ -647,7 +688,7 @@ export function EngineDetail({
             <Button
               type="button"
               size="sm"
-              disabled={locked || !dirty || blocked || update.isPending}
+              disabled={!dirty || blocked || update.isPending}
               title={
                 blocked
                   ? t`Fix the options above first`

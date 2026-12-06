@@ -138,6 +138,7 @@ class Destination:
     """Which engine, on which host, set up how — read off the database once per reply."""
 
     engine_id: int
+    # The engine's identity, which is what a runner is told to play with.
     engine: str
     destination: str = LOCAL
     runner_id: int | None = None
@@ -145,6 +146,13 @@ class Destination:
     options: Mapping[str, Any] | None = None
     elo: int | None = None
     spec: EngineSpec | None = None
+    # What a person reads it as (`Engine.label`); None reads as `engine`.
+    label: str | None = None
+
+    @property
+    def engine_label(self) -> str:
+        """The engine as a person reads it, in the reply and in every refusal."""
+        return self.label or self.engine
 
 
 class MoveBackend(Protocol):
@@ -206,7 +214,7 @@ class PracticeBroker:
             engines.append(
                 {
                     "engine_id": engine.id,
-                    "name": engine.name,
+                    "name": engine.label,
                     "runner_id": engine.runner_id,
                     "available": reason is None,
                     "reason": reason,
@@ -229,13 +237,13 @@ class PracticeBroker:
             if self.settings.demo:
                 return "the demo does not run engines on the server"
             if not engines_service.binary_present(engine.path):
-                return f"{engine.name!r} is not at {engine.path} any more"
+                return f"{engine.label!r} is not at {engine.path} any more"
             backend = self._backends.get(LOCAL)
         else:
             backend = self._backends.get(REMOTE)
             if backend is None:
                 where = engines_service.engine_host(session, engine)
-                return f"{engine.name!r} is on {where}, which this process does not reach"
+                return f"{engine.label!r} is on {where}, which this process does not reach"
         if backend is None:
             return "this process does not serve practice"
         return backend.refusal(engine.runner_id)
@@ -251,7 +259,7 @@ class PracticeBroker:
             return {
                 "available": False,
                 "reason": (
-                    f"the model chosen for human moves, {chosen.name!r}, is on "
+                    f"the model chosen for human moves, {chosen.label!r}, is on "
                     f"{engines_service.engine_host(session, chosen)}, and a live query is "
                     f"answered here"
                 ),
@@ -279,20 +287,20 @@ class PracticeBroker:
             raise PracticeUnavailableError("this process does not serve practice")
         uci = await backend.play(target, board.fen(), movetime)
         if uci is None:
-            raise PracticeUnavailableError(f"{target.engine!r} had no move to play")
+            raise PracticeUnavailableError(f"{target.engine_label!r} had no move to play")
         try:
             move = board.parse_uci(uci)
         except ValueError:
             move = None
         if move is None or move not in board.legal_moves:
             raise PracticeUnavailableError(
-                f"{target.engine!r} answered {uci!r}, which is not a legal move here"
+                f"{target.engine_label!r} answered {uci!r}, which is not a legal move here"
             )
         return {
             "uci": board.uci(move),
             "san": board.san(move),
             "engine_id": target.engine_id,
-            "engine": target.engine,
+            "engine": target.engine_label,
             "runner_id": target.runner_id,
             "elo": target.elo,
             "movetime_ms": movetime,
@@ -314,11 +322,11 @@ class PracticeBroker:
                     raise PracticeRequestError(str(exc)) from None
             if engine.kind is not EngineKind.UCI:
                 raise PracticeRequestError(
-                    f"{engine.name!r} is a human-move model; practise against it through its "
+                    f"{engine.label!r} is a human-move model; practise against it through its "
                     f"policy, not a search"
                 )
             if not engine.enabled:
-                raise PracticeUnavailableError(f"{engine.name!r} is switched off")
+                raise PracticeUnavailableError(f"{engine.label!r} is switched off")
             reason = self._refusal(session, engine)
             if reason is not None:
                 raise PracticeUnavailableError(reason)
@@ -329,7 +337,7 @@ class PracticeBroker:
                 strength = strength_of(engines_service.declared_options(session, engine))
                 if strength is None:
                     raise PracticeRequestError(
-                        f"{engine.name!r} does not declare UCI_LimitStrength and UCI_Elo, so "
+                        f"{engine.label!r} does not declare UCI_LimitStrength and UCI_Elo, so "
                         f"it cannot be held to a rating"
                     )
                 options = strength.options(elo)
@@ -339,6 +347,7 @@ class PracticeBroker:
                 return Destination(
                     engine_id=engine.id,
                     engine=engine.name,
+                    label=engine.label,
                     destination=LOCAL,
                     options=options,
                     elo=played_at,
@@ -348,6 +357,7 @@ class PracticeBroker:
             return Destination(
                 engine_id=engine.id,
                 engine=engine.name,
+                label=engine.label,
                 destination=REMOTE,
                 runner_id=engine.runner_id,
                 runner=runner,

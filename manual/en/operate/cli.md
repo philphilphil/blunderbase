@@ -108,7 +108,7 @@ $ blunderbase engines remove sf-local
 
 | Command | What it does |
 |---|---|
-| `blunderbase engines list` | Every engine row, where it lives and what it serves |
+| `blunderbase engines list` | Every engine row, where it lives and what it serves. A renamed engine shows its name with its ID in brackets |
 | `blunderbase engines add <name> <path>` | Register a binary on this host and, optionally, give it its roles |
 | `blunderbase engines remove <name>` | Delete an engine row and unqueue what only it could have run |
 

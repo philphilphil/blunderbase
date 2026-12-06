@@ -65,7 +65,10 @@ SAMPLE_NODES = 200_000
 SAMPLE_MULTIPV = 3
 STARTING_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
-EDITABLE = frozenset({"name", "path", "kind", "options", "enabled"})
+EDITABLE = frozenset({"name", "display_name", "path", "kind", "options", "enabled"})
+# What the owner may change on a runner's engine: the label is theirs, the rest is the yaml's.
+RUNNER_EDITABLE = frozenset({"display_name"})
+DISPLAY_NAME_MAX = 64
 
 # The kind of engine each role can be served by, and nothing else. A search role asked of a
 # Maia would answer a policy where an evaluation was wanted; a human-move role asked of
@@ -247,7 +250,7 @@ def add_engine(
 def update_engine(
     session: Session, engine_id: int, *, probe: ProbeFn | None = None, **changes: Any
 ) -> Engine:
-    """Change a stored engine's name, path, kind, options or enabled flag.
+    """Change a stored engine's display name, name, path, kind, options or enabled flag.
 
     A change that could invalidate the stored options — a new path, a new kind, new options
     — re-probes the binary and validates against what it declares now. Renaming or
@@ -256,21 +259,23 @@ def update_engine(
     Which role it serves is not among the fields: that is the owner's assignment, not a
     property of the engine, and it is written by `set_role_engine`.
 
-    A runner's engine is not editable at all. The row is an advertisement from another
-    machine — its `path` is a path over there, written by that machine — and the re-probe
-    this function does would start whatever *this* host happens to find at it. The same
-    reasoning as `sample_eval`'s refusal, and the same answer: the yaml on the runner is
-    where a remote engine is changed.
+    `display_name` is the owner's label and nothing reads it but a person: blank clears it
+    back to `name`, and one that reads the same as another engine's label is refused, so no
+    two rows of a picker look alike. It is the only thing editable on a runner's engine.
+    The rest of that row is an advertisement from another machine — its `path` is a path
+    over there, written by that machine — and the re-probe this function does would start
+    whatever *this* host happens to find at it. The same reasoning as `sample_eval`'s
+    refusal, and the same answer: the yaml on the runner is where a remote engine is changed.
     """
     unknown = sorted(set(changes) - EDITABLE)
     if unknown:
         raise EngineValidationError(f"cannot change {', '.join(unknown)}")
     engine = require_engine(session, engine_id)
-    if engine.runner_id is not None:
+    if engine.runner_id is not None and set(changes) - RUNNER_EDITABLE:
         raise EngineValidationError(
-            f"{engine.name!r} is on {engine_host(session, engine)} and is edited there; "
+            f"{engine.label!r} is on {engine_host(session, engine)} and is edited there; "
             f"this row is that machine's advertisement, and it is rewritten every time it "
-            f"connects"
+            f"connects. Only its display name is kept here"
         )
 
     name = changes.get("name", engine.name)
@@ -281,6 +286,25 @@ def update_engine(
     taken = session.scalar(select(Engine.id).where(Engine.name == name, Engine.id != engine.id))
     if taken is not None:
         raise DuplicateEngineError(f"an engine named {name!r} is already registered")
+
+    display_name = changes.get("display_name", engine.display_name)
+    display_name = (display_name or "").strip() or None
+    if display_name is not None and len(display_name) > DISPLAY_NAME_MAX:
+        raise EngineValidationError(f"a display name is at most {DISPLAY_NAME_MAX} characters")
+    label = display_name or name
+    # Only a label that changes is checked: a runner may since have advertised an engine
+    # whose name reads like this one, and that must not lock every other edit of it.
+    if label != engine.label:
+        clash = session.scalar(
+            select(Engine.id).where(Engine.label == label, Engine.id != engine.id)
+        )
+        if clash is not None:
+            raise DuplicateEngineError(f"another engine is already called {label!r}")
+
+    if engine.runner_id is not None:
+        engine.display_name = display_name
+        session.commit()
+        return engine
 
     path = str(changes.get("path", engine.path)).strip()
     if not path:
@@ -295,6 +319,7 @@ def update_engine(
         engine.declared_options = _declared(probed)
 
     engine.name = name
+    engine.display_name = display_name
     engine.path = path
     engine.kind = kind
     if "enabled" in changes:
@@ -508,6 +533,8 @@ def sync_runner_engines(
         engine.streams = ad.streams
         engine.enabled = True
         engine.runner_id = runner.id
+        # `display_name` is never written here: it is the owner's label, the one part of
+        # this row that is not the runner's, and it survives every re-advertisement.
         if taken is None:
             session.add(engine)
             fresh.append(engine)
@@ -637,7 +664,7 @@ def require_engine_for_role(
     if not local_only or engine.runner_id is None:
         return engine
     raise EngineUnavailableError(
-        f"the engine assigned to {ROLE_LABELS[role]}, {engine.name!r}, is on "
+        f"the engine assigned to {ROLE_LABELS[role]}, {engine.label!r}, is on "
         f"{engine_host(session, engine)}, and this is worked out here"
     )
 
@@ -666,11 +693,13 @@ def role_status(session: Session, role: EngineRole) -> RoleStatus:
             configured=True,
             reason=f"the engine assigned to {label} is no longer registered",
         )
-    status = RoleStatus(role=role, engine_id=engine.id, engine_name=engine.name, configured=True)
+    status = RoleStatus(role=role, engine_id=engine.id, engine_name=engine.label, configured=True)
     if engine.kind is not ROLE_KINDS[role]:
         return replace(status, reason=_kind_mismatch(engine, role))
     if not engine.enabled:
-        return replace(status, reason=f"{engine.name!r} is assigned to {label} and is switched off")
+        return replace(
+            status, reason=f"{engine.label!r} is assigned to {label} and is switched off"
+        )
     if engine.runner_id is not None:
         # `binary_present` is meaningless for a path on another machine, so availability
         # is the one thing this host can actually know: whether that runner is dialled in.
@@ -678,12 +707,12 @@ def role_status(session: Session, role: EngineRole) -> RoleStatus:
         if runner is None or not runner.connected:
             where = "its runner" if runner is None else repr(runner.name)
             return replace(
-                status, reason=f"{engine.name!r} runs on {where}, which is not connected"
+                status, reason=f"{engine.label!r} runs on {where}, which is not connected"
             )
         return replace(status, available=True)
     if not binary_present(engine.path):
         what = "the model" if engine.kind is EngineKind.MAIA else "the binary"
-        return replace(status, reason=f"{what} for {engine.name!r} is no longer at {engine.path}")
+        return replace(status, reason=f"{what} for {engine.label!r} is no longer at {engine.path}")
     return replace(status, available=True)
 
 
@@ -770,11 +799,11 @@ def _kind_mismatch(engine: Engine, role: EngineRole) -> str:
     """Why this engine cannot do this job, said in terms of what the job needs."""
     if ROLE_KINDS[EngineRole(role)] is EngineKind.MAIA:
         return (
-            f"{engine.name!r} is a UCI engine, which answers with its own best move; "
+            f"{engine.label!r} is a UCI engine, which answers with its own best move; "
             f"{ROLE_LABELS[role]} needs a human-move model"
         )
     return (
-        f"{engine.name!r} is a human-move model, which answers with a policy rather than "
+        f"{engine.label!r} is a human-move model, which answers with a policy rather than "
         f"a search; {ROLE_LABELS[role]} needs a UCI engine"
     )
 
@@ -849,7 +878,7 @@ def spec_for(engine: Engine, overrides: Mapping[str, Any] | None = None) -> Engi
 
     if not is_binary_path(engine.path):
         raise EngineRunError(
-            f"{engine.name!r} is not a binary on this host: {engine.path!r} names an "
+            f"{engine.label!r} is not a binary on this host: {engine.path!r} names an "
             f"engine that only the runner advertising it can start"
         )
     return EngineSpec.build(
@@ -915,13 +944,13 @@ def sample_eval(
         # slightly wrong: there is no binary on that machine either, only a build the
         # runner loads inside itself.
         raise EngineRunError(
-            f"{engine_row.name!r} is not a binary anywhere: {engine_row.path!r} names an "
+            f"{engine_row.label!r} is not a binary anywhere: {engine_row.path!r} names an "
             f"engine inside {engine_host(session, engine_row)}, and only that runner can "
             f"run a position through it"
         )
     if engine_row.runner_id is not None:
         raise EngineRunError(
-            f"{engine_row.name!r} is on {engine_host(session, engine_row)}, and a test run "
+            f"{engine_row.label!r} is on {engine_host(session, engine_row)}, and a test run "
             f"starts the binary here; {engine_row.path!r} is a path on that machine"
         )
     position = (fen or STARTING_FEN).strip()
@@ -938,10 +967,10 @@ def sample_eval(
             else _uci_sample(engine_row, board, nodes, multipv)
         )
     except EngineError as exc:
-        raise EngineRunError(f"{engine_row.name} could not analyse the position: {exc}") from exc
+        raise EngineRunError(f"{engine_row.label} could not analyse the position: {exc}") from exc
     return {
         "engine_id": engine_row.id,
-        "engine_name": engine_row.name,
+        "engine_name": engine_row.label,
         "kind": engine_row.kind.value,
         "fen": board.fen(),
         "elapsed_ms": int((time.monotonic() - started) * 1000),

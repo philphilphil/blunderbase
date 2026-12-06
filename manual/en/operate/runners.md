@@ -133,7 +133,7 @@ Every key, with its default.
 
 | Key | Default | What it is |
 |---|---|---|
-| `name` | required | Unique on this machine; becomes the engine's name on the server |
+| `name` | required | Unique on this machine; becomes the engine's ID on the server, and the name it is shown by until you [rename it](engines.md#the-engines-page) there |
 | `path` | required | The path on **this** machine; a file or a full command line |
 | `kind` | `uci` | `uci` or `maia` |
 | `options` | `{}` | UCI options, validated at start-up against what the binary declares |

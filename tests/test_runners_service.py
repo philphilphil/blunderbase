@@ -738,6 +738,42 @@ def test_a_runner_s_engine_row_cannot_be_edited_on_this_host(session: Session) -
     assert session.get(Engine, accepted[0].engine_id).options == {"Threads": 8}
 
 
+def test_a_runner_s_engine_takes_a_display_name_and_nothing_else(session: Session) -> None:
+    """The label is the owner's; the identity and everything else stay the yaml's."""
+    runner, _token = runners_service.create_runner(session, "gpu-box")
+    accepted = engines_service.sync_runner_engines(session, runner, [_ad()])
+    engine_id = accepted[0].engine_id
+
+    def probe(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("a rename must not start anything")
+
+    engine = engines_service.update_engine(
+        session, engine_id, display_name="  Big box  ", probe=probe
+    )
+
+    assert (engine.name, engine.display_name, engine.label) == ("sf-remote", "Big box", "Big box")
+    with pytest.raises(engines_service.EngineValidationError, match="edited there"):
+        engines_service.update_engine(session, engine_id, display_name="Other", name="other")
+    session.rollback()
+    assert session.get(Engine, engine_id).name == "sf-remote"
+
+
+def test_a_re_advertisement_keeps_the_owner_s_display_name(session: Session) -> None:
+    runner, _token = runners_service.create_runner(session, "gpu-box")
+    accepted = engines_service.sync_runner_engines(session, runner, [_ad()])
+    engines_service.update_engine(session, accepted[0].engine_id, display_name="Big box")
+
+    engines_service.sync_runner_engines(session, runner, [_ad(path="/opt/stockfish")])
+
+    engine = session.get(Engine, accepted[0].engine_id)
+    assert (engine.path, engine.display_name, engine.label) == (
+        "/opt/stockfish",
+        "Big box",
+        "Big box",
+    )
+    assert runners_service.engine_payload(engine)["label"] == "Big box"
+
+
 def test_one_rejected_engine_does_not_take_the_others_with_it(session: Session) -> None:
     _local_engine(session, "stockfish")
     runner, _token = runners_service.create_runner(session, "gpu-box")

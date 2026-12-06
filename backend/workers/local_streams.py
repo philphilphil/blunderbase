@@ -91,7 +91,7 @@ class LocalStreamBackend:
 
     async def open(self, session: StreamSession) -> None:
         if session.spec is None:  # pragma: no cover - the broker always resolves one
-            raise StreamUnavailableError(f"{session.engine!r} has no local process to start")
+            raise StreamUnavailableError(f"{session.engine_label!r} has no local process to start")
         search = _Search(started=asyncio.Event())
         self._searches[session.id] = search
         search.task = asyncio.create_task(
@@ -109,7 +109,7 @@ class LocalStreamBackend:
     async def restart(self, session: StreamSession) -> None:
         search = self._searches.get(session.id)
         if search is None or search.task is None or search.task.done():
-            raise StreamUnavailableError(f"{session.engine!r} is no longer searching")
+            raise StreamUnavailableError(f"{session.engine_label!r} is no longer searching")
         search.restart = True
         if search.stop is not None:
             search.stop.set()

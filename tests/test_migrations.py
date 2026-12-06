@@ -283,6 +283,34 @@ def test_every_engine_that_predates_the_streams_flag_drives_a_board(settings: Se
     assert "streams" not in _columns(engine, "engines")
 
 
+def test_every_engine_arrives_without_a_display_name(settings: Settings) -> None:
+    """NULL reads as the engine's `name`, so every existing engine is shown as it was."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0035_collection_pinned")
+
+    engine = get_engine(settings)
+    assert "display_name" not in _columns(engine, "engines")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO engines (name, kind, path, options, enabled, created_at) "
+                "VALUES ('stockfish', 'uci', '/usr/bin/stockfish', '{}', 1, :now)"
+            ),
+            {"now": "2026-08-01 12:00:00"},
+        )
+
+    command.upgrade(config, "head")
+
+    with engine.connect() as connection:
+        row = connection.execute(text("SELECT name, display_name FROM engines")).one()
+    assert tuple(row) == ("stockfish", None)
+
+    command.downgrade(config, "0035_collection_pinned")
+
+    assert "display_name" not in _columns(engine, "engines")
+
+
 def test_the_stat_summaries_arrive_empty_over_an_existing_library(settings: Settings) -> None:
     """Nothing is folded by the migration: a game analysed before it keeps answering the
     slow way until the sweep reaches it, which is what makes the upgrade instant."""

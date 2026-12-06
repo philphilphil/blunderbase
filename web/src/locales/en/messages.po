@@ -1406,6 +1406,10 @@ msgid "Compute › Engines: set one up"
 msgstr "Compute › Engines: set one up"
 
 #: src/components/shell/SideNav.tsx
+msgid "Compute › Engines: enable one"
+msgstr "Compute › Engines: enable one"
+
+#: src/components/shell/SideNav.tsx
 msgid "{names} — Compute › Engines"
 msgstr "{names} — Compute › Engines"
 
@@ -1414,16 +1418,12 @@ msgid "No engines"
 msgstr "No engines"
 
 #: src/components/shell/SideNav.tsx
-msgid "enabled"
-msgstr "enabled"
+msgid "No engine enabled"
+msgstr "No engine enabled"
 
 #: src/components/shell/SideNav.tsx
-msgid "disabled"
-msgstr "disabled"
-
-#: src/components/shell/SideNav.tsx
-msgid "{name}, {state} — Compute › Engines"
-msgstr "{name}, {state} — Compute › Engines"
+msgid "{name}, enabled — Compute › Engines"
+msgstr "{name}, enabled — Compute › Engines"
 
 #: src/components/shell/SideNav.tsx
 msgid "Forget the saved filter “{name}”"
@@ -4637,8 +4637,8 @@ msgid "{hashMb} MB"
 msgstr "{hashMb} MB"
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "Runner-owned settings are read-only here"
-msgstr "Runner-owned settings are read-only here"
+msgid "Only the name is editable here"
+msgstr "Only the name is editable here"
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Engine settings"
@@ -4649,20 +4649,32 @@ msgid "Enabled"
 msgstr "Enabled"
 
 #: src/routes/engines/EngineDetail.tsx
+msgid "Runner-owned settings are read-only here"
+msgstr "Runner-owned settings are read-only here"
+
+#: src/routes/engines/EngineDetail.tsx
 msgid "Binary"
 msgstr "Binary"
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "Runs <0>{whereItRuns}</0>. This row is the tab’s own advertisement and is rewritten every time it connects — there is no file to point at and nothing here to edit. It goes away when the browser runner is uninstalled."
-msgstr "Runs <0>{whereItRuns}</0>. This row is the tab’s own advertisement and is rewritten every time it connects — there is no file to point at and nothing here to edit. It goes away when the browser runner is uninstalled."
+msgid "Runs <0>{whereItRuns}</0>. Everything here but its name is the tab’s own advertisement and is rewritten every time it connects — there is no file to point at. It goes away when the browser runner is uninstalled."
+msgstr "Runs <0>{whereItRuns}</0>. Everything here but its name is the tab’s own advertisement and is rewritten every time it connects — there is no file to point at. It goes away when the browser runner is uninstalled."
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "Advertised by <0>{runnerName}</0>. This row is that machine’s advertisement and is rewritten every time it connects — change it in <1>runner.yaml</1> over there. Its path is a path on that machine."
-msgstr "Advertised by <0>{runnerName}</0>. This row is that machine’s advertisement and is rewritten every time it connects — change it in <1>runner.yaml</1> over there. Its path is a path on that machine."
+msgid "Advertised by <0>{runnerName}</0>. Apart from its name, this row is that machine’s advertisement and is rewritten every time it connects — change it in <1>runner.yaml</1> over there. Its path is a path on that machine."
+msgstr "Advertised by <0>{runnerName}</0>. Apart from its name, this row is that machine’s advertisement and is rewritten every time it connects — change it in <1>runner.yaml</1> over there. Its path is a path on that machine."
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "Which machine advertises this engine is not known yet, so nothing here is editable and the binary is not probed — a runner’s path is a path on that machine, not on this one."
-msgstr "Which machine advertises this engine is not known yet, so nothing here is editable and the binary is not probed — a runner’s path is a path on that machine, not on this one."
+msgid "Which machine advertises this engine is not known yet, so nothing here but its name is editable and the binary is not probed — a runner’s path is a path on that machine, not on this one."
+msgstr "Which machine advertises this engine is not known yet, so nothing here but its name is editable and the binary is not probed — a runner’s path is a path on that machine, not on this one."
+
+#: src/routes/engines/EngineDetail.tsx
+msgid "ID <0>{engineId}</0> — what <1>runner.yaml</1> and the command line know it by. Leave the name empty to show the ID."
+msgstr "ID <0>{engineId}</0> — what <1>runner.yaml</1> and the command line know it by. Leave the name empty to show the ID."
+
+#: src/routes/engines/EngineDetail.tsx
+msgid "ID <0>{engineId}</0> — what the command line knows it by. Leave the name empty to show the ID."
+msgstr "ID <0>{engineId}</0> — what the command line knows it by. Leave the name empty to show the ID."
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Assigned to <0>{assignment}</0>."
@@ -4765,12 +4777,16 @@ msgid "The engine did not answer."
 msgstr "The engine did not answer."
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "Nothing here is editable. This row belongs to a browser tab — uninstall it under <0>This browser</0> on <1>Machines</1>, or revoke the runner there."
-msgstr "Nothing here is editable. This row belongs to a browser tab — uninstall it under <0>This browser</0> on <1>Machines</1>, or revoke the runner there."
+msgid "The name is the one thing editable here. This row belongs to a browser tab — uninstall it under <0>This browser</0> on <1>Machines</1>, or revoke the runner there."
+msgstr "The name is the one thing editable here. This row belongs to a browser tab — uninstall it under <0>This browser</0> on <1>Machines</1>, or revoke the runner there."
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "Nothing here is editable. Change this engine in <0>runner.yaml</0> on {runnerName}, or open {runnerName} on <1>Machines</1> to revoke it."
-msgstr "Nothing here is editable. Change this engine in <0>runner.yaml</0> on {runnerName}, or open {runnerName} on <1>Machines</1> to revoke it."
+msgid "The name is the one thing editable here. Change everything else in <0>runner.yaml</0> on {runnerName}, or open {runnerName} on <1>Machines</1> to revoke it."
+msgstr "The name is the one thing editable here. Change everything else in <0>runner.yaml</0> on {runnerName}, or open {runnerName} on <1>Machines</1> to revoke it."
+
+#: src/routes/engines/EngineDetail.tsx
+msgid "Save changes"
+msgstr "Save changes"
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Remove {engineName}? Analysis already stored keeps its runs."
@@ -4790,10 +4806,6 @@ msgstr "Remove engine…"
 #: src/routes/engines/EngineDetail.tsx
 msgid "Fix the options above first"
 msgstr "Fix the options above first"
-
-#: src/routes/engines/EngineDetail.tsx
-msgid "Save changes"
-msgstr "Save changes"
 
 #: src/routes/engines/EngineInventory.tsx
 #: src/routes/engines/EnginesPage.tsx

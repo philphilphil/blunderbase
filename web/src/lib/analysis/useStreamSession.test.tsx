@@ -62,6 +62,7 @@ const STATUS: RunnersStatus = {
       {
         id: 1,
         name: 'stockfish',
+        label: 'stockfish',
         kind: 'uci',
         path: '/usr/games/stockfish',
         enabled: true,
@@ -87,6 +88,7 @@ const STATUS: RunnersStatus = {
         {
           id: 7,
           name: 'sf-remote',
+          label: 'sf-remote',
           kind: 'uci',
           path: '/usr/games/stockfish',
           enabled: true,
@@ -95,6 +97,7 @@ const STATUS: RunnersStatus = {
         {
           id: 8,
           name: 'sf-remote-2',
+          label: 'sf-remote-2',
           kind: 'uci',
           path: '/usr/games/stockfish',
           enabled: true,

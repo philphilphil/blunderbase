@@ -620,7 +620,7 @@ class AnalysisWorkers:
                 )
             if not engines_service.binary_present(engine.path):
                 raise analysis.AnalysisError(
-                    f"the binary for {engine.name!r} is no longer at {engine.path}"
+                    f"the binary for {engine.label!r} is no longer at {engine.path}"
                 )
             plan = analysis.build_plan(session, run)
             maia = engines_service.maia_engine_for_host(session, None)
@@ -672,11 +672,11 @@ def _named_engine_gone(engine_id: int | None, engine: Engine | None) -> str:
         )
     if not engine.enabled:
         return (
-            f"{engine.name!r}, the engine this run was asked for, is "
+            f"{engine.label!r}, the engine this run was asked for, is "
             f"switched off; enable it or ask for the analysis again on another engine"
         )
     return (
-        f"{engine.name!r}, the engine this run was asked for, now lives "
+        f"{engine.label!r}, the engine this run was asked for, now lives "
         f"on a runner; ask for the analysis again so it is queued there"
     )
 

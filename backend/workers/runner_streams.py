@@ -88,7 +88,7 @@ class RemoteStreamBackend:
     async def open(self, session: StreamSession) -> None:
         runner_id = session.runner_id
         if runner_id is None:  # pragma: no cover - the broker resolves one before it gets here
-            raise StreamUnavailableError(f"{session.engine!r} belongs to no runner")
+            raise StreamUnavailableError(f"{session.engine_label!r} belongs to no runner")
         state = self.gateway.state(runner_id)
         if state is None:
             # The row said connected when the engine was resolved and the link has gone

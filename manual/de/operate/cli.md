@@ -110,7 +110,7 @@ $ blunderbase engines remove sf-local
 
 | Befehl | Wirkung |
 |---|---|
-| `blunderbase engines list` | Jede Engine-Zeile, wo sie liegt und was sie bedient |
+| `blunderbase engines list` | Jede Engine-Zeile, wo sie liegt und was sie bedient. Eine umbenannte Engine erscheint mit ihrem Namen und der ID in Klammern |
 | `blunderbase engines add <name> <path>` | Ein Programm auf diesem Host registrieren und ihm wahlweise gleich seine Rollen geben |
 | `blunderbase engines remove <name>` | Eine Engine-Zeile löschen und aus der Warteschlange nehmen, was nur sie hätte rechnen können |
 

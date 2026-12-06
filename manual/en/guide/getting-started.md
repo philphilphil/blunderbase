@@ -18,8 +18,9 @@ above it stays plain, and pointing at a row only brightens its text. `⌘1` to `
 first pages; a row's tooltip names its key. The button at the end of the name row folds
 the rail to icons; folded, pointing at the logo turns it into the button that unfolds it.
 
-The foot of the rail lists your engines, one per line, each with a dot: green when it is
-enabled, grey when it is not. Any of them leads to **Compute › Engines**. With
+The foot of the rail lists your enabled engines, one per line, each with a green dot. A
+disabled engine is not listed; when all of them are disabled, one grey line says **No engine
+enabled**. Any of these lines leads to **Compute › Engines**. With
 [correspondence](correspondence.md) on and a search running, a **Correspondence** line
 under them shows the searches in use out of the slots (`1/2`), and pointing at it lists
 the rest. Last comes **Settings**, which opens the settings menu upwards, and the

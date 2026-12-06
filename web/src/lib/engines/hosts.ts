@@ -27,6 +27,7 @@ import type {
 
 export interface EngineHost {
   engineId: number
+  /** What a person reads it as: the engine's `label`, not its identity. */
   name: string
   kind: EngineKind
   enabled: boolean
@@ -86,7 +87,7 @@ function hostOf(engine: RunnerEngine, runner: RunnerResponse | null): EngineHost
 
   return {
     engineId: engine.id,
-    name: engine.name,
+    name: engine.label,
     kind: engine.kind,
     enabled: engine.enabled,
     path: engine.path ?? null,

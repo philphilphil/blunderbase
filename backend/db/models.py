@@ -15,9 +15,12 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     false,
+    func,
     true,
 )
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.sql.elements import ColumnElement
 
 from backend.db.base import Base
 from backend.db.enums import (
@@ -137,7 +140,13 @@ class Engine(Base):
     __table_args__ = (Index("ix_engines_runner_id", "runner_id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # The engine's identity: unique, what a runner's advertisement is matched by and what a
+    # runner is told to start. A runner writes it from its yaml, so it is not the owner's
+    # to change there — what a person reads is `label`.
     name: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    # The owner's name for it, editable on every engine, a runner's included. NULL means
+    # the engine is shown by `name`. Never written by a runner's advertisement.
+    display_name: Mapped[str | None] = mapped_column(String(64))
     kind: Mapped[EngineKind] = mapped_column(EnumString(EngineKind), nullable=False)
     path: Mapped[str] = mapped_column(String(512), nullable=False)
     version: Mapped[str | None] = mapped_column(String(64))
@@ -163,6 +172,22 @@ class Engine(Base):
     # advertisement of what it can run, and `path` is a path on *its* filesystem.
     runner_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("runners.id"))
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
+
+    @hybrid_property
+    def label(self) -> str:
+        """What a person reads the engine as: the owner's display name, else its `name`.
+
+        The one definition of it, in Python and in SQL alike (`select(Engine.label)`), so a
+        picker, an error sentence and an MCP answer cannot disagree about what an engine is
+        called. Anything a machine reads — a runner's protocol, its yaml, uniqueness — stays
+        on `name`.
+        """
+        return self.display_name or self.name
+
+    @label.inplace.expression
+    @classmethod
+    def _label_expression(cls) -> ColumnElement[str]:
+        return func.coalesce(cls.display_name, cls.name)
 
 
 class Runner(Base):

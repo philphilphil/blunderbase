@@ -141,10 +141,13 @@ class StreamSession:
     fen: str
     multipv: int
     engine_id: int
+    # The engine's identity, which is what a runner is told to start.
     engine: str
     runner_id: int | None = None
     runner: str | None = None
     destination: str = LOCAL
+    # What a person reads it as (`Engine.label`); None reads as `engine`.
+    label: str | None = None
     state: str = STATE_STARTING
     reason: str | None = None
     error: str | None = None
@@ -160,6 +163,11 @@ class StreamSession:
     # thread so no backend has to open a Session of its own.
     spec: EngineSpec | None = None
 
+    @property
+    def engine_label(self) -> str:
+        """The engine as a person reads it, in every payload, event and sentence."""
+        return self.label or self.engine
+
     def payload(self) -> dict[str, Any]:
         return {
             "id": self.id,
@@ -167,7 +175,7 @@ class StreamSession:
             "fen": self.fen,
             "multipv": self.multipv,
             "engine_id": self.engine_id,
-            "engine": self.engine,
+            "engine": self.engine_label,
             "runner_id": self.runner_id,
             "runner": self.runner,
             "state": self.state,
@@ -192,6 +200,7 @@ class Destination:
     runner_id: int | None = None
     runner: str | None = None
     spec: EngineSpec | None = None
+    label: str | None = None
 
 
 class StreamBroker:
@@ -311,6 +320,7 @@ class StreamBroker:
                 multipv=multipv,
                 engine_id=target.engine_id,
                 engine=target.engine,
+                label=target.label,
                 runner_id=target.runner_id,
                 runner=target.runner,
                 destination=target.destination,
@@ -331,13 +341,13 @@ class StreamBroker:
         except Exception as exc:
             self._forget(session)
             raise StreamUnavailableError(
-                f"{session.engine!r} could not start an analysis: {_message(exc)}"
+                f"{session.engine_label!r} could not start an analysis: {_message(exc)}"
             ) from exc
         if self._open.get(session.id) is not session:
             # Closed or replaced while it was starting. Whoever did that has already
             # stopped the backend, so there is nothing here but a board to be honest with.
             raise StreamUnavailableError(
-                f"the analysis board was closed while {session.engine!r} was starting"
+                f"the analysis board was closed while {session.engine_label!r} was starting"
             )
         events_service.emit(
             {
@@ -345,7 +355,7 @@ class StreamBroker:
                 "session_id": session.id,
                 "surface": session.surface,
                 "engine_id": session.engine_id,
-                "engine": session.engine,
+                "engine": session.engine_label,
                 "runner_id": session.runner_id,
                 "runner": session.runner,
                 "fen": session.fen,
@@ -459,7 +469,7 @@ class StreamBroker:
                 "session_id": session.id,
                 "seq": session.seq,
                 "engine_id": session.engine_id,
-                "engine": session.engine,
+                "engine": session.engine_label,
                 "runner_id": session.runner_id,
                 "fen": session.fen,
                 "multipv": session.multipv,
@@ -566,23 +576,24 @@ class StreamBroker:
                 )
             if engine.kind is EngineKind.MAIA:
                 raise StreamRequestError(
-                    f"{engine.name!r} is a human-move model, which answers with a policy "
+                    f"{engine.label!r} is a human-move model, which answers with a policy "
                     f"rather than a search; an analysis board needs a UCI engine"
                 )
             if not engine.enabled:
-                raise StreamUnavailableError(f"{engine.name!r} is switched off")
+                raise StreamUnavailableError(f"{engine.label!r} is switched off")
             if not engine.streams:
                 # Its host's own word, from the advertisement. The picker already hides one
                 # of these, but a coach or a script asking by id must get a sentence rather
                 # than a session that waits forever for a `stream_started`.
                 raise StreamUnavailableError(
-                    f"{engine.name!r} is on a host that takes queue work but drives no "
+                    f"{engine.label!r} is on a host that takes queue work but drives no "
                     f"analysis board"
                 )
             if engine.runner_id is None:
                 return Destination(
                     engine_id=engine.id,
                     engine=engine.name,
+                    label=engine.label,
                     destination=LOCAL,
                     spec=engines_service.spec_for(engine),
                 )
@@ -590,11 +601,12 @@ class StreamBroker:
             if runner is None or not runner.connected:
                 where = "its runner" if runner is None else repr(runner.name)
                 raise StreamUnavailableError(
-                    f"{engine.name!r} runs on {where}, which is not connected"
+                    f"{engine.label!r} runs on {where}, which is not connected"
                 )
             return Destination(
                 engine_id=engine.id,
                 engine=engine.name,
+                label=engine.label,
                 destination=REMOTE,
                 runner_id=runner.id,
                 runner=runner.name,

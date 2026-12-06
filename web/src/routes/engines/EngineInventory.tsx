@@ -93,7 +93,7 @@ export function EngineInventory({
       {engines.map((engine) => {
         const host = hosts.get(engine.id)
         const expanded = openDetail === `engine:${engine.id}`
-        const engineName = engine.name
+        const engineName = engine.label
         const state = engineState(engine, host, hostKnown, i18n)
         return (
           <div key={engine.id} className="border-t border-hairline">
@@ -121,7 +121,7 @@ export function EngineInventory({
                   tone={state.tone === 'on' ? 'healthy' : state.tone === 'bad' ? 'degraded' : 'away'}
                 />
                 <span className="truncate text-lead font-medium text-ink">
-                  {engine.name}
+                  {engine.label}
                 </span>
                 {engine.version ? (
                   <span className="truncate font-mono text-meta text-faint">

@@ -1521,6 +1521,24 @@ def test_an_engine_can_be_renamed_and_disabled_without_touching_its_binary(
     assert response.json()["enabled"] is False
 
 
+def test_an_engine_display_name_round_trips_and_clears(
+    api: TestClient, seeded: dict[str, int]
+) -> None:
+    url = f"/engines/{seeded['engine_id']}"
+    name = api.get(url).json()["name"]
+    assert (api.get(url).json()["display_name"], api.get(url).json()["label"]) == (None, name)
+
+    renamed = api.patch(url, json={"display_name": " Desk Fish "})
+
+    assert renamed.status_code == 200
+    assert (renamed.json()["name"], renamed.json()["display_name"]) == (name, "Desk Fish")
+    assert renamed.json()["label"] == "Desk Fish"
+    assert api.get("/engines/roles").json()["roles"][0]["engine_name"] == "Desk Fish"
+
+    cleared = api.patch(url, json={"display_name": ""}).json()
+    assert (cleared["display_name"], cleared["label"]) == (None, name)
+
+
 def test_probing_a_binary_stores_nothing(api: TestClient, engine_command: str) -> None:
     body = api.post("/engines/probe", json={"path": engine_command}).json()
 

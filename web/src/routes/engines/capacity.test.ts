@@ -8,6 +8,7 @@ import type { EngineRoles } from './roles'
 function engine(over: Partial<EngineResponse> & { id: number }): EngineResponse {
   return {
     name: `engine-${over.id}`,
+    label: `engine-${over.id}`,
     kind: 'uci',
     path: '/usr/games/stockfish',
     options: {},

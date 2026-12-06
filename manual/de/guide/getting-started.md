@@ -20,8 +20,10 @@ ersten Seiten, und der Tooltip einer Zeile nennt ihre Taste. Der Knopf am Ende d
 mit dem Namen klappt die Leiste zu Symbolen ein; eingeklappt wird das Logo unter der Maus
 zu dem Knopf, der sie wieder aufklappt.
 
-Unten in der Leiste stehen deine Engines, eine pro Zeile, jede mit einem Punkt: grün, wenn
-sie eingeschaltet ist, grau, wenn nicht. Jede führt zu **Rechenleistung › Engines**. Ist
+Unten in der Leiste stehen deine eingeschalteten Engines, eine pro Zeile, jede mit einem
+grünen Punkt. Ausgeschaltete Engines fehlen hier; sind alle ausgeschaltet, steht dort in einer
+grauen Zeile **Keine Engine eingeschaltet**. Jede dieser Zeilen führt zu **Rechenleistung ›
+Engines**. Ist
 [Fernschach](correspondence.md) eingeschaltet und läuft eine Suche, zeigt eine Zeile
 **Fernschach** darunter die belegten Plätze (`1/2`), und fährst du darüber, steht dort der
 Rest. Zuletzt kommt **Einstellungen**, darüber öffnet sich das Einstellungsmenü nach oben,

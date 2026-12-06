@@ -23,6 +23,14 @@ asks before it deletes the row, and only **Remove** in its place does. `Threads`
 costs; how many processes a machine runs at once is not decided here but on
 [Machines](runners.md), the page beside this one.
 
+The card's **Name** is what the engine is called on every screen — the rail, the pickers,
+the roles, the analysis board, the correspondence panes — and you can change it on any
+engine, one a runner advertises included. It is a label over the engine's **ID**, the name
+it was added with or that its runner's `runner.yaml` gives it, and the ID never changes
+here: it is the field's placeholder and is printed under it, and it is what `runner.yaml`
+and the [command line](#from-the-command-line) go by. Empty the field and the engine is
+shown by its ID again. Two engines cannot be shown by the same name.
+
 ## Adding an engine
 
 **Add an engine**, in the title bar of the Engines page, asks for three things. A path-based
@@ -31,7 +39,7 @@ yaml, and the engine in your browser is a one-press install on Machines.
 
 | Field | What goes in it |
 |---|---|
-| Name | Yours to choose. Unique, and how the engine is named everywhere else |
+| Name | Yours to choose and unique. It becomes the engine's ID, and the name it is shown by until you give it another on its card |
 | Path | A file, a full command line with arguments, or a name on `PATH` |
 | Kind | `uci` for a search engine, `maia` for a human-move model |
 
@@ -73,9 +81,9 @@ On an engine's card, open **More settings**.
 - **Test run** searches one position with this engine and shows what came back. Set the
   **Position**, **Nodes** and **Lines**; a Maia engine offers **Ratings** instead.
 
-An engine a runner advertises is read-only here, and its test run is refused rather than
-starting whatever *this* host has at that path. Its truth is the runner's own configuration
-file.
+An engine a runner advertises is read-only here apart from its name, and its test run is
+refused rather than starting whatever *this* host has at that path. Its truth is the
+runner's own configuration file.
 
 ## Capacity
 
@@ -192,6 +200,10 @@ $ blunderbase engines remove sf-local
 name instead of refusing, which makes the command safe to re-run and is how you follow a
 binary that moved. `--role` takes a role from whatever holds it; without it, only unassigned
 roles are filled. An engine a runner advertises cannot be changed here.
+
+The command line goes by each engine's ID, never by the name you gave it on the page:
+`add`, `remove` and `--engine` take the ID, and `list` shows the page's name with the ID in
+brackets beside it wherever the two differ.
 
 Every flag is in [Command line](cli.md#engines).
 

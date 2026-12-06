@@ -256,7 +256,7 @@ class LiveMaia:
         try:
             adapter = MaiaAdapter(engine.path, options=engine.options or {})
         except HumanModelUnavailableError as exc:
-            raise LiveMaiaUnavailableError(f"{engine.name!r} could not be started: {exc}") from exc
+            raise LiveMaiaUnavailableError(f"{engine.label!r} could not be started: {exc}") from exc
         self._adapter = adapter
         self._spec = spec
         logger.info("live Maia session opened on %s", engine.name)
@@ -296,7 +296,7 @@ class LiveMaia:
         elsewhere = _any_maia(session)
         if elsewhere is not None:
             raise LiveMaiaUnavailableError(
-                f"the model chosen for human moves, {elsewhere.name!r}, is on "
+                f"the model chosen for human moves, {elsewhere.label!r}, is on "
                 f"{engines_service.engine_host(session, elsewhere)}, and a live query is "
                 f"answered here; register a Maia on this host and choose it to use it on "
                 f"the board"
