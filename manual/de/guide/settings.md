@@ -69,7 +69,7 @@ Seite, auf der du ihn geschlossen hast.
 | **Brett** | **Notation** | Wie die Figuren geschrieben werden, auf jeder Seite: deutsche Buchstaben (`Sc3`), englische Buchstaben (`Nc3`) oder Figurinen (`♞c3`) |
 | | **Pfeile** | Den Zug der Engine, den Zug von Maia und den gespielten Zug auf der gezeigten Stellung einzeichnen oder nicht |
 | | **Ton** | Ein Klick bei jedem Zug, und wie laut |
-| **Bewertungsverlauf** | **Bewertungsverlauf** | Gefüllte Kurve (Standard) oder Balken; und welche Markierungen er trägt |
+| **Bewertungsverlauf** | **Bewertungsverlauf** | Gefüllte Kurve (Standard) oder Balken; und wie grobe Fehler und Fehler darauf markiert sind: mit Punkten (Standard), mit den Zeichen `??` und `?` oder gar nicht |
 | **Variantenvorschau** | **Zeigen auf eine Variante** | Was beim Zeigen auf eine Engine-Variante passiert: Pfeile, Geisterfiguren, Abspielen auf dem Brett, ein kleines Brett neben der Variante oder nichts |
 | | **Darstellung** | Wie viele Züge der Variante gezeichnet werden, nach Seite gefärbt oder nicht, verblassend oder nicht, und nummerierte Marken darauf |
 | | **Ein einzelner Zug** | Ob das Zeigen auf einen Zug der Variante diese Stellung zeigt, und wie viele Züge danach gezeichnet werden |

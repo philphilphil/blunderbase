@@ -30,8 +30,8 @@ afterEach(() => {
 })
 
 describe('evalGraphPrefs', () => {
-  it('draws the filled curve with glyph marks until someone says otherwise', () => {
-    expect(EVAL_GRAPH_DEFAULTS).toEqual({ style: 'area', marks: 'glyphs' })
+  it('draws the filled curve with dot marks until someone says otherwise', () => {
+    expect(EVAL_GRAPH_DEFAULTS).toEqual({ style: 'area', marks: 'dots' })
   })
 
   it('writes the chosen shape straight through', () => {
@@ -53,7 +53,7 @@ describe('evalGraphPrefs', () => {
       setEvalGraphPrefs({})
       expect(JSON.parse(window.localStorage.getItem(EVAL_GRAPH_KEY) ?? '{}')).toEqual({
         style: 'area',
-        marks: 'glyphs',
+        marks: 'dots',
       })
     },
   )

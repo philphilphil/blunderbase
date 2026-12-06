@@ -23,15 +23,18 @@ export type EvalGraphMarks = 'none' | 'dots' | 'glyphs'
 export interface EvalGraphPrefs {
   style: EvalGraphStyle
   /**
-   * How a blunder or a mistake is marked. `glyphs` by default — the move table's own `??`
-   * and `?`, which name the severity where a disc only codes it in a colour the reader has
-   * to have learnt. `dots` is that disc, for whoever finds the tabs loud; `none` is the bare
-   * plot, where a blunder is still visible as the jump that produced it.
+   * How a blunder or a mistake is marked. `dots` by default — a quiet disc that sits on the
+   * filled curve without covering it, so the shape of the game stays the thing the eye
+   * reads and the disc only says *that* something went wrong there, in the severity's
+   * colour. `glyphs` is the louder option for whoever wants it: the move table's own `??`
+   * and `?` on a small tab, which name the severity rather than code it, at the cost of a
+   * box over the plot. `none` is the bare plot, where a blunder is still visible as the
+   * jump that produced it.
    */
   marks: EvalGraphMarks
 }
 
-export const EVAL_GRAPH_DEFAULTS: EvalGraphPrefs = { style: 'area', marks: 'glyphs' }
+export const EVAL_GRAPH_DEFAULTS: EvalGraphPrefs = { style: 'area', marks: 'dots' }
 
 export const EVAL_GRAPH_KEY = 'blunderbase.evalGraph'
 

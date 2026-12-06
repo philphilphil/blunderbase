@@ -64,10 +64,13 @@ tick when it has.
 ## Read the evaluation graph
 
 The curve under the board is the evaluation move by move, on the pane's **Evaluation**
-tab; clicking it seeks. **only mine**, at the right of that pane's tabs, marks only your
-own flagged moves on the curve. Its shape and its marks are board settings. Drawn as bars,
-a column whose position is a forced mate carries a `#` at its tip, when the column is wide
-enough to hold one.
+tab; clicking it seeks. Three faint lines give it a scale in pawns, the unit of the score
+that appears when you hover: `0` on the middle line, `+3` and `−3` on the lines above and
+below it. The curve itself is drawn in winning chances, so a lead of more than three pawns
+flattens out towards the edge instead of running off it. **only mine**, at the right of
+that pane's tabs, marks only your own flagged moves on the curve. Its shape and its marks
+are board settings. Drawn as bars, a column whose position is a forced mate carries a `#`
+at its tip, when the column is wide enough to hold one.
 
 ## See how long each move took
 

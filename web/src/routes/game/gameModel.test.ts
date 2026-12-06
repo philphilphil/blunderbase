@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import type { GameRunSummary, MomentResponse, MoveRow } from '@/lib/api/types'
+import { winPercent } from '@/lib/chess/evaluation'
 
 import {
   barLayout,
+  EVAL_SCALE,
+  EVAL_SCALE_CP,
   mateTip,
   bestRun,
   buildGameLine,
@@ -709,6 +712,23 @@ describe('mateTip', () => {
   it('leaves out the sign where the column cannot hold it', () => {
     expect(mateTip({ x: 0, top: 0, bottom: 80, width: 2, up: true }, 8)).toBeNull()
     expect(mateTip({ x: 0, top: 0, bottom: 6, width: 6, up: true }, 8)).toBeNull()
+  })
+})
+
+describe('EVAL_SCALE', () => {
+  // The readout says pawns, so the scale does, with the design's minus sign.
+  it('labels the lines in pawns, top to bottom', () => {
+    expect(EVAL_SCALE.map((line) => line.label)).toEqual(['+3', '0', '−3'])
+  })
+
+  // Not the quarter lines: each sits where the app's own curve puts that score.
+  it('places each line at the win percentage of its score', () => {
+    expect(EVAL_SCALE.map((line) => line.value)).toEqual([
+      winPercent({ cp: EVAL_SCALE_CP }),
+      50,
+      winPercent({ cp: -EVAL_SCALE_CP }),
+    ])
+    expect(EVAL_SCALE[0].value).not.toBe(75)
   })
 })
 

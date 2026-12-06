@@ -5,7 +5,13 @@ import { GLYPHS, glyphFor } from '@/lib/chess/classification'
 import type { EvalGraphMarks } from '@/lib/ui/evalGraphPrefs'
 import { scalePx } from '@/lib/ui/scale'
 
-import { barLayout, mateTip, pointSide, type Side } from '../gameModel'
+import {
+  barLayout,
+  mateTip,
+  pointSide,
+  type ScaleLine,
+  type Side,
+} from '../gameModel'
 import { EDGE_BLACK, EDGE_WHITE, FILL_BLACK, FILL_WHITE, GRAPH_BG } from './graphTokens'
 
 /**
@@ -136,6 +142,60 @@ export function PlotBars({
 }
 
 /**
+ * Where a scale line on a 0–100 value axis stands, as a CSS `top` within a box the chart
+ * fills: the chart's top margin, then the line's share of the plot between the margins —
+ * the same arithmetic recharts' own y scale does, so a label beside the box lands level
+ * with its line inside it at any height, without measuring anything.
+ */
+export function scaleTop(value: number, margin: { top: number; bottom: number }): string {
+  return `calc(${margin.top}px + ${(100 - value) / 100} * (100% - ${margin.top + margin.bottom}px))`
+}
+
+/**
+ * The labels of a plot's scale lines — tiny mono figures in a column outside the plot's
+ * box, on the pane's own ground, right-aligned and each level with its line, the way an
+ * axis is labelled. The lines themselves are the caller's `ReferenceLine`s; this only says
+ * what they are. It hangs off the left edge of its positioned parent — the box the chart
+ * fills — into a 1rem margin the caller leaves there, and takes the chart's top and bottom
+ * margins.
+ *
+ * Outside the box rather than in it. Drawn on the plot, a label had to cut a hole in the
+ * fill to stay legible and three numbers sitting on the curve read as part of the data; in
+ * a gutter inside the box they made the box a wider, emptier thing than the plot it holds.
+ * Beside it they read as the axis's labels and nothing more.
+ *
+ * Every label always shows: the plot's floor height (2.875rem) still leaves the three a
+ * label's height apart, and out here an outer one has no edge to be clipped at.
+ */
+export function PlotScale({
+  lines,
+  margin,
+  testId,
+}: {
+  lines: readonly ScaleLine[]
+  margin: { top: number; bottom: number }
+  testId: string
+}) {
+  return (
+    <div
+      data-testid={testId}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 right-full w-4 font-mono tabular text-meta text-dim"
+    >
+      {lines.map((line) => (
+        <span
+          key={line.value}
+          className="absolute right-1 -translate-y-1/2 leading-none"
+          style={{ top: scaleTop(line.value, margin) }}
+        >
+          {line.label}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/**
  * The ink a filled mark carries its glyph in. Only the two marked severities need one, and
  * both are the token the rest of the app uses for text on that colour — the pair flips with
  * the theme, because in light mode the fill is the dark half of the pair.
@@ -149,11 +209,12 @@ const MARK_INK: Record<MarkedGlyph, string> = {
  * Blunders and mistakes where they happened — the two the legend names; every other ply
  * draws nothing, and so does the opponent's when `side` narrows the marks to one player.
  *
- * The default mark is the move table's own `??` and `?` on a small filled tab, which is the
- * whole argument for it: a disc says *that* something happened here and leaves the severity
- * to a colour the reader has to have learnt, where the glyph says which it was in the
- * vocabulary they have been clicking on all game. It is louder, so all three settings are
- * offered — the tab, the plain disc, or a bare plot where a blunder is still visible as the
+ * The default mark is a plain disc in the severity's colour: it sits on the filled curve
+ * without covering it, so the shape of the game stays what the eye reads and the disc only
+ * says *that* something happened here. The louder option is the move table's own `??` and
+ * `?` on a small filled tab, which says which it was in the vocabulary the reader has been
+ * clicking on all game rather than in a colour they have to have learnt. All three settings
+ * are offered — the disc, the tab, or a bare plot where a blunder is still visible as the
  * jump that produced it.
  *
  * Drawn as a layer off the chart's scales rather than as the curve's `dot`, because a tab

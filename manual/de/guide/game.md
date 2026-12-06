@@ -73,8 +73,11 @@ Zwischenablage, und das Symbol wird zum Haken, sobald das geklappt hat.
 ## Der Bewertungsverlauf { #read-the-evaluation-graph }
 
 Die Kurve unter dem Brett ist die Bewertung Zug für Zug, auf dem Reiter **Bewertung**
-dieses Felds; ein Klick darauf springt an die Stelle. **nur meine**, rechts neben den
-Reitern, markiert auf der Kurve nur deine eigenen Fehler. Form und Markierungen der Kurve
+dieses Felds; ein Klick darauf springt an die Stelle. Drei feine Linien geben ihr einen
+Maßstab in Bauern, derselben Einheit wie die Zahl, die beim Darüberfahren erscheint: `0`
+auf der Mittellinie, `+3` und `−3` auf den Linien darüber und darunter. Gezeichnet wird
+die Gewinnchance, darum läuft ein Vorsprung von mehr als drei Bauern zum Rand hin flach
+aus, statt über ihn hinauszuschießen. **nur meine**, rechts neben den Reitern, markiert auf der Kurve nur deine eigenen Fehler. Form und Markierungen der Kurve
 sind Bretteinstellungen. Als Balken gezeichnet trägt eine Säule, deren Stellung ein
 erzwungenes Matt ist, ein `#` an der Spitze, sofern sie breit genug dafür ist.
 

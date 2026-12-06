@@ -37,7 +37,7 @@ import type {
   NoteResponse,
 } from '@/lib/api/types'
 import { isFlagged } from '@/lib/chess/classification'
-import { winPercent, type Score } from '@/lib/chess/evaluation'
+import { MINUS, winPercent, type Score } from '@/lib/chess/evaluation'
 import { formatClock } from '@/lib/chess/timeControl'
 import { writeDate, type DateFormat } from '@/lib/i18n/dateFormat'
 
@@ -734,6 +734,31 @@ export function mateTip(
   const inset = size * 0.75
   return { x: bar.x, y: bar.up ? bar.top + inset : bar.bottom - inset, size }
 }
+
+/** One labelled line of a plot's scale: where it stands on the value axis, and what it says. */
+export interface ScaleLine {
+  value: number
+  label: string
+}
+
+/** How far from level the eval graph's outer scale lines stand: three pawns either way. */
+export const EVAL_SCALE_CP = 300
+
+/**
+ * The eval graph's scale, top to bottom: `+3`, `0`, `−3`, in pawns.
+ *
+ * Pawns because the hover readout over the same plot speaks pawns (`formatScore`), as does
+ * every eval in the move table; a win-percentage scale would be the one place in the app
+ * that did. The plot itself stays in White's win percentage, so each line is placed by the
+ * app's own conversion (`winPercent`, the backend's curve) rather than at a round fraction
+ * of the height. Three pawns comes to about 75.1 % — close to the old quarter line, but a
+ * label on a line drawn at 75 would be a figure the line did not quite mean, and one
+ * constant changed in the curve would leave it meaning something else entirely.
+ */
+export const EVAL_SCALE: readonly ScaleLine[] = [EVAL_SCALE_CP, 0, -EVAL_SCALE_CP].map((cp) => ({
+  value: winPercent({ cp }),
+  label: cp === 0 ? '0' : `${cp > 0 ? '+' : MINUS}${Math.abs(cp) / 100}`,
+}))
 
 /**
  * The same game with everything an engine said about it taken off (⇧E,

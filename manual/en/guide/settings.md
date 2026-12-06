@@ -64,7 +64,7 @@ side (across the top on a phone); it opens again on the page you closed it on.
 | **Board** | **Notation** | How the pieces are written, on every screen: letters in the language of the app (`Nc3` in English, `Sc3` in German), English letters whatever the language, or figurines (`♞c3`) |
 | | **Arrows** | Draw the engine's move, Maia's move and the played move on the position shown, or not |
 | | **Sound** | A click as each move lands, and how loud |
-| **Eval graph** | **Evaluation graph** | A filled curve (the default) or bars; and which marks it carries |
+| **Eval graph** | **Evaluation graph** | A filled curve (the default) or bars; and how blunders and mistakes are marked on it: dots (the default), the `??` and `?` glyphs, or nothing |
 | **Line preview** | **Pointing at a line** | What pointing at an engine line does: arrows, ghost pieces, a replay on the board, a small board beside the line, or nothing |
 | | **Drawing** | How many moves of the line are drawn, coloured by side or not, fading or not, and numbered badges on them |
 | | **One move of a line** | Whether pointing at one move of a line shows that position, and how many moves after it are drawn |

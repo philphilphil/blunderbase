@@ -16,13 +16,14 @@ import { useEvalGraphPrefs } from '@/lib/ui/evalGraphPrefs'
 import { scaleMargin, scalePx } from '@/lib/ui/scale'
 
 import {
+  EVAL_SCALE,
   type CurvePoint,
   type GameAnalysisSummary,
   type MoveTimePoint,
   type PlayerAnalysisSummary,
 } from '../gameModel'
 import { usePlyLabel } from '../plyNumbering'
-import { padForBars, PlotBars, PlotMarks, type PlotPoint } from './graphParts'
+import { padForBars, PlotBars, PlotMarks, PlotScale, type PlotPoint } from './graphParts'
 import { FILL_BLACK, FILL_WHITE } from './graphTokens'
 import { MoveTimePlot, TimeTallies } from './MoveTimeGraph'
 import { TAB_ROW } from './paneTabs'
@@ -30,6 +31,13 @@ import { PaneTab, PaneTabList } from './PaneTabList'
 
 const AXIS = 50
 const CURVE = 'var(--bb-text-2)'
+/** The scale's lines other than the axis, which is drawn on its own in a stronger tone. */
+const GRID = EVAL_SCALE.filter((line) => line.value !== AXIS)
+/**
+ * The chart's margins inside its box. Shared with `PlotScale`, which places its labels
+ * outside the box by the same arithmetic, so the two can never disagree about where a line is.
+ */
+const PLOT_MARGIN = scaleMargin({ top: 4, right: 0, bottom: 2, left: 0 })
 
 const CONFIG: ChartConfig = { win: { label: <Trans>White</Trans>, color: CURVE } }
 
@@ -87,8 +95,17 @@ function splitSeries(points: CurvePoint[]): SeriesPoint[] {
  * because it shows the shape of the game at a glance; bars are for the reader who would
  * rather have each move name its side by pointing at it.
  *
- * A mark is the move table's `??` or `?` (`PlotMarks`), a plain disc, or nothing, as the
- * same preference says. Whose it was is already told by the direction the curve jumps, so
+ * Both shapes carry a three-line scale: `+3` and `−3` on the two grid lines, `0` on the
+ * axis (`EVAL_SCALE`, labelled by `PlotScale`). It is in pawns although the plot is drawn
+ * in win percentage, because the hover readout over the same plot speaks pawns, and so
+ * does every eval in the move table — a percentage scale would be the one place in the app
+ * that did not. So the grid lines are not quarter lines: each stands at the win percentage
+ * three pawns converts to, by the same curve the plot is drawn with. The figures sit inside
+ * the plot at its left edge, so the curve keeps its width; a plot too short for all three
+ * keeps `±3` and lets the `0` go, since the axis already says where level is.
+ *
+ * A mark is a plain disc (the default, quiet on the curve), the move table's `??` or `?`
+ * (`PlotMarks`), or nothing, as the same preference says. Whose it was is already told by the direction the curve jumps, so
  * the mark does not repeat it; "only mine" hides the opponent's marks for going over one's
  * own game.
  *
@@ -288,8 +305,11 @@ export function EvalGraph({
         <div
           ref={plot}
           data-testid="evaluation-plot"
-          className="relative min-h-[2.875rem] min-w-0 [grid-area:plot]"
+          // `ml-4` is the room `PlotScale` hangs its labels in, left of the box.
+          className="relative ml-4 min-h-[2.875rem] min-w-0 [grid-area:plot]"
         >
+          {/* The scale's labels, outside the box on the pane's ground; both shapes carry it. */}
+          <PlotScale lines={EVAL_SCALE} margin={PLOT_MARGIN} testId="evaluation-scale" />
           {/* The key to the fills: white's half is the top, black's the bottom. Pinned outside
               the chart so recharts never re-layouts around them. */}
           <SideDot side="white" size="sm" className="pointer-events-none absolute left-1 top-1 z-10" />
@@ -300,7 +320,7 @@ export function EvalGraph({
           >
             <AreaChart
               data={series}
-              margin={scaleMargin({ top: 4, right: 0, bottom: 2, left: 0 })}
+              margin={PLOT_MARGIN}
               onClick={(state: { activeLabel?: string | number }) => {
                 const label = Number(state?.activeLabel)
                 // A synthesised axis crossing has a fractional ply; land on the nearest move.
@@ -335,9 +355,11 @@ export function EvalGraph({
               <XAxis dataKey="ply" type="number" domain={xDomain} hide />
               <YAxis type="number" domain={[0, 100]} hide />
 
-              <ReferenceLine y={75} stroke="var(--bb-graph-grid)" strokeWidth={1} />
-              <ReferenceLine y={25} stroke="var(--bb-graph-grid)" strokeWidth={1} />
-              {/* Between the quarter lines and the axis on purpose: the columns cover the
+              {/* The ±3 lines of the scale, at the win percentage three pawns comes to. */}
+              {GRID.map((line) => (
+                <ReferenceLine key={line.value} y={line.value} stroke="var(--bb-graph-grid)" strokeWidth={1} />
+              ))}
+              {/* Between the grid lines and the axis on purpose: the columns cover the
                   grid the way the fills do, and the axis they stand on stays on top. */}
               {bars ? (
                 <PlotBars points={plotPoints} axis={AXIS} domain={domain} testId="evaluation-bars" />

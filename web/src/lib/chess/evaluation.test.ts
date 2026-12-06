@@ -74,6 +74,13 @@ describe('winPercent', () => {
     expect(winPercent({ cp: 100 }) + winPercent({ cp: -100 })).toBeCloseTo(100, 6)
   })
 
+  // The eval graph's ±3 scale lines stand here, not on the quarter lines.
+  it('puts three pawns just past a quarter of the way from level', () => {
+    expect(winPercent({ cp: 300 })).toBeCloseTo(75.11, 2)
+    expect(winPercent({ cp: -300 })).toBeCloseTo(24.89, 2)
+    expect(winPercent({ cp: 300 }) + winPercent({ cp: -300 })).toBeCloseTo(100, 6)
+  })
+
   it('clamps far-from-level scores so +12 and +30 are one kind of winning', () => {
     expect(winPercent({ cp: 1000 })).toBe(winPercent({ cp: 3000 }))
   })

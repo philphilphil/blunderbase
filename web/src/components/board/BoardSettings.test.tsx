@@ -199,19 +199,19 @@ describe('BoardSettingsButton', () => {
     })
   })
 
-  // The glyphs are the loud mark, so all three are offered rather than one switch: the tab,
-  // the quiet disc, or a plot with nothing on it.
-  it('turns the graph’s marks down to discs', async () => {
+  // The quiet disc is the default and the glyphs the loud mark, so all three are offered
+  // rather than one switch: the disc, the tab, or a plot with nothing on it.
+  it('turns the graph’s marks up to glyphs', async () => {
     render(<BoardSettingsButton />)
     await userEvent.click(screen.getByRole('button', { name: 'Board settings' }))
     await userEvent.click(screen.getByRole('tab', { name: 'Eval graph' }))
 
     const marks = screen.getByLabelText('Marks')
-    expect(marks).toHaveValue('glyphs')
+    expect(marks).toHaveValue('dots')
 
-    await userEvent.selectOptions(marks, 'dots')
+    await userEvent.selectOptions(marks, 'glyphs')
     expect(JSON.parse(window.localStorage.getItem(EVAL_GRAPH_KEY) ?? '{}')).toMatchObject({
-      marks: 'dots',
+      marks: 'glyphs',
     })
   })
 
