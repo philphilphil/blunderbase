@@ -6,7 +6,6 @@ import zipfile
 from collections.abc import Callable
 from datetime import date
 from typing import Any
-from urllib.parse import parse_qs
 
 import httpx
 import pytest
@@ -142,15 +141,17 @@ def test_a_yearly_export_is_stored_as_fics_games_owned_by_the_connected_account(
     assert game.clocks == [359.0, 358.0, 356.0, 354.0]
 
     request = database.requests[0]
-    form = parse_qs(request.content.decode())
-    assert (request.method, str(request.url)) == ("POST", fics.DOWNLOAD_URL)
-    assert form == {
-        "gametype": ["11"],
-        "player": [PLAYER],
-        "year": ["2026"],
-        "month": ["0"],
-        "movetimes": ["1"],
-        "download": ["Download"],
+    params = dict(request.url.params)
+    assert (request.method, f"{request.url.scheme}://{request.url.host}{request.url.path}") == (
+        "GET",
+        fics.DOWNLOAD_URL,
+    )
+    assert params == {
+        "gametype": "11",
+        "player": PLAYER,
+        "year": "2026",
+        "month": "0",
+        "movetimes": "1",
     }
 
 
@@ -164,9 +165,45 @@ def test_a_second_sync_refetches_only_the_cursors_year_and_deduplicates(
 
     assert first.cursor == second.cursor == "2026-08-31"
     assert (second.games_seen, second.games_imported, second.games_skipped) == (1, 0, 1)
-    assert [parse_qs(request.content.decode())["year"] for request in database.requests] == [
-        ["2026"],
-        ["2026"],
+    assert [request.url.params["year"] for request in database.requests] == [
+        "2026",
+        "2026",
+    ]
+
+
+def test_session_cookie_redirect_warms_homepage_and_retries_download(
+    session: Session,
+) -> None:
+    """Mojolicious redirects cookie-less download requests to `/` with 302; warming `/`
+    obtains the `fv` session cookie so the retried download succeeds."""
+    def response(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/":
+            return httpx.Response(
+                200,
+                text="<html>home</html>",
+                headers={"set-cookie": "fv=1--testtoken; Path=/; HttpOnly"},
+            )
+        if request.url.path == "/download/games":
+            if "fv=1--testtoken" not in request.headers.get("cookie", ""):
+                return httpx.Response(302, headers={"location": "/"})
+            if request.url.params.get("year") == "2025":
+                return httpx.Response(404)
+            return httpx.Response(
+                200, content=zipped(), headers={"content-type": "application/zip"}
+            )
+        raise AssertionError(f"unexpected request: {request.method} {request.url}")
+
+    database = FakeDatabase(response)
+
+    job = sync(session, database, since="2025-01-01")
+
+    assert job.status is JobStatus.DONE
+    assert job.games_imported == 1
+    assert [(r.method, r.url.path) for r in database.requests] == [
+        ("GET", "/download/games"),
+        ("GET", "/"),
+        ("GET", "/download/games"),
+        ("GET", "/download/games"),
     ]
 
 
@@ -204,7 +241,7 @@ def test_a_generated_temporary_archive_is_polled_until_ready(session: Session) -
 
     def response(request: httpx.Request) -> httpx.Response:
         nonlocal polls
-        if request.method == "POST":
+        if request.url.path == "/download/games":
             return httpx.Response(200, text=f'<a href="{temporary}">archive</a>')
         polls += 1
         if polls == 1:
@@ -217,29 +254,28 @@ def test_a_generated_temporary_archive_is_polled_until_ready(session: Session) -
 
     assert job.status is JobStatus.DONE
     assert job.games_imported == 1
-    assert [request.method for request in database.requests] == ["POST", "GET", "GET"]
+    assert [request.url.path for request in database.requests] == [
+        "/download/games",
+        "/tmp/player.pgn.zip",
+        "/tmp/player.pgn.zip",
+    ]
 
 
 def test_custom_search_is_used_when_the_bulk_download_is_temporarily_disabled(
     session: Session,
 ) -> None:
-    temporary = f"{fics.BASE_URL}/tmp/search.pgn.zip"
-
     def response(request: httpx.Request) -> httpx.Response:
-        if str(request.url) == fics.DOWNLOAD_URL:
+        if request.url.path == "/download/games":
             return httpx.Response(
                 200, text="Downloads are currently not available, please check back later."
             )
-        if request.method == "GET" and str(request.url) == fics.SEARCH_FORM_URL:
-            return httpx.Response(200, text='<input name="set_id" value="query-token">')
-        if request.method == "POST" and str(request.url) == fics.SEARCH_URL:
-            form = parse_qs(request.content.decode())
-            assert form["white"] == [PLAYER]
-            assert form["colors"] == ["1"]
-            assert form["date-sel-after"] == form["date-sel"] == ["2026"]
-            assert form["set_id"] == ["query-token"]
-            return httpx.Response(200, text=f'<a href="{temporary}">archive</a>')
-        return httpx.Response(200, content=zipped())
+        if request.method == "GET" and request.url.path == "/search.pgn":
+            assert request.url.params["white"] == PLAYER
+            assert request.url.params["colors"] == "1"
+            assert request.url.params["from"] == "2026-01-01"
+            assert request.url.params["to"] == "2026-08-31"
+            return httpx.Response(200, text=PGN)
+        raise AssertionError(f"unexpected request: {request.method} {request.url}")
 
     database = FakeDatabase(response)
 
@@ -247,42 +283,38 @@ def test_custom_search_is_used_when_the_bulk_download_is_temporarily_disabled(
 
     assert job.status is JobStatus.DONE
     assert job.games_imported == 1
-    assert [(request.method, str(request.url)) for request in database.requests] == [
-        ("POST", fics.DOWNLOAD_URL),
-        ("GET", fics.SEARCH_FORM_URL),
-        ("POST", fics.SEARCH_URL),
-        ("GET", temporary),
+    assert [(request.method, request.url.path) for request in database.requests] == [
+        ("GET", "/download/games"),
+        ("GET", "/search.pgn"),
     ]
 
 
 def test_a_bulk_outage_searches_the_whole_remaining_history_once(
     session: Session,
 ) -> None:
-    game_url = f"{fics.BASE_URL}/cgi-bin/show.cgi?ID=740792994;action=save"
-    forms = 0
+    game_path = "/game/740792994.pgn"
     searches = 0
 
     def response(request: httpx.Request) -> httpx.Response:
-        nonlocal forms, searches
-        if str(request.url) == fics.DOWNLOAD_URL:
+        nonlocal searches
+        if request.url.path == "/download/games":
             return httpx.Response(
                 200, text="Downloads are currently not available, please check back later."
             )
-        if request.method == "GET" and str(request.url) == fics.SEARCH_FORM_URL:
-            forms += 1
-            return httpx.Response(200, text=f'<input name="set_id" value="query-{forms}">')
-        if request.method == "POST" and str(request.url) == fics.SEARCH_URL:
+        if request.method == "GET" and request.url.path == "/search.pgn":
             searches += 1
-            form = parse_qs(request.content.decode())
-            assert (form["date-sel-after-dd"], form["date-sel-after-mm"]) == (["1"], ["11"])
-            assert (form["date-sel-after"], form["date-sel"]) == (["1999"], ["2026"])
-            if "dlgames" in form:
-                return httpx.Response(200, text="Error saving search result (E001)")
+            assert request.url.params["from"] == "1999-11-01"
+            assert request.url.params["to"] == "2026-08-31"
+            return httpx.Response(200, text="Error saving search result (E001)")
+        if request.method == "GET" and request.url.path == "/search":
+            searches += 1
+            assert request.url.params["from"] == "1999-11-01"
+            assert request.url.params["to"] == "2026-08-31"
             return httpx.Response(
                 200,
-                text=f'<table class="result-table"><a href="{game_url}">Save</a></table>',
+                text=f'<table class="result-table"><a href="{game_path}">Download</a></table>',
             )
-        if request.method == "GET" and str(request.url) == game_url:
+        if request.method == "GET" and request.url.path == game_path:
             return httpx.Response(200, text=PGN)
         raise AssertionError(f"unexpected request: {request.method} {request.url}")
 
@@ -300,32 +332,26 @@ def test_individual_games_are_saved_when_a_temporary_archive_never_appears(
 ) -> None:
     monkeypatch.setattr(fics, "POLL_ATTEMPTS", 2)
     temporary = f"{fics.BASE_URL}/tmp/search.pgn.zip"
-    game_url = f"{fics.BASE_URL}/cgi-bin/show.cgi?ID=740792994;action=save"
-    forms = 0
+    game_path = "/game/740792994.pgn"
     polls = 0
 
     def response(request: httpx.Request) -> httpx.Response:
-        nonlocal forms, polls
-        if str(request.url) == fics.DOWNLOAD_URL:
+        nonlocal polls
+        if request.url.path == "/download/games":
             return httpx.Response(
                 200, text="Downloads are currently not available, please check back later."
             )
-        if request.method == "GET" and str(request.url) == fics.SEARCH_FORM_URL:
-            forms += 1
-            return httpx.Response(200, text=f'<input name="set_id" value="query-{forms}">')
-        if request.method == "POST" and str(request.url) == fics.SEARCH_URL:
-            form = parse_qs(request.content.decode())
-            if "dlgames" in form:
-                return httpx.Response(200, text=f'<a href="{temporary}">archive</a>')
-            assert form["Games"] == ["Search"]
+        if request.method == "GET" and request.url.path == "/search.pgn":
+            return httpx.Response(200, text=f'<a href="{temporary}">archive</a>')
+        if request.method == "GET" and request.url.path == "/search":
             return httpx.Response(
                 200,
-                text=f'<table class="result-table"><a href="{game_url}">Save</a></table>',
+                text=f'<table class="result-table"><a href="{game_path}">Download</a></table>',
             )
         if request.method == "GET" and str(request.url) == temporary:
             polls += 1
             return httpx.Response(404)
-        if request.method == "GET" and str(request.url) == game_url:
+        if request.method == "GET" and request.url.path == game_path:
             return httpx.Response(200, text=PGN)
         raise AssertionError(f"unexpected request: {request.method} {request.url}")
 
@@ -341,34 +367,27 @@ def test_individual_games_are_saved_when_a_temporary_archive_never_appears(
 def test_individual_games_are_saved_when_search_archive_generation_fails(
     session: Session,
 ) -> None:
-    game_url = f"{fics.BASE_URL}/cgi-bin/show.cgi?ID=740792994;action=save"
-    forms = 0
+    game_path = "/game/740792994.pgn"
 
     def response(request: httpx.Request) -> httpx.Response:
-        nonlocal forms
-        if str(request.url) == fics.DOWNLOAD_URL:
+        if request.url.path == "/download/games":
             return httpx.Response(
                 200, text="Downloads are currently not available, please check back later."
             )
-        if request.method == "GET" and str(request.url) == fics.SEARCH_FORM_URL:
-            forms += 1
-            return httpx.Response(200, text=f'<input name="set_id" value="query-{forms}">')
-        if request.method == "POST" and str(request.url) == fics.SEARCH_URL:
-            form = parse_qs(request.content.decode())
-            if "dlgames" in form:
-                return httpx.Response(
-                    200,
-                    text='<title>FICS Games Database - Error</title>'
-                    '<div class="messagetext">'
-                    'Error encountered when saving search result (E001)'
-                    '</div>',
-                )
-            assert form["Games"] == ["Search"]
+        if request.method == "GET" and request.url.path == "/search.pgn":
             return httpx.Response(
                 200,
-                text=f'<table class="result-table"><a href="{game_url}">Save</a></table>',
+                text='<title>FICS Games Database - Error</title>'
+                '<div class="messagetext">'
+                'Error encountered when saving search result (E001)'
+                '</div>',
             )
-        if request.method == "GET" and str(request.url) == game_url:
+        if request.method == "GET" and request.url.path == "/search":
+            return httpx.Response(
+                200,
+                text=f'<table class="result-table"><a href="{game_path}">Download</a></table>',
+            )
+        if request.method == "GET" and request.url.path == game_path:
             return httpx.Response(200, text=PGN)
         raise AssertionError(f"unexpected request: {request.method} {request.url}")
 
@@ -378,13 +397,11 @@ def test_individual_games_are_saved_when_search_archive_generation_fails(
 
     assert job.status is JobStatus.DONE
     assert job.games_imported == 1
-    assert [(request.method, str(request.url)) for request in database.requests] == [
-        ("POST", fics.DOWNLOAD_URL),
-        ("GET", fics.SEARCH_FORM_URL),
-        ("POST", fics.SEARCH_URL),
-        ("GET", fics.SEARCH_FORM_URL),
-        ("POST", fics.SEARCH_URL),
-        ("GET", game_url),
+    assert [(request.method, request.url.path) for request in database.requests] == [
+        ("GET", "/download/games"),
+        ("GET", "/search.pgn"),
+        ("GET", "/search"),
+        ("GET", game_path),
     ]
 
 

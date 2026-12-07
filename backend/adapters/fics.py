@@ -42,8 +42,9 @@ if TYPE_CHECKING:
 
     from backend.db.models import ImportJob
 
-DOWNLOAD_URL = "https://www.ficsgames.org/cgi-bin/download.cgi"
-SEARCH_URL = "https://www.ficsgames.org/cgi-bin/search.fcgi"
+DOWNLOAD_URL = "https://www.ficsgames.org/download/games"
+SEARCH_URL = "https://www.ficsgames.org/search"
+SEARCH_PGN_URL = "https://www.ficsgames.org/search.pgn"
 BASE_URL = "https://www.ficsgames.org"
 SEARCH_FORM_URL = f"{BASE_URL}/"
 USER_AGENT = "Blunderbase/0.1 (personal chess database; FICS import adapter)"
@@ -59,14 +60,15 @@ TEMP_ARCHIVE = re.compile(
     r"(?:href\s*=\s*[\"'])?((?:https?://[^\"'<>\s]+)?/tmp/[^\"'<>\s]+?\.pgn\.zip)",
     re.IGNORECASE,
 )
-SET_ID = re.compile(r'name=["\']set_id["\']\s+value=["\']([^"\']+)', re.IGNORECASE)
 GAME_SAVE = re.compile(
-    r"/cgi-bin/show\.cgi\?ID=(\d+)[;&]action=save",
+    r"(?:/game/(\d+)\.pgn|/cgi-bin/show\.cgi\?ID=(\d+)[;&]action=save)",
     re.IGNORECASE,
 )
 ELAPSED = re.compile(r"\[%emt\s+(\d+):(\d{2}):(\d{2}(?:\.\d+)?)\]", re.IGNORECASE)
 
 RETRY_STATUSES = frozenset({429, 503})
+REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
+ALLOWED_HOSTS = frozenset({"ficsgames.org", "www.ficsgames.org"})
 MAX_ATTEMPTS = 3
 RETRY_SECONDS = 3.0
 POLL_ATTEMPTS = 5
@@ -298,16 +300,15 @@ def fetch_year(
     if not exports.bulk_unavailable:
         response = _request(
             client,
-            "POST",
+            "GET",
             DOWNLOAD_URL,
             headers=headers,
-            data={
+            params={
                 "gametype": "11",
                 "player": username,
                 "year": str(year),
                 "month": "0",
                 "movetimes": "1",
-                "download": "Download",
             },
             sleep=sleep,
         )
@@ -336,27 +337,20 @@ def fetch_search_range(
     sleep: Callable[[float], None] = time.sleep,
 ) -> str:
     """Use FICS's custom-search download, splitting ranges that hit its 5,000-game cap."""
-    # `set_id` names the generated download, so every query needs a fresh server-issued
-    # value; reusing one can make a later year poll the previous year's temporary file.
-    set_id = _search_token(client, headers=headers, sleep=sleep)
-
     response = _request(
         client,
-        "POST",
-        SEARCH_URL,
+        "GET",
+        SEARCH_PGN_URL,
         headers=headers,
-        data={
-            **_search_data(username, start, end, set_id),
-            "dlgames": "Download (with movetimes)",
-        },
+        params=_search_params(username, start, end),
         sleep=sleep,
     )
     try:
         archive = _archive_text(client, response, headers=headers, sleep=sleep)
     except FicsArchiveError as exc:
-        # The site's generated-ZIP service can fail immediately with E001 or hand back a
-        # temporary URL whose file never appears. Ordinary search and every game's Save
-        # action remain healthy in both cases. Unknown archive failures stay fatal.
+        # The site's generated-archive service can fail with E001 or hand back a
+        # temporary URL whose file never appears. Ordinary search and every game's
+        # individual PGN download remain healthy in both cases.
         archive_never_appeared = (
             str(exc) == "FICS Games Database did not finish preparing the archive"
         )
@@ -399,19 +393,23 @@ def fetch_saved_games(
     headers: dict[str, str] | None = None,
     sleep: Callable[[float], None] = time.sleep,
 ) -> str:
-    """Fetch individual PGNs when FICS can search but cannot build a ZIP archive."""
-    set_id = _search_token(client, headers=headers, sleep=sleep)
+    """Fetch individual PGNs when FICS can search but cannot build a bulk archive."""
     response = _request(
         client,
-        "POST",
+        "GET",
         SEARCH_URL,
         headers=headers,
-        data={**_search_data(username, start, end, set_id), "Games": "Search"},
+        params=_search_params(username, start, end),
         sleep=sleep,
     )
     response.raise_for_status()
     body = html.unescape(response.text)
-    game_ids = list(dict.fromkeys(GAME_SAVE.findall(body)))
+    game_ids = list(
+        dict.fromkeys(
+            match.group(1) or match.group(2)
+            for match in GAME_SAVE.finditer(body)
+        )
+    )
     if not game_ids:
         lowered = body.casefold()
         if "search result" in lowered or "no games" in lowered or "not in" in lowered:
@@ -420,49 +418,18 @@ def fetch_saved_games(
 
     games: list[str] = []
     for game_id in game_ids:
-        url = f"{BASE_URL}/cgi-bin/show.cgi?ID={game_id};action=save"
+        url = f"{BASE_URL}/game/{game_id}.pgn"
         saved = _request(client, "GET", url, headers=headers, sleep=sleep)
         games.append(_archive_text(client, saved, headers=headers, sleep=sleep))
     return "\n\n".join(games)
 
 
-def _search_token(
-    client: httpx.Client,
-    *,
-    headers: dict[str, str] | None,
-    sleep: Callable[[float], None],
-) -> str:
-    form = _request(client, "GET", SEARCH_FORM_URL, headers=headers, sleep=sleep)
-    form.raise_for_status()
-    match = SET_ID.search(form.text)
-    if match is None:
-        raise FicsArchiveError("FICS Games Database search form has no query token")
-    return html.unescape(match.group(1))
-
-
-def _search_data(username: str, start: date, end: date, set_id: str) -> dict[str, str]:
+def _search_params(username: str, start: date, end: date) -> dict[str, str]:
     return {
-        "set_id": set_id,
         "white": username,
         "colors": "1",
-        "black": "",
-        "rclass": "0",
-        "rgroup": "2",
-        "variant": "0",
-        "comps": "0",
-        "result": "1",
-        "rtimeoperator": "1",
-        "gtime": "9999",
-        "rincoperator": "1",
-        "ginc": "9999",
-        "eco1": "",
-        "eco2": "",
-        "date-sel-after-dd": str(start.day),
-        "date-sel-after-mm": f"{start.month:02d}",
-        "date-sel-after": str(start.year),
-        "date-sel-dd": str(end.day),
-        "date-sel-mm": f"{end.month:02d}",
-        "date-sel": str(end.year),
+        "from": start.isoformat(),
+        "to": end.isoformat(),
     }
 
 
@@ -555,6 +522,47 @@ def _chronological_key(item: ParsedGame | ImportFailure) -> tuple[int, datetime]
 
 
 def _request(
+    client: httpx.Client,
+    method: str,
+    url: str,
+    *,
+    headers: dict[str, str] | None,
+    sleep: Callable[[float], None],
+    **kwargs: Any,
+) -> httpx.Response:
+    """Issue a FICS HTTP request, handling Mojolicious session-cookie redirects & retries."""
+    cur_method = method
+    cur_url = url
+    cur_kwargs = dict(kwargs)
+    warmed_session = False
+
+    for _ in range(4):
+        response = _send_with_retry(
+            client, cur_method, cur_url, headers=headers, sleep=sleep, **cur_kwargs
+        )
+        if response.status_code not in REDIRECT_STATUSES:
+            return response
+        location = response.headers.get("Location")
+        if not location:
+            return response
+        target = urljoin(str(response.url), location)
+        parsed = urlsplit(target)
+        if (parsed.hostname or "").casefold() not in ALLOWED_HOSTS:
+            return response
+        # Mojolicious redirects cookie-less download/search hits to `/` to issue the
+        # `fv` session cookie; warm `/` once and replay the original request.
+        if parsed.path in {"", "/"} and not warmed_session:
+            warmed_session = True
+            _send_with_retry(client, "GET", SEARCH_FORM_URL, headers=headers, sleep=sleep)
+            continue
+        cur_method = "GET"
+        cur_url = target
+        cur_kwargs.pop("data", None)
+        cur_kwargs.pop("params", None)
+    return response
+
+
+def _send_with_retry(
     client: httpx.Client,
     method: str,
     url: str,
