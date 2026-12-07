@@ -62,11 +62,26 @@ finally {
     Pop-Location
 }
 
+# Updates. `createUpdaterArtifacts` in tauri.conf.json makes tauri sign the -setup.exe with
+# the updater key and write the signature beside it as -setup.exe.sig; the installer itself
+# is what an installed app downloads. The key comes from TAURI_SIGNING_PRIVATE_KEY (the
+# workflow fills it from the repository secret of that name; desktop/README.md, "Updates").
+# Without it tauri would refuse to build at all, so a build without the key switches the
+# signature off instead and says so. The override is a file rather than inline JSON because
+# pnpm is a .cmd here, and PowerShell passes quotes to a .cmd the old, mangling way. `--ci`
+# takes the key's password as empty, which is what it has.
+$buildArgs = @("--bundles", "nsis", "--ci")
+if (-not $env:TAURI_SIGNING_PRIVATE_KEY) {
+    [Console]::Error.WriteLine(
+        "TAURI_SIGNING_PRIVATE_KEY is not set; the installer has no update signature and cannot be offered as an update")
+    $buildArgs += @("--config", (Join-Path $tauriDir "no-updater.conf.json"))
+}
+
 Push-Location $desktopDir
 try {
     pnpm exec tauri icon (Join-Path $repoDir "docs/design/brand/logo.png") `
         --output (Join-Path $tauriDir "icons")
-    pnpm exec tauri build --bundles nsis --ci
+    pnpm exec tauri build @buildArgs
 }
 finally {
     Pop-Location

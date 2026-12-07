@@ -171,7 +171,11 @@ redirect to `CHANGELOG.md` on GitHub, declared in `site/_redirects`.
 Publishing refuses to run without both installers for the version being released unless
 `BB_SKIP_DESKTOP=1` is set, so the sequence is `make desktop`, then `make publish`. The macOS
 build is signed and notarized when the Apple credentials from `desktop/README.md`
-("Signing") are set, and ad-hoc signed otherwise. The release builds the image once and publishes
+("Signing") are set, and ad-hoc signed otherwise. With the updater key set for both builds
+(`desktop/README.md`, "Updates"), publishing also uploads the macOS update archive, both
+update signatures and `latest.json`, which is what installed desktop apps check; a platform
+built without the key is left out of `latest.json` with a warning, and `DRY=1` prints the
+manifest. The release builds the image once and publishes
 `ghcr.io/philphilphil/blunderbase:0.2.0`, `:0.2`, `latest`, and `sha-<short>`.
 If that build fails, dispatch `release.yml` with the existing tag to rebuild and deploy it;
 dispatching it without a tag only redeploys the current `latest`. Deploying tells Komodo to

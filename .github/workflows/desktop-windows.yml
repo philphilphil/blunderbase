@@ -42,10 +42,18 @@ jobs:
       - run: uv run --group docs mkdocs build --strict
       - run: pnpm --dir web install --frozen-lockfile
       - run: pnpm --dir desktop install --frozen-lockfile
+      # The updater key signs the installer for installed apps to verify (desktop/README.md,
+      # "Updates"). Without the secret the variable is empty, and the build goes ahead without
+      # the .sig: that installer works, but is never offered as an update.
       - run: pnpm --dir desktop build:windows
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      # "unsigned" is about Authenticode; the updater signature rides along as the .sig.
       - uses: actions/upload-artifact@v7
         with:
           name: Blunderbase-Windows-x64-unsigned
-          path: desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+          path: |
+            desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+            desktop/src-tauri/target/release/bundle/nsis/*-setup.exe.sig
           if-no-files-found: error
           retention-days: 14

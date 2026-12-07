@@ -91,6 +91,15 @@ collect() {
 	gh run download "$id" --name "$artifact" --dir "$dest_dir"
 	rm -f "$run_file"
 
+	# The artifact carries the installer and, when the workflow had the updater key, its
+	# update signature beside it, which is what `scripts/publish.sh` puts in latest.json.
+	# Without the .sig the installer is still good to hand out, but installed apps will not
+	# be offered it, so say so now rather than at publish time.
+	for installer in "$dest_dir"/*-setup.exe; do
+		[ -f "$installer.sig" ] ||
+			echo "windows-ci: $(basename "$installer") has no update signature; is the TAURI_SIGNING_PRIVATE_KEY secret set?" >&2
+	done
+
 	echo "Windows installer: $dest_dir"
 }
 

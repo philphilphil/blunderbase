@@ -83,6 +83,31 @@ hat. Welche Assistenten sie erreichen und was zu tun ist, wenn sich der Port än
 unter [Dein KI-Assistent](../guide/coach.md#in-the-desktop-app); ein Assistent, der im Web
 läuft, braucht eine Server- oder Docker-Installation.
 
+### Aktualisierungen { #updates }
+
+Ein paar Sekunden nach dem Start sieht die Anwendung nach, ob es ein neues Release gibt,
+und noch einmal, wann immer du im Blunderbase-Menü **Check for Updates…** wählst (unter
+Windows im Blunderbase-Menü in der Menüleiste des Fensters; die Menüs und Dialoge der
+Desktop-Anwendung sind englisch). Heruntergeladen wird erst, wenn du zustimmst:
+
+1. Gibt es eine neuere Version, nennt ein Dialog sie und die, die du hast. **Download and
+   Install** lädt sie; mit **Later** bleibt alles, wie es ist, und die Anwendung fragt erst
+   beim nächsten Start wieder.
+2. Wie weit der Download ist, zeigt das Dock-Symbol bzw. die Schaltfläche in der Taskleiste.
+   Bevor etwas installiert wird, prüft die Anwendung die Signatur.
+3. **Restart Now** beendet Blunderbase – zuerst das Backend, damit laufende Analysen zurück
+   in die Warteschlange gehen –, installiert das Update und öffnet die neue Version. Unter
+   Windows zeigt der Installer währenddessen ein kleines Fortschrittsfenster. **Later**
+   verwirft den Download; beim nächsten Start kommt das Angebot wieder.
+
+Findet die Prüfung beim Start nichts oder erreicht sie GitHub nicht, bleibt sie stumm und
+schreibt nur eine Zeile in `desktop.log`. **Check for Updates…** antwortet immer: mit
+„You're up to date“ oder dem Grund, warum die Prüfung nicht geklappt hat. Vorabversionen
+werden nie angeboten.
+
+Updates gibt es ab der ersten Version, die den Updater mitbringt. Eine ältere Installation
+ersetzt du einmal von Hand: den neueren Installer laden und über den alten installieren.
+
 ## Der erste Start { #first-run }
 
 Öffne die Adresse, unter der die Installation läuft – bei einer voreingestellten
@@ -171,8 +196,10 @@ Der Container wendet beim Start ausstehende Migrationen an, und ein Schemafehler
 Exit-Code des Containers statt ein Stacktrace in einem laufenden Prozess. Mach vorher eine
 [Sicherung](backup.md), wenn die Release-Notes eine erwähnen.
 
-Desktop: lad den neueren Installer von der Release-Seite und installier ihn über den alten.
-Die Bibliothek bleibt, wo sie ist.
+Desktop: Die Anwendung bietet jedes neue Release selbst an und installiert es, wenn du
+zustimmst; siehe [Aktualisierungen](#updates). Eine Installation von vor dem Updater, oder
+eine, die du lieber von Hand aktualisierst, bekommt den neueren Installer von der
+Release-Seite, über den alten installiert. So oder so bleibt die Bibliothek, wo sie ist.
 
 Releases und ihre Notizen stehen unter
 [github.com/philphilphil/blunderbase/releases](https://github.com/philphilphil/blunderbase/releases).

@@ -82,6 +82,30 @@ what to do when the port changes, is
 [Your AI assistant](../guide/coach.md#in-the-desktop-app); an assistant that runs on the
 web needs a server or Docker installation.
 
+### Updates
+
+The application looks for a new release a few seconds after it opens, and again whenever
+you choose **Check for Updates…** in the Blunderbase menu (on Windows, the Blunderbase menu
+in the window's menu bar). Nothing is downloaded until you say so:
+
+1. When a newer version exists, a dialog names it and the version you have. **Download and
+   Install** fetches it; **Later** leaves it, and the application does not ask again until
+   it next starts.
+2. The download shows its progress on the Dock icon or the taskbar button. Its signature is
+   checked before anything is installed.
+3. **Restart Now** closes Blunderbase — its backend first, so analysis that is running goes
+   back to the queue — installs the update and opens the new version. On Windows the
+   installer shows a small progress window meanwhile. **Later** discards the download; the
+   update is offered again at the next start.
+
+A check at start-up that finds nothing, or cannot reach GitHub, stays silent and writes a
+line to `desktop.log`. **Check for Updates…** always answers, with "You're up to date" or
+the reason it could not check. Prereleases are never offered.
+
+Updates start with the first version that has the updater. A copy installed before then
+has to be replaced by hand once: download the newer installer and install it over the old
+one.
+
 ## First run
 
 Open the address the installation is on — `http://localhost:8765` for a default Docker
@@ -167,8 +191,10 @@ The container applies pending migrations on start-up, and a schema failure is th
 container's exit code rather than a stack trace inside a running process. Take a
 [backup](backup.md) first if the release notes mention one.
 
-Desktop: download the newer installer from the release page and install over the old one.
-The library stays where it is.
+Desktop: the application offers each new release itself and installs it when you agree;
+see [Updates](#updates). A copy from before the updater, or one you would rather update by
+hand, takes the newer installer from the release page, installed over the old one. Either
+way the library stays where it is.
 
 Releases and their notes are at
 [github.com/philphilphil/blunderbase/releases](https://github.com/philphilphil/blunderbase/releases).

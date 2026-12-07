@@ -101,3 +101,66 @@ pnpm --dir desktop build:windows
 ```
 
 The installer is written below `desktop/src-tauri/target/release/bundle/nsis/`.
+
+## Updates
+
+The installed application updates itself from GitHub releases with tauri's updater plugin
+(`src-tauri/src/updater.rs`, whose comments say why it asks before downloading and why the
+backend is stopped before an install). It asks
+`https://github.com/philphilphil/blunderbase/releases/latest/download/latest.json`, the
+endpoint in `tauri.conf.json`; GitHub's `latest` skips prereleases, so those are never
+offered. Every download is checked against the `pubkey` in `tauri.conf.json` before it is
+installed.
+
+### The updater key
+
+The matching private key signs every update. It lives outside the repository, at
+`~/.tauri/blunderbase-updater.key` (with `blunderbase-updater.key.pub` beside it), and has
+no password. **Back it up somewhere safe, apart from this machine.** Installed apps accept
+only updates signed with it: losing it means no installed copy can ever be updated again,
+and everybody would have to download and install a new build by hand, once, to get one that
+trusts a new key.
+
+For the macOS build, add these lines to `desktop/.signing.env` (or the environment):
+
+```sh
+# The updater's private key: a path to the key file, or the key's contents.
+export TAURI_SIGNING_PRIVATE_KEY="$HOME/.tauri/blunderbase-updater.key"
+# The key has no password; set the variable anyway, or tauri prompts for one.
+export TAURI_SIGNING_PRIVATE_KEY_PASSWORD=""
+```
+
+For the Windows build, give the `desktop-windows` workflow the key's contents as a
+repository secret, once:
+
+```bash
+gh secret set TAURI_SIGNING_PRIVATE_KEY --repo philphilphil/blunderbase < ~/.tauri/blunderbase-updater.key
+```
+
+A build without the key still succeeds: both build scripts switch the updater artifacts off
+(`--config src-tauri/no-updater.conf.json`) and say so on stderr. That build installs and
+runs like any other; it just can never be offered to an installed app as an update.
+
+To make a new key pair (only if the old key is lost, see above):
+`pnpm tauri signer generate --ci -p "" -w ~/.tauri/blunderbase-updater.key`, then put the
+contents of the `.pub` file into `plugins.updater.pubkey` in `tauri.conf.json`.
+
+### What a build leaves for the updater
+
+| Platform | Files under `desktop/dist/` |
+|---|---|
+| macOS | `mac/Blunderbase_<version>_aarch64.app.tar.gz` and its `.sig`: the notarized, stapled `.app`, packed and signed by tauri after notarization, copied out under the `.dmg`'s name. `build-macos.sh` checks the staple with `xcrun stapler validate` first, because tauri does not |
+| Windows | `windows/Blunderbase_<version>_x64-setup.exe.sig`, beside the installer: on Windows the installer itself is the update. The workflow uploads it in the same artifact, and `windows-ci.sh collect` warns when it is missing |
+
+### What `make publish` uploads
+
+Beside the two installers, `scripts/publish.sh` uploads the macOS archive as
+`Blunderbase-<version>-macOS-arm64.app.tar.gz`, both `.sig` files, and `latest.json`: the
+version, the changelog section as `notes`, `pub_date`, and a `darwin-aarch64` and a
+`windows-x86_64` entry with the signature's contents and the URL of that asset on this
+release. A platform whose build has no signature is left out of `latest.json`, with a
+warning; with neither, no `latest.json` goes up and installed apps find nothing to update to
+until a release that has one. `make publish DRY=1` prints the manifest it would upload.
+
+Updates start with the first release that has the updater: a copy installed before that has
+no updater and has to be replaced by hand once.

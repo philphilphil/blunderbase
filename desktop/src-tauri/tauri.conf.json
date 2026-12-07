@@ -24,9 +24,21 @@
       "csp": null
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY1OUNGMTMzRkRCRDRBNkQKUldSdFNyMzlNL0djWlltbVBuMEFiN2RpQzliRmdpZldYV25ScVk3WnViUUFoaGk2cXF4ekx5eE0K",
+      "endpoints": [
+        "https://github.com/philphilphil/blunderbase/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["app", "dmg"],
+    "createUpdaterArtifacts": true,
     "resources": {
       "../.pyinstaller/dist/blunderbase-desktop/": "backend/"
     },

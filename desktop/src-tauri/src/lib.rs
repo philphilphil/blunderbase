@@ -22,6 +22,8 @@ use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_window_state::StateFlags;
 
+mod updater;
+
 #[derive(serde::Deserialize)]
 struct NotificationRequest {
     title: String,
@@ -387,6 +389,7 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 .version(Some(env!("CARGO_PKG_VERSION")))
                 .build(),
         ))
+        .item(&updater::menu_item(app)?)
         .separator()
         .item(&preferences)
         .separator()
@@ -483,6 +486,10 @@ fn handle_menu<R: Runtime>(app: &AppHandle<R>, id: &str) {
         // no child left to wait for, so it exits at once: the impatient way out. The
         // backend has its SIGTERM already and finishes its shutdown on its own.
         app.exit(0);
+        return;
+    }
+    if id == updater::MENU_ID {
+        updater::check_from_menu(app);
         return;
     }
     let Some(window) = app.get_webview_window("main") else {
@@ -628,6 +635,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updater::Updates::default())
         .menu(build_menu)
         .on_menu_event(|app, event| handle_menu(app, event.id().as_ref()))
         .setup(|app| {
@@ -717,6 +726,7 @@ pub fn run() {
                     .show(|_| {});
             });
 
+            updater::check_at_launch(app.handle());
             Ok(())
         });
 
