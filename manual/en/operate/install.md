@@ -75,8 +75,12 @@ The desktop application ships no engine binary. Point it at a Stockfish already 
 machine, use the browser's WebAssembly build, or attach a
 [remote runner](runners.md). See [Engines](engines.md).
 
-It also has no MCP endpoint, so connecting [your AI assistant](../guide/coach.md) needs a
-server or Docker installation.
+It serves MCP too, at `http://127.0.0.1:<port>/mcp`: only while the app is open, and only
+to clients on the same computer. The port normally stays the same from one launch to the
+next and changes only if another program has taken it. Which assistants can reach it, and
+what to do when the port changes, is
+[Your AI assistant](../guide/coach.md#in-the-desktop-app); an assistant that runs on the
+web needs a server or Docker installation.
 
 ## First run
 

@@ -76,8 +76,12 @@ Die Desktop-Anwendung bringt keine Engine-Binärdatei mit. Zeig ihr ein Stockfis
 auf dem Rechner liegt, nutz den WebAssembly-Build des Browsers oder häng einen
 [Remote Runner](runners.md) an. Siehe [Engines](engines.md).
 
-Sie hat auch keinen MCP-Endpunkt. [Deinen KI-Assistenten](../guide/coach.md) anzuschließen
-braucht deshalb eine Server- oder Docker-Installation.
+MCP stellt sie ebenfalls bereit, unter `http://127.0.0.1:<port>/mcp`: nur solange die App
+geöffnet ist, und nur für Clients auf demselben Computer. Der Port bleibt normalerweise von
+einem Start zum nächsten gleich und ändert sich nur, wenn ein anderes Programm ihn belegt
+hat. Welche Assistenten sie erreichen und was zu tun ist, wenn sich der Port ändert, steht
+unter [Dein KI-Assistent](../guide/coach.md#in-the-desktop-app); ein Assistent, der im Web
+läuft, braucht eine Server- oder Docker-Installation.
 
 ## Der erste Start { #first-run }
 

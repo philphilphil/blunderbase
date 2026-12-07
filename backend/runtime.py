@@ -34,9 +34,13 @@ SERVER_CAPABILITIES = RuntimeCapabilities(
     remote_runners=True,
     read_only=False,
 )
+# The desktop app: the native shell unlocks its own webview, so there is no password. MCP
+# is on, because the shell binds the backend to 127.0.0.1 — only a client on this computer
+# reaches `/mcp`, and only with a key minted on the Assistant page, for as long as the app
+# is open. Remote runners stay off.
 DESKTOP_CAPABILITIES = RuntimeCapabilities(
     password_auth=False,
-    mcp=False,
+    mcp=True,
     remote_runners=False,
     read_only=False,
 )

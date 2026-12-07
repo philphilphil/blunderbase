@@ -22,6 +22,64 @@ Claude Code, zwei Zeilen für Codex und JSON für jeden anderen Client. Die Scha
 daneben (**Befehl kopieren**, **Befehle kopieren**, **Konfiguration kopieren**) kopiert genau
 diesen Block.
 
+## In der Desktop-App { #in-the-desktop-app }
+
+Die Desktop-Anwendung hat dieselbe Seite **Assistent**, und ihre Schnipsel tragen die
+Adresse, unter der die App läuft: `http://127.0.0.1:<port>/mcp`. Zwei Dinge sind anders als
+bei einer Server-Installation, und die Seite sagt beide:
+
+- **Sie antwortet nur, solange die App geöffnet ist.** Beendest du Blunderbase, verliert
+  dein Assistent die Verbindung, bis du es wieder startest.
+- **Nur dieser Computer erreicht sie.** `127.0.0.1` ist die eigene Adresse des Computers;
+  aus deinem Netzwerk oder dem Internet kommt niemand daran.
+
+Die App behält ihren Port von einem Start zum nächsten, ein einmal eingerichteter Client
+funktioniert also weiter. Hat ein anderes Programm diesen Port belegt, wenn Blunderbase
+startet, nimmt die App einen neuen. **Assistent** zeigt dann die neue Adresse, und jeder
+Client braucht sie anstelle der alten; der Schlüssel bleibt gültig.
+
+Welche Clients sie nutzen können:
+
+- **Claude Code und Codex** laufen auf deinem Computer und sprechen streamable HTTP. Sie
+  verbinden sich direkt mit der Adresse, die Schnipsel auf der Seite funktionieren so, wie
+  sie sind.
+- **Ein Assistent, der im Web läuft** – ein Connector auf claude.ai, ChatGPT im Browser –
+  verbindet sich von den Servern seines Anbieters aus, nie von deinem Computer. Eine
+  `127.0.0.1`-Adresse erreicht er deshalb überhaupt nicht. Für ihn brauchst du eine Server-
+  oder Docker-Installation, die er über das Internet erreicht; siehe
+  [Installieren](../operate/install.md) und
+  [Hinter einem Reverse Proxy betreiben](../operate/deploy.md).
+- **Die Claude-Desktop-App** nimmt die Adresse auch nicht als Connector: Claudes eigene
+  Connectors werden von Anthropics Servern aus angesprochen, auch in der Desktop-App. Auf
+  deinem Computer laufen die Server aus ihrer Konfigurationsdatei
+  `claude_desktop_config.json`, und das sind Programme, die Claude selbst startet, keine
+  URLs – das JSON von der Seite gehört also nicht dorthin. Eine kleine Brücke namens
+  `mcp-remote` ist so ein Programm: Claude startet sie, und sie reicht alles an Blunderbase
+  weiter. Sie braucht [Node.js](https://nodejs.org/). Öffne die Datei in Claude über
+  **Settings → Developer → Edit Config** und trag ein:
+
+  ```json
+  {
+    "mcpServers": {
+      "blunderbase-mcp": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "mcp-remote",
+          "http://127.0.0.1:<port>/mcp",
+          "--header",
+          "Authorization:${AUTH_HEADER}"
+        ],
+        "env": { "AUTH_HEADER": "Bearer <your bearer key>" }
+      }
+    }
+  }
+  ```
+
+  Setz den Port von **Assistent** und einen dort erzeugten Schlüssel ein, dann beende
+  Claude und starte es neu. Der Schlüssel steht unter `env` statt in den Argumenten, weil
+  Claude unter Windows Leerzeichen innerhalb eines Arguments nicht unversehrt weitergibt.
+
 ## Was kann der Assistent? { #what-can-the-coach-do }
 
 Er durchsucht deine Partien, öffnet eine, findet Stellungen, liest den Eröffnungs-Explorer

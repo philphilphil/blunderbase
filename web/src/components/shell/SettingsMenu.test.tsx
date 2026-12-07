@@ -239,17 +239,20 @@ describe('SettingsMenu', () => {
     expect(screen.getByRole('menuitem', { name: /sign out/i })).toBeInTheDocument()
   })
 
-  it('shows no server credentials or MCP setup in the desktop runtime', async () => {
+  it('shows no server credentials in the desktop runtime, but keeps the assistant', async () => {
     routes['GET /api/auth/status'] = () =>
       json(200, {
         setup_required: false,
         authenticated: true,
-        capabilities: { password_auth: false, mcp: false, remote_runners: false, read_only: false },
+        capabilities: { password_auth: false, mcp: true, remote_runners: false, read_only: false },
       })
     draw()
     await openMenu()
 
-    expect(screen.queryByRole('menuitem', { name: /^assistant$/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /^assistant$/i })).toHaveAttribute(
+      'href',
+      '/assistant',
+    )
     expect(screen.queryByRole('menuitem', { name: /change password/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: /sign out/i })).not.toBeInTheDocument()
   })

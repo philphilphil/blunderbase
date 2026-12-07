@@ -7,6 +7,7 @@ import { PageBody } from '@/components/shell/PageHeader'
 import { TextLink } from '@/components/ui/text-link'
 import type { McpKeyCreated } from '@/lib/api/types'
 import { MCP_SERVER_NAME } from '@/lib/mcp/status'
+import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 
 import { Snippet } from './CopyButton'
 import { McpKeys } from './McpKeys'
@@ -20,10 +21,18 @@ import { McpKeys } from './McpKeys'
  * shows, so the name in the config a client is handed is the name the chrome talks about.
  *
  * The secret in a snippet is a placeholder unless a key was minted a moment ago. `/mcp`
- * still accepts the owner's password, but a password in a config file is a password on
+ * never accepts the owner's password — a password in a config file is a password on
  * disk; a bearer key is what belongs there, and this page is where they are minted. The
  * token exists in the create response and in this component's state, and nowhere else —
  * "Done" on the reveal panel drops it and the snippets go back to the placeholder.
+ *
+ * In the desktop app the origin is the shell's own 127.0.0.1 port, so the snippets are
+ * still right, but two things a server owner never meets are true there: the server is
+ * gone when the app is closed, and only this computer can reach it. The page says so in
+ * place of the deployment footnote, which names an environment variable and a make target
+ * the app has neither of. Desktop is read from the capabilities rather than the hostname:
+ * a server install or `make run` opened on localhost is loopback too, and runs whether a
+ * window is open or not. Desktop is the one runtime with no password and a writable library.
  */
 const PLACEHOLDER = '<your bearer key>'
 
@@ -56,6 +65,8 @@ function codexCommands(origin: string, token: string): string {
 
 export function McpPage() {
   const { t } = useLingui()
+  const capabilities = useRuntimeCapabilities()
+  const desktop = !capabilities.password_auth && !capabilities.read_only
   const [minted, setMinted] = useState<McpKeyCreated | null>(null)
   const token = minted?.token ?? PLACEHOLDER
   const origin = window.location.origin
@@ -109,15 +120,25 @@ export function McpPage() {
               <Trans>Drop this into the client&rsquo;s JSON config.</Trans>
             </Snippet>
 
-            <p className="text-label leading-[1.5] text-faint">
-              <Trans>
-                Where the deployment sets{' '}
-                <span className="font-mono text-soft-2">BLUNDERBASE_MCP_BEARER_KEY</span> that key
-                is accepted too. Your password cannot be used to connect an MCP client.{' '}
-                <span className="font-mono text-soft-2">make mcp-key</span>{' '}
-                prints the local URL and header.
-              </Trans>
-            </p>
+            {desktop ? (
+              <p className="text-label leading-[1.5] text-dim">
+                <Trans>
+                  The server answers only while the Blunderbase app is open. Its address is
+                  this computer alone: an assistant on another machine, or one that runs on
+                  the web, cannot reach it.
+                </Trans>
+              </p>
+            ) : (
+              <p className="text-label leading-[1.5] text-faint">
+                <Trans>
+                  Where the deployment sets{' '}
+                  <span className="font-mono text-soft-2">BLUNDERBASE_MCP_BEARER_KEY</span> that
+                  key is accepted too. Your password cannot be used to connect an MCP client.{' '}
+                  <span className="font-mono text-soft-2">make mcp-key</span>{' '}
+                  prints the local URL and header.
+                </Trans>
+              </p>
+            )}
           </div>
         </section>
 

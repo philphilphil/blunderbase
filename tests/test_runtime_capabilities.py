@@ -12,17 +12,23 @@ from backend.api.app import create_app
 from backend.api.auth import COOKIE_NAME, DESKTOP_TOKEN_HEADER
 from backend.config import Settings
 from tests.conftest import API_BASE_URL
+from tests.test_mcp_http import INITIALIZE, MCP_HEADERS
 
 TOKEN = "a" * 64
 DESKTOP_CAPABILITIES = {
     "password_auth": False,
-    "mcp": False,
+    "mcp": True,
     "remote_runners": False,
     "read_only": False,
 }
 # Runners stay on in the demo: a runner dials in with a token only the owner minted, and
-# minting one is a write the demo refuses.
-DEMO_CAPABILITIES = {**DESKTOP_CAPABILITIES, "remote_runners": True, "read_only": True}
+# minting one is a write the demo refuses. MCP stays off: no stranger gets a key.
+DEMO_CAPABILITIES = {
+    **DESKTOP_CAPABILITIES,
+    "mcp": False,
+    "remote_runners": True,
+    "read_only": True,
+}
 
 
 @pytest.fixture()
@@ -99,15 +105,41 @@ def test_password_actions_are_unavailable_on_desktop(
     assert response.json()["error"] == "capability_unavailable"
 
 
-def test_remote_surfaces_are_absent_but_local_capacity_remains(desktop: TestClient) -> None:
+def test_remote_runners_are_absent_but_local_capacity_remains(desktop: TestClient) -> None:
     unlock(desktop)
 
-    assert desktop.get("/api/mcp-keys").status_code == 404
     assert desktop.get("/api/runners").status_code == 404
     status = desktop.get("/api/runners/status")
     assert status.status_code == 200
     assert status.json()["runners"] == []
     assert status.json()["local"]["name"] == "local"
+
+
+def test_desktop_mints_a_key_that_opens_mcp_on_loopback(desktop: TestClient) -> None:
+    """No password on desktop, so nothing but a minted key opens `/mcp` — and the desktop
+    token guard does not stand in front of it: a client has the key, never the launch secret."""
+    assert desktop.post("/mcp", json=INITIALIZE, headers=MCP_HEADERS).status_code == 401
+
+    unlock(desktop)
+    created = desktop.post("/api/mcp-keys", json={"name": "assistant"})
+    assert created.status_code == 201
+    token = created.json()["token"]
+    assert desktop.get("/api/mcp-keys").json()[0]["name"] == "assistant"
+
+    # A fresh client: the webview's session cookie is not what lets it in.
+    desktop.cookies.clear()
+    refused = desktop.post("/mcp", json=INITIALIZE, headers=MCP_HEADERS)
+    assert refused.status_code == 401
+    assert "serverInfo" not in refused.text
+    launch_secret = desktop.post(
+        "/mcp", json=INITIALIZE, headers={**MCP_HEADERS, "authorization": f"Bearer {TOKEN}"}
+    )
+    assert launch_secret.status_code == 401
+    response = desktop.post(
+        "/mcp", json=INITIALIZE, headers={**MCP_HEADERS, "authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200, response.text
+    assert '"blunderbase"' in response.text
 
 
 def test_desktop_can_confirm_a_library_reset_without_a_password(desktop: TestClient) -> None:

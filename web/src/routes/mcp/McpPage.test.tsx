@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Providers } from '@/app/Providers'
 import type { McpKeyResponse } from '@/lib/api/types'
 import { MCP_SERVER_NAME } from '@/lib/mcp/status'
+import { RuntimeCapabilitiesProvider } from '@/lib/runtime/RuntimeCapabilitiesProvider'
 
 import { McpPage } from './McpPage'
 
@@ -219,5 +220,49 @@ describe('McpPage', () => {
       'href',
       '/library/import',
     )
+  })
+
+  it('names the deployment key on a server, and says nothing about an open app', () => {
+    stubFetch({ 'GET /mcp-keys': [] })
+    renderPage(<McpPage />)
+
+    expect(screen.getByText('BLUNDERBASE_MCP_BEARER_KEY')).toBeInTheDocument()
+    expect(screen.queryByText(/only while the Blunderbase app is open/)).not.toBeInTheDocument()
+  })
+
+  it('tells a desktop owner the server lives only while the app is open, on this computer', async () => {
+    stubFetch({ 'GET /mcp-keys': [] })
+    const writeText = withClipboard()
+    renderPage(
+      <RuntimeCapabilitiesProvider
+        capabilities={{ password_auth: false, mcp: true, remote_runners: false, read_only: false }}
+      >
+        <McpPage />
+      </RuntimeCapabilitiesProvider>,
+    )
+
+    expect(screen.getByText(/only while the Blunderbase app is open/)).toHaveTextContent(
+      /this computer alone/,
+    )
+    // A deployment's environment variable and a make target mean nothing in the app.
+    expect(screen.queryByText('BLUNDERBASE_MCP_BEARER_KEY')).not.toBeInTheDocument()
+    expect(screen.queryByText('make mcp-key')).not.toBeInTheDocument()
+    // The snippets are still this page's own origin: the shell's loopback port.
+    await userEvent.click(await screen.findByRole('button', { name: /Copy config/ }))
+    const config = JSON.parse(writeText.mock.calls[0]![0])
+    expect(config.mcpServers[MCP_SERVER_NAME].url).toBe(`${window.location.origin}/mcp`)
+  })
+
+  it('keeps the read-only demo out of the desktop note', () => {
+    stubFetch({ 'GET /mcp-keys': [] })
+    renderPage(
+      <RuntimeCapabilitiesProvider
+        capabilities={{ password_auth: false, mcp: false, remote_runners: true, read_only: true }}
+      >
+        <McpPage />
+      </RuntimeCapabilitiesProvider>,
+    )
+
+    expect(screen.queryByText(/only while the Blunderbase app is open/)).not.toBeInTheDocument()
   })
 })

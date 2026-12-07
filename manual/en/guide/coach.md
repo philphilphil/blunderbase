@@ -21,6 +21,62 @@ for Claude Code, two lines for Codex, and JSON for any other client. The **Copy*
 beside each (**Copy command**, **Copy commands**, **Copy config**) copies exactly that
 block.
 
+## In the desktop app
+
+The desktop application has the same **Assistant** page, and its snippets carry the
+address the app runs on, `http://127.0.0.1:<port>/mcp`. Two things are different from a
+server installation, and the page says both:
+
+- **It answers only while the app is open.** Quit Blunderbase and your assistant loses
+  the connection until you start it again.
+- **Only this computer can reach it.** `127.0.0.1` is the computer's own address; nothing
+  on your network or the internet gets through to it.
+
+The app keeps its port from one launch to the next, so a client you set up once keeps
+working. If another program has taken that port by the time Blunderbase starts, the app
+picks a new one. **Assistant** then shows the new address, and every client needs it in
+place of the old one; the key stays valid.
+
+Which clients can use it:
+
+- **Claude Code and Codex** run on your computer and speak streamable HTTP, so they connect
+  to the address directly: the snippets on the page work as they are.
+- **An assistant that runs on the web** — a connector on claude.ai, ChatGPT in the
+  browser — connects from its provider's servers, never from your computer, so it cannot
+  reach a `127.0.0.1` address at all. For one of those you need a server or Docker
+  installation it can reach over the internet; see [Install](../operate/install.md) and
+  [Deploy behind a reverse proxy](../operate/deploy.md).
+- **The Claude desktop app** cannot take the address as a connector either: Claude's
+  custom connectors are reached from Anthropic's servers, including in the desktop app.
+  What runs on your computer are the servers in its config file,
+  `claude_desktop_config.json`, and those are programs Claude starts itself, not URLs, so
+  the JSON the page prints does not go there. A small bridge called `mcp-remote` is such a
+  program: Claude starts it, and it passes everything on to Blunderbase. It needs
+  [Node.js](https://nodejs.org/). Open the file from Claude's **Settings → Developer → Edit
+  Config** and add:
+
+  ```json
+  {
+    "mcpServers": {
+      "blunderbase-mcp": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "mcp-remote",
+          "http://127.0.0.1:<port>/mcp",
+          "--header",
+          "Authorization:${AUTH_HEADER}"
+        ],
+        "env": { "AUTH_HEADER": "Bearer <your bearer key>" }
+      }
+    }
+  }
+  ```
+
+  Put in the port from **Assistant** and a key you minted there, then quit and restart
+  Claude. The key sits in `env` rather than in the arguments because Claude on Windows
+  does not pass spaces inside an argument through intact.
+
 ## What can the assistant do? { #what-can-the-coach-do }
 
 It searches your games, opens one, finds positions, reads the opening explorer and the

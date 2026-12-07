@@ -4,7 +4,7 @@
 
 Blunderbase is a database of the games you play, not a collection of master games like ChessBase, SCID or the Lichess database. No account with Blunderbase is needed and nothing is sent to a Blunderbase service; the library is one SQLite file on your own disk.
 
-It includes no AI of its own. A server or Docker install has a built-in MCP server, so an AI assistant you already use (Claude or any other MCP client) can read your games, the engine evaluations and your notes, and show positions on a live board you both see. The desktop app has no MCP server yet.
+It includes no AI of its own. It has a built-in MCP server, so an AI assistant you already use (Claude or any other MCP client) can read your games, the engine evaluations and your notes, and show positions on a live board you both see. In the desktop app the MCP server answers only while the app is open, and only to clients on the same computer.
 
 What it does:
 

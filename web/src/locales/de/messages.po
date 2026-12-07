@@ -7986,6 +7986,10 @@ msgid "Drop this into the client’s JSON config."
 msgstr "Trag das in die JSON-Konfiguration des Clients ein."
 
 #: src/routes/mcp/McpPage.tsx
+msgid "The server answers only while the Blunderbase app is open. Its address is this computer alone: an assistant on another machine, or one that runs on the web, cannot reach it."
+msgstr "Der Server antwortet nur, solange die Blunderbase-App geöffnet ist. Seine Adresse gilt nur auf diesem Computer: Ein Assistent auf einem anderen Rechner oder einer, der im Web läuft, erreicht ihn nicht."
+
+#: src/routes/mcp/McpPage.tsx
 msgid "Where the deployment sets <0>BLUNDERBASE_MCP_BEARER_KEY</0> that key is accepted too. Your password cannot be used to connect an MCP client. <1>make mcp-key</1> prints the local URL and header."
 msgstr "Wo die Installation <0>BLUNDERBASE_MCP_BEARER_KEY</0> setzt, wird auch dieser Schlüssel akzeptiert. Dein Passwort kann keinen MCP-Client verbinden. <1>make mcp-key</1> gibt die lokale URL und den Header aus."
 
