@@ -80,6 +80,7 @@ import {
 } from '@/lib/api/queries'
 import type { Collection, Color } from '@/lib/api/types'
 import { collectionColorClasses } from '@/lib/collections'
+import { dragRegion, useOverlayTitlebar } from '@/lib/desktop/titlebar'
 import { useEvents } from '@/lib/events/EventsProvider'
 import { pinnedCollectionHref, useLibraryPlace } from '@/lib/libraryPlace'
 import { SITE_URL } from '@/lib/links'
@@ -966,6 +967,46 @@ function NavSections({ correspondence }: { correspondence: boolean }) {
 }
 
 /**
+ * The brand mark is drawn for a light ground (a near-black pawn with a teal band), so the
+ * light theme takes it as-is; inverting it and putting the hue back is what makes it legible
+ * on the dark `--bb-panel` without shipping a second asset.
+ */
+function BrandMark() {
+  return (
+    <img
+      src="/logo.png"
+      alt=""
+      className="size-[1.1875rem] flex-none dark:[filter:invert(1)_hue-rotate(180deg)]"
+    />
+  )
+}
+
+/** The folded rail's way back out: the mark, turning into the unfold glyph under the pointer. */
+function UnfoldButton({ onToggle, className }: { onToggle: () => void; className?: string }) {
+  const { t } = useLingui()
+  const label = t`Expand the navigation`
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      onClick={onToggle}
+      aria-label={label}
+      aria-expanded={false}
+      title={label}
+      className={cn('group', className)}
+    >
+      <span className="group-hover:hidden group-focus-visible:hidden">
+        <BrandMark />
+      </span>
+      <PanelLeftOpen
+        className="hidden size-4 text-dim group-hover:block group-focus-visible:block"
+        aria-hidden
+      />
+    </Button>
+  )
+}
+
+/**
  * The rail's first row: the mark, the name and, on the public demo, a flat tint saying so.
  *
  * 42px with its own strong rule, so the bar's band and rule run the window's whole width and
@@ -979,57 +1020,47 @@ function NavSections({ correspondence }: { correspondence: boolean }) {
  * sidebar's fold lives in most apps, always in the same place, and it used to be the first
  * of five odds and ends in the foot. Folded, the mark itself is the way back out — it turns
  * into the unfold glyph under the pointer, so the 52px strip needs no second button.
+ *
+ * In the Mac desktop app the row is also the left end of the window's title strip: the
+ * traffic lights sit at its start and it drags the window (`lib/desktop/titlebar.ts`). The
+ * row starts after them, which leaves 200px too little for the mark, the name and the fold
+ * control, so the name stands down — the mark stays the way home and keeps the name as its
+ * label, and the app's name is in the menu bar beside it anyway. Folded, the lights fill the
+ * band of the strip, so the band is only for dragging and the mark moves to the head of the
+ * list (`RailBody`).
  */
 function BrandRow({ onClose, onToggle }: { onClose?: () => void; onToggle?: () => void }) {
   const collapsed = useCollapsed()
   const capabilities = useRuntimeCapabilities()
+  const overlay = useOverlayTitlebar()
   const { t } = useLingui()
-  const mark = (
-    // The brand mark is drawn for a light ground (a near-black pawn with a teal band), so
-    // the light theme takes it as-is; inverting it and putting the hue back is what makes
-    // it legible on the dark `--bb-panel` without shipping a second asset.
-    <img
-      src="/logo.png"
-      alt=""
-      className="size-[1.1875rem] flex-none dark:[filter:invert(1)_hue-rotate(180deg)]"
-    />
-  )
   if (collapsed && onToggle) {
-    const label = t`Expand the navigation`
     return (
-      <div className="flex h-[calc(2.625rem+env(safe-area-inset-top,0rem))] flex-none items-center justify-center border-b border-edge-strong pt-[env(safe-area-inset-top,0rem)]">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={onToggle}
-          aria-label={label}
-          aria-expanded={false}
-          title={label}
-          className="group"
-        >
-          <span className="group-hover:hidden group-focus-visible:hidden">{mark}</span>
-          <PanelLeftOpen
-            className="hidden size-4 text-dim group-hover:block group-focus-visible:block"
-            aria-hidden
-          />
-        </Button>
+      <div
+        {...dragRegion(overlay)}
+        className="flex h-[calc(2.625rem+env(safe-area-inset-top,0rem))] flex-none items-center justify-center border-b border-edge-strong pt-[env(safe-area-inset-top,0rem)]"
+      >
+        {overlay ? null : <UnfoldButton onToggle={onToggle} />}
       </div>
     )
   }
+  const named = !collapsed && !overlay
   return (
     <div
+      {...dragRegion(overlay)}
       className={cn(
         'flex h-[calc(2.625rem+env(safe-area-inset-top,0rem))] flex-none items-center gap-2 border-b border-edge-strong pt-[env(safe-area-inset-top,0rem)]',
         collapsed ? 'justify-center px-0' : 'px-3',
+        overlay && 'pl-[4.5rem]',
       )}
     >
       <Link
         to="/"
-        aria-label={collapsed ? 'Blunderbase' : undefined}
+        aria-label={named ? undefined : 'Blunderbase'}
         className="flex min-w-0 items-center gap-2 rounded-md"
       >
-        {mark}
-        {collapsed ? null : (
+        <BrandMark />
+        {!named ? null : (
           <span className="truncate text-lead font-semibold tracking-[-0.01em] text-ink">
             Blunderbase
           </span>
@@ -1145,6 +1176,7 @@ function RailBody({
   onClose?: () => void
 }) {
   const settings = useAppSettings()
+  const overlay = useOverlayTitlebar()
   const correspondence =
     (settings.data?.correspondence_enabled ?? SETTING_DEFAULTS.correspondence_enabled) === 1
   return (
@@ -1157,6 +1189,10 @@ function RailBody({
           collapsed ? 'px-1.5' : 'px-2',
         )}
       >
+        {/* Folded under the Mac's traffic lights, the brand row has no room for its mark. */}
+        {collapsed && foldable && overlay ? (
+          <UnfoldButton onToggle={onToggle} className="mx-auto mt-2 flex-none" />
+        ) : null}
         <SearchField onOpen={onClose} />
         <NavSections correspondence={correspondence} />
       </div>
@@ -1193,6 +1229,7 @@ export function SideNav() {
   }, [])
 
   const { t } = useLingui()
+  const overlay = useOverlayTitlebar()
 
   return (
     <Collapsed.Provider value={collapsed}>
@@ -1203,7 +1240,9 @@ export function SideNav() {
           // clipped for the 200ms rather than wrapped, which is what `overflow-hidden` and
           // `whitespace-nowrap` are for. Nothing in the rail is prose, so nothing selects.
           'flex min-h-0 flex-none flex-col overflow-hidden border-r border-edge-strong bg-panel whitespace-nowrap transition-[width] duration-200 ease-out select-none max-md:hidden',
-          collapsed ? 'w-[3.25rem]' : 'w-50',
+          // Folded under the Mac's traffic lights, the strip is as wide as they are, so its
+          // rule never runs through the green one (`lib/desktop/titlebar.ts`).
+          collapsed ? (overlay ? 'w-[4.5rem]' : 'w-[3.25rem]') : 'w-50',
         )}
       >
         <RailBody collapsed={collapsed} foldable onToggle={toggle} />

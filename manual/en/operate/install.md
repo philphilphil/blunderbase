@@ -68,8 +68,10 @@ Where the library lives:
 | macOS | `~/Library/Application Support/app.blunderbase.desktop/blunderbase.db` |
 | Windows | `%APPDATA%\app.blunderbase.desktop\blunderbase.db` |
 
-`desktop.log` sits beside the database and is the first place to look if the window opens
-empty.
+The window opens at once on a start page in the app's colours, light or dark as you last
+left it, and the app takes its place when the bundled backend is ready, usually within a few
+seconds. If it does not come up, the start page says so. `desktop.log` sits beside the
+database and is the first place to look then.
 
 The desktop application ships no engine binary. Point it at a Stockfish already on the
 machine, use the browser's WebAssembly build, or attach a

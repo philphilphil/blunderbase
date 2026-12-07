@@ -4,40 +4,116 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Starting Blunderbase</title>
+    <!--
+      The splash: what the window shows from the moment it opens until the bundled backend
+      answers and the shell navigates to the app (desktop/src-tauri/src/lib.rs). It is drawn
+      as the app's own frame, so the hand-over is a change of content rather than of window:
+      the 42px chrome band with its strong rule along the top (the rail's brand row and the
+      titlebar), the canvas below, the brand mark as the rail prints it. Under macOS's overlay
+      title bar the band is also where the traffic lights sit and what the window is dragged
+      by; the whole page is a drag region, since nothing on it is pressable.
+
+      The colours are `web/src/index.css`'s tokens, copied, because this page is served from
+      the shell's own origin and loads none of the app's CSS: panel, surface, edge-strong,
+      text and dim, dark and light. When those move there, move them here too. The theme is
+      the one the app last reported to the shell (`/native/theme`), handed over as
+      `window.__BLUNDERBASE_THEME__` by an initialization script; `system` is resolved here
+      the way the app resolves it.
+    -->
+    <script>
+      ;(function () {
+        var theme = window.__BLUNDERBASE_THEME__
+        if (theme === 'system') {
+          theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        }
+        if (theme === 'light') document.documentElement.classList.add('light')
+      })()
+    </script>
     <style>
       :root {
-        color: #e8e5de;
-        background: #151719;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color-scheme: dark;
+        --panel: #2c2d2e;
+        --surface: #232424;
+        --edge-strong: #555756;
+        --text: #eeeeea;
+        --dim: #a3a29c;
+        /* The app's 120 % root scale, so the rem lengths below are the app's lengths. */
+        font-size: 120%;
+      }
+      :root.light {
+        color-scheme: light;
+        --panel: #efefec;
+        --surface: #fbfbfa;
+        --edge-strong: #b6b6b1;
+        --text: #202020;
+        --dim: #696966;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
       }
       body {
-        min-height: 100vh;
-        margin: 0;
-        display: grid;
-        place-items: center;
+        display: flex;
+        flex-direction: column;
+        background: var(--surface);
+        color: var(--text);
+        font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        font-size: 0.8125rem;
+        -webkit-font-smoothing: antialiased;
+        -webkit-user-select: none;
+        user-select: none;
+        cursor: default;
+      }
+      .band {
+        flex: none;
+        height: 2.625rem;
+        background: var(--panel);
+        border-bottom: 1px solid var(--edge-strong);
       }
       main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.625rem;
+        /* Centred on the window rather than on the canvas under the band. */
+        padding-bottom: 2.625rem;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .brand img {
+        width: 1.5rem;
+        height: 1.5rem;
+        -webkit-user-drag: none;
+      }
+      /* As in the rail: the mark is drawn for a light ground and inverted onto a dark one. */
+      :root:not(.light) .brand img {
+        filter: invert(1) hue-rotate(180deg);
+      }
+      #status {
+        margin: 0;
+        max-width: 26rem;
         text-align: center;
-      }
-      .mark {
-        width: 64px;
-        height: 64px;
-        margin: auto;
-        display: grid;
-        place-items: center;
-        border: 1px solid #3a4049;
-        border-radius: 16px;
-        font-size: 30px;
-      }
-      p {
-        color: #949ca8;
+        color: var(--dim);
+        font-size: 0.75rem;
       }
     </style>
   </head>
-  <body>
+  <body data-tauri-drag-region="deep">
+    <div class="band"></div>
     <main>
-      <div class="mark" aria-hidden="true">♞</div>
-      <h1>Blunderbase</h1>
+      <div class="brand">
+        <img src="logo.png" alt="" />
+        <span>Blunderbase</span>
+      </div>
       <p id="status">Starting your library…</p>
     </main>
   </body>

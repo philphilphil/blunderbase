@@ -77,6 +77,14 @@ export function sendNativeNotification(title: string, body: string): Promise<voi
   return send('notify', { title, body })
 }
 
+/**
+ * The theme preference, for the shell to paint the next launch's window and splash in —
+ * see `useShellTheme` in `theme.ts` for why the page has to say.
+ */
+export function reportNativeTheme(theme: 'dark' | 'light' | 'system'): Promise<void> {
+  return send('theme', { theme })
+}
+
 export function setNativeProgress(
   status: 'none' | 'normal' | 'indeterminate' | 'paused' | 'error',
   progress?: number,

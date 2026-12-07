@@ -738,6 +738,69 @@ describe('the fit at 1440×900', () => {
   })
 })
 
+describe('under the Mac’s overlay title bar', () => {
+  /** What `installDesktopShell` and the shell's `mark_fullscreen` write on `<html>`. */
+  function asMacShell({ fullscreen = false }: { fullscreen?: boolean } = {}) {
+    document.documentElement.dataset.shell = 'desktop'
+    document.documentElement.dataset.platform = 'macos'
+    document.documentElement.toggleAttribute('data-fullscreen', fullscreen)
+  }
+
+  afterEach(() => {
+    delete document.documentElement.dataset.shell
+    delete document.documentElement.dataset.platform
+    document.documentElement.removeAttribute('data-fullscreen')
+  })
+
+  it('starts the brand row past the traffic lights, drags by it, and keeps the mark', () => {
+    asMacShell()
+    draw()
+    const brand = screen.getByRole('link', { name: 'Blunderbase' })
+    const row = brand.parentElement!
+    expect(row).toHaveClass('pl-[4.5rem]')
+    expect(row).toHaveAttribute('data-tauri-drag-region', 'deep')
+    // 200px less the lights has no room for the name beside the fold control; the mark
+    // stays the way home and keeps the name as its label.
+    expect(brand).toHaveTextContent('')
+    expect(screen.getByRole('button', { name: 'Collapse the navigation' }).parentElement).toBe(row)
+  })
+
+  it('folds to the lights’ width, leaves their band to them, and unfolds from the list', async () => {
+    const user = userEvent.setup()
+    asMacShell()
+    draw()
+    await user.click(screen.getByRole('button', { name: 'Collapse the navigation' }))
+
+    expect(screen.getByRole('navigation', { name: 'Sections' })).toHaveClass('w-[4.5rem]')
+    const expand = screen.getByRole('button', { name: 'Expand the navigation' })
+    expect(screen.getByTestId('rail-middle')).toContainElement(expand)
+    const band = screen.getByTestId('rail-middle').previousElementSibling!
+    expect(band).toHaveAttribute('data-tauri-drag-region', 'deep')
+    expect(band).toBeEmptyDOMElement()
+
+    await user.click(expand)
+    expect(screen.getByRole('link', { name: 'Games' })).toHaveTextContent('Games')
+  })
+
+  it('gives the room back in full screen, where macOS hides the lights', () => {
+    asMacShell({ fullscreen: true })
+    draw()
+    const brand = screen.getByRole('link', { name: 'Blunderbase' })
+    expect(brand).toHaveTextContent('Blunderbase')
+    expect(brand.parentElement).not.toHaveClass('pl-[4.5rem]')
+    expect(brand.parentElement).not.toHaveAttribute('data-tauri-drag-region')
+  })
+
+  it('is nothing in a browser tab or on the other platforms', () => {
+    document.documentElement.dataset.shell = 'desktop'
+    document.documentElement.dataset.platform = 'windows'
+    draw()
+    const nav = screen.getByRole('navigation', { name: 'Sections' })
+    expect(nav.querySelector('[data-tauri-drag-region]')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Blunderbase' })).toHaveTextContent('Blunderbase')
+  })
+})
+
 /** The same nav in the shape it takes below `md`, and the `onClose` it is handed. */
 function drawDrawer({ open = true, path = '/' }: { open?: boolean; path?: string } = {}) {
   stub('open', 0)

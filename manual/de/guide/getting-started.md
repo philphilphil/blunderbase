@@ -20,6 +20,12 @@ ersten Seiten, und der Tooltip einer Zeile nennt ihre Taste. Der Knopf am Ende d
 mit dem Namen klappt die Leiste zu Symbolen ein; eingeklappt wird das Logo unter der Maus
 zu dem Knopf, der sie wieder aufklappt.
 
+In der Desktop-App auf dem Mac hat das Fenster keine eigene Titelleiste. Seine drei Knöpfe
+sitzen oben links in der Leiste, deshalb zeigt die Zeile mit dem Namen dort nur das Logo,
+und in der eingeklappten Leiste rückt das Logo unter sie. Gezogen wird das Fenster an der
+Leiste oben im Fenster und an der obersten Zeile der linken Leiste; ein Doppelklick auf
+eine der beiden zoomt es.
+
 Unten in der Leiste stehen deine eingeschalteten Engines, eine pro Zeile, jede mit einem
 grünen Punkt. Ausgeschaltete Engines fehlen hier; sind alle ausgeschaltet, steht dort in einer
 grauen Zeile **Keine Engine eingeschaltet**. Jede dieser Zeilen führt zu **Rechenleistung ›

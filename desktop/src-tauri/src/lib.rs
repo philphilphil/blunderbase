@@ -42,6 +42,11 @@ struct OpenRequest {
     url: String,
 }
 
+#[derive(serde::Deserialize)]
+struct ThemeRequest {
+    theme: String,
+}
+
 const BACKEND_READY_ATTEMPTS: usize = 240;
 const BACKEND_READY_DELAY: Duration = Duration::from_millis(100);
 const MANUAL_WINDOW: &str = "manual";
@@ -162,6 +167,19 @@ fn run_feedback_bridge<R: Runtime>(
                 .title(payload.title)
                 .body(payload.body)
                 .show();
+            respond(&mut stream, "204 No Content", &allowed_origin);
+            continue;
+        }
+
+        if target == format!("/native/theme?token={token}") {
+            let Some(theme) = serde_json::from_slice::<ThemeRequest>(&body)
+                .ok()
+                .and_then(|payload| parse_theme(&payload.theme))
+            else {
+                respond(&mut stream, "400 Bad Request", &allowed_origin);
+                continue;
+            };
+            remember_theme(&app, &log, theme);
             respond(&mut stream, "204 No Content", &allowed_origin);
             continue;
         }
@@ -368,6 +386,114 @@ fn open_requested<R: Runtime>(
 ) -> NewWindowResponse<R> {
     open_link(app, port, log, url);
     NewWindowResponse::Deny
+}
+
+/// The page's theme preference, as it last reported it over the bridge (`/native/theme`).
+///
+/// The splash is drawn before the backend is up, from the bundled `index.html` on the
+/// shell's own origin, where the page's `localStorage` (and the theme kept in it) cannot be
+/// read. So the page tells the shell whenever its preference changes, the shell writes it
+/// beside the database, and the next launch paints the window and the splash in it: a light
+/// app no longer starts as a dark splash. Dark, the app's own default, when nothing was ever
+/// reported.
+const THEME_FILE: &str = "theme";
+
+fn parse_theme(value: &str) -> Option<&'static str> {
+    match value.trim() {
+        "dark" => Some("dark"),
+        "light" => Some("light"),
+        "system" => Some("system"),
+        _ => None,
+    }
+}
+
+fn saved_theme(data_dir: &Path) -> &'static str {
+    fs::read_to_string(data_dir.join(THEME_FILE))
+        .ok()
+        .and_then(|text| parse_theme(&text))
+        .unwrap_or("dark")
+}
+
+/// The window's own background: `--bb-surface` of the theme (web/src/index.css), the canvas
+/// the splash and most of the app are painted on. It is what shows before the webview's
+/// first frame and at the edges while the window is resized, which a default white did as a
+/// flash. `system` follows the OS the way the page does, through the window's appearance.
+fn theme_background<R: Runtime>(window: &WebviewWindow<R>, theme: &str) -> tauri::window::Color {
+    let light = match theme {
+        "light" => true,
+        "system" => matches!(window.theme(), Ok(tauri::Theme::Light)),
+        _ => false,
+    };
+    if light {
+        tauri::window::Color(0xfb, 0xfb, 0xfa, 0xff)
+    } else {
+        tauri::window::Color(0x23, 0x24, 0x24, 0xff)
+    }
+}
+
+/// What the splash reads before it paints: the preference as a global, set by an
+/// initialization script. Those run at the start of every document in the window, the
+/// app's included, so the global is only set off the backend's loopback host — the app
+/// keeps its theme in its own storage and has no use for it.
+fn splash_theme_script(theme: &str) -> String {
+    format!("if (location.hostname !== '127.0.0.1') window.__BLUNDERBASE_THEME__ = '{theme}'")
+}
+
+fn remember_theme<R: Runtime>(app: &AppHandle<R>, log: &Path, theme: &'static str) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_background_color(Some(theme_background(&window, theme)));
+    }
+    let Ok(data_dir) = app.path().app_data_dir() else {
+        return;
+    };
+    let record = data_dir.join(THEME_FILE);
+    if fs::read_to_string(&record).ok().as_deref() == Some(theme) {
+        // Every page load reports the theme; only a change is written.
+        return;
+    }
+    if let Err(error) = fs::write(&record, theme) {
+        append_log(log, &format!("could not save the theme: {error}"));
+    }
+}
+
+/// Tells the page whether the window is in full screen, as `data-fullscreen` on `<html>`.
+/// macOS hides the traffic lights there, and the room the page keeps for them under its
+/// overlay title bar (`web/src/lib/desktop/titlebar.ts`) would be an empty gap. Sent on
+/// every page load, since a navigation starts a fresh document, and on every resize, which
+/// is how tao reports the end of a full-screen transition; setting an attribute to the value
+/// it already has changes nothing, so the repeats during a drag cost nothing on the page.
+fn reveal_window<R: Runtime>(window: &WebviewWindow<R>) {
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
+/// Launch shows the splash at once rather than an empty screen for the seconds the backend
+/// takes. The window is built hidden (`"visible": false`) and shown when the splash has
+/// loaded, not when it is built: macOS cannot colour a webview before its first frame, and
+/// a window shown any earlier flashes white. Once only, shared with the backend-ready
+/// thread as a fallback, so a window the person has closed (hidden, on macOS) while the
+/// splash was up stays closed when the app behind it arrives; the Dock brings it back.
+fn reveal_on_first_load<R: Runtime>(
+    window: &WebviewWindow<R>,
+    event: tauri::webview::PageLoadEvent,
+    reveal: &std::sync::Once,
+) {
+    if event != tauri::webview::PageLoadEvent::Finished {
+        return;
+    }
+    #[cfg(target_os = "macos")]
+    mark_fullscreen(window);
+    if !shutting_down(window.app_handle()) {
+        reveal.call_once(|| reveal_window(window));
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn mark_fullscreen<R: Runtime>(window: &WebviewWindow<R>) {
+    let fullscreen = window.is_fullscreen().unwrap_or(false);
+    let _ = window.eval(format!(
+        "document.documentElement.toggleAttribute('data-fullscreen', {fullscreen})"
+    ));
 }
 
 fn navigate<R: Runtime>(window: &WebviewWindow<R>, path: &str) {
@@ -632,8 +758,8 @@ pub fn run() {
             }
         }))
         // Visibility is left out: a quit hides the windows before the plugin's exit-time
-        // save, which would record every quit as hidden. The window shows when the backend
-        // is ready (the thread in `setup`), on every launch alike.
+        // save, which would record every quit as hidden. The window shows when its splash has
+        // loaded (`reveal_on_first_load`), on every launch alike.
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
@@ -696,9 +822,28 @@ pub fn run() {
                 .cloned()
                 .ok_or("desktop window is not configured")?;
             let links = (app.handle().clone(), log.clone());
+            let theme = saved_theme(&data_dir);
+            // The window is shown once, by whichever comes first: the splash's first load
+            // or the backend turning healthy. See `reveal_on_first_load`.
+            let reveal = std::sync::Arc::new(std::sync::Once::new());
+            let reveal_on_load = reveal.clone();
             let window = WebviewWindowBuilder::from_config(app.handle(), &main_config)?
                 .on_new_window(move |url, _features| open_requested(&links.0, port, &links.1, url))
+                .initialization_script(splash_theme_script(theme))
+                .on_page_load(move |window, payload| {
+                    reveal_on_first_load(&window, payload.event(), &reveal_on_load)
+                })
                 .build()?;
+            let _ = window.set_background_color(Some(theme_background(&window, theme)));
+            #[cfg(target_os = "macos")]
+            {
+                let resized = window.clone();
+                window.on_window_event(move |event| {
+                    if matches!(event, tauri::WindowEvent::Resized(_)) {
+                        mark_fullscreen(&resized);
+                    }
+                });
+            }
             let app_handle = app.handle().clone();
             std::thread::spawn(move || {
                 for _ in 0..BACKEND_READY_ATTEMPTS {
@@ -714,8 +859,7 @@ pub fn run() {
                             .parse::<Url>()
                             .expect("loopback URL is valid");
                         let _ = window.navigate(url);
-                        let _ = window.show();
-                        let _ = window.set_focus();
+                        reveal.call_once(|| reveal_window(&window));
                         return;
                     }
                     std::thread::sleep(BACKEND_READY_DELAY);

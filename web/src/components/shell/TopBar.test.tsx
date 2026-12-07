@@ -138,6 +138,29 @@ describe('the titlebar', () => {
   })
 })
 
+describe('the window’s title strip on a Mac', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.shell
+    delete document.documentElement.dataset.platform
+  })
+
+  it('drags the window by the bar and moves the phone ☰ past the traffic lights', () => {
+    document.documentElement.dataset.shell = 'desktop'
+    document.documentElement.dataset.platform = 'macos'
+    draw({ crumbs: true })
+    const bar = screen.getByRole('banner')
+    expect(bar).toHaveAttribute('data-tauri-drag-region', 'deep')
+    expect(bar).toHaveClass('max-md:pl-[4.5rem]', 'md:pl-6')
+  })
+
+  it('is an ordinary bar in a browser tab', () => {
+    draw({ crumbs: true })
+    const bar = screen.getByRole('banner')
+    expect(bar).not.toHaveAttribute('data-tauri-drag-region')
+    expect(bar).not.toHaveClass('max-md:pl-[4.5rem]')
+  })
+})
+
 describe('the phone bar', () => {
   it('opens the navigation from a button that only exists below md', async () => {
     const onOpenNav = draw()

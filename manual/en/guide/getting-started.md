@@ -18,6 +18,11 @@ above it stays plain, and pointing at a row only brightens its text. `⌘1` to `
 first pages; a row's tooltip names its key. The button at the end of the name row folds
 the rail to icons; folded, pointing at the logo turns it into the button that unfolds it.
 
+In the desktop app on a Mac the window has no title bar of its own. Its three buttons sit at
+the top left of the rail, so the name row shows the logo without the name, and the folded
+rail keeps the logo just below them. The bar along the top of the window, and the rail's top
+row, are what you drag the window by; double-click either to zoom it.
+
 The foot of the rail lists your enabled engines, one per line, each with a green dot. A
 disabled engine is not listed; when all of them are disabled, one grey line says **No engine
 enabled**. Any of these lines leads to **Compute › Engines**. With

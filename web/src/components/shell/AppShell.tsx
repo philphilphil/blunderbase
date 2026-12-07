@@ -10,6 +10,7 @@ import { SITE_URL } from '@/lib/links'
 import { browserRunner } from '@/lib/runner'
 import { NativeFeedback } from '@/lib/desktop/NativeFeedback'
 import { PgnDropOverlay } from '@/lib/desktop/PgnDropOverlay'
+import { useShellTheme } from '@/lib/desktop/theme'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { TourProvider } from '@/lib/tour/TourProvider'
 import { useIsMobile } from '@/lib/ui/media'
@@ -141,6 +142,9 @@ export function AppShell() {
   // "Connect Lichess" leaves the app and comes back to the screen it was pressed on, so the
   // sentence saying how it went belongs to whichever screen that is.
   useLichessSignInResult()
+
+  // The desktop shell paints its next launch in the app's theme (`lib/desktop/theme.ts`).
+  useShellTheme()
 
   const [navOpen, setNavOpen] = useState(false)
   const main = useRef<HTMLElement>(null)

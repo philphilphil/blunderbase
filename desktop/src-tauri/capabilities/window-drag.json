@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "window-drag",
+  "description": "Moving the main window by its title strip, and nothing else. On macOS the window has no title bar of its own (titleBarStyle Overlay), so the app's top bar and the splash's strip carry data-tauri-drag-region, and tauri's injected drag script asks for these two commands: start_dragging on a press, internal_toggle_maximize on a double click. The app is served by the bundled backend on a loopback port, a remote origin to tauri, so the grant names 127.0.0.1 on any port (the port is chosen at launch, lib.rs backend_port); the splash is local and is covered too. core:default stays in default.json, local only: nothing else reaches the remote page.",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["http://127.0.0.1:*"]
+  },
+  "permissions": ["core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize"]
+}

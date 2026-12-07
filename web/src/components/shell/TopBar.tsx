@@ -4,6 +4,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
+import { dragRegion, useOverlayTitlebar } from '@/lib/desktop/titlebar'
 import { useIsMobile } from '@/lib/ui/media'
 import { cn } from '@/lib/utils'
 
@@ -148,16 +149,29 @@ function BackLink({ back }: { back: PageBack }) {
  * does not sit on the ☰; away from a notch every inset is 0. The `env()` fallbacks are
  * written `0rem` rather than `0px` because `lib/ui/scale.test.ts` bans a px length from a
  * Tailwind arbitrary value — at zero the two are the same length anyway.
+ *
+ * In the Mac desktop app the window has no title bar, and this strip is what stands in for
+ * it: the window is dragged by its empty stretches and its title, and zooms on a double
+ * click, while every control in it stays a control (`lib/desktop/titlebar.ts`). From `md` it
+ * starts at the rail's edge, clear of the traffic lights; a phone-width bar runs under them,
+ * so its ☰ moves past.
  */
 export function TopBar({ onOpenNav }: { onOpenNav: () => void }) {
   const { breadcrumb, actions, back } = usePageChrome()
   const palette = useCommandPalette()
   const mobile = useIsMobile()
+  const overlay = useOverlayTitlebar()
   const { t } = useLingui()
   const pageActions = actions && !mobile ? actions : null
 
   return (
-    <header className="flex h-[calc(2.625rem+env(safe-area-inset-top,0rem))] flex-none items-center gap-2.5 border-b border-edge-strong bg-panel pt-[env(safe-area-inset-top,0rem)] pr-[max(0.75rem,env(safe-area-inset-right,0rem))] pl-[max(0.75rem,env(safe-area-inset-left,0rem))] select-none max-md:gap-2 md:pl-6">
+    <header
+      {...dragRegion(overlay)}
+      className={cn(
+        'flex h-[calc(2.625rem+env(safe-area-inset-top,0rem))] flex-none items-center gap-2.5 border-b border-edge-strong bg-panel pt-[env(safe-area-inset-top,0rem)] pr-[max(0.75rem,env(safe-area-inset-right,0rem))] pl-[max(0.75rem,env(safe-area-inset-left,0rem))] select-none max-md:gap-2 md:pl-6',
+        overlay && 'max-md:pl-[4.5rem]',
+      )}
+    >
       {back ? (
         <BackLink back={back} />
       ) : (
