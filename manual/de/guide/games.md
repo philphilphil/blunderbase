@@ -161,6 +161,16 @@ importierte Partie bekommt; genauer hinsehen lässt du bei einer einzelnen Parti
 **Analysieren …** in der Partie selbst. Was ein Durchlauf kostet, steht unter
 [Analyse](analysis.md#which-pass-does-a-game-get).
 
+In der Desktop-App öffnet ein Rechtsklick auf eine Zeile ein Menü mit denselben Befehlen:
+**Partie öffnen**, **Auf Lichess öffnen** (oder wo die Partie sonst herkommt), **Analyse
+einreihen**, **Engine zeigen** bei einer Partie, die mit zurückgehaltener Engine importiert
+wurde, **Hinzufügen zu** mit einem Haken an jeder Sammlung, in der alle diese Partien schon
+liegen, und darunter **Neue Sammlung aus dieser Partie …**, **Aus der Sammlung nehmen**,
+solange dieser Filter gesetzt ist, und **Löschen …**, das wie immer erst nachfragt. Liegt
+die Zeile in einer Auswahl aus mehreren, gilt das Menü der ganzen Auswahl und nennt ihre
+Größe (*3 Partien löschen …*); bei jeder anderen Zeile wird diese Zeile allein zur Auswahl.
+Im Browser bleibt es beim Kontextmenü des Browsers.
+
 ## Partien löschen { #delete-games }
 
 Der Papierkorb am Ende einer Zeile, der erscheint, wenn du auf die Zeile zeigst, oder eine

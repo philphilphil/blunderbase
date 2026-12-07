@@ -22,6 +22,7 @@ use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_window_state::StateFlags;
 
+mod context_menu;
 mod updater;
 
 #[derive(serde::Deserialize)]
@@ -197,6 +198,12 @@ fn run_feedback_bridge<R: Runtime>(
             };
             open_link(&app, port, &log, url);
             respond(&mut stream, "204 No Content", &allowed_origin);
+            continue;
+        }
+
+        // Answered from a thread of its own once the menu closes (`context_menu.rs`).
+        if target == format!("/native/context-menu?token={token}") {
+            context_menu::serve(&app, stream, body, allowed_origin.clone());
             continue;
         }
 
@@ -661,6 +668,7 @@ pub fn run() {
                 &feedback_token,
             )?;
             app.manage(BackendChild(Mutex::new(Some(child))));
+            context_menu::install(app.handle());
 
             let feedback_app = app.handle().clone();
             let feedback_token_for_server = feedback_token.clone();

@@ -24,11 +24,12 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { Readout } from '@/components/ui/badge'
 import { COLUMN_HEAD, ROW } from '@/components/ui/row'
 import type { NoteResponse } from '@/lib/api/types'
+import { useRowContextMenu } from '@/lib/desktop/nativeMenu'
 import { useDateFormat, writeDateTime } from '@/lib/i18n/dateFormat'
 import { relative } from '@/lib/mcp/status'
 import { cn } from '@/lib/utils'
@@ -113,6 +114,7 @@ export function NoteRow({
   onOpponentClick,
 }: NoteRowProps) {
   const { t, i18n } = useLingui()
+  const navigate = useNavigate()
   const dateFormat = useDateFormat()
   const [open, setOpen] = useState(highlighted)
   // And opens when a link names it later, too: ⌘K or a row's ↗ on a note with no game goes
@@ -130,9 +132,24 @@ export function NoteRow({
   const when = writeDateTime(new Date(note.created_at), dateFormat)
   const line = oneLine(note, 400)
 
+  // The row's right-click menu in the desktop app: the row's own three doors — open it in
+  // place, go where it was written, narrow to the opponent. Rewriting and forgetting stay in
+  // the note, which has a menu of its own once it is open (`NoteItem`).
+  const menu = useRowContextMenu<null>(() => [
+    { label: open ? t`Close this note` : t`Open this note`, run: () => setOpen((was) => !was) },
+    { label: t`Open where this note was written`, run: () => navigate(noteHref(note)) },
+    game?.opponent && onOpponentClick
+      ? {
+          label: t`Show only notes on games against ${game.opponent}`,
+          run: () => onOpponentClick(game.opponent!),
+        }
+      : null,
+  ])
+
   return (
     <li data-note-row={note.id} className="border-b border-line last:border-b-0">
       <div
+        onContextMenu={menu ? (event) => menu(null, event) : undefined}
         className={cn(
           LIST_COLUMNS,
           ROW,

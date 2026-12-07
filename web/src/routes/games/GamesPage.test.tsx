@@ -1,11 +1,12 @@
 import { QueryClient } from '@tanstack/react-query'
-import { render, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Providers } from '@/app/Providers'
 import type { BatchAnalysisResponse, GameCard, GameColumns } from '@/lib/api/types'
+import type { NativeMenuItem } from '@/lib/desktop/nativeMenu'
 import { GAME_COLUMNS_KEY } from '@/lib/games/demoColumns'
 import { setEngineHidden } from '@/lib/ui/engineVisibility'
 import { ChromeActions, ChromeCrumbs } from '@/test/chrome'
@@ -13,6 +14,18 @@ import { ChromeActions, ChromeCrumbs } from '@/test/chrome'
 import { resetTrail, useGameTrail, useLibraryAddress } from './gameTrail'
 import { GamesPage } from './GamesPage'
 import { PAGE_SIZE_KEY } from './paging'
+
+/** The desktop shell, off unless a test turns it on: a browser by default. */
+const native = vi.hoisted(() => ({
+  bridge: false,
+  ask: vi.fn<(path: string, payload: unknown) => Promise<unknown>>(),
+}))
+
+vi.mock('@/lib/desktop/nativeBridge', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/desktop/nativeBridge')>()),
+  hasNativeBridge: () => native.bridge,
+  askNatively: native.ask,
+}))
 
 class FakeSocket {
   onopen: (() => void) | null = null
@@ -317,6 +330,113 @@ describe('GamesPage — deleting games', () => {
 
     expect(await screen.findByText('a delete takes at most 500 games')).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+})
+
+describe('GamesPage — the right-click menu in the desktop app', () => {
+  afterEach(() => {
+    native.bridge = false
+    native.ask.mockReset()
+  })
+
+  /** The row a game is drawn in. */
+  function row(id: number): HTMLElement {
+    return screen.getByLabelText(`Select game ${id}`).closest<HTMLElement>('[data-games-row]')!
+  }
+
+  /** Every label of the last menu sent, submenus flattened, separators as `—`. */
+  function labels(): string[] {
+    const [, payload] = native.ask.mock.lastCall!
+    const flat = (items: NativeMenuItem[]): string[] =>
+      items.flatMap((item) =>
+        item.type === 'separator' ? ['—'] : item.type === 'submenu' ? [item.label, ...flat(item.items)] : [item.label],
+      )
+    return flat((payload as { items: NativeMenuItem[] }).items)
+  }
+
+  /** The shell picks the item with this label. */
+  function pick(label: string) {
+    native.ask.mockImplementation(async (_path, payload) => {
+      const items = (payload as { items: NativeMenuItem[] }).items.flatMap((item) =>
+        item.type === 'submenu' ? item.items : [item],
+      )
+      const chosen = items.find((item) => item.type === 'item' && item.label === label)
+      return { chosen: chosen?.type === 'item' ? chosen.id : null }
+    })
+  }
+
+  it('leaves the browser its own menu', async () => {
+    draw()
+    await loaded()
+    expect(fireEvent.contextMenu(row(12))).toBe(true)
+    expect(native.ask).not.toHaveBeenCalled()
+  })
+
+  it('acts on the selection when the row is inside it, and says how many', async () => {
+    native.bridge = true
+    pick('Delete 2 games…')
+    const user = userEvent.setup()
+    draw()
+    await loaded()
+    await user.click(screen.getByLabelText('Select game 11'))
+    await user.click(screen.getByLabelText('Select game 12'))
+
+    expect(fireEvent.contextMenu(row(12))).toBe(false)
+
+    await waitFor(() => expect(native.ask).toHaveBeenCalledOnce())
+    expect(labels()).toEqual([
+      'Queue analysis for 2 games',
+      '—',
+      'Add to',
+      'New collection from these 2 games…',
+      '—',
+      'Delete 2 games…',
+    ])
+    // The same confirmation the footer's Delete… opens, over both games; the selection stays.
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Delete 2 games')
+    expect(screen.getByLabelText('Select game 11')).toBeChecked()
+    expect(screen.getByLabelText('Select game 12')).toBeChecked()
+  })
+
+  it('selects a row right-clicked outside the selection and acts on it alone', async () => {
+    native.bridge = true
+    pick('Queue analysis')
+    const user = userEvent.setup()
+    draw()
+    await loaded()
+    await user.click(screen.getByLabelText('Select game 11'))
+    await user.click(screen.getByLabelText('Select game 12'))
+
+    fireEvent.contextMenu(row(13))
+
+    await waitFor(() => expect(postedTo('/analysis/batch')).toHaveLength(1))
+    expect(postedTo('/analysis/batch')[0]).toEqual({ game_ids: [13] })
+    expect(labels()).toEqual([
+      'Open game',
+      '—',
+      'Queue analysis',
+      '—',
+      'Add to',
+      'New collection from this game…',
+      '—',
+      'Delete…',
+    ])
+    expect(screen.getByLabelText('Select game 13')).toBeChecked()
+    expect(screen.getByLabelText('Select game 11')).not.toBeChecked()
+    expect(screen.getByLabelText('Select game 12')).not.toBeChecked()
+  })
+
+  it('does nothing when the menu is dismissed', async () => {
+    native.bridge = true
+    native.ask.mockResolvedValue({ chosen: null })
+    draw()
+    await loaded()
+
+    fireEvent.contextMenu(row(11))
+
+    await waitFor(() => expect(native.ask).toHaveBeenCalledOnce())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(postedTo('/analysis/batch')).toHaveLength(0)
   })
 })
 

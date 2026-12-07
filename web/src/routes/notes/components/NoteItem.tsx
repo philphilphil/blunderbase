@@ -30,7 +30,9 @@ import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Library, Network, Pencil, Trash2 } from 'lucide-react'
+import type * as React from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 import { MiniBoard } from '@/components/board/MiniBoard'
 import { Readout } from '@/components/ui/badge'
@@ -38,6 +40,7 @@ import { Button } from '@/components/ui/button'
 import { TextLink } from '@/components/ui/text-link'
 import type { NoteResponse } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
+import { useRowContextMenu } from '@/lib/desktop/nativeMenu'
 import { useDateFormat, writeDateTime } from '@/lib/i18n/dateFormat'
 import { relative } from '@/lib/mcp/status'
 import { cn } from '@/lib/utils'
@@ -90,6 +93,7 @@ export function NoteItem({
   onTagClick,
 }: NoteItemProps) {
   const { t, i18n } = useLingui()
+  const navigate = useNavigate()
   const dateFormat = useDateFormat()
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -104,6 +108,26 @@ export function NoteItem({
   const scope = scopeOf(note)
   const move = originLabel(note)
   const sheet = layout === 'sheet'
+
+  // The note's right-click menu in the desktop app: the pencil and the bin from its head,
+  // and the two links from its foot. The bin's command opens the same two-press confirm.
+  // Neither tool is offered while the note is being rewritten, when the head hides them too;
+  // a right-click in the editor itself keeps the webview's Cut / Copy / Paste.
+  const origin = gameHref(note)
+  const from = typeof note.game_id === 'number' ? gameLabel(note.game, note.game_id) : null
+  const explorer = explorerHref(note.fen)
+  const menu = useRowContextMenu<null>(() => [
+    editing ? null : { label: t`Rewrite this note`, run: () => setEditing(true) },
+    editing ? null : { label: t`Forget this note`, run: () => setConfirming(true) },
+    'separator',
+    origin
+      ? { label: move ? t`Open ${from} at ${move}` : t`Open ${from}`, run: () => navigate(origin) }
+      : null,
+    explorer
+      ? { label: t`Open this position in the opening explorer`, run: () => navigate(explorer) }
+      : null,
+  ])
+  const onContextMenu = menu ? (event: React.MouseEvent) => menu(null, event) : undefined
   // Named because the identifier is the placeholder a translator sees in "written {when}".
   const when = writeDateTime(new Date(note.created_at), dateFormat)
 
@@ -219,6 +243,7 @@ export function NoteItem({
       <article
         ref={host}
         data-note-id={note.id}
+        onContextMenu={onContextMenu}
         className={cn(
           'flex flex-col gap-2 rounded-lg border bg-panel p-2.5 transition-shadow',
           highlighted
@@ -240,6 +265,7 @@ export function NoteItem({
     <article
       ref={host}
       data-note-id={note.id}
+      onContextMenu={onContextMenu}
       className={cn(
         // Bounded on all four sides rather than ruled off underneath, because the stream
         // runs two to a row: notes of different lengths sitting side by side put a bottom

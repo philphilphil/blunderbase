@@ -47,6 +47,12 @@ the foot, **Written on …** opens the game at that move, and **In 3 games of yo
 the position in the explorer. In the list, click a line to open the whole note in place,
 and click an opponent's name to see only notes on games against them.
 
+In the desktop app a right-click offers the same from a menu. On a note: **Rewrite this
+note**, **Forget this note** (which asks first, like the bin), and the two links from its
+foot. On a line of the list: **Open this note** in place, **Open where this note was
+written**, and **Show only notes on games against …** with the opponent's name. Over selected text, or in
+the note you are rewriting, a right-click keeps its usual **Copy** and **Paste**.
+
 ## Export notes
 
 **Export** at the top right exports everything the current filters show. Pick

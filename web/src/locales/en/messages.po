@@ -653,14 +653,6 @@ msgid "Chess position"
 msgstr "Chess position"
 
 #: src/components/collections/CollectionChecklist.tsx
-msgid "Could not take the games out of {name}."
-msgstr "Could not take the games out of {name}."
-
-#: src/components/collections/CollectionChecklist.tsx
-msgid "Could not add the games to {name}."
-msgstr "Could not add the games to {name}."
-
-#: src/components/collections/CollectionChecklist.tsx
 msgid "{count, plural, one {This game is in} other {# games in}}"
 msgstr "{count, plural, one {This game is in} other {# games in}}"
 
@@ -683,6 +675,7 @@ msgid "{inCount} of {count}"
 msgstr "{inCount} of {count}"
 
 #: src/components/collections/CollectionChecklist.tsx
+#: src/routes/games/GamesPage.tsx
 msgid "{count, plural, one {New collection from this game…} other {New collection from these # games…}}"
 msgstr "{count, plural, one {New collection from this game…} other {New collection from these # games…}}"
 
@@ -723,6 +716,14 @@ msgstr "as black"
 msgctxt "collection rule"
 msgid "vs {opponent}"
 msgstr "vs {opponent}"
+
+#: src/components/collections/useSetMembership.ts
+msgid "Could not take the games out of {name}."
+msgstr "Could not take the games out of {name}."
+
+#: src/components/collections/useSetMembership.ts
+msgid "Could not add the games to {name}."
+msgstr "Could not add the games to {name}."
 
 #: src/components/engine-dialog/EnginePicker.tsx
 msgid "No engine is switched on that speaks UCI. Add one under Compute › Engines."
@@ -5878,6 +5879,7 @@ msgstr "The engine was held back on this game when it was imported, so you could
 #. Selection footer button that reveals the engine on games imported with it hidden
 #: src/routes/game/components/EngineRevealButton.tsx
 #: src/routes/game/components/PracticeBar.tsx
+#: src/routes/games/GamesPage.tsx
 #: src/routes/games/components/TableFooter.tsx
 msgid "Show the engine"
 msgstr "Show the engine"
@@ -6615,6 +6617,47 @@ msgid "Could not take the games out — {0}"
 msgstr "Could not take the games out — {0}"
 
 #: src/routes/games/GamesPage.tsx
+msgid "Open game"
+msgstr "Open game"
+
+#: src/routes/games/GamesPage.tsx
+msgid "Open on {site}"
+msgstr "Open on {site}"
+
+#: src/routes/games/GamesPage.tsx
+#: src/routes/games/components/TableFooter.tsx
+msgid "Queue analysis"
+msgstr "Queue analysis"
+
+#: src/routes/games/GamesPage.tsx
+msgid "{count, plural, one {Queue analysis for # game} other {Queue analysis for # games}}"
+msgstr "{count, plural, one {Queue analysis for # game} other {Queue analysis for # games}}"
+
+#: src/routes/games/GamesPage.tsx
+#: src/routes/games/components/TableFooter.tsx
+msgid "Add to"
+msgstr "Add to"
+
+#: src/routes/games/GamesPage.tsx
+msgid "{name} ({inCount} of {count})"
+msgstr "{name} ({inCount} of {count})"
+
+#: src/routes/games/GamesPage.tsx
+#: src/routes/games/components/TableFooter.tsx
+msgid "Remove from collection"
+msgstr "Remove from collection"
+
+#: src/routes/games/GamesPage.tsx
+#: src/routes/games/components/TableFooter.tsx
+msgctxt "button"
+msgid "Delete…"
+msgstr "Delete…"
+
+#: src/routes/games/GamesPage.tsx
+msgid "{count, plural, one {Delete # game…} other {Delete # games…}}"
+msgstr "{count, plural, one {Delete # game…} other {Delete # games…}}"
+
+#: src/routes/games/GamesPage.tsx
 msgid "Edit collection…"
 msgstr "Edit collection…"
 
@@ -7066,21 +7109,8 @@ msgid "Clear selection"
 msgstr "Clear selection"
 
 #: src/routes/games/components/TableFooter.tsx
-msgid "Remove from collection"
-msgstr "Remove from collection"
-
-#: src/routes/games/components/TableFooter.tsx
 msgid "{heldBackCount, plural, one {The engine was held back on # selected game when it was imported. Show its evaluations, badges and lines now.} other {The engine was held back on # selected games when they were imported. Show their evaluations, badges and lines now.}}"
 msgstr "{heldBackCount, plural, one {The engine was held back on # selected game when it was imported. Show its evaluations, badges and lines now.} other {The engine was held back on # selected games when they were imported. Show their evaluations, badges and lines now.}}"
-
-#: src/routes/games/components/TableFooter.tsx
-msgid "Queue analysis"
-msgstr "Queue analysis"
-
-#: src/routes/games/components/TableFooter.tsx
-msgctxt "button"
-msgid "Delete…"
-msgstr "Delete…"
 
 #: src/routes/games/components/TableFooter.tsx
 msgid "Select rows to remove them from this collection, queue analysis, or delete them."
@@ -7105,10 +7135,6 @@ msgstr "Fit ({fitRows})"
 #: src/routes/games/components/TableFooter.tsx
 msgid "{firstRow}–{lastRow} of {games}"
 msgstr "{firstRow}–{lastRow} of {games}"
-
-#: src/routes/games/components/TableFooter.tsx
-msgid "Add to"
-msgstr "Add to"
 
 #: src/routes/games/components/TableFooter.tsx
 msgid "Add to a collection"
@@ -8174,6 +8200,18 @@ msgid "written from live"
 msgstr "written from live"
 
 #: src/routes/notes/components/NoteItem.tsx
+msgid "Rewrite this note"
+msgstr "Rewrite this note"
+
+#: src/routes/notes/components/NoteItem.tsx
+msgid "Forget this note"
+msgstr "Forget this note"
+
+#: src/routes/notes/components/NoteItem.tsx
+msgid "Open this position in the opening explorer"
+msgstr "Open this position in the opening explorer"
+
+#: src/routes/notes/components/NoteItem.tsx
 #: src/routes/notes/components/NoteRow.tsx
 msgid "Written on a model game, not one of yours"
 msgstr "Written on a model game, not one of yours"
@@ -8186,14 +8224,6 @@ msgstr "model game"
 #: src/routes/notes/components/NoteRow.tsx
 msgid "written {when}"
 msgstr "written {when}"
-
-#: src/routes/notes/components/NoteItem.tsx
-msgid "Rewrite this note"
-msgstr "Rewrite this note"
-
-#: src/routes/notes/components/NoteItem.tsx
-msgid "Forget this note"
-msgstr "Forget this note"
 
 #: src/routes/notes/components/NoteItem.tsx
 msgid "The position at {move}"
@@ -8214,10 +8244,6 @@ msgstr "Written on <0>{move}</0> in {from}"
 #: src/routes/notes/components/NoteItem.tsx
 msgid "Written in {from}"
 msgstr "Written in {from}"
-
-#: src/routes/notes/components/NoteItem.tsx
-msgid "Open this position in the opening explorer"
-msgstr "Open this position in the opening explorer"
 
 #: src/routes/notes/components/NoteItem.tsx
 msgid "In the opening explorer"
@@ -8241,14 +8267,14 @@ msgstr "Close this note"
 msgid "Open this note"
 msgstr "Open this note"
 
+#: src/routes/notes/components/NoteRow.tsx
+msgid "Open where this note was written"
+msgstr "Open where this note was written"
+
 #. placeholder {0}: game.opponent
 #: src/routes/notes/components/NoteRow.tsx
 msgid "Show only notes on games against {0}"
 msgstr "Show only notes on games against {0}"
-
-#: src/routes/notes/components/NoteRow.tsx
-msgid "Open where this note was written"
-msgstr "Open where this note was written"
 
 #: src/routes/notes/components/TagChip.tsx
 msgid "Show only notes tagged {tag}"

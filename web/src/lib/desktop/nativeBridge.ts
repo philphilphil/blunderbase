@@ -38,6 +38,24 @@ async function send(path: string, payload: unknown): Promise<void> {
   }
 }
 
+/**
+ * A route the shell answers with JSON, such as the right-click menu (`nativeMenu.ts`), whose
+ * answer is the item chosen. Null with no bridge, and on any failure: like `send`, nothing
+ * the shell does or fails to do becomes a UI error.
+ */
+export async function askNatively(path: string, payload: unknown): Promise<unknown> {
+  if (!config) return null
+  try {
+    const response = await fetch(`http://127.0.0.1:${config.port}/native/${path}?token=${config.token}`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+    return response.ok ? await response.json() : null
+  } catch {
+    return null
+  }
+}
+
 export function hasNativeBridge(): boolean {
   return config !== null
 }

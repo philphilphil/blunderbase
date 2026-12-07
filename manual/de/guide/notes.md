@@ -51,6 +51,13 @@ bei diesem Zug und **In 3 deiner Partien** die Stellung im Explorer. In der Tabe
 klappt ein Klick auf eine Zeile die ganze Notiz an Ort und Stelle auf; ein Klick auf den
 Namen des Gegners zeigt nur noch Notizen zu Partien gegen ihn.
 
+In der Desktop-App bietet ein Rechtsklick dasselbe als Menü an. Auf einer Notiz: **Diese
+Notiz neu schreiben**, **Diese Notiz vergessen** (mit derselben Rückfrage wie der
+Papierkorb) und die beiden Verweise von ihrem unteren Rand. Auf einer Zeile der Tabelle:
+**Notiz öffnen** an Ort und Stelle, **Öffnen, wo diese Notiz geschrieben wurde** und
+**Nur Notizen zu Partien gegen … zeigen** mit dem Namen des Gegners. Über markiertem Text und in einer Notiz, die du
+gerade umschreibst, behält der Rechtsklick sein gewohntes **Kopieren** und **Einsetzen**.
+
 ## Notizen exportieren { #export-notes }
 
 **Exportieren** oben rechts gibt alles aus, was die aktuellen Filter zeigen. Wähle

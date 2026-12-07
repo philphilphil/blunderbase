@@ -74,6 +74,8 @@ export interface GamesTableProps {
   onAnalyse: (id: number) => void
   analysing: Set<number>
   onDelete: (id: number) => void
+  /** The row's right-click menu, in the desktop app only (`useRowContextMenu`). */
+  onContextMenu?: (id: number, event: React.MouseEvent) => void
   status: 'pending' | 'error' | 'success'
   error: Error | null
   onRetry: () => void
@@ -96,6 +98,7 @@ export function GamesTable({
   onAnalyse,
   analysing,
   onDelete,
+  onContextMenu,
   status,
   error,
   onRetry,
@@ -353,6 +356,7 @@ export function GamesTable({
                 onOpen={onOpen}
                 onAnalyse={onAnalyse}
                 onDelete={onDelete}
+                onContextMenu={onContextMenu}
                 analysing={analysing.has(game.id)}
                 queued={game.queued === true}
                 engineHidden={engineHidden}

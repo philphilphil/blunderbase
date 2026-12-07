@@ -35,6 +35,7 @@ import type * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
+import { useSetMembership } from '@/components/collections/useSetMembership'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api/client'
@@ -45,6 +46,9 @@ import {
   useRequestAnalysisBatch,
   useSetGamesEngineHidden,
 } from '@/lib/api/queries'
+import { SOURCE_STYLES } from '@/lib/chess/classification'
+import { membershipOf } from '@/lib/collections'
+import { useRowContextMenu } from '@/lib/desktop/nativeMenu'
 import { useLibraryPlace } from '@/lib/libraryPlace'
 import { isTyping } from '@/lib/ui/shortcuts'
 
@@ -85,6 +89,12 @@ import { useGameLibrary } from './useGameLibrary'
  * screen is trying to avoid.
  */
 const SEARCH_ID = 'games-search'
+
+/**
+ * How many collections a row's right-click menu lists under Add to. The shell caps a menu
+ * (`MAX_MENU_ENTRIES`); past this many, the footer's Add to and its checklist have the rest.
+ */
+const MENU_COLLECTIONS = 40
 
 export function GamesPage() {
   const { t } = useLingui()
@@ -384,21 +394,25 @@ export function GamesPage() {
   )
 
   // The selection stays: having read the games, queueing them or opening one is what's next.
-  const showEngine = useCallback(async () => {
-    if (heldBack.length === 0) return
-    try {
-      const receipt = await reveal.mutateAsync({ gameIds: heldBack, hidden: false })
-      const shown = receipt.games
-      setMessage(t`Engine shown on ${plural(shown, { one: '# game', other: '# games' })}`)
-    } catch (error) {
-      setMessage(t`Could not show the engine — ${refusalReason(error, t`the request never landed`)}`)
-    }
-  }, [reveal, heldBack, t])
+  // Over the held-back games handed in: the footer's, or a right-click menu's.
+  const showEngine = useCallback(
+    async (ids: number[]) => {
+      if (ids.length === 0) return
+      try {
+        const receipt = await reveal.mutateAsync({ gameIds: ids, hidden: false })
+        const shown = receipt.games
+        setMessage(t`Engine shown on ${plural(shown, { one: '# game', other: '# games' })}`)
+      } catch (error) {
+        setMessage(t`Could not show the engine — ${refusalReason(error, t`the request never landed`)}`)
+      }
+    },
+    [reveal, t],
+  )
 
   // Taking games out of the collection the filter is set to. No confirmation: nothing is
   // deleted, the games are one Add to… away from coming back, and a rule never re-adds them.
-  const removeFromCollection = useCallback(async () => {
-    const ids = [...selectedVisible]
+  // The selection's games from the footer, or a right-click menu's.
+  const removeFromCollection = useCallback(async (ids: number[]) => {
     if (inCollection === undefined || ids.length === 0) return
     const name = collectionName(inCollection) ?? `#${inCollection}`
     try {
@@ -413,7 +427,89 @@ export function GamesPage() {
     } catch (error) {
       setMessage(t`Could not take the games out — ${refusalReason(error, t`the request never landed`)}`)
     }
-  }, [removal, inCollection, collectionName, selectedVisible, t])
+  }, [removal, inCollection, collectionName, t])
+
+  /**
+   * The row's right-click menu in the desktop app (`useRowContextMenu`): the commands this
+   * screen already has for a game — the row's own, and the footer's over a selection —
+   * reached from the row instead of from the end of it or the foot of the screen.
+   *
+   * Which games it is about follows the platform's rule. A row right-clicked inside a
+   * selection of several acts on the selection, and the labels count them; a row outside it
+   * becomes the selection, alone, and the menu is about that one game — so the footer under
+   * the table always shows what the menu is acting on. Every command is the handler the
+   * button would have called, Delete… included, which opens the same confirmation.
+   */
+  const setMembership = useSetMembership()
+  const rowMenu = useRowContextMenu<number>((id) => {
+    const inSelection = selectedVisible.has(id)
+    if (!inSelection) {
+      setSelected(new Set([id]))
+      lastClicked.current = id
+    }
+    const games = rows.filter((game) => (inSelection ? selectedVisible.has(game.id) : game.id === id))
+    const ids = games.map((game) => game.id)
+    const count = ids.length
+    const one = count === 1 ? games[0] : undefined
+    const held = games.filter((game) => game.engine_hidden).map((game) => game.id)
+    const url = one?.url
+    const site = one ? SOURCE_STYLES[one.source].label : ''
+    return [
+      one ? { label: t`Open game`, run: () => open(one.id) } : null,
+      // The Source cell's link, through the same `window.open` the shell hands to the browser.
+      url ? { label: t`Open on ${site}`, run: () => window.open(url, '_blank', 'noopener') } : null,
+      'separator',
+      {
+        label: one
+          ? t`Queue analysis`
+          : plural(count, { one: 'Queue analysis for # game', other: 'Queue analysis for # games' }),
+        // A game already waiting for a pass, or on its way to the queue, has nothing to add.
+        enabled: !analysis.isPending && !(one && (one.queued === true || analysing.has(one.id))),
+        run: () => void queueAnalysis(ids),
+      },
+      held.length > 0 ? { label: t`Show the engine`, run: () => void showEngine(held) } : null,
+      'separator',
+      {
+        label: t`Add to`,
+        items: [
+          // The checklist's rows and rule, natively: ticked when every game is in, and a click
+          // on anything else puts them all in. Capped so the menu stays within the shell's.
+          ...(collections ?? []).slice(0, MENU_COLLECTIONS).map((collection) => {
+            const { state, count: inCount } = membershipOf(games, collection.id)
+            const name = collection.name
+            return {
+              label: state === 'some' ? t`${name} (${inCount} of ${count})` : name,
+              checked: state === 'all',
+              run: () => void setMembership(collection, ids, state === 'all'),
+            }
+          }),
+          'separator',
+          {
+            label: plural(count, {
+              one: 'New collection from this game…',
+              other: 'New collection from these # games…',
+            }),
+            run: () => setNewFrom(ids),
+          },
+        ],
+      },
+      inCollection !== undefined
+        ? {
+            label: t`Remove from collection`,
+            enabled: !removal.isPending,
+            run: () => void removeFromCollection(ids),
+          }
+        : null,
+      'separator',
+      {
+        label: one
+          ? t({ message: 'Delete…', context: 'button' })
+          : plural(count, { one: 'Delete # game…', other: 'Delete # games…' }),
+        enabled: !deletion.isPending,
+        run: () => setDoomed(ids),
+      },
+    ]
+  })
 
   // The message is a receipt, not a state — it goes away on its own.
   useEffect(() => {
@@ -496,6 +592,7 @@ export function GamesPage() {
         onAnalyse={(id) => void queueAnalysis([id])}
         analysing={analysing}
         onDelete={(id) => setDoomed([id])}
+        onContextMenu={rowMenu}
         status={library.status}
         error={library.error}
         onRetry={() => void library.refetch()}
@@ -510,10 +607,10 @@ export function GamesPage() {
         onNewCollection={() => setNewFrom([...selectedVisible])}
         inCollection={inCollection !== undefined}
         removing={removal.isPending}
-        onRemoveFromCollection={() => void removeFromCollection()}
+        onRemoveFromCollection={() => void removeFromCollection([...selectedVisible])}
         heldBackCount={heldBack.length}
         revealing={reveal.isPending}
-        onShowEngine={() => void showEngine()}
+        onShowEngine={() => void showEngine(heldBack)}
         loadedCount={loaded}
         total={library.total}
         queueing={analysis.isPending}

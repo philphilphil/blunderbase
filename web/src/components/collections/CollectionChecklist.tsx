@@ -16,18 +16,18 @@
  * the ids the caller passes in move, and the box does not flicker back to its old state in
  * between.
  */
-import { Plural, Trans, useLingui } from '@lingui/react/macro'
+import { Plural, Trans } from '@lingui/react/macro'
 import { Loader2, Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import { Checkbox } from '@/components/ui/checkbox'
-import { useAddToCollection, useCollections, useRemoveFromCollection } from '@/lib/api/queries'
+import { useCollections } from '@/lib/api/queries'
 import type { Collection } from '@/lib/api/types'
 import { membershipOf, type MembershipState } from '@/lib/collections'
-import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
 import { CollectionSwatch } from './CollectionChip'
+import { useSetMembership } from './useSetMembership'
 
 export interface ChecklistGame {
   id: number
@@ -49,10 +49,8 @@ export function CollectionChecklist({
   newLabel?: string
   className?: string
 }) {
-  const { t } = useLingui()
   const collections = useCollections()
-  const add = useAddToCollection()
-  const remove = useRemoveFromCollection()
+  const setMembership = useSetMembership()
   const [settled, setSettled] = useState<Map<number, MembershipState>>(() => new Map())
   const [busy, setBusy] = useState<number | null>(null)
 
@@ -80,23 +78,10 @@ export function CollectionChecklist({
     if (busy !== null || count === 0) return
     setBusy(collection.id)
     const leaving = state === 'all'
-    try {
-      if (leaving) {
-        await remove.mutateAsync({ collectionId: collection.id, gameIds: ids })
-      } else {
-        await add.mutateAsync({ collectionId: collection.id, gameIds: ids })
-      }
+    if (await setMembership(collection, ids, leaving)) {
       setSettled((current) => new Map(current).set(collection.id, leaving ? 'none' : 'all'))
-    } catch {
-      // A toast rather than a line in the list: the popover is a menu, and it has nowhere to
-      // keep a red sentence without pushing the rows the owner is aiming at.
-      const name = collection.name
-      toast.error(
-        leaving ? t`Could not take the games out of ${name}.` : t`Could not add the games to ${name}.`,
-      )
-    } finally {
-      setBusy(null)
     }
+    setBusy(null)
   }
 
   const rows = collections.data?.collections ?? []

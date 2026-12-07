@@ -69,6 +69,9 @@ dialog counts only the matching games not in the collection yet, which includes 
 out by hand. **Delete…** is in the dialog too, and asks first; deleting a collection leaves
 its games in the library.
 
+In the desktop app, right-clicking a card or a table row opens a menu with its three
+doors: open its games, its **Stats**, and **Edit**.
+
 ## Make a collection
 
 There are three ways in:

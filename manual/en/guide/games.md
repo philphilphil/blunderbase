@@ -144,6 +144,15 @@ import pass, at the budget and in the place in the queue every imported game get
 deeper look at one game is **Analyse…** on the game itself. What a pass costs is in
 [Analysis](analysis.md#which-pass-does-a-game-get).
 
+In the desktop app, right-clicking a row opens a menu with the same commands: **Open game**,
+**Open on Lichess** (or wherever the game came from), **Queue analysis**, **Show the engine**
+for a game imported with it held back, **Add to** with a tick beside each collection the
+games are all in and **New collection from this game…** under them, **Remove from
+collection** while that filter is set, and **Delete…**, which asks first as ever. Right-click
+a row inside a selection of several and the menu acts on the whole selection and says how
+many (*Delete 3 games…*); right-click any other row and that row becomes the selection on
+its own. In a browser a right-click is the browser's own menu.
+
 ## Delete games
 
 The bin at the end of a row, which shows when you point at the row, or a selection and

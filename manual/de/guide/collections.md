@@ -75,6 +75,9 @@ Bearbeiten zählt der Dialog nur die passenden Partien, die noch nicht in der Sa
 dazu gehören auch die, die du von Hand herausgenommen hast. Dort steht auch **Löschen …**,
 mit Rückfrage; die Partien einer gelöschten Sammlung bleiben in der Bibliothek.
 
+In der Desktop-App öffnet ein Rechtsklick auf eine Karte oder eine Tabellenzeile ein Menü
+mit ihren drei Wegen: zu ihren Partien, zu ihren **Statistiken** und zu **Bearbeiten**.
+
 ## Eine Sammlung anlegen { #make-a-collection }
 
 Es gibt drei Wege:

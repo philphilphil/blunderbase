@@ -35,8 +35,9 @@
 import { msg, plural } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { BarChart3, LayoutGrid, Pencil, Plus, Table2 } from 'lucide-react'
+import type * as React from 'react'
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { CollectionSwatch } from '@/components/collections/CollectionChip'
 import { RuleChips } from '@/components/collections/RuleChips'
@@ -48,6 +49,7 @@ import { ViewToggle, type ViewOption } from '@/components/ui/view-toggle'
 import { useCollectionOverview } from '@/lib/api/queries'
 import type { CollectionDetail } from '@/lib/api/types'
 import { collectionPath, collectionStatsPath, isRuleEmpty } from '@/lib/collections'
+import { useRowContextMenu } from '@/lib/desktop/nativeMenu'
 import { useDateFormat } from '@/lib/i18n/dateFormat'
 import { cn } from '@/lib/utils'
 import { CollectionDialog } from '@/routes/games/components/CollectionDialog'
@@ -362,6 +364,25 @@ function Actions({
   )
 }
 
+/**
+ * A card's or a row's right-click menu in the desktop app: the three doors it already has —
+ * the name link into the games, Stats, Edit — in the order a click reaches them. Edit opens
+ * the same dialog, where deleting the collection keeps its own confirmation. Undefined in a
+ * browser, where the browser's menu (Open Link in New Tab, on the name) stays.
+ */
+function useCollectionMenu(collection: CollectionDetail, onEdit: () => void) {
+  const { t } = useLingui()
+  const navigate = useNavigate()
+  const collectionName = collection.name
+  const menu = useRowContextMenu<null>(() => [
+    { label: t`Open the games in ${collectionName}`, run: () => navigate(collectionPath(collection.id)) },
+    { label: t`Stats for ${collectionName}`, run: () => navigate(collectionStatsPath(collection.id)) },
+    'separator',
+    { label: t`Edit ${collectionName}`, run: onEdit },
+  ])
+  return menu ? (event: React.MouseEvent) => menu(null, event) : undefined
+}
+
 /** A figure on a card: its name over its value, in a fixed cell of a two-by-two grid. */
 function Figure({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
@@ -387,8 +408,11 @@ function CollectionCard({
   const figures = useFigures(collection)
   const count = collection.game_count
   const lastPlayed = figures.lastPlayed
+  const onContextMenu = useCollectionMenu(collection, onEdit)
   return (
-    <li className="relative flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-panel p-3.5 transition-colors hover:border-edge-hover">
+    <li
+      onContextMenu={onContextMenu}
+      className="relative flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-panel p-3.5 transition-colors hover:border-edge-hover">
       <div className="flex items-center gap-2">
         <CollectionSwatch color={collection.color} className="size-2.5" />
         <h2 className="min-w-0 flex-1 truncate text-heading font-semibold text-ink">
@@ -494,9 +518,11 @@ function CollectionRow({
   onEdit: () => void
 }) {
   const figures = useFigures(collection)
+  const onContextMenu = useCollectionMenu(collection, onEdit)
   return (
     <li className="border-b border-line last:border-b-0">
       <div
+        onContextMenu={onContextMenu}
         className={cn(
           COLUMNS,
           'relative flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-1.5 text-data',

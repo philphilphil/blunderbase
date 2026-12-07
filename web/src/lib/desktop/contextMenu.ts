@@ -30,6 +30,27 @@ function hasSelection(view: Window | null): boolean {
 }
 
 /**
+ * Whether a right-click is one the webview's own menu should answer: in a field, or on a
+ * text selection. The rule below, exported so a row's own menu (`nativeMenu.ts`) stands
+ * down in the same places rather than taking Copy away from a selected sentence. Narrower
+ * than the rule below in one way: the selection has to be under the pointer, so a word left
+ * selected somewhere else on the screen does not take every row's menu away.
+ */
+export function keepsWebviewMenu(event: Event): boolean {
+  const target = event.target
+  if (isEditable(target)) return true
+  if (!(target instanceof Node)) return false
+  const view = target.ownerDocument?.defaultView ?? null
+  const selection = view?.getSelection()
+  if (!selection || !hasSelection(view)) return false
+  // Range by range rather than `Selection.containsNode`, whose partial form jsdom gets wrong.
+  for (let index = 0; index < selection.rangeCount; index++) {
+    if (selection.getRangeAt(index).intersectsNode(target)) return true
+  }
+  return false
+}
+
+/**
  * The webview's own right-click menu, in the desktop app.
  *
  * Left alone, a right-click anywhere in the window offers Reload, Back and Inspect

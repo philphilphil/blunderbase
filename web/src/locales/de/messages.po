@@ -653,14 +653,6 @@ msgid "Chess position"
 msgstr "Schachstellung"
 
 #: src/components/collections/CollectionChecklist.tsx
-msgid "Could not take the games out of {name}."
-msgstr "Die Partien ließen sich nicht aus {name} herausnehmen."
-
-#: src/components/collections/CollectionChecklist.tsx
-msgid "Could not add the games to {name}."
-msgstr "Die Partien ließen sich nicht zu {name} hinzufügen."
-
-#: src/components/collections/CollectionChecklist.tsx
 msgid "{count, plural, one {This game is in} other {# games in}}"
 msgstr "{count, plural, one {Diese Partie steckt in} other {# Partien in}}"
 
@@ -683,6 +675,7 @@ msgid "{inCount} of {count}"
 msgstr "{inCount} von {count}"
 
 #: src/components/collections/CollectionChecklist.tsx
+#: src/routes/games/GamesPage.tsx
 msgid "{count, plural, one {New collection from this game…} other {New collection from these # games…}}"
 msgstr "{count, plural, one {Neue Sammlung aus dieser Partie …} other {Neue Sammlung aus diesen # Partien …}}"
 
@@ -723,6 +716,14 @@ msgstr "mit Schwarz"
 msgctxt "collection rule"
 msgid "vs {opponent}"
 msgstr "gegen {opponent}"
+
+#: src/components/collections/useSetMembership.ts
+msgid "Could not take the games out of {name}."
+msgstr "Die Partien ließen sich nicht aus {name} herausnehmen."
+
+#: src/components/collections/useSetMembership.ts
+msgid "Could not add the games to {name}."
+msgstr "Die Partien ließen sich nicht zu {name} hinzufügen."
 
 #: src/components/engine-dialog/EnginePicker.tsx
 msgid "No engine is switched on that speaks UCI. Add one under Compute › Engines."
@@ -5878,6 +5879,7 @@ msgstr "Die Engine wurde bei dieser Partie beim Import zurückgehalten, damit du
 #. Selection footer button that reveals the engine on games imported with it hidden
 #: src/routes/game/components/EngineRevealButton.tsx
 #: src/routes/game/components/PracticeBar.tsx
+#: src/routes/games/GamesPage.tsx
 #: src/routes/games/components/TableFooter.tsx
 msgid "Show the engine"
 msgstr "Engine zeigen"
@@ -6615,6 +6617,47 @@ msgid "Could not take the games out — {0}"
 msgstr "Die Partien ließen sich nicht herausnehmen – {0}"
 
 #: src/routes/games/GamesPage.tsx
+msgid "Open game"
+msgstr "Partie öffnen"
+
+#: src/routes/games/GamesPage.tsx
+msgid "Open on {site}"
+msgstr "Auf {site} öffnen"
+
+#: src/routes/games/GamesPage.tsx
+#: src/routes/games/components/TableFooter.tsx
+msgid "Queue analysis"
+msgstr "Analyse einreihen"
+
+#: src/routes/games/GamesPage.tsx
+msgid "{count, plural, one {Queue analysis for # game} other {Queue analysis for # games}}"
+msgstr "{count, plural, one {Analyse für # Partie einreihen} other {Analyse für # Partien einreihen}}"
+
+#: src/routes/games/GamesPage.tsx
+#: src/routes/games/components/TableFooter.tsx
+msgid "Add to"
+msgstr "Hinzufügen zu"
+
+#: src/routes/games/GamesPage.tsx
+msgid "{name} ({inCount} of {count})"
+msgstr "{name} ({inCount} von {count})"
+
+#: src/routes/games/GamesPage.tsx
+#: src/routes/games/components/TableFooter.tsx
+msgid "Remove from collection"
+msgstr "Aus der Sammlung nehmen"
+
+#: src/routes/games/GamesPage.tsx
+#: src/routes/games/components/TableFooter.tsx
+msgctxt "button"
+msgid "Delete…"
+msgstr "Löschen …"
+
+#: src/routes/games/GamesPage.tsx
+msgid "{count, plural, one {Delete # game…} other {Delete # games…}}"
+msgstr "{count, plural, one {# Partie löschen …} other {# Partien löschen …}}"
+
+#: src/routes/games/GamesPage.tsx
 msgid "Edit collection…"
 msgstr "Sammlung bearbeiten …"
 
@@ -7066,21 +7109,8 @@ msgid "Clear selection"
 msgstr "Auswahl aufheben"
 
 #: src/routes/games/components/TableFooter.tsx
-msgid "Remove from collection"
-msgstr "Aus der Sammlung nehmen"
-
-#: src/routes/games/components/TableFooter.tsx
 msgid "{heldBackCount, plural, one {The engine was held back on # selected game when it was imported. Show its evaluations, badges and lines now.} other {The engine was held back on # selected games when they were imported. Show their evaluations, badges and lines now.}}"
 msgstr "{heldBackCount, plural, one {Bei # ausgewählten Partie wurde die Engine beim Import zurückgehalten. Zeig jetzt ihre Bewertungen, Markierungen und Varianten.} other {Bei # ausgewählten Partien wurde die Engine beim Import zurückgehalten. Zeig jetzt ihre Bewertungen, Markierungen und Varianten.}}"
-
-#: src/routes/games/components/TableFooter.tsx
-msgid "Queue analysis"
-msgstr "Analyse einreihen"
-
-#: src/routes/games/components/TableFooter.tsx
-msgctxt "button"
-msgid "Delete…"
-msgstr "Löschen …"
 
 #: src/routes/games/components/TableFooter.tsx
 msgid "Select rows to remove them from this collection, queue analysis, or delete them."
@@ -7105,10 +7135,6 @@ msgstr "Passend ({fitRows})"
 #: src/routes/games/components/TableFooter.tsx
 msgid "{firstRow}–{lastRow} of {games}"
 msgstr "{firstRow}–{lastRow} von {games}"
-
-#: src/routes/games/components/TableFooter.tsx
-msgid "Add to"
-msgstr "Hinzufügen zu"
 
 #: src/routes/games/components/TableFooter.tsx
 msgid "Add to a collection"
@@ -8174,6 +8200,18 @@ msgid "written from live"
 msgstr "aus Live geschrieben"
 
 #: src/routes/notes/components/NoteItem.tsx
+msgid "Rewrite this note"
+msgstr "Diese Notiz neu schreiben"
+
+#: src/routes/notes/components/NoteItem.tsx
+msgid "Forget this note"
+msgstr "Diese Notiz vergessen"
+
+#: src/routes/notes/components/NoteItem.tsx
+msgid "Open this position in the opening explorer"
+msgstr "Diese Stellung im Eröffnungsexplorer öffnen"
+
+#: src/routes/notes/components/NoteItem.tsx
 #: src/routes/notes/components/NoteRow.tsx
 msgid "Written on a model game, not one of yours"
 msgstr "Auf einer Musterpartie geschrieben, nicht auf einer von dir"
@@ -8186,14 +8224,6 @@ msgstr "Musterpartie"
 #: src/routes/notes/components/NoteRow.tsx
 msgid "written {when}"
 msgstr "geschrieben {when}"
-
-#: src/routes/notes/components/NoteItem.tsx
-msgid "Rewrite this note"
-msgstr "Diese Notiz neu schreiben"
-
-#: src/routes/notes/components/NoteItem.tsx
-msgid "Forget this note"
-msgstr "Diese Notiz vergessen"
 
 #: src/routes/notes/components/NoteItem.tsx
 msgid "The position at {move}"
@@ -8214,10 +8244,6 @@ msgstr "Geschrieben bei <0>{move}</0> in {from}"
 #: src/routes/notes/components/NoteItem.tsx
 msgid "Written in {from}"
 msgstr "Geschrieben in {from}"
-
-#: src/routes/notes/components/NoteItem.tsx
-msgid "Open this position in the opening explorer"
-msgstr "Diese Stellung im Eröffnungsexplorer öffnen"
 
 #: src/routes/notes/components/NoteItem.tsx
 msgid "In the opening explorer"
@@ -8241,14 +8267,14 @@ msgstr "Notiz schließen"
 msgid "Open this note"
 msgstr "Notiz öffnen"
 
+#: src/routes/notes/components/NoteRow.tsx
+msgid "Open where this note was written"
+msgstr "Öffnen, wo diese Notiz geschrieben wurde"
+
 #. placeholder {0}: game.opponent
 #: src/routes/notes/components/NoteRow.tsx
 msgid "Show only notes on games against {0}"
 msgstr "Nur Notizen zu Partien gegen {0} zeigen"
-
-#: src/routes/notes/components/NoteRow.tsx
-msgid "Open where this note was written"
-msgstr "Öffnen, wo diese Notiz geschrieben wurde"
 
 #: src/routes/notes/components/TagChip.tsx
 msgid "Show only notes tagged {tag}"

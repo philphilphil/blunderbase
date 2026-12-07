@@ -396,6 +396,12 @@ export interface GameRowProps {
   onAnalyse: (id: number) => void
   /** Delete this one game, through the same confirmation a selection goes through. */
   onDelete: (id: number) => void
+  /**
+   * The row's right-click menu. Only in the desktop app, where the page asks the shell for
+   * a native one (`useRowContextMenu`); in a browser it is left out and the browser's own
+   * menu is untouched.
+   */
+  onContextMenu?: (id: number, event: React.MouseEvent) => void
   analysing: boolean
   /** An analysis run over the game is queued or running: the row says so instead of Analyse. */
   queued?: boolean
@@ -420,6 +426,7 @@ export const GameRow = memo(function GameRow({
   onOpen,
   onAnalyse,
   onDelete,
+  onContextMenu,
   analysing,
   queued = false,
   engineHidden = false,
@@ -493,6 +500,7 @@ export const GameRow = memo(function GameRow({
       // The game screen is its own chunk; a pointer over a row is about to ask for it.
       onPointerEnter={() => preloadRoute(`/games/${game.id}`)}
       onClick={() => onOpen(game.id)}
+      onContextMenu={onContextMenu ? (event) => onContextMenu(game.id, event) : undefined}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault()
