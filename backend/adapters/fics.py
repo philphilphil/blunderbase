@@ -248,21 +248,35 @@ def stream_games(
     """Yield the selected player's exports oldest first, one broken game as one failure."""
     scan = state if state is not None else SyncState(start)
     exports = ExportState()
-    for year in range(start.year, end.year + 1):
-        range_start = max(start, date(year, 1, 1))
-        archive = fetch_year(
-            client,
-            username,
-            year,
-            start=range_start,
-            # A successful bulk response ignores this and contains `year` only. If bulk
-            # downloads are unavailable, one custom search can cover every year left
-            # instead of paying the same broken-ZIP timeout for each empty year.
-            end=end,
-            state=exports,
-            headers=headers,
-            sleep=sleep,
-        )
+
+    # Multi-year ranges use `/search.pgn` directly (1 request for up to 5,000 games,
+    # auto-bisecting if larger) to stay well within ficsgames.org's per-IP rate limit.
+    if end.year > start.year:
+        archives = [
+            fetch_search_range(
+                client,
+                username,
+                start,
+                end,
+                headers=headers,
+                sleep=sleep,
+            )
+        ]
+    else:
+        archives = [
+            fetch_year(
+                client,
+                username,
+                start.year,
+                start=start,
+                end=end,
+                state=exports,
+                headers=headers,
+                sleep=sleep,
+            )
+        ]
+
+    for archive in archives:
         items = list(parse_archive(archive))
         items.sort(key=_chronological_key)
         for item in items:
@@ -279,8 +293,6 @@ def stream_games(
                 item.cursor = played.isoformat()
             scan.produced += 1
             yield item
-        if exports.bulk_unavailable:
-            break
     scan.exhausted = True
 
 

@@ -183,11 +183,11 @@ def test_session_cookie_redirect_warms_homepage_and_retries_download(
                 text="<html>home</html>",
                 headers={"set-cookie": "fv=1--testtoken; Path=/; HttpOnly"},
             )
-        if request.url.path == "/download/games":
+        if request.url.path == "/search.pgn":
             if "fv=1--testtoken" not in request.headers.get("cookie", ""):
                 return httpx.Response(302, headers={"location": "/"})
-            if request.url.params.get("year") == "2025":
-                return httpx.Response(404)
+            assert request.url.params["from"] == "2025-01-01"
+            assert request.url.params["to"] == "2026-08-31"
             return httpx.Response(
                 200, content=zipped(), headers={"content-type": "application/zip"}
             )
@@ -200,10 +200,9 @@ def test_session_cookie_redirect_warms_homepage_and_retries_download(
     assert job.status is JobStatus.DONE
     assert job.games_imported == 1
     assert [(r.method, r.url.path) for r in database.requests] == [
-        ("GET", "/download/games"),
+        ("GET", "/search.pgn"),
         ("GET", "/"),
-        ("GET", "/download/games"),
-        ("GET", "/download/games"),
+        ("GET", "/search.pgn"),
     ]
 
 
