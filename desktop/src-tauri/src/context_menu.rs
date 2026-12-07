@@ -181,7 +181,7 @@ fn show<R: Runtime>(app: &AppHandle<R>, entries: &[Entry]) -> Option<String> {
     let mut ids = Vec::new();
     let menu = Menu::new(app).ok()?;
     for entry in entries {
-        if append(app, menu_number, entry, &mut ids, |item| menu.append(item)).is_err() {
+        if append(app, menu_number, entry, &mut ids, &|item| menu.append(item)).is_err() {
             return None;
         }
     }
@@ -224,7 +224,10 @@ fn append<R: Runtime>(
     menu_number: u64,
     entry: &Entry,
     ids: &mut Vec<String>,
-    add: impl Fn(&dyn tauri::menu::IsMenuItem<R>) -> tauri::Result<()>,
+    // A trait object, not `impl Fn`: the submenu arm calls `append` again with a new
+    // closure, and a generic parameter would make every level a new instantiation —
+    // "reached the recursion limit" in a release build, which `cargo check` never sees.
+    add: &dyn Fn(&dyn tauri::menu::IsMenuItem<R>) -> tauri::Result<()>,
 ) -> tauri::Result<()> {
     match entry {
         Entry::Separator => add(&PredefinedMenuItem::separator(app)?),
@@ -262,7 +265,7 @@ fn append<R: Runtime>(
         } => {
             let submenu = Submenu::new(app, literal(label), *enabled)?;
             for item in items {
-                append(app, menu_number, item, ids, |child| submenu.append(child))?;
+                append(app, menu_number, item, ids, &|child| submenu.append(child))?;
             }
             add(&submenu)
         }
