@@ -235,7 +235,7 @@ function Written({
         viaMcp && 'border-l-2 border-l-mistake',
       )}
     >
-      <p className="whitespace-pre-wrap text-data leading-[1.55] text-body-2">
+      <p className="bb-selectable whitespace-pre-wrap text-data leading-[1.55] text-body-2">
         {note.text}
       </p>
 

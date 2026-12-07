@@ -30,6 +30,10 @@ const LOOK = {
  * rest and no chevron, since a glyph mid-sentence reads as punctuation.
  *
  * `to` is a router location (a `Link`); `href` is a plain address (an `<a>`).
+ *
+ * `data-slot="text-link"` is how desktop mode (`index.css`) tells a link that looks like
+ * one, which keeps the pointer hand, from a router `<a>` dressed as a row or a rail entry,
+ * which gets the arrow like every other control.
  */
 export function TextLink({
   to,
@@ -71,7 +75,14 @@ export function TextLink({
   const newTab = external ? { target: '_blank', rel: 'noreferrer' } : {}
   if (to !== undefined && !external) {
     return (
-      <Link to={to} state={state} replace={replace} className={classes} {...props}>
+      <Link
+        to={to}
+        state={state}
+        replace={replace}
+        data-slot="text-link"
+        className={classes}
+        {...props}
+      >
         {body}
       </Link>
     )
@@ -79,6 +90,7 @@ export function TextLink({
   return (
     <a
       href={href ?? (typeof to === 'string' ? to : undefined)}
+      data-slot="text-link"
       className={classes}
       {...newTab}
       {...props}

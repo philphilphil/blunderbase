@@ -171,7 +171,7 @@ export function NoteItem({
     ) : (
       <p
         className={cn(
-          'text-data leading-[1.55] text-body-2',
+          'bb-selectable text-data leading-[1.55] text-body-2',
           // Clamped in the sheet and never in the stream, and that is the trade the two
           // views are: a tile is a way in, a row is the place you read.
           sheet ? 'line-clamp-5 whitespace-pre-wrap' : 'whitespace-pre-wrap',

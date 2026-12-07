@@ -104,7 +104,9 @@ function Written({
         note.source === 'mcp' && 'border-l-2 border-l-mistake',
       )}
     >
-      <p className="whitespace-pre-wrap text-data leading-[1.55] text-body-2">{note.text}</p>
+      <p className="bb-selectable whitespace-pre-wrap text-data leading-[1.55] text-body-2">
+        {note.text}
+      </p>
       <div className="flex items-center gap-2">
         <Readout num>{relative(note.created_at)}</Readout>
         <div className="flex-1" />
@@ -171,7 +173,7 @@ function CommentBox({
         <span className="text-label font-medium text-dim">
           <Trans>Comment on the move</Trans>
         </span>
-        <p className="whitespace-pre-wrap text-data leading-[1.5] text-body-2">
+        <p className="bb-selectable whitespace-pre-wrap text-data leading-[1.5] text-body-2">
           {node.comment}
         </p>
       </div>

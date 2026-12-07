@@ -606,6 +606,67 @@
     overscroll-behavior: none;
   }
 
+  /*
+   * Desktop mode (`lib/desktop/shell.ts` sets `data-shell` on `<html>` inside the Tauri
+   * shell, never in a browser). The window is an app there, and three web habits go:
+   *
+   * Selection. Chrome — the rail, tabs, labels, buttons, headings — is not text to copy,
+   * and a drag across it painting blue is the clearest sign of a page in a wrapper. So
+   * nothing is selectable by default, and the things a person does copy opt back in:
+   * fields; code and commands (the MCP snippets, the runner command); everything set in
+   * mono, which the type standard keeps for numbers, moves, FENs and IDs; error messages
+   * and toasts; and `.bb-selectable`, the explicit hook for written text (a note's body).
+   * The content rule stands down inside anything pressable and inside `select-none`,
+   * which a component sets on purpose (a games row whose shift-click extends the row
+   * selection must not extend a text selection as well). Fields are outside that guard:
+   * a field in a `select-none` strip still takes a caret.
+   *
+   * Pinch zoom. `touch-action` keeps panning and drops pinch and double-tap zoom on a
+   * touch screen; trackpads and mice never read it, so scrolling is untouched. The
+   * rubber band is already off for everyone (the rule above).
+   *
+   * The pointer hand. The rule above gives every control the hand because a page needs
+   * it; an app's controls show the arrow, the way Tailwind's own reset left them. Buttons,
+   * tabs, menus, selects, rows and in-app links (the rail) go back to the arrow; a link
+   * that leaves the app (`target="_blank"`, the manual included) and a `TextLink` in
+   * running text keep the hand, because there it still says "this is a link". The
+   * utilities' `cursor-pointer` is overridden at the end of the file, in its own layer.
+   * Everything else is untouched: `cursor-not-allowed` and `cursor-col-resize` are
+   * utilities and win over this layer, and the board's cursors are chessground's own.
+   */
+  :root[data-shell='desktop'] {
+    touch-action: pan-x pan-y;
+  }
+
+  :root[data-shell='desktop']
+    :is(button, [role='button'], select, summary, a[href]:not([target='_blank'], [data-slot='text-link'])) {
+    cursor: default;
+  }
+
+  :root[data-shell='desktop'] body {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  :root[data-shell='desktop']
+    :where(input, textarea, [contenteditable]:not([contenteditable='false'])) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  :root[data-shell='desktop']
+    :where(pre, code, kbd, samp, .font-mono, [role='alert'], .bb-error, [data-sonner-toast], .bb-selectable):where(
+      :not(
+          .select-none,
+          .select-none *,
+          :is(button, [role='button'], [role='tab'], [role='menuitem'], [role='option'], a, label, summary, select),
+          :is(button, [role='button'], [role='tab'], [role='menuitem'], [role='option'], a, label, summary, select) *
+        )
+    ) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
   /* A dragged icon turning into a ghost image is a web page's habit, not a tool's. */
   img,
   svg {
@@ -691,6 +752,16 @@
 }
 
 @layer utilities {
+  /*
+   * Desktop mode's arrow over clickable rows (the games table, correspondence rows, the
+   * tree): they carry the `cursor-pointer` utility, so the override has to sit in this
+   * layer to win. `:not(:disabled)` leaves a disabled control's `cursor-not-allowed` be.
+   * The reasoning is with the selection rules in the base layer.
+   */
+  :root[data-shell='desktop'] .cursor-pointer:not(:disabled) {
+    cursor: default;
+  }
+
   /*
    * The panel idiom: `--bb-panel` on a 1px `--bb-line`, barely rounded. It used to
    * be a 9px card and is now the flattest thing that still reads as a bounded
