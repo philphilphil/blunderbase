@@ -94,8 +94,12 @@ UV_CACHE_DIR="$repo_dir/.uv-desktop-cache" uv run --frozen --group desktop-build
 #   — nothing loads through them, which the smoke test below proves. The bootloader's is
 #   made a real file here and signed as a plain binary, six megabytes for a bundle that
 #   passes.
-if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
-  internal="$pyinstaller_dir/dist/blunderbase-desktop/_internal"
+#
+# Only a framework build of Python has any of this. uv's own interpreter is not one: it
+# freezes as a plain `_internal/libpython3.x.dylib`, which PyInstaller signs like every
+# other library, and there is nothing to repair.
+internal="$pyinstaller_dir/dist/blunderbase-desktop/_internal"
+if [ -n "${APPLE_SIGNING_IDENTITY:-}" ] && [ -d "$internal/Python.framework" ]; then
   find "$internal/Python.framework" -type l -delete
   for version in "$internal"/Python.framework/Versions/*; do
     codesign --force --timestamp --options runtime -s "$APPLE_SIGNING_IDENTITY" "$version"
