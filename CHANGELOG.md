@@ -4,6 +4,20 @@ One line per change, newest first. Written by hand when a release is cut — see
 
 ## Unreleased
 
+## v1.13.0 — 2026-12-08
+
+- Added automatic updates to the desktop app (install this version by hand once; later ones arrive in the app)
+- Added the MCP server to the desktop app
+- Added right-click menus to games, notes and collections in the desktop app
+- Changed the Mac app's window to have no title bar
+- Changed the desktop app to open at once with a splash
+- Changed the desktop app to select and point like an app, not a page
+- Added a pawn scale beside the evaluation graph
+- Changed the evaluation graph to a filled curve with dots by default
+- Added display names for engines
+- Changed the rail to list only enabled engines
+- Fixed blunder and mistake marks hidden under the game graphs
+
 ## v1.12.0 — 2026-10-30
 
 - Added the latest game to the title bar
