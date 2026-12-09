@@ -138,7 +138,7 @@ noch niemand angesehen hat, steht weiterhin in ihrer Zeile. Alles zum Modus steh
 
 Eine Zeile, die in den Spalten **Verlust** und **Symbole** ein Auge zeigt, während der Rest der Tabelle
 aussieht wie immer, ist eine Partie, die mit ausgeblendeter Engine importiert wurde
-([Analyse](analysis.md#hide-the-engine-on-new-games)); öffne sie und drück **Engine
+([Einstellungen › Analyse](settings.md#hide-the-engine-on-new-games)); öffne sie und drück **Engine
 zeigen**, wenn du sie gelesen hast, oder wähl mehrere aus und drück **Engine zeigen** in der
 Fußzeile.
 

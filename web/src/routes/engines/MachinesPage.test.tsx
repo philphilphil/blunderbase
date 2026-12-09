@@ -29,7 +29,7 @@ function renderPage(ui: ReactNode = <MachinesPage />) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <Providers client={client}>
-      <MemoryRouter initialEntries={['/compute/machines']}>
+      <MemoryRouter initialEntries={['/settings/machines']}>
         {ui}
         <ChromeActions />
       </MemoryRouter>

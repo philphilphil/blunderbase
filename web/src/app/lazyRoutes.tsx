@@ -3,14 +3,20 @@ import { lazy } from 'react'
 export const AnalysisPage = lazy(() =>
   import('@/routes/analysis').then((route) => ({ default: route.AnalysisPage })),
 )
-export const EnginePassesPage = lazy(() =>
-  import('@/routes/analysis').then((route) => ({ default: route.EnginePassesPage })),
+export const GeneralSettingsPage = lazy(() =>
+  import('@/routes/settings').then((route) => ({ default: route.GeneralSettingsPage })),
 )
-export const MaiaSettingsPage = lazy(() =>
-  import('@/routes/analysis').then((route) => ({ default: route.MaiaSettingsPage })),
+export const FeaturesSettingsPage = lazy(() =>
+  import('@/routes/settings').then((route) => ({ default: route.FeaturesSettingsPage })),
+)
+export const AnalysisSettingsPage = lazy(() =>
+  import('@/routes/settings').then((route) => ({ default: route.AnalysisSettingsPage })),
 )
 export const CorrespondenceSettingsPage = lazy(() =>
-  import('@/routes/analysis').then((route) => ({ default: route.CorrespondenceSettingsPage })),
+  import('@/routes/settings').then((route) => ({ default: route.CorrespondenceSettingsPage })),
+)
+export const AccountSettingsPage = lazy(() =>
+  import('@/routes/settings').then((route) => ({ default: route.AccountSettingsPage })),
 )
 export const CollectionsPage = lazy(() =>
   import('@/routes/collections').then((route) => ({ default: route.CollectionsPage })),
@@ -86,8 +92,7 @@ const CHUNKS: Record<string, () => Promise<unknown>> = {
   library: () => import('@/routes/import'),
   import: () => import('@/routes/import'),
   analysis: () => import('@/routes/analysis'),
-  compute: () => import('@/routes/engines'),
-  engines: () => import('@/routes/engines'),
+  settings: () => import('@/routes/settings'),
   assistant: () => import('@/routes/mcp'),
   live: () => import('@/routes/live'),
   correspondence: () => import('@/routes/correspondence'),
@@ -96,8 +101,15 @@ const CHUNKS: Record<string, () => Promise<unknown>> = {
 /** Fetch the chunk behind `path` now, so opening it later costs nothing. Safe to repeat. */
 export function preloadRoute(path: string): void {
   const [first, second] = path.replace(/^\//, '').split(/[/?#]/)
-  // `/games` is the library and `/games/7` is a game — two screens, two chunks.
-  const load = first === 'games' && second ? () => import('@/routes/game') : CHUNKS[first ?? '']
+  // `/games` is the library and `/games/7` is a game — two screens, two chunks. Settings'
+  // Engines and Machines pages are their own chunk too (`routes/engines`), apart from the
+  // pages that are forms.
+  const load =
+    first === 'games' && second
+      ? () => import('@/routes/game')
+      : first === 'settings' && (second === 'engines' || second === 'machines')
+        ? () => import('@/routes/engines')
+        : CHUNKS[first ?? '']
   // A chunk that fails to fetch fails again, and says so, when the route is actually opened.
   load?.().catch(() => {})
 }

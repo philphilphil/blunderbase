@@ -21,6 +21,7 @@ from backend.config import Settings, get_settings
 from backend.db.migrate import upgrade_to_head
 from backend.db.session import get_engine, get_sessionmaker
 from backend.runtime import capabilities_for
+from backend.services import engines as engines_service
 from backend.services import explorer, import_service, maia_live, stats
 from backend.services import runners as runners_service
 from backend.services.practice import PracticeBroker
@@ -63,6 +64,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     workers is also what collects the runs the previous process left `running`. The runner
     gateway is the same story a connection at a time — `disconnect_all` clears the
     `connected` flags a dead process left set, before anything reads them.
+
+    A fresh installation registers the Stockfish it finds here, once
+    (`engines.register_found_stockfish`); the read-only demo owns no engine and skips it.
     """
     settings: Settings = app.state.settings
     upgrade_to_head(settings)
@@ -74,6 +78,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             recovered = import_service.recover_interrupted_jobs(session)
         if recovered:
             logger.info("recovered %s interrupted import(s)", recovered)
+        # Before the workers, so a fresh installation's first import is analysed by it. In a
+        # thread because the probe starts the binary; Stockfish answers in milliseconds.
+        await asyncio.to_thread(_register_found_stockfish, settings)
     if capabilities.mcp:
         _mount_mcp(app, settings)
     app.state.loop = asyncio.get_running_loop()
@@ -166,6 +173,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(maia_live.shutdown)
         events.stop()
         app.state.loop = None
+
+
+def _register_found_stockfish(settings: Settings) -> None:
+    """The first start's one look for a Stockfish, which must never stop the server starting.
+
+    The service already turns a missing or broken binary into a log line; this is the
+    backstop for anything else — a locked database, say — because an installation that
+    cannot register an engine is still one the owner can register an engine in by hand.
+    """
+    try:
+        with get_sessionmaker(settings)() as session:
+            engines_service.register_found_stockfish(session)
+    except Exception:
+        logger.exception("could not look for a Stockfish to register")
 
 
 async def _backfill_stat_summaries(settings: Settings) -> None:
@@ -317,8 +338,8 @@ def _clear_stale_connections(settings: Settings) -> None:
 def _mount_mcp(app: FastAPI, settings: Settings) -> None:
     """Serve `/mcp` for as long as we serve anything, key or no key, password or none yet.
 
-    The route and its session task group are opened before setup. Without a configured
-    or minted key the guard refuses every caller. Keys created later on Assistant work
+    The route and its session task group are opened before setup. Without a minted key
+    the guard refuses every caller. Keys created later on Assistant work
     immediately. Mounting on demand is not an option: only the lifespan can open the
     session manager's task group, and it runs exactly once.
 

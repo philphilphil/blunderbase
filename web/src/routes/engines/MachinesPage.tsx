@@ -1,5 +1,5 @@
 /**
- * **Compute → Machines**: where engines run, how much runs at once, and what is running now.
+ * **Settings › Machines**: where engines run, how much runs at once, and what is running now.
  *
  * The Engines page used to carry this as its third section, "Compute capacity", under the
  * roles and the inventory — and the numbers that decide how many engine processes a
@@ -15,7 +15,7 @@
  * server card is always open; the others keep their disclosure, sharing one `openDetail`
  * slot with the two forms so the page never regresses into a wall of expanded cards.
  *
- * The bar names the page `Compute › Machines` and carries its one primary, Remote runner,
+ * The bar names the page `Settings › Machines` and carries its one primary, Remote runner,
  * last, with the explainer's ⓘ before it as an icon face.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -48,7 +48,7 @@ export function MachinesPage() {
   const byRole = useMemo(() => engineRoles(roles.data), [roles.data])
 
   // The demo has no machines of its own to show or to configure; its Engines page says so.
-  if (capabilities.read_only) return <Navigate to="/compute/engines" replace />
+  if (capabilities.read_only) return <Navigate to="/settings/engines" replace />
 
   const remote = capabilities.remote_runners
   const toggle = (key: string) => setOpenDetail(openDetail === key ? null : key)
@@ -60,7 +60,7 @@ export function MachinesPage() {
   return (
     <PageBody>
       <SetPageChrome
-        breadcrumb={[{ label: t`Compute`, to: '/compute' }, { label: t`Machines` }]}
+        breadcrumb={[{ label: t`Settings`, to: '/settings' }, { label: t`Machines` }]}
         manual="operate/runners"
         actions={
           remote ? (

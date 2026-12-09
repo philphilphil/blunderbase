@@ -5,7 +5,14 @@
 Blunderbase includes no AI of its own. **Assistant** is where you connect the one you
 already use: any client that speaks MCP. Blunderbase serves streamable HTTP at `/mcp` on
 the same address your browser is on, so the assistant reads the database the app reads —
-your games, not generalities.
+your games, not generalities. **Assistant** is in the Help menu, the `?` at the foot of the
+rail, and in the command palette.
+
+The assistant is off on a new installation. While it is off, `/mcp` turns every client
+away, no key can be minted, and **Assistant** says what the assistant is and has a
+**Turn on the assistant** button; the same switch is under **Settings › Features**, see
+[Features](settings.md#features). It takes effect at once, without a restart. Switching it
+off again keeps the keys you minted; they work again once it is back on.
 
 ## Mint a key
 

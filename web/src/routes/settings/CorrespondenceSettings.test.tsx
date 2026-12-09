@@ -80,7 +80,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('Analysis → Correspondence', () => {
+describe('Settings → Correspondence', () => {
   it('sends every key the deployment holds, not only the one that changed', async () => {
     draw()
     const lines = await screen.findByLabelText('Lines per search')
@@ -127,7 +127,7 @@ describe('Analysis → Correspondence', () => {
     expect(screen.queryByLabelText('Search slots')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Machines' })).toHaveAttribute(
       'href',
-      '/compute/machines',
+      '/settings/machines',
     )
   })
 })

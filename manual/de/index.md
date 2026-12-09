@@ -40,12 +40,13 @@ Reihenfolge.
   Synchronisierung, Export, Sicherung, Zurücksetzen.
 - [Analyse](guide/analysis.md) – Importanalyse und eigene Analysen, Maia, Abdeckung, Budgets,
   was als grober Patzer gilt.
-- Rechenleistung ist der nächste Eintrag in der Seitenleiste, Engines und Maschinen; beide
-  sind unter Betrieb beschrieben, in [Engines](operate/engines.md) und
-  [Maschinen](operate/runners.md).
-- [Dein KI-Assistent](guide/coach.md) – einen MCP-Client verbinden und was er kann.
-- [Einstellungen](guide/settings.md) – Sprache, Erscheinungsbild und Tastenkürzel im
-  Einstellungsmenü, der Schalter Engine ausblenden, Bretteinstellungen, die Tour.
+- [Einstellungen](guide/settings.md) – Sprache, Datumsformat und Erscheinungsbild; die
+  Engine-Durchläufe und Maia-Stufen; der Fernschachmodus; die Engines und die Maschinen,
+  auf denen sie laufen, ausführlich unter Betrieb beschrieben; das Passwort; dazu der
+  Schalter Engine ausblenden, Bretteinstellungen, das Hilfemenü, die Tour und die
+  Tastenkürzel.
+- [Dein KI-Assistent](guide/coach.md) – einen MCP-Client verbinden und was er kann. Er wird
+  über das Hilfemenü erreicht, nicht über die Seitenleiste, und steht deshalb am Schluss.
 
 ## Betrieb { #operate }
 

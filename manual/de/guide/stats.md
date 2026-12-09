@@ -23,7 +23,7 @@ Wertung, mit der du in sie gegangen bist.
 
 Nur deine eigenen, und davon nur die analysierten. Die Kachel **Partien** sagt, wie viele
 Partien des Zeitraums analysiert sind. Als fremd markierte Partien zählen nirgends. Wirkt
-ein Bericht dünn, sieh unter **Analyse › Abdeckung** nach.
+ein Bericht dünn, sieh unter **Analyse** nach.
 
 ## Den Zeitraum eingrenzen { #narrow-the-window }
 

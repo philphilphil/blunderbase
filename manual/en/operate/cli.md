@@ -135,7 +135,7 @@ $ blunderbase analyze --fen "rn1qkb1r/..." --engine sf-local --seconds 30
 ```
 
 Without `--game-id` or `--fen` this is the backfill: the import pass over every game that
-has none, at the budget and line count set under **Analysis › Engine passes**, in the
+has none, at the budget and line count set under **Settings › Analysis**, in the
 queue's own order. With either, it is a run you ask for, as **Analyse…** on a game queues
 it: ahead of every import pass still waiting, on the engine, lines and limit the flags
 name. The flags from `--engine` to `--seconds` belong to that case only: given without
@@ -158,24 +158,6 @@ stored node budget.
 | `--limit N` | — | Queue at most N games |
 | `--queue-only` | off | Enqueue without running the workers |
 | `--timeout` | `3600` | Give up waiting after this many seconds |
-
-## mcp
-
-Run the MCP server on its own. `serve` already mounts `/mcp`, so this is for a
-local client that wants a process of its own over stdio.
-
-```console
-$ blunderbase mcp
-$ blunderbase mcp --transport http
-```
-
-| Flag | Default | What it does |
-|---|---|---|
-| `--transport` | `stdio` | `stdio` for a local client; `http` needs `BLUNDERBASE_MCP_BEARER_KEY` |
-| `--host` | `BLUNDERBASE_HOST` | The address to bind, for `http` |
-| `--port` | `BLUNDERBASE_PORT` plus one | The port to bind, for `http` |
-
-See [Your AI assistant](../guide/coach.md).
 
 ## set-password
 

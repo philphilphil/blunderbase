@@ -58,7 +58,7 @@ directory are local snapshots pulled 2026-08-25.
     player row and correspondence). An arrow pair is a swap, and ⇅ is the picker's mark.
 
   And across the app:
-  - **Place names are joined by `›`**, in the UI and in the manual (`Compute › Engines`),
+  - **Place names are joined by `›`**, in the UI and in the manual (`Settings › Engines`),
     the trail's own separator; `→` is left for moves and ranges.
   - **A popover hangs from the edge its picker stands at** (`FilterPopover align="end"`
     for a picker at the right of its region: the Dashboard's Speed, the explorer's
@@ -122,7 +122,9 @@ directory are local snapshots pulled 2026-08-25.
   card per host with the two "how much at once" numbers editable for this server, a
   budget line that adds threads × processes up against the cores, and the runner
   lifecycle). Search slots leaves the correspondence settings for the server's card, and
-  the queue's concurrency joins it as a setting with the env var as an override.
+  the queue's concurrency joins it as a setting with the env var as an override. (Since
+  issue #50 the two pages are rows under **Settings**, `/settings/engines` and
+  `/settings/machines`, and the `Compute` entry is gone; its addresses redirect.)
 - **Notes screen: a flat list, in one of two views**
   (`prototypes/notes-screen.html`, chosen 2026-09-02). The grouping by game is gone —
   a game is where a note was *written*, not what it is about, `/games` is already the
@@ -181,8 +183,18 @@ directory are local snapshots pulled 2026-08-25.
     a three-row foot: the status line (the engines as one link to Compute › Engines, the
     queue as an unboxed readout), the account row (an initials disc and the name, its menu
     opening upward, where Appearance, Language and Keyboard shortcuts now live), and the
-    utility row (fold, Manual, GitHub, the connection dot, the version). Only the middle
-    scrolls, and at 1440×900 with any one fold open it does not. On a phone the bar spans
+    utility row (fold, Manual, GitHub, the connection dot, the version). (Since issue #50
+    **Settings** is the last entry under Data & compute, where Compute was: its pages —
+    General, Features, Analysis, Correspondence, Engines, Machines, Account — unfold under it
+    like Library's, and Compute is gone, its two pages folded in. The foot is one block: the
+    engine lines, each a link to Settings › Engines, with a `?` square opening the **Help**
+    menu (Appearance as a shortcut, Keyboard shortcuts, Assistant, the manual, the tour and
+    the version) and the connection dot after it in the bottom-right corner, the last engine
+    line level with the square. Settings first went in the foot because a fifth row under
+    Data & compute overflowed the 900px fit; the owner then moved the no-scroll target to
+    full HD.) Only the middle scrolls, and at 1920×1080 with any one fold open it does not;
+    the worst case, Settings open with all seven pages, is about 1007px, so a 900px window
+    scrolls it by about three rows. On a phone the bar spans
     the window with ☰ (or a `‹ Parent` back link on a detail page, `SetPageChrome`'s
     `back`), the title, the switch without its word, and search as an icon; the page's
     actions stand in a row under it (`PhoneActions`); the drawer is the rail in the same
@@ -465,8 +477,9 @@ directory are local snapshots pulled 2026-08-25.
     the light panel and failed 3:1. The manual's `manual.css` copies none of these.
   - **Mechanism** (unchanged by the 2026-09-01 direction; the hexes above are the
     superseded ones): a resolved `dark`/`light` class plus `data-theme="<preference>"`
-    on `<html>`, a three-state choice (the Settings menu's Appearance row since the
-    clarity pass; it was in the titlebar), the preference in
+    on `<html>`, a three-state choice (Settings › General's Appearance, and the Help menu's
+    first row as a shortcut; before that the Settings menu's, and the titlebar's before
+    the clarity pass), the preference in
     `localStorage` under `blunderbase.theme`, and `system` following
     `prefers-color-scheme` live. An inline script in `index.html` applies the
     stored preference before the first paint, so there is no flash of the wrong

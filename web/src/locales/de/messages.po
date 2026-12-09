@@ -228,8 +228,8 @@ msgstr "Auf dem Brett ist nichts zu analysieren"
 
 #: src/components/analysis/AnalysisControls.tsx
 #: src/components/engine-dialog/LinesField.tsx
-#: src/routes/analysis/AnalysisSettings.tsx
 #: src/routes/engines/EngineDetail.tsx
+#: src/routes/settings/AnalysisSettings.tsx
 msgid "Lines"
 msgstr "Varianten"
 
@@ -315,8 +315,8 @@ msgid "Peek board"
 msgstr "Kleines Brett"
 
 #: src/components/analysis/LinePreviewSettings.tsx
-#: src/routes/analysis/AnalysisSettings.tsx
 #: src/routes/correspondence/components/SearchDialog.tsx
+#: src/routes/settings/AnalysisSettings.tsx
 msgid "Nothing"
 msgstr "Nichts"
 
@@ -726,8 +726,8 @@ msgid "Could not add the games to {name}."
 msgstr "Die Partien ließen sich nicht zu {name} hinzufügen."
 
 #: src/components/engine-dialog/EnginePicker.tsx
-msgid "No engine is switched on that speaks UCI. Add one under Compute › Engines."
-msgstr "Keine eingeschaltete Engine spricht UCI. Leg eine unter Rechenleistung › Engines an."
+msgid "No engine is switched on that speaks UCI. Add one under Settings › Engines."
+msgstr "Keine eingeschaltete Engine spricht UCI. Leg eine unter Einstellungen › Engines an."
 
 #. placeholder {0}: engine.hash_mb
 #: src/components/engine-dialog/EnginePicker.tsx
@@ -777,12 +777,13 @@ msgstr "Klassisch"
 #. Rail foot: correspondence searches running, beside in-use/slots
 #: src/components/filters/SpeedPicker.tsx
 #: src/components/shell/SideNav.tsx
-#: src/routes/analysis/CorrespondenceSettings.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 #: src/routes/correspondence/CorrespondencePage.tsx
 #: src/routes/dashboard/RatingCard.tsx
 #: src/routes/game/gameModel.ts
 #: src/routes/games/filters.ts
+#: src/routes/settings/CorrespondenceSettings.tsx
+#: src/routes/settings/FeaturesSettings.tsx
 msgid "Correspondence"
 msgstr "Fernschach"
 
@@ -1034,16 +1035,58 @@ msgstr "importieren, exportieren und zurücksetzen"
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
 #: src/routes/analysis/AnalysisPage.tsx
-#: src/routes/analysis/AnalysisSettings.tsx
-#: src/routes/analysis/CorrespondenceSettings.tsx
 #: src/routes/games/components/columns.ts
 #: src/routes/games/filters.ts
+#: src/routes/settings/AnalysisSettings.tsx
 msgid "Analysis"
 msgstr "Analyse"
 
 #: src/components/shell/CommandPalette.tsx
 msgid "coverage, backfills and what they cost"
 msgstr "Abdeckung, Nachträge und was sie kosten"
+
+#: src/components/shell/CommandPalette.tsx
+#: src/components/shell/SideNav.tsx
+#: src/routes/engines/DemoEngines.tsx
+#: src/routes/engines/EnginesPage.tsx
+#: src/routes/engines/MachinesPage.tsx
+#: src/routes/settings/AccountSettings.tsx
+#: src/routes/settings/AnalysisSettings.tsx
+#: src/routes/settings/CorrespondenceSettings.tsx
+#: src/routes/settings/FeaturesSettings.tsx
+#: src/routes/settings/GeneralSettings.tsx
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "language, date format and theme"
+msgstr "Sprache, Datumsformat und Erscheinungsbild"
+
+#: src/components/shell/CommandPalette.tsx
+#: src/components/shell/SideNav.tsx
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Features"
+msgstr "Funktionen"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "switch on correspondence, the live board and the AI assistant"
+msgstr "Fernschach, Live-Brett und KI-Assistenten einschalten"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "Analysis settings"
+msgstr "Analyse-Einstellungen"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "engine passes, move labels and Maia levels"
+msgstr "Engine-Durchläufe, Zug-Einstufungen und Maia-Stufen"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "Correspondence settings"
+msgstr "Fernschach-Einstellungen"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "what searches and tasks start from"
+msgstr "womit Suchen und Aufträge beginnen"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
@@ -1070,22 +1113,13 @@ msgstr "wo Engines laufen, und wie viel gleichzeitig"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Engine passes"
-msgstr "Engine-Durchläufe"
+#: src/routes/settings/AccountSettings.tsx
+msgid "Account"
+msgstr "Konto"
 
 #: src/components/shell/CommandPalette.tsx
-msgid "budgets and move labels"
-msgstr "Budgets und Zug-Einstufungen"
-
-#: src/components/shell/CommandPalette.tsx
-#: src/components/shell/SideNav.tsx
-msgid "Maia"
-msgstr "Maia"
-
-#: src/components/shell/CommandPalette.tsx
-msgid "human levels and when they run"
-msgstr "Maia-Stufen und wann sie laufen"
+msgid "change the password or sign out"
+msgstr "Passwort ändern oder abmelden"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
@@ -1107,7 +1141,7 @@ msgid "export or reset"
 msgstr "exportieren oder zurücksetzen"
 
 #: src/components/shell/CommandPalette.tsx
-#: src/components/shell/SettingsMenu.tsx
+#: src/components/shell/HelpMenu.tsx
 #: src/routes/mcp/McpPage.tsx
 #: src/routes/notes/filters.ts
 msgid "Assistant"
@@ -1188,7 +1222,7 @@ msgid "Automatic ({example})"
 msgstr "Automatisch ({example})"
 
 #: src/components/shell/DateFormatPicker.tsx
-#: src/components/shell/SettingsMenu.tsx
+#: src/routes/settings/GeneralSettings.tsx
 msgid "Date format"
 msgstr "Datumsformat"
 
@@ -1211,6 +1245,50 @@ msgstr "Engine ausblenden"
 #: src/components/shell/EngineToggle.tsx
 msgid "Hide engine evaluations, lines and flags (⇧E)"
 msgstr "Bewertungen, Varianten und Markierungen der Engine ausblenden (⇧E)"
+
+#: src/components/shell/HelpMenu.tsx
+msgid "Help"
+msgstr "Hilfe"
+
+#: src/components/shell/HelpMenu.tsx
+#: src/components/shell/ThemeToggle.tsx
+#: src/routes/settings/GeneralSettings.tsx
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+#: src/components/shell/HelpMenu.tsx
+#: src/components/shell/ShortcutsOverlay.tsx
+msgid "Keyboard shortcuts"
+msgstr "Tastenkürzel"
+
+#: src/components/shell/HelpMenu.tsx
+msgid "Manual for this page"
+msgstr "Handbuch zu dieser Seite"
+
+#: src/components/shell/HelpMenu.tsx
+msgid "Manual"
+msgstr "Handbuch"
+
+#: src/components/shell/HelpMenu.tsx
+msgid "Show the tour again"
+msgstr "Tour erneut anzeigen"
+
+#: src/components/shell/HelpMenu.tsx
+msgid "Blunderbase {VERSION_LABEL} — what changed"
+msgstr "Blunderbase {VERSION_LABEL} – was sich geändert hat"
+
+#: src/components/shell/HelpMenu.tsx
+msgid "What changed"
+msgstr "Was ist neu"
+
+#: src/components/shell/HelpMenu.tsx
+msgid "Blunderbase on GitHub"
+msgstr "Blunderbase auf GitHub"
+
+#: src/components/shell/LanguagePicker.tsx
+#: src/routes/settings/GeneralSettings.tsx
+msgid "Language"
+msgstr "Sprache"
 
 #: src/components/shell/LatestGame.tsx
 msgid "unknown opponent"
@@ -1302,70 +1380,9 @@ msgstr "{queued} leeren?"
 msgid "{running} running, {queued} queued"
 msgstr "{running} laufend, {queued} wartend"
 
-#: src/components/shell/SettingsMenu.tsx
-msgid "Settings"
-msgstr "Einstellungen"
-
-#: src/components/shell/SettingsMenu.tsx
-#: src/components/shell/ThemeToggle.tsx
-msgid "Appearance"
-msgstr "Erscheinungsbild"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Language"
-msgstr "Sprache"
-
-#: src/components/shell/SettingsMenu.tsx
-#: src/components/shell/ShortcutsOverlay.tsx
-msgid "Keyboard shortcuts"
-msgstr "Tastenkürzel"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Connected accounts"
-msgstr "Verbundene Konten"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Manual for this page"
-msgstr "Handbuch zu dieser Seite"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Manual"
-msgstr "Handbuch"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Show the tour again"
-msgstr "Tour erneut anzeigen"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Change password"
-msgstr "Passwort ändern"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Sign out"
-msgstr "Abmelden"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Blunderbase {VERSION_LABEL} — what changed"
-msgstr "Blunderbase {VERSION_LABEL} – was sich geändert hat"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "What changed"
-msgstr "Was ist neu"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Blunderbase on GitHub"
-msgstr "Blunderbase auf GitHub"
-
 #: src/components/shell/ShortcutsOverlay.tsx
 msgid "what this screen answers to"
 msgstr "worauf dieser Bildschirm reagiert"
-
-#: src/components/shell/SideNav.tsx
-#: src/routes/engines/DemoEngines.tsx
-#: src/routes/engines/EnginesPage.tsx
-#: src/routes/engines/MachinesPage.tsx
-msgid "Compute"
-msgstr "Rechenleistung"
 
 #: src/components/shell/SideNav.tsx
 #: src/routes/import/LibraryManagePage.tsx
@@ -1373,10 +1390,9 @@ msgid "Manage"
 msgstr "Verwalten"
 
 #: src/components/shell/SideNav.tsx
-#: src/routes/analysis/AnalysisPage.tsx
-#: src/routes/analysis/CoverageSplit.tsx
-msgid "Coverage"
-msgstr "Abdeckung"
+#: src/routes/settings/GeneralSettings.tsx
+msgid "General"
+msgstr "Allgemein"
 
 #: src/components/shell/SideNav.tsx
 msgid "More ({hidden})"
@@ -1403,16 +1419,16 @@ msgid "tasks: {tasks}"
 msgstr "Aufgaben: {tasks}"
 
 #: src/components/shell/SideNav.tsx
-msgid "Compute › Engines: set one up"
-msgstr "Rechenleistung › Engines: eine einrichten"
+msgid "Settings › Engines: set one up"
+msgstr "Einstellungen › Engines: eine einrichten"
 
 #: src/components/shell/SideNav.tsx
-msgid "Compute › Engines: enable one"
-msgstr "Rechenleistung › Engines: eine einschalten"
+msgid "Settings › Engines: enable one"
+msgstr "Einstellungen › Engines: eine einschalten"
 
 #: src/components/shell/SideNav.tsx
-msgid "{names} — Compute › Engines"
-msgstr "{names} – Rechenleistung › Engines"
+msgid "{names} — Settings › Engines"
+msgstr "{names} – Einstellungen › Engines"
 
 #: src/components/shell/SideNav.tsx
 msgid "No engines"
@@ -1423,8 +1439,8 @@ msgid "No engine enabled"
 msgstr "Keine Engine eingeschaltet"
 
 #: src/components/shell/SideNav.tsx
-msgid "{name}, enabled — Compute › Engines"
-msgstr "{name}, eingeschaltet – Rechenleistung › Engines"
+msgid "{name}, enabled — Settings › Engines"
+msgstr "{name}, eingeschaltet – Einstellungen › Engines"
 
 #: src/components/shell/SideNav.tsx
 msgid "Forget the saved filter “{name}”"
@@ -2147,8 +2163,6 @@ msgid "The coverage could not be read."
 msgstr "Die Abdeckung konnte nicht gelesen werden."
 
 #: src/routes/analysis/AnalysisPage.tsx
-#: src/routes/analysis/AnalysisSettings.tsx
-#: src/routes/analysis/CorrespondenceSettings.tsx
 #: src/routes/auth/AuthLoading.tsx
 #: src/routes/correspondence/CorrespondencePage.tsx
 #: src/routes/engines/EnginesPage.tsx
@@ -2158,243 +2172,12 @@ msgstr "Die Abdeckung konnte nicht gelesen werden."
 #: src/routes/games/components/CollectionDialog.tsx
 #: src/routes/games/components/GamesTable.tsx
 #: src/routes/repertoire/RepertoirePage.tsx
+#: src/routes/settings/AnalysisSettings.tsx
+#: src/routes/settings/CorrespondenceSettings.tsx
+#: src/routes/settings/FeaturesSettings.tsx
 #: src/routes/stats/kit/states.tsx
 msgid "Try again"
 msgstr "Erneut versuchen"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Nodes per move"
-msgstr "Knoten pro Zug"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Default 500,000"
-msgstr "Standard 500.000"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Default 2"
-msgstr "Standard 2"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Inaccuracy"
-msgstr "Ungenauigkeit"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Default 5"
-msgstr "Standard 5"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Mistake"
-msgstr "Fehler"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Default 10"
-msgstr "Standard 10"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Blunder"
-msgstr "Grober Patzer"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Default 15"
-msgstr "Standard 15"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Every game"
-msgstr "Jede Partie"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Blitz, rapid and classical"
-msgstr "Blitz, Schnellschach und Klassisch"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Rapid and classical"
-msgstr "Schnellschach und Klassisch"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Classical only"
-msgstr "Nur Klassisch"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Maia on the analysis pass"
-msgstr "Maia beim Analysedurchlauf"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse…"
-msgstr "Ergänzt jeden Durchlauf um Vorhersagen menschlicher Züge – den, den jede importierte Partie bekommt, und die, die du mit Analysieren … anforderst."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Ask about both sides"
-msgstr "Nach beiden Seiten fragen"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Off asks only about your moves; on also predicts what the opponent is likely to play."
-msgstr "Ausgeschaltet wird nur nach deinen Zügen gefragt; eingeschaltet wird auch vorhergesagt, was der Gegner wahrscheinlich spielt."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "The analysis configuration could not be read."
-msgstr "Die Analyse-Konfiguration konnte nicht gelesen werden."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Analysis pass"
-msgstr "Analysedurchlauf"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse…, which starts from these numbers."
-msgstr "Läuft automatisch bei jeder importierten Partie und beim Nachtragen. Gründlichere Arbeit an einer Partie forderst du dort an, mit Analysieren …, das von diesen Zahlen ausgeht."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Move classification"
-msgstr "Zugklassifizierung"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Win-percentage points lost by the mover. The three thresholds must rise."
-msgstr "Prozentpunkte an Gewinnchance, die der Ziehende verliert. Die drei Schwellen müssen ansteigen."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "New games"
-msgstr "Neue Partien"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Hide the engine on"
-msgstr "Engine ausblenden bei"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Still analysed — press Show the engine when you have read it."
-msgstr "Wird trotzdem analysiert – drücke Engine zeigen, wenn du sie gelesen hast."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Remove {elo}"
-msgstr "{elo} entfernen"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Maia needs at least one level"
-msgstr "Maia braucht mindestens eine Stufe"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Add a level"
-msgstr "Eine Stufe hinzufügen"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Up to {MAX_MAIA_ELOS} levels"
-msgstr "Höchstens {MAX_MAIA_ELOS} Stufen"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Type a rating first"
-msgstr "Gib zuerst eine Wertung ein"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "That level is already asked"
-msgstr "Diese Stufe ist schon dabei"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgctxt "button"
-msgid "Add"
-msgstr "Hinzufügen"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Human levels"
-msgstr "Maia-Stufen"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Choose up to {MAX_MAIA_ELOS} rating levels. Every position is asked at all of them, so the answers can be read against each other."
-msgstr "Wähle bis zu {MAX_MAIA_ELOS} Wertungsstufen. Jede Stellung wird auf allen abgefragt, damit sich die Antworten gegeneinander lesen lassen."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "When Maia runs"
-msgstr "Wann Maia läuft"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Choose whether passes pay for human-move predictions and whose moves they cover."
-msgstr "Lege fest, ob Durchläufe Vorhersagen menschlicher Züge mitrechnen und wessen Züge sie abdecken."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Changed the levels? <0>Fill missing levels</0> on Analysis › Coverage."
-msgstr "Stufen geändert? <0>Fehlende Stufen nachtragen</0> unter Analyse › Abdeckung."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Lines per search"
-msgstr "Linien pro Suche"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Default 3"
-msgstr "Standard 3"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Nodes per task"
-msgstr "Knoten pro Aufgabe"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Default 40,000,000"
-msgstr "Voreinstellung 40.000.000"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Lines per task"
-msgstr "Linien pro Aufgabe"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Stale below depth"
-msgstr "Veraltet unter Tiefe"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Default 30"
-msgstr "Voreinstellung 30"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Correspondence mode"
-msgstr "Fernschachmodus"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Off, nothing changes: there is no rail entry and the screens are not reachable. Games already stored keep everything they hold."
-msgstr "Aus ändert sich nichts: Es gibt keinen Eintrag in der Leiste, und die Ansichten sind nicht erreichbar. Bereits gespeicherte Partien behalten alles."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Show correspondence mode"
-msgstr "Fernschachmodus anzeigen"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Adds Correspondence to the rail, after Live, with the number of games waiting on your move."
-msgstr "Fügt der Leiste nach „Live“ den Eintrag „Fernschach“ hinzu, mit der Zahl der Partien, die auf deinen Zug warten."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Start a game from <0>Correspondence</0>."
-msgstr "Eine Partie startest du unter <0>Fernschach</0>."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Defaults for a new search"
-msgstr "Voreinstellungen für eine neue Suche"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "How many lines a search over one position keeps unless the search dialog says otherwise. There is no default deadline: the server a game is played on owns its clock, and you type the date off that page."
-msgstr "Wie viele Varianten eine Suche über eine Stellung behält, wenn der Suchdialog nichts anderes sagt. Eine voreingestellte Frist gibt es nicht: Die Uhr gehört dem Server, auf dem die Partie läuft, und das Datum tippst du von dieser Seite ab."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Searches"
-msgstr "Suchen"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "A search is one engine on one position for as long as you let it. It holds one of the machine’s engine slots the whole time, so while it runs the queue has one fewer to work with."
-msgstr "Eine Suche ist eine Engine auf einer Stellung, solange du sie lässt. Sie belegt die ganze Zeit einen der Engine-Plätze der Maschine; solange sie läuft, hat die Warteschlange also einen weniger."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "How many engine processes this machine runs at once — searches, passes and boards together — is <0>Queue processes</0> on Compute › <1>Machines</1>, and it takes effect when saved."
-msgstr "Wie viele Engine-Prozesse diese Maschine gleichzeitig laufen lässt – Suchen, Durchläufe und Bretter zusammen –, sind die <0>Warteschlangenprozesse</0> unter Rechenleistung › <1>Maschinen</1>; die Zahl gilt, sobald sie gespeichert ist."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Which engine searches is chosen on the position: Search with… offers every engine that is switched on, with the one holding the analysis role suggested."
-msgstr "Welche Engine sucht, wird an der Stellung entschieden: Suchen mit … bietet jede eingeschaltete Engine an und schlägt die mit der Rolle Analyse vor."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Tasks"
-msgstr "Aufgaben"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "A task is one bounded look at one position, through the ordinary analysis queue — it holds a slot for a minute or two where a search keeps its own, and an expansion is a dozen of them at once. Unlike a search, it can run on a remote runner; which engine is chosen when the task is queued, with the analysis role’s suggested."
-msgstr "Eine Aufgabe ist ein begrenzter Blick auf eine Stellung durch die gewöhnliche Analysewarteschlange – sie belegt einen Platz für ein, zwei Minuten, wo eine Suche ihren behält, und eine Erweiterung sind ein Dutzend davon auf einmal. Anders als eine Suche kann sie auf einem Remote Runner laufen; die Engine wird beim Einreihen gewählt, vorgeschlagen ist die mit der Rolle Analyse."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Forty million nodes is a minute or two of a modern engine. The line count is also how wide an expansion can be, since the branches are made from those lines. Below the stale depth a stored verdict is marked on the tree as one to ask again."
-msgstr "Vierzig Millionen Knoten sind ein bis zwei Minuten einer modernen Engine. Die Linienzahl ist zugleich, wie breit eine Erweiterung sein kann, denn die Äste entstehen aus diesen Linien. Unter der Veraltet-Tiefe wird ein gespeichertes Urteil im Baum als eines markiert, das noch einmal zu fragen ist."
 
 #: src/routes/analysis/CoverageSplit.tsx
 msgid "an engine has been over every move, on import or when asked"
@@ -2407,6 +2190,10 @@ msgstr "Kein Durchlauf"
 #: src/routes/analysis/CoverageSplit.tsx
 msgid "never analysed — no engine has been over these"
 msgstr "nie analysiert – über diese ist noch keine Engine gelaufen"
+
+#: src/routes/analysis/CoverageSplit.tsx
+msgid "Coverage"
+msgstr "Abdeckung"
 
 #: src/routes/analysis/CoverageSplit.tsx
 msgid "{games} games"
@@ -2644,6 +2431,7 @@ msgstr "Dieses Blunderbase liegt hinter dem Passwort des Besitzers – dem, mit 
 
 #: src/routes/auth/LoginPage.tsx
 #: src/routes/auth/SetupPage.tsx
+#: src/routes/settings/AccountSettings.tsx
 msgid "Password"
 msgstr "Passwort"
 
@@ -3852,8 +3640,8 @@ msgid "A task on every stale position from {where} down: too shallow, or judged 
 msgstr "Eine Aufgabe auf jeder veralteten Stellung von {where} abwärts: zu flach, oder beurteilt von einer Version der Engine, die du nicht mehr hast."
 
 #: src/routes/correspondence/components/TaskDialog.tsx
-msgid "Any engine that is switched on, on this machine or on a runner. The budget and the line count are the ones under Analysis › Correspondence."
-msgstr "Jede eingeschaltete Engine, auf diesem Rechner oder auf einem Runner. Budget und Linienzahl sind die unter Analyse › Fernschach."
+msgid "Any engine that is switched on, on this machine or on a runner. The budget and the line count are the ones under Settings › Correspondence."
+msgstr "Jede eingeschaltete Engine, auf diesem Rechner oder auf einem Runner. Budget und Variantenzahl kommen aus Einstellungen › Fernschach."
 
 #: src/routes/correspondence/components/TaskDialog.tsx
 msgid "Pick the engine the task runs on"
@@ -6443,8 +6231,8 @@ msgid "Against"
 msgstr "Gegen"
 
 #: src/routes/game/components/PracticeDialog.tsx
-msgid "There is no engine here that can play. Add one under Compute › Engines."
-msgstr "Hier ist keine Engine, die spielen kann. Füge unter Rechenleistung › Engines eine hinzu."
+msgid "There is no engine here that can play. Add one under Settings › Engines."
+msgstr "Hier ist keine Engine, die spielen kann. Füge unter Einstellungen › Engines eine hinzu."
 
 #: src/routes/game/components/PracticeDialog.tsx
 msgid "Maia plays a move humans at this level play here, drawn by how often they play it — so it blunders the way they do."
@@ -7841,6 +7629,7 @@ msgid "The board's position is taken on the server, along with the game it is fo
 msgstr "Die Stellung des Bretts wird auf dem Server festgehalten, zusammen mit der Partie, der es folgt, und jeder Variante, in die es abgebogen ist."
 
 #: src/routes/live/SessionMeta.tsx
+#: src/routes/settings/AccountSettings.tsx
 msgid "Session"
 msgstr "Sitzung"
 
@@ -7968,6 +7757,22 @@ msgid "Create"
 msgstr "Erstellen"
 
 #: src/routes/mcp/McpPage.tsx
+msgid "The AI assistant is off"
+msgstr "Der KI-Assistent ist ausgeschaltet"
+
+#: src/routes/mcp/McpPage.tsx
+msgid "Blunderbase has no AI of its own. Switch this on and the assistant you already use — Claude, or any client that speaks MCP — reads this database the way the app does: your games, the engine’s verdicts, your notes — and writes notes back."
+msgstr "Blunderbase hat keine eigene KI. Schalt das ein, und der Assistent, den du ohnehin benutzt – Claude oder jeder Client, der MCP spricht –, liest diese Datenbank so wie die App: deine Partien, die Urteile der Engine, deine Notizen. Notizen schreibt er auch zurück."
+
+#: src/routes/mcp/McpPage.tsx
+msgid "Turn on the assistant"
+msgstr "Assistenten einschalten"
+
+#: src/routes/mcp/McpPage.tsx
+msgid "or see every optional part under <0>Settings › Features</0>"
+msgstr "oder alles Zuschaltbare unter <0>Einstellungen › Funktionen</0> ansehen"
+
+#: src/routes/mcp/McpPage.tsx
 msgid "Connect a client"
 msgstr "Client verbinden"
 
@@ -8016,8 +7821,8 @@ msgid "The server answers only while the Blunderbase app is open. Its address is
 msgstr "Der Server antwortet nur, solange die Blunderbase-App geöffnet ist. Seine Adresse gilt nur auf diesem Computer: Ein Assistent auf einem anderen Rechner oder einer, der im Web läuft, erreicht ihn nicht."
 
 #: src/routes/mcp/McpPage.tsx
-msgid "Where the deployment sets <0>BLUNDERBASE_MCP_BEARER_KEY</0> that key is accepted too. Your password cannot be used to connect an MCP client. <1>make mcp-key</1> prints the local URL and header."
-msgstr "Wo die Installation <0>BLUNDERBASE_MCP_BEARER_KEY</0> setzt, wird auch dieser Schlüssel akzeptiert. Dein Passwort kann keinen MCP-Client verbinden. <1>make mcp-key</1> gibt die lokale URL und den Header aus."
+msgid "Only a key minted here connects an MCP client; your password cannot be used."
+msgstr "Nur ein hier erzeugter Schlüssel verbindet einen MCP-Client; dein Passwort lässt sich dafür nicht verwenden."
 
 #: src/routes/mcp/McpPage.tsx
 msgid "Nothing to query yet? <0>Import some games</0> first — the coach only knows what the database holds."
@@ -8567,6 +8372,268 @@ msgstr "Repertoirezüge"
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "has a comment"
 msgstr "hat einen Kommentar"
+
+#: src/routes/settings/AccountSettings.tsx
+msgid "Changing it signs out every other browser; this one stays signed in."
+msgstr "Eine Änderung meldet jeden anderen Browser ab; dieser bleibt angemeldet."
+
+#: src/routes/settings/AccountSettings.tsx
+msgid "Change password"
+msgstr "Passwort ändern"
+
+#: src/routes/settings/AccountSettings.tsx
+msgid "Signs this browser out. The library stays as it is."
+msgstr "Meldet diesen Browser ab. Die Bibliothek bleibt, wie sie ist."
+
+#: src/routes/settings/AccountSettings.tsx
+msgid "Sign out"
+msgstr "Abmelden"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Nodes per move"
+msgstr "Knoten pro Zug"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Default 500,000"
+msgstr "Standard 500.000"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Default 2"
+msgstr "Standard 2"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Inaccuracy"
+msgstr "Ungenauigkeit"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Default 5"
+msgstr "Standard 5"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Mistake"
+msgstr "Fehler"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Default 10"
+msgstr "Standard 10"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Blunder"
+msgstr "Grober Patzer"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Default 15"
+msgstr "Standard 15"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Every game"
+msgstr "Jede Partie"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Blitz, rapid and classical"
+msgstr "Blitz, Schnellschach und Klassisch"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Rapid and classical"
+msgstr "Schnellschach und Klassisch"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Classical only"
+msgstr "Nur Klassisch"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Maia on the analysis pass"
+msgstr "Maia beim Analysedurchlauf"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse…"
+msgstr "Ergänzt jeden Durchlauf um Vorhersagen menschlicher Züge – den, den jede importierte Partie bekommt, und die, die du mit Analysieren … anforderst."
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Ask about both sides"
+msgstr "Nach beiden Seiten fragen"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Off asks only about your moves; on also predicts what the opponent is likely to play."
+msgstr "Ausgeschaltet wird nur nach deinen Zügen gefragt; eingeschaltet wird auch vorhergesagt, was der Gegner wahrscheinlich spielt."
+
+#: src/routes/settings/AnalysisSettings.tsx
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "The analysis configuration could not be read."
+msgstr "Die Analyse-Konfiguration konnte nicht gelesen werden."
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Engine passes"
+msgstr "Engine-Durchläufe"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Analysis pass"
+msgstr "Analysedurchlauf"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse…, which starts from these numbers."
+msgstr "Läuft automatisch bei jeder importierten Partie und beim Nachtragen. Gründlichere Arbeit an einer Partie forderst du dort an, mit Analysieren …, das von diesen Zahlen ausgeht."
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Move classification"
+msgstr "Zugklassifizierung"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Win-percentage points lost by the mover. The three thresholds must rise."
+msgstr "Prozentpunkte an Gewinnchance, die der Ziehende verliert. Die drei Schwellen müssen ansteigen."
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "New games"
+msgstr "Neue Partien"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Hide the engine on"
+msgstr "Engine ausblenden bei"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Still analysed — press Show the engine when you have read it."
+msgstr "Wird trotzdem analysiert – drücke Engine zeigen, wenn du sie gelesen hast."
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Remove {elo}"
+msgstr "{elo} entfernen"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Maia needs at least one level"
+msgstr "Maia braucht mindestens eine Stufe"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Add a level"
+msgstr "Eine Stufe hinzufügen"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Up to {MAX_MAIA_ELOS} levels"
+msgstr "Höchstens {MAX_MAIA_ELOS} Stufen"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Type a rating first"
+msgstr "Gib zuerst eine Wertung ein"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "That level is already asked"
+msgstr "Diese Stufe ist schon dabei"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgctxt "button"
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Human levels"
+msgstr "Maia-Stufen"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Choose up to {MAX_MAIA_ELOS} rating levels. Every position is asked at all of them, so the answers can be read against each other."
+msgstr "Wähle bis zu {MAX_MAIA_ELOS} Wertungsstufen. Jede Stellung wird auf allen abgefragt, damit sich die Antworten gegeneinander lesen lassen."
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "When Maia runs"
+msgstr "Wann Maia läuft"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Choose whether passes pay for human-move predictions and whose moves they cover."
+msgstr "Lege fest, ob Durchläufe Vorhersagen menschlicher Züge mitrechnen und wessen Züge sie abdecken."
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Changed the levels? <0>Fill missing levels</0> on Analysis."
+msgstr "Stufen geändert? <0>Fehlende Stufen nachtragen</0> unter Analyse."
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Lines per search"
+msgstr "Linien pro Suche"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Default 3"
+msgstr "Standard 3"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Nodes per task"
+msgstr "Knoten pro Aufgabe"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Default 40,000,000"
+msgstr "Voreinstellung 40.000.000"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Lines per task"
+msgstr "Linien pro Aufgabe"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Stale below depth"
+msgstr "Veraltet unter Tiefe"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Default 30"
+msgstr "Voreinstellung 30"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Defaults for a new search"
+msgstr "Voreinstellungen für eine neue Suche"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "How many lines a search over one position keeps unless the search dialog says otherwise. There is no default deadline: the server a game is played on owns its clock, and you type the date off that page."
+msgstr "Wie viele Varianten eine Suche über eine Stellung behält, wenn der Suchdialog nichts anderes sagt. Eine voreingestellte Frist gibt es nicht: Die Uhr gehört dem Server, auf dem die Partie läuft, und das Datum tippst du von dieser Seite ab."
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Searches"
+msgstr "Suchen"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "A search is one engine on one position for as long as you let it. It holds one of the machine’s engine slots the whole time, so while it runs the queue has one fewer to work with."
+msgstr "Eine Suche ist eine Engine auf einer Stellung, solange du sie lässt. Sie belegt die ganze Zeit einen der Engine-Plätze der Maschine; solange sie läuft, hat die Warteschlange also einen weniger."
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "How many engine processes this machine runs at once — searches, passes and boards together — is <0>Queue processes</0> on Settings › <1>Machines</1>, and it takes effect when saved."
+msgstr "Wie viele Engine-Prozesse diese Maschine gleichzeitig laufen lässt – Suchen, Durchläufe und Bretter zusammen –, sind die <0>Warteschlangenprozesse</0> unter Einstellungen › <1>Maschinen</1>; die Zahl gilt, sobald sie gespeichert ist."
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Which engine searches is chosen on the position: Search with… offers every engine that is switched on, with the one holding the analysis role suggested."
+msgstr "Welche Engine sucht, wird an der Stellung entschieden: Suchen mit … bietet jede eingeschaltete Engine an und schlägt die mit der Rolle Analyse vor."
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Tasks"
+msgstr "Aufgaben"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "A task is one bounded look at one position, through the ordinary analysis queue — it holds a slot for a minute or two where a search keeps its own, and an expansion is a dozen of them at once. Unlike a search, it can run on a remote runner; which engine is chosen when the task is queued, with the analysis role’s suggested."
+msgstr "Eine Aufgabe ist ein begrenzter Blick auf eine Stellung durch die gewöhnliche Analysewarteschlange – sie belegt einen Platz für ein, zwei Minuten, wo eine Suche ihren behält, und eine Erweiterung sind ein Dutzend davon auf einmal. Anders als eine Suche kann sie auf einem Remote Runner laufen; die Engine wird beim Einreihen gewählt, vorgeschlagen ist die mit der Rolle Analyse."
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Forty million nodes is a minute or two of a modern engine. The line count is also how wide an expansion can be, since the branches are made from those lines. Below the stale depth a stored verdict is marked on the tree as one to ask again."
+msgstr "Vierzig Millionen Knoten sind ein bis zwei Minuten einer modernen Engine. Die Linienzahl ist zugleich, wie breit eine Erweiterung sein kann, denn die Äste entstehen aus diesen Linien. Unter der Veraltet-Tiefe wird ein gespeichertes Urteil im Baum als eines markiert, das noch einmal zu fragen ist."
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "The settings could not be read."
+msgstr "Die Einstellungen konnten nicht gelesen werden."
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Games played over days or weeks, each with a tree of candidate lines your engines search; adds Correspondence to the sidebar, with the games waiting on your move."
+msgstr "Partien über Tage oder Wochen, jede mit einem Baum von Kandidatenzügen, den deine Engines durchsuchen; bringt Fernschach in die Seitenleiste, mit den Partien, in denen du am Zug bist."
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "AI assistant"
+msgstr "KI-Assistent"
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Lets Claude or any MCP client read this database the way the app does, with keys you mint on the Assistant page under Help; adds Live to the sidebar, a board the assistant drives while you talk."
+msgstr "Lässt Claude oder jeden MCP-Client diese Datenbank so lesen wie die App, mit Schlüsseln, die du auf der Seite Assistent unter Hilfe erzeugst; bringt Live in die Seitenleiste, ein Brett, das der Assistent steuert, während ihr redet."
+
+#: src/routes/settings/GeneralSettings.tsx
+msgid "Kept in this browser. The page reloads in the new language, so save an open note first."
+msgstr "Gilt für diesen Browser. Die Seite lädt in der neuen Sprache neu, speichere eine offene Notiz also vorher."
+
+#: src/routes/settings/GeneralSettings.tsx
+msgid "How every date in Blunderbase is written, shown as today’s date. Kept in this browser."
+msgstr "Wie Blunderbase jedes Datum schreibt, gezeigt am heutigen. Gilt für diesen Browser."
+
+#: src/routes/settings/GeneralSettings.tsx
+msgid "System follows your computer and changes with it. Kept in this browser."
+msgstr "System richtet sich nach deinem Rechner und wechselt mit ihm. Gilt für diesen Browser."
 
 #: src/routes/stats/StatsPage.tsx
 msgid "Window"

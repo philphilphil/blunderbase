@@ -124,7 +124,7 @@ queues a game nothing has looked at, is still there on its row. The whole of the
 
 A row that shows an eye in the **Worst** and **Flags** columns, with the rest of the table as ever, is a
 game that was imported with its engine held back
-([Analysis](analysis.md#hide-the-engine-on-new-games)); open it and press **Show the
+([Settings › Analysis](settings.md#hide-the-engine-on-new-games)); open it and press **Show the
 engine** when you have read it, or select several and press **Show the engine** in the
 footer.
 

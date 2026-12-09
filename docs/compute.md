@@ -6,6 +6,9 @@ splitting the Engines page into two: **Engines** (what is installed and how each
 and **Machines** (where it runs and how much runs at once). It follows
 [ARCHITECTURE.md](ARCHITECTURE.md) and changes no service; it moves settings and screens.
 
+Since issue #50 both pages live under Settings, at `/settings/engines` and
+`/settings/machines`; the `Compute` rail entry is gone and its `/compute/…` addresses redirect.
+
 Two things the prototype drew differently from what was built: the add-engine form has no
 machine choice (a path-based engine is always this server's; the browser engine is the
 one-press install on Machines and a runner's come from its yaml), and `Threads` / `Hash`

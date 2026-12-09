@@ -40,6 +40,7 @@ import {
   LibraryIcon,
   LiveIcon,
   NotesIcon,
+  SettingsIcon,
   StatsIcon,
 } from '@/components/icons/NavIcons'
 import { CollectionSwatch } from '@/components/collections/CollectionChip'
@@ -53,6 +54,7 @@ import type {
 } from '@/lib/api/types'
 import type { RuntimeCapabilities } from '@/lib/api/types'
 import { collectionPath } from '@/lib/collections'
+import { useFeatures, type Features } from '@/lib/features'
 import { useDateFormat, type DateFormat } from '@/lib/i18n/dateFormat'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { cn } from '@/lib/utils'
@@ -114,8 +116,9 @@ interface PageRoute {
 }
 
 /**
- * The workspace, as the rail lists it plus the two screens the rail keeps in its footer
- * and its menus. This is the empty-query list: what you get for pressing ⌘K and Enter.
+ * The workspace, as the rail lists it, every page under its entries included, plus the
+ * Assistant, which the rail keeps in its Help menu. This is the empty-query list: what you
+ * get for pressing ⌘K and Enter.
  */
 const PAGES: PageRoute[] = [
   {
@@ -159,27 +162,54 @@ const PAGES: PageRoute[] = [
     label: msg`Analysis`,
     hint: msg`coverage, backfills and what they cost`,
     icon: AnalysisIcon,
-    to: '/analysis/coverage',
+    to: '/analysis',
   },
+  // A row per Settings page, as the rail has. The hints name what each page holds, so the
+  // words the pages used to be called — "engine passes", "Maia" — still find them.
+  {
+    label: msg`Settings`,
+    hint: msg`language, date format and theme`,
+    icon: SettingsIcon,
+    to: '/settings/general',
+  },
+  {
+    label: msg`Features`,
+    hint: msg`switch on correspondence, the live board and the AI assistant`,
+    icon: SettingsIcon,
+    to: '/settings/features',
+  },
+  {
+    label: msg`Analysis settings`,
+    hint: msg`engine passes, move labels and Maia levels`,
+    icon: SettingsIcon,
+    to: '/settings/analysis',
+  },
+  {
+    label: msg`Correspondence settings`,
+    hint: msg`what searches and tasks start from`,
+    icon: SettingsIcon,
+    to: '/settings/correspondence',
+  },
+  // Engines and Machines keep the engine glyph rather than the settings one: among the
+  // settings rows it is what tells the two pages about engines from the forms.
   {
     label: msg`Engines`,
     hint: msg`what is installed, and what runs what`,
     icon: ComputeIcon,
-    to: '/compute/engines',
+    to: '/settings/engines',
   },
   {
     label: msg`Machines`,
     hint: msg`where engines run, and how much at once`,
     icon: ComputeIcon,
-    to: '/compute/machines',
+    to: '/settings/machines',
   },
   {
-    label: msg`Engine passes`,
-    hint: msg`budgets and move labels`,
-    icon: AnalysisIcon,
-    to: '/analysis/engine',
+    label: msg`Account`,
+    hint: msg`change the password or sign out`,
+    icon: SettingsIcon,
+    to: '/settings/account',
   },
-  { label: msg`Maia`, hint: msg`human levels and when they run`, icon: AnalysisIcon, to: '/analysis/maia' },
   {
     label: msg`Import`,
     hint: msg`lichess, chess.com, FICS and PGN`,
@@ -219,12 +249,18 @@ function matches(query: string, ...fields: (string | undefined)[]): boolean {
  * The catalog is handed in rather than reached for globally: this is called out of the
  * dialog's render, so what it matches against is the language on screen — the owner types
  * "Eröffnungen", not "Openings".
+ *
+ * A page is offered only where the rail has it: what this installation can do
+ * (`capabilities`) and what the owner has switched on under Settings › Features
+ * (`features`). The Assistant page is the exception the rail has too — it stays while the
+ * assistant is off, because it is where the owner reads what it is and turns it on.
  */
 function pageItems(
   i18n: I18n,
   query: string,
   saved: ReturnType<typeof useSavedFilters>,
   capabilities: RuntimeCapabilities,
+  features: Features,
   collections: readonly Collection[] = [],
   /** The query string of the Stats page the palette was opened over, if it was. */
   statsSearch?: string,
@@ -233,6 +269,9 @@ function pageItems(
 
   for (const page of PAGES) {
     if (!capabilities.mcp && page.to === '/assistant') continue
+    if (!capabilities.password_auth && page.to === '/settings/account') continue
+    if (!features.live && page.to === '/live') continue
+    if (!features.correspondence && page.to === '/settings/correspondence') continue
     const label = i18n._(page.label)
     const hint = i18n._(page.hint)
     if (!matches(query, label, hint)) continue
@@ -443,6 +482,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
   const saved = useSavedFilters()
   const search = useSearch(query, PER_GROUP)
   const capabilities = useRuntimeCapabilities()
+  const features = useFeatures()
   const collections = useCollections().data?.collections
   const dateFormat = useDateFormat()
   const { t, i18n } = useLingui()
@@ -451,7 +491,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
   const answered = search.data
 
   const items = useMemo(() => {
-    const pages = pageItems(i18n, needle, saved, capabilities, collections, statsSearch)
+    const pages = pageItems(i18n, needle, saved, capabilities, features, collections, statsSearch)
     if (needle.length < MIN_QUERY || !answered) return pages
     return [
       ...pages,
@@ -464,7 +504,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
         dateFormat,
       ),
     ]
-  }, [i18n, needle, saved, answered, capabilities, collections, statsSearch, dateFormat])
+  }, [i18n, needle, saved, answered, capabilities, features, collections, statsSearch, dateFormat])
 
   // A new set of rows starts at the top: the highlight belongs to the list, not to a
   // position that happened to survive a keystroke. Adjusted during the render that

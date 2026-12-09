@@ -119,7 +119,7 @@ export function useEngineSetup() {
           {/* The dialog footer's order: the way elsewhere on its own at the left, then Cancel
               (secondary) and the one primary last, right-aligned. */}
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <Button asChild variant="secondary"><Link to="/compute/machines" onClick={decline}><Trans>Go to Machines</Trans></Link></Button>
+            <Button asChild variant="secondary"><Link to="/settings/machines" onClick={decline}><Trans>Go to Machines</Trans></Link></Button>
             <span className="flex-1" />
             <Dialog.Close asChild><Button variant="secondary"><Trans>Cancel</Trans></Button></Dialog.Close>
             <Button

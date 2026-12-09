@@ -167,7 +167,7 @@ describe('FailedRuns', () => {
     expect(alert).toHaveTextContent('still cannot take them')
     expect(screen.getByRole('link', { name: /register or enable an engine/i })).toHaveAttribute(
       'href',
-      '/compute/engines',
+      '/settings/engines',
     )
   })
 

@@ -152,8 +152,8 @@ correspondence functions, "ICCF" is the rulebook.
    the deepest unless the owner pins one, and marks a node the engines disagree on. Scores
    are from the side to move's point of view, as `MoveEval` stores them.
 8. **The rail entry is optional.** `correspondence_enabled` (an app setting, off by
-   default) shows the entry; the routes redirect home while it is off. Most owners never
-   play correspondence and should never see the mode.
+   default) shows the entry; the routes redirect to Settings › Features while it is off.
+   Most owners never play correspondence and should never see the mode.
 9. **Everything goes through `services/correspondence.py`.** The MCP surface is
    deliberately left out for now; the service is shaped so that adding tools later is
    wrappers and nothing else.
@@ -405,10 +405,11 @@ No MCP tools in this pass. When they come they are wrappers over the same functi
 
 ## The screens
 
-**Rail.** `Correspondence` after `Live` in the workspace group, shown only while
-`correspondence_enabled` is on; `/correspondence/*` redirects to `/` otherwise, the way
-`McpRoute` does. The setting lives on a new Analysis subpage, **Analysis → Correspondence**,
-with the rest of the mode's settings. The keys, as the registry and
+**Rail.** `Correspondence` after `Live` in the workspace group (after `Notes` while the
+live board is off), shown only while `correspondence_enabled` is on; `/correspondence/*`
+and `/settings/correspondence` redirect to `/settings/features` otherwise (`FeatureRoute`
+in `app/router.tsx`). The switch is on **Settings › Features** with the other optional
+parts; **Settings › Correspondence** holds the mode's numbers. The keys, as the registry and
 `web/src/lib/api/appSettings.ts` spell them — `PUT /settings` is a full replace, so a new one
 has to be in both or the next save of any settings form wipes it:
 

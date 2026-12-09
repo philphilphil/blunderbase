@@ -8,6 +8,12 @@ sprecht. Solange nichts darauf liegt, ist es leer; läuft eine Sitzung, steht in
 Seitenleiste **läuft**, und ebenso mit grünem Punkt in der Zeile über dem Brett. **Drehen**
 dreht es nur für dich.
 
+Das Live-Brett gehört zum **KI-Assistenten**, denn nur ein Assistent kann etwas darauf
+legen: Schalte den Assistenten unter **Einstellungen › Funktionen** ein (siehe
+[Funktionen](settings.md#features)), dann erscheint **Live** in der Seitenleiste unter
+**Notizen**. Ist er aus, wie auf einer neuen Installation, gibt es den Eintrag nicht, und
+die Seite schickt dich zu den Funktionen.
+
 Die Titelleiste sagt, ob diese Seite das Brett gerade hört: **live** mit grünem Punkt,
 **verbindet** in Orange oder **offline – neuer Versuch** in Rot. **Zurücksetzen** räumt das
 Brett ab. Hat dein Assistent mehrere Stellungen aufgelegt, blätterst du mit **Zurück** und

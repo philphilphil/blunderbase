@@ -16,7 +16,10 @@ from backend.api.auth import COOKIE_NAME
 from backend.config import Settings, get_settings
 from backend.db import models  # noqa: F401  (importing registers every table on Base.metadata)
 from backend.db.base import Base
-from backend.db.session import create_db_engine, reset_engines
+from backend.db.migrate import upgrade_to_head
+from backend.db.session import create_db_engine, get_sessionmaker, reset_engines
+from backend.services import app_settings, mcp_keys
+from backend.services import engines as engines_service
 from backend.services.auth import forget_valid_tokens, reset_login_limiter
 from backend.services.stats import reset_stats_cache
 
@@ -62,6 +65,19 @@ def _fresh_auth_cache() -> Iterator[None]:
     reset_login_limiter()
 
 
+@pytest.fixture(autouse=True)
+def _no_stockfish_on_this_machine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No app a test starts registers the Stockfish of the machine running the suite.
+
+    The serve process registers whatever Stockfish it finds on a fresh installation, and
+    every test that starts one starts a fresh installation — so without this the suite
+    would probe a real binary on a developer's Mac and find none in CI, and any test that
+    counts engines or reads a role would answer differently in the two. The tests of that
+    start-up step stand their own finder in.
+    """
+    monkeypatch.setattr(engines_service, "find_stockfish", lambda: None)
+
+
 @pytest.fixture()
 def engine() -> Iterator[Engine]:
     """One in-memory database per test.
@@ -94,7 +110,6 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Settin
     monkeypatch.setenv("BLUNDERBASE_ROOT", str(tmp_path))
     monkeypatch.setenv("BLUNDERBASE_DB_PATH", str(tmp_path / "blunderbase.db"))
     # An operator's own exported environment must not decide what the suite tests.
-    monkeypatch.delenv("BLUNDERBASE_MCP_BEARER_KEY", raising=False)
     monkeypatch.delenv("BLUNDERBASE_ANALYSIS_CONCURRENCY", raising=False)
     monkeypatch.delenv("BLUNDERBASE_RUNTIME_MODE", raising=False)
     monkeypatch.delenv("BLUNDERBASE_DESKTOP_TOKEN", raising=False)
@@ -119,6 +134,39 @@ def running_app(
             response = client.post("/auth/setup", json={"password": password})
             assert response.status_code == 200, response.text
         yield client
+
+
+def assistant_on(session: Session) -> None:
+    """Switch the AI assistant on, as the owner does under Settings › Features.
+
+    Off on a fresh installation, which every test database is, so a test that mints an MCP
+    key or talks to the served `/mcp` says first that the owner has turned it on.
+    """
+    app_settings.set_value(session, app_settings.ASSISTANT_ENABLED, 1)
+
+
+def assistant_on_for(settings: Settings) -> None:
+    """`assistant_on` for a file-backed database, migrated first if nothing has yet."""
+    upgrade_to_head(settings)
+    with get_sessionmaker(settings)() as session:
+        assistant_on(session)
+
+
+def minted_key(session: Session, name: str = "assistant") -> str:
+    """The secret of a key minted on the Assistant page, the only thing `/mcp` accepts.
+
+    The assistant is switched on first, as the owner has to before the page mints one.
+    """
+    assistant_on(session)
+    _key, token = mcp_keys.create_key(session, name)
+    return token
+
+
+def minted_key_for(settings: Settings, name: str = "assistant") -> str:
+    """`minted_key` for a file-backed database, migrated first if nothing has yet."""
+    upgrade_to_head(settings)
+    with get_sessionmaker(settings)() as session:
+        return minted_key(session, name)
 
 
 def socket_headers(client: TestClient) -> dict[str, str]:

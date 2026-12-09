@@ -14,8 +14,9 @@ Pick one of three:
 
 ## Docker
 
-The image is `ghcr.io/philphilphil/blunderbase:latest`. It ships Stockfish, so a fresh
-installation can analyse without anything else being installed.
+The image is `ghcr.io/philphilphil/blunderbase:latest`. It ships Stockfish and registers it
+as the analysis engine on its first start, so a fresh installation analyses without anything
+else being installed or set up ([Stockfish on first start](engines.md#stockfish-on-first-start)).
 
 ```bash
 # A sample compose file: one service, one volume.
@@ -52,7 +53,7 @@ file carries its version in the name: `Blunderbase-<version>-macOS-arm64.dmg` an
 `Blunderbase-<version>-Windows-x64-setup.exe`.
 
 The application bundles the web app and the backend. It needs no Python, no container and
-no terminal, and it runs entirely on that computer. **Manual for this page**, in the settings menu,
+no terminal, and it runs entirely on that computer. **Manual for this page**, in the Help menu,
 opens this manual in a second window; links to other sites — lichess, chess.com, GitHub — open in your
 browser.
 
@@ -73,12 +74,15 @@ left it, and the app takes its place when the bundled backend is ready, usually 
 seconds. If it does not come up, the start page says so. `desktop.log` sits beside the
 database and is the first place to look then.
 
-The desktop application ships no engine binary. Point it at a Stockfish already on the
-machine, use the browser's WebAssembly build, or attach a
+The desktop application ships no engine binary. A Stockfish already installed on the
+machine — on `PATH`, or Homebrew's — is registered by itself on the first start
+([Stockfish on first start](engines.md#stockfish-on-first-start)). Without one, add an engine
+by hand, use the browser's WebAssembly build, or attach a
 [remote runner](runners.md). See [Engines](engines.md).
 
-It serves MCP too, at `http://127.0.0.1:<port>/mcp`: only while the app is open, and only
-to clients on the same computer. The port normally stays the same from one launch to the
+It serves MCP too, at `http://127.0.0.1:<port>/mcp`, once the AI assistant is switched on
+under **Settings › Features**: only while the app is open, and only to clients on the same
+computer. The port normally stays the same from one launch to the
 next and changes only if another program has taken it. Which assistants can reach it, and
 what to do when the port changes, is
 [Your AI assistant](../guide/coach.md#in-the-desktop-app); an assistant that runs on the
@@ -118,14 +122,20 @@ chosen the app shows the setup screen instead of the login one, and every API ca
 `401 setup_required`. There is no registration and no second account: one owner, one
 password.
 
-The password must be at least eight characters. For MCP access, create a separate key
-on the **Assistant** page after setup.
+The password must be at least eight characters. For MCP access, switch the AI assistant on
+under **Settings › Features** and create a separate key on the **Assistant** page.
 
-Then work through [Getting started](../guide/getting-started.md): connect an account,
-import, register an engine.
+A fresh installation starts with correspondence, the live board and the AI assistant
+switched off; each is one switch under **Settings › Features**
+([Features](../guide/settings.md#features)). Upgrading an installation that already holds
+games, accounts or MCP keys switches the live board and the assistant on for it, so nothing
+it had goes away.
+
+Then work through [Getting started](../guide/getting-started.md): check that Stockfish was
+registered, connect an account, import.
 
 A fresh installation runs a short guided tour the first time it is opened. **Show the tour
-again** in the settings menu brings it back.
+again** in the Help menu brings it back.
 
 To set or reset the password without a browser:
 
@@ -164,11 +174,9 @@ A password change signs every other browser out. MCP keys keep working.
 
 ## How an MCP client authenticates
 
-`/mcp` accepts, in this order:
-
-1. `BLUNDERBASE_MCP_BEARER_KEY`, when the installation sets it — an extra accepted token,
-   for automation and compose files.
-2. A key you minted on the **Assistant** page.
+`/mcp`, served by `serve` beside the web app, is the only way in, and it accepts one thing:
+a key you minted on the **Assistant** page. There is no key in the environment and no
+separate MCP process.
 
 The owner’s password is not accepted. Mint a key per client on **Assistant**; it works
 immediately, with no restart. Keys look like
@@ -177,6 +185,11 @@ individually — deleting one signs out that client and nothing else. The list s
 each key was last used.
 
 MCP checks only keys, so failed MCP authentication never spends browser login attempts.
+
+A key is accepted only while the AI assistant is switched on under **Settings ›
+Features**. Switched off, a right key gets `403 assistant_disabled` and a wrong one the
+usual `401`, and the **Assistant** page mints no keys. The switch is read on every request,
+so it needs no restart.
 
 Connecting a client is [Your AI assistant](../guide/coach.md).
 

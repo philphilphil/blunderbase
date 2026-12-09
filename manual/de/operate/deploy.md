@@ -170,6 +170,7 @@ Was die Fehler bedeuten:
 | `301` oder `307` auf `/mcp/` | Regel 3: ein Rewrite oder eine Umleitung auf den abschließenden Schrägstrich im Proxy |
 | `200` mit HTML | Die Anfrage ist beim Fallback der Web-App gelandet, nicht bei `/mcp` – die location trifft nicht |
 | `401` mit einem Schlüssel, von dem du weißt, dass er stimmt | Regel 1: Der Header kommt nicht an – oder der Schlüssel wurde unter Assistent widerrufen |
+| `403` mit `assistant_disabled` | Der Proxy ist in Ordnung: Der KI-Assistent ist unter **Einstellungen › Funktionen** ausgeschaltet |
 | Der zweite curl-Aufruf hängt ohne Ausgabe | Regel 2: Die Antwort wird gepuffert |
 | `502` nach genau 60s | Ein Read-Timeout kürzer als der längste MCP-Tool-Aufruf |
 

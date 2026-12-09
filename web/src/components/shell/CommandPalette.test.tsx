@@ -4,6 +4,8 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { SERVER_CAPABILITIES } from '@/lib/api/types'
+import { RuntimeCapabilitiesProvider } from '@/lib/runtime/RuntimeCapabilitiesProvider'
 import { ThemeProvider } from '@/lib/ui/theme'
 import { resetSavedFilters } from '@/routes/games/savedFilters'
 
@@ -11,15 +13,23 @@ import { CommandPaletteProvider } from './CommandPalette'
 import { PageChromeProvider } from './PageChrome'
 import { TopBar } from './TopBar'
 
-const { useSearch, useProfile, useLogout, useChangePassword, useQueueStatus, useCollections } =
-  vi.hoisted(() => ({
-    useSearch: vi.fn(),
-    useProfile: vi.fn(),
-    useLogout: vi.fn(),
-    useChangePassword: vi.fn(),
-    useQueueStatus: vi.fn(),
-    useCollections: vi.fn(),
-  }))
+const {
+  useSearch,
+  useProfile,
+  useLogout,
+  useChangePassword,
+  useQueueStatus,
+  useCollections,
+  useAppSettings,
+} = vi.hoisted(() => ({
+  useSearch: vi.fn(),
+  useProfile: vi.fn(),
+  useLogout: vi.fn(),
+  useChangePassword: vi.fn(),
+  useQueueStatus: vi.fn(),
+  useCollections: vi.fn(),
+  useAppSettings: vi.fn(),
+}))
 vi.mock('@/lib/api/queries', () => ({
   useSearch,
   useProfile,
@@ -27,14 +37,16 @@ vi.mock('@/lib/api/queries', () => ({
   useChangePassword,
   useQueueStatus,
   useCollections,
+  // What the owner has switched on under Settings › Features, which the palette follows.
+  useAppSettings,
   // The titlebar's latest game; `LatestGame.test.tsx` is where it is exercised.
   useGames: () => ({ data: undefined }),
 }))
 
-// The Settings menu is the rail's, not the palette's, and it wants the tour provider
-// the shell mounts around the whole app. `SettingsMenu.test.tsx` is where it is exercised.
-vi.mock('./SettingsMenu', () => ({
-  SettingsMenu: () => <div data-testid="settings" />,
+// The Help menu is the rail's, not the palette's, and it wants the tour provider
+// the shell mounts around the whole app. `HelpMenu.test.tsx` is where it is exercised.
+vi.mock('./HelpMenu', () => ({
+  HelpMenu: () => <div data-testid="help" />,
 }))
 
 /** Prints where the router is, so "Enter navigates" is an assertion and not a guess. */
@@ -53,7 +65,14 @@ interface Answer {
 const EMPTY: Answer = { games: [], opponents: [], openings: [], notes: [] }
 
 /** The palette as it is really mounted: around the titlebar that raises it. */
-function draw(data: Answer = EMPTY, collections: unknown[] = [], path = '/games') {
+function draw(
+  data: Answer = EMPTY,
+  collections: unknown[] = [],
+  path = '/games',
+  capabilities = SERVER_CAPABILITIES,
+  settings: Record<string, number> = {},
+) {
+  useAppSettings.mockReturnValue({ data: settings, isPending: false })
   useSearch.mockReturnValue({ data, isFetching: false })
   useCollections.mockReturnValue({ data: { collections }, isPending: false })
   useProfile.mockReturnValue({ data: undefined, isPending: true })
@@ -63,6 +82,7 @@ function draw(data: Answer = EMPTY, collections: unknown[] = [], path = '/games'
   return render(
     <TooltipProvider>
       <ThemeProvider>
+        <RuntimeCapabilitiesProvider capabilities={capabilities}>
         <MemoryRouter initialEntries={[path]}>
         <PageChromeProvider>
           <CommandPaletteProvider>
@@ -71,6 +91,7 @@ function draw(data: Answer = EMPTY, collections: unknown[] = [], path = '/games'
           </CommandPaletteProvider>
         </PageChromeProvider>
         </MemoryRouter>
+        </RuntimeCapabilitiesProvider>
       </ThemeProvider>
     </TooltipProvider>,
   )
@@ -102,7 +123,7 @@ describe('the ⌘K palette', () => {
 
   it('names the pages as the rail does, never Games as "library", with their ⌘ numbers', async () => {
     const user = userEvent.setup()
-    draw()
+    draw(EMPTY, [], '/games', SERVER_CAPABILITIES, { assistant_enabled: 1 })
     await user.keyboard('{Meta>}k{/Meta}')
 
     const games = screen.getByRole('option', { name: /^Games/ })
@@ -210,8 +231,82 @@ describe('the ⌘K palette', () => {
     await user.keyboard('engines')
     await user.keyboard('{Enter}')
 
-    expect(screen.getByTestId('where')).toHaveTextContent('/compute/engines')
+    expect(screen.getByTestId('where')).toHaveTextContent('/settings/engines')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('lists Engines and Machines among the settings pages, in the rail’s order', async () => {
+    const user = userEvent.setup()
+    draw(EMPTY, [], '/games', SERVER_CAPABILITIES, { correspondence_enabled: 1 })
+    await user.keyboard('{Meta>}k{/Meta}')
+
+    // Compute's two pages are Settings' now: after the correspondence settings, before
+    // Account, as the rail unfolds them.
+    const names = screen.getAllByRole('option').map((option) => option.textContent ?? '')
+    const at = (label: string) => names.findIndex((name) => name.startsWith(label))
+    expect(at('Engines')).toBe(at('Correspondence settings') + 1)
+    expect(at('Machines')).toBe(at('Engines') + 1)
+    expect(at('Account')).toBe(at('Machines') + 1)
+    expect(names.some((name) => name.startsWith('Compute'))).toBe(false)
+  })
+
+  it('finds the settings pages, by the names the old Analysis pages had too', async () => {
+    const user = userEvent.setup()
+    draw()
+
+    await user.keyboard('{Meta>}k{/Meta}')
+    await user.keyboard('maia')
+    expect(screen.getByRole('option', { name: /^Analysis settings/ })).toBeInTheDocument()
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/settings/analysis')
+  })
+
+  it('offers Account only where there is a password', async () => {
+    const user = userEvent.setup()
+    const server = draw()
+    await user.keyboard('{Meta>}k{/Meta}')
+    await user.keyboard('sign out')
+    expect(screen.getByRole('option', { name: /^Account/ })).toBeInTheDocument()
+    server.unmount()
+
+    // The desktop app: no password, so nothing to change and no session to end.
+    draw(EMPTY, [], '/games', { ...SERVER_CAPABILITIES, password_auth: false })
+    await user.keyboard('{Meta>}k{/Meta}')
+    await user.keyboard('sign out')
+    expect(screen.queryByRole('option', { name: /^Account/ })).not.toBeInTheDocument()
+  })
+
+  it('offers Live and the correspondence settings only once they are switched on', async () => {
+    const user = userEvent.setup()
+    const fresh = draw()
+    await user.keyboard('{Meta>}k{/Meta}')
+    expect(screen.queryByRole('option', { name: /^Live/ })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('option', { name: /^Correspondence settings/ }),
+    ).not.toBeInTheDocument()
+    // Features is always there: it is where they are switched on.
+    expect(screen.getByRole('option', { name: /^Features/ })).toBeInTheDocument()
+    fresh.unmount()
+
+    draw(EMPTY, [], '/games', SERVER_CAPABILITIES, { assistant_enabled: 1, correspondence_enabled: 1 })
+    await user.keyboard('{Meta>}k{/Meta}')
+    expect(screen.getByRole('option', { name: /^Live/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /^Correspondence settings/ })).toBeInTheDocument()
+  })
+
+  it('keeps the Assistant page while the assistant is off, where there is MCP at all', async () => {
+    const user = userEvent.setup()
+    const server = draw()
+    await user.keyboard('{Meta>}k{/Meta}')
+    await user.keyboard('assistant')
+    expect(screen.getByRole('option', { name: /^Assistant/ })).toBeInTheDocument()
+    server.unmount()
+
+    draw(EMPTY, [], '/games', { ...SERVER_CAPABILITIES, mcp: false })
+    await user.keyboard('{Meta>}k{/Meta}')
+    await user.keyboard('assistant')
+    expect(screen.queryByRole('option', { name: /^Assistant/ })).not.toBeInTheDocument()
   })
 
   it('keeps the library’s sort when it opens a saved filter from the library', async () => {

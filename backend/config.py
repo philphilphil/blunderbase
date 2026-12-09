@@ -86,10 +86,6 @@ class Settings(BaseSettings):
     # the ones an owner changes as their play changes and a restart is not a thing to ask
     # of them for that. `services/app_settings.py` owns them and their defaults.
 
-    # Guards the MCP streamable-HTTP transport only; the HTTP API binds to loopback.
-    # Empty means the remote transport is not configured and must not be served.
-    mcp_bearer_key: str = ""
-
     # Remote runners. Every one of these has a default, so a deployment with no runners
     # registered behaves exactly as it did before they existed.
     #

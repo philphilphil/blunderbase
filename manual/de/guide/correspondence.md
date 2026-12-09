@@ -5,10 +5,11 @@ die, die gerade gespielt wird: ein Zug alle paar Tage, über Monate, auf dem ICC
 überall sonst, wo man so viel Zeit bekommt. Die Arbeit steckt nicht in der Zugliste, sondern
 im Baum der Kandidatenzüge dahinter – und den hält dieser Bildschirm fest.
 
-Der Modus ist aus, bis du ihn unter **Analyse › Fernschach** einschaltest, siehe
-[Analyse](analysis.md#correspondence). Ist er an, steht **Fernschach** in der Seitenleiste
-unter **Live**; ist er aus, gibt es den Eintrag nicht und die Seiten schicken dich zur
-Übersicht zurück.
+Der Modus ist aus, bis du ihn unter **Einstellungen › Funktionen** einschaltest, siehe
+[Funktionen](settings.md#features). Ist er an, steht **Fernschach** in der Seitenleiste unter
+**Notizen** (und unter **Live**, wo das auch an ist), und seine Zahlen findest du unter
+[Einstellungen › Fernschach](settings.md#correspondence); ist er aus, gibt es den Eintrag
+nicht, und die Seiten schicken dich zu den Funktionen.
 
 ## Die Liste { #the-list }
 
@@ -234,7 +235,7 @@ solange sie eingereiht, laufend oder pausiert ist, wird abgewiesen – und eine 
 Partie nimmt gar keine Suche mehr an, ihr Baum ist eingefroren.
 
 Jede Suche auf diesem Rechner belegt einen seiner Engine-Plätze – die
-**Warteschlangenprozesse** unter **Rechenleistung › Maschinen** auf der Karte dieses
+**Warteschlangenprozesse** unter **Einstellungen › Maschinen** auf der Karte dieses
 Servers, dieselben Plätze, die die Analysedurchläufe und die Analysebretter nutzen –,
 und jede Suche auf einem Runner belegt einen Slot dieses Runners, geteilt mit seiner
 Warteschlangenarbeit und nie einem laufenden Durchlauf weggenommen. Sind alle belegt, wird

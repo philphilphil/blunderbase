@@ -18,14 +18,11 @@ from backend.api.app import create_app
 from backend.config import Settings
 from backend.db.migrate import upgrade_to_head
 from backend.db.session import get_sessionmaker
-from backend.mcp.http import (
-    BearerGuard,
-    TransportDisabledError,
-    create_http_app,
-    transport_security,
-)
+from backend.mcp.http import BearerGuard, create_http_app, transport_security
+from backend.services import app_settings
 from backend.services import auth as auth_service
 from backend.services import mcp_keys as mcp_keys_service
+from tests.conftest import assistant_on_for, minted_key, minted_key_for
 
 KEY = "not-the-key-you-are-looking-for"
 PASSWORD = "the-owners-own-password"
@@ -47,17 +44,14 @@ INITIALIZE = {
 
 
 @pytest.fixture()
-def remote_settings(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> Settings:
-    """Settings with the remote transport configured, independent of the environment."""
-    monkeypatch.delenv("BLUNDERBASE_MCP_BEARER_KEY", raising=False)
-    return Settings(root=tmp_path, mcp_bearer_key=KEY)
-
-
-@pytest.fixture()
-def keyless_settings(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> Settings:
-    """Settings with no environment key, so only minted keys authenticate."""
-    monkeypatch.delenv("BLUNDERBASE_MCP_BEARER_KEY", raising=False)
+def transport_settings(tmp_path: Any) -> Settings:
+    """Settings for a transport built over the in-memory `sessions`, not a file."""
     return Settings(root=tmp_path)
+
+
+def guard(*, switched_on: bool = True) -> BearerGuard:
+    """The guard in front of `echo`, with KEY as the one minted key."""
+    return BearerGuard(echo, verify=lambda token: token == KEY, enabled=lambda: switched_on)
 
 
 async def echo(scope: Scope, receive: Receive, send: Send) -> None:
@@ -111,7 +105,7 @@ async def running(app: Any) -> AsyncIterator[httpx.AsyncClient]:
 
 
 async def test_a_request_without_a_key_is_refused() -> None:
-    async with running(BearerGuard(echo, KEY)) as client:
+    async with running(guard()) as client:
         response = await client.get("/mcp")
     assert response.status_code == 401
     assert response.headers["www-authenticate"].startswith("Bearer")
@@ -119,7 +113,7 @@ async def test_a_request_without_a_key_is_refused() -> None:
 
 
 async def test_a_request_with_the_wrong_key_is_refused() -> None:
-    async with running(BearerGuard(echo, KEY)) as client:
+    async with running(guard()) as client:
         response = await client.get("/mcp", headers={"authorization": f"Bearer {KEY}x"})
     assert response.status_code == 401
 
@@ -129,41 +123,56 @@ async def test_a_request_with_the_wrong_key_is_refused() -> None:
     ["", KEY, f"Basic {KEY}", f"Bearer{KEY}", "Bearer", "Bearer "],
 )
 async def test_a_malformed_authorization_header_is_refused(header: str) -> None:
-    async with running(BearerGuard(echo, KEY)) as client:
+    async with running(guard()) as client:
         response = await client.get("/mcp", headers={"authorization": header})
     assert response.status_code == 401
 
 
 async def test_the_right_key_reaches_the_app() -> None:
-    async with running(BearerGuard(echo, KEY)) as client:
+    async with running(guard()) as client:
         response = await client.get("/mcp", headers={"authorization": f"Bearer {KEY}"})
     assert response.status_code == 200
     assert response.json() == {"reached": "/mcp"}
 
 
 async def test_the_scheme_is_read_case_insensitively() -> None:
-    async with running(BearerGuard(echo, KEY)) as client:
+    async with running(guard()) as client:
         response = await client.get("/mcp", headers={"authorization": f"bearer {KEY}"})
     assert response.status_code == 200
 
 
-async def test_the_transport_refuses_to_exist_without_a_key(tmp_path: Any) -> None:
-    """Standalone HTTP requires setup or an environment key."""
-    with pytest.raises(TransportDisabledError):
-        BearerGuard(echo, "   ")
-    with pytest.raises(TransportDisabledError):
-        create_http_app(Settings(root=tmp_path, mcp_bearer_key=""))
+async def test_the_switch_is_asked_only_after_the_key() -> None:
+    """A right key on a switched-off assistant hears why; a wrong one hears the plain 401,
+    so a stranger learns nothing about the switch."""
+    async with running(guard(switched_on=False)) as client:
+        right = await client.get("/mcp", headers={"authorization": f"Bearer {KEY}"})
+        wrong = await client.get("/mcp", headers={"authorization": f"Bearer {KEY}x"})
+        none = await client.get("/mcp")
+    assert right.status_code == 403
+    assert right.json()["error"] == "assistant_disabled"
+    assert "reached" not in right.text
+    assert wrong.status_code == 401
+    assert none.status_code == 401
+
+
+def test_there_is_no_mcp_command(settings: Settings) -> None:
+    """`/mcp` inside `serve` is the only door: no stdio server, no second HTTP process."""
+    from backend import cli
+
+    assert "mcp" not in cli.COMMANDS
+    with pytest.raises(SystemExit):
+        cli.build_parser(settings).parse_args(["mcp"])
 
 
 # --- browser passwords are refused --------------------------------
 
 
 async def test_the_owners_password_is_refused(
-    keyless_settings: Settings, sessions: sessionmaker[Session]
+    transport_settings: Settings, sessions: sessionmaker[Session]
 ) -> None:
     with sessions() as session:
         auth_service.set_password(session, PASSWORD)
-    app = create_http_app(keyless_settings, sessions=sessions, json_response=True)
+    app = create_http_app(transport_settings, sessions=sessions, json_response=True)
 
     async with running(app) as client:
         response = await client.post(
@@ -177,11 +186,11 @@ async def test_the_owners_password_is_refused(
 
 
 async def test_an_unknown_token_is_refused(
-    keyless_settings: Settings, sessions: sessionmaker[Session]
+    transport_settings: Settings, sessions: sessionmaker[Session]
 ) -> None:
     with sessions() as session:
         auth_service.set_password(session, PASSWORD)
-    app = create_http_app(keyless_settings, sessions=sessions, json_response=True)
+    app = create_http_app(transport_settings, sessions=sessions, json_response=True)
 
     async with running(app) as client:
         response = await client.post(
@@ -192,17 +201,18 @@ async def test_an_unknown_token_is_refused(
     assert "serverInfo" not in response.text
 
 
-async def test_the_environment_key_works_but_the_password_is_refused(
-    remote_settings: Settings, sessions: sessionmaker[Session]
+async def test_a_minted_key_works_but_the_password_is_refused(
+    transport_settings: Settings, sessions: sessionmaker[Session]
 ) -> None:
-    """The automation key works; the password remains restricted to browser login."""
+    """The key works; the password remains restricted to browser login."""
     with sessions() as session:
         auth_service.set_password(session, PASSWORD)
-    app = create_http_app(remote_settings, sessions=sessions, json_response=True)
+        token = minted_key(session)
+    app = create_http_app(transport_settings, sessions=sessions, json_response=True)
 
     async with running(app) as client:
         with_key = await client.post(
-            "/mcp", json=INITIALIZE, headers={**MCP_HEADERS, "authorization": f"Bearer {KEY}"}
+            "/mcp", json=INITIALIZE, headers={**MCP_HEADERS, "authorization": f"Bearer {token}"}
         )
         with_password = await client.post(
             "/mcp", json=INITIALIZE, headers={**MCP_HEADERS, "authorization": f"Bearer {PASSWORD}"}
@@ -216,36 +226,16 @@ async def test_the_environment_key_works_but_the_password_is_refused(
     assert with_neither.status_code == 401
 
 
-async def test_the_environment_key_alone_is_enough_with_no_password(
-    remote_settings: Settings, sessions: sessionmaker[Session]
-) -> None:
-    """No verifier at all — a database nobody has set up — and the env key still opens."""
-    with sessions() as session:
-        assert auth_service.setup_required(session)
-    app = create_http_app(remote_settings, sessions=sessions, json_response=True)
-
-    async with running(app) as client:
-        with_key = await client.post(
-            "/mcp", json=INITIALIZE, headers={**MCP_HEADERS, "authorization": f"Bearer {KEY}"}
-        )
-        guessed = await client.post(
-            "/mcp", json=INITIALIZE, headers={**MCP_HEADERS, "authorization": "Bearer nearly"}
-        )
-
-    assert with_key.status_code == 200
-    assert guessed.status_code == 401
-
-
-# --- the bearer key can be a minted key ------------------------------------
+# --- minted keys, through the real verifier --------------------------------
 
 
 async def test_a_stored_key_is_accepted_through_the_real_verifier(
-    keyless_settings: Settings, sessions: sessionmaker[Session]
+    transport_settings: Settings, sessions: sessionmaker[Session]
 ) -> None:
     with sessions() as session:
         auth_service.set_password(session, PASSWORD)
-        _key, token = mcp_keys_service.create_key(session, "laptop")
-    app = create_http_app(keyless_settings, sessions=sessions, json_response=True)
+        token = minted_key(session, "laptop")
+    app = create_http_app(transport_settings, sessions=sessions, json_response=True)
 
     async with running(app) as client:
         response = await client.post(
@@ -256,13 +246,37 @@ async def test_a_stored_key_is_accepted_through_the_real_verifier(
     assert response.json()["result"]["serverInfo"]["name"] == "blunderbase"
 
 
+async def test_a_stored_key_is_refused_while_the_assistant_is_off(
+    transport_settings: Settings, sessions: sessionmaker[Session]
+) -> None:
+    """The real gate, asked per request: off is a 403 that says why, on again opens."""
+    with sessions() as session:
+        auth_service.set_password(session, PASSWORD)
+        token = minted_key(session, "laptop")
+        app_settings.set_value(session, app_settings.ASSISTANT_ENABLED, 0)
+    app = create_http_app(transport_settings, sessions=sessions, json_response=True)
+    authorized = {**MCP_HEADERS, "authorization": f"Bearer {token}"}
+
+    async with running(app) as client:
+        off = await client.post("/mcp", json=INITIALIZE, headers=authorized)
+        with sessions() as session:
+            app_settings.set_value(session, app_settings.ASSISTANT_ENABLED, 1)
+        on = await client.post("/mcp", json=INITIALIZE, headers=authorized)
+
+    assert off.status_code == 403
+    assert off.json()["error"] == "assistant_disabled"
+    assert "serverInfo" not in off.text
+    assert on.status_code == 200
+
+
 async def test_a_revoked_key_is_rejected(
-    keyless_settings: Settings, sessions: sessionmaker[Session]
+    transport_settings: Settings, sessions: sessionmaker[Session]
 ) -> None:
     with sessions() as session:
         auth_service.set_password(session, PASSWORD)
-        key, token = mcp_keys_service.create_key(session, "laptop")
-    app = create_http_app(keyless_settings, sessions=sessions, json_response=True)
+        token = minted_key(session, "laptop")
+        [key] = mcp_keys_service.list_keys(session)
+    app = create_http_app(transport_settings, sessions=sessions, json_response=True)
 
     async with running(app) as client:
         before = await client.post(
@@ -279,49 +293,13 @@ async def test_a_revoked_key_is_rejected(
     assert "serverInfo" not in after.text
 
 
-async def test_a_stored_key_and_the_environment_key_both_open_the_door(
-    remote_settings: Settings, sessions: sessionmaker[Session]
-) -> None:
-    with sessions() as session:
-        auth_service.set_password(session, PASSWORD)
-        _key, token = mcp_keys_service.create_key(session, "laptop")
-    app = create_http_app(remote_settings, sessions=sessions, json_response=True)
-
-    async with running(app) as client:
-        with_env = await client.post(
-            "/mcp", json=INITIALIZE, headers={**MCP_HEADERS, "authorization": f"Bearer {KEY}"}
-        )
-        with_stored = await client.post(
-            "/mcp", json=INITIALIZE, headers={**MCP_HEADERS, "authorization": f"Bearer {token}"}
-        )
-
-    assert with_env.status_code == 200
-    assert with_stored.status_code == 200
-
-
-# --- the transport it guards -----------------------------------------------
-
-
-async def test_the_mcp_transport_answers_an_authorized_client(
-    remote_settings: Settings, sessions: sessionmaker[Session]
-) -> None:
-    app = create_http_app(remote_settings, sessions=sessions, json_response=True)
-    async with running(app) as client:
-        response = await client.post(
-            "/mcp",
-            json=INITIALIZE,
-            headers={**MCP_HEADERS, "authorization": f"Bearer {KEY}"},
-        )
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["result"]["serverInfo"]["name"] == "blunderbase"
-
-
 async def test_the_mcp_transport_turns_an_unauthorized_client_away(
-    remote_settings: Settings, sessions: sessionmaker[Session]
+    transport_settings: Settings, sessions: sessionmaker[Session]
 ) -> None:
     """And turns it away in front of the protocol: no server info, no tool list."""
-    app = create_http_app(remote_settings, sessions=sessions, json_response=True)
+    with sessions() as session:
+        minted_key(session)
+    app = create_http_app(transport_settings, sessions=sessions, json_response=True)
     async with running(app) as client:
         response = await client.post("/mcp", json=INITIALIZE, headers=MCP_HEADERS)
     assert response.status_code == 401
@@ -331,16 +309,16 @@ async def test_the_mcp_transport_turns_an_unauthorized_client_away(
 # --- the transport inside the API app --------------------------------------
 
 
-def test_the_transport_is_mounted_when_a_key_is_configured(settings: Settings) -> None:
+def test_the_transport_is_mounted_in_the_api_app(settings: Settings) -> None:
     """One process for the coach and the browser, which is what live mode needs."""
-    settings.mcp_bearer_key = KEY
     settings.analysis_workers = False
+    token = minted_key_for(settings)
     app = create_app(settings)
     with TestClient(app, base_url=BASE_URL) as client:
         assert app.state.mcp is not None
         assert client.post("/mcp", json=INITIALIZE, headers=MCP_HEADERS).status_code == 401
         response = client.post(
-            "/mcp", json=INITIALIZE, headers={**MCP_HEADERS, "authorization": f"Bearer {KEY}"}
+            "/mcp", json=INITIALIZE, headers={**MCP_HEADERS, "authorization": f"Bearer {token}"}
         )
     assert response.status_code == 200
     assert '"blunderbase"' in response.text
@@ -361,10 +339,10 @@ def test_the_public_hostname_reaches_mcp_on_a_loopback_bind(
 ) -> None:
     """A source checkout on the default 127.0.0.1 behind a local proxy: the Host the
     client sends is the proxy's name, which BLUNDERBASE_PUBLIC_URL says is this server."""
-    settings.mcp_bearer_key = KEY
     settings.analysis_workers = False
     settings.public_url = public_url
     assert settings.host == "127.0.0.1"
+    token = minted_key_for(settings)
     app = create_app(settings)
     with TestClient(app, base_url=BASE_URL) as client:
         response = client.post(
@@ -374,7 +352,7 @@ def test_the_public_hostname_reaches_mcp_on_a_loopback_bind(
                 **MCP_HEADERS,
                 "host": host,
                 "origin": "https://blunderbase.example.com",
-                "authorization": f"Bearer {KEY}",
+                "authorization": f"Bearer {token}",
             },
         )
     assert response.status_code == 200, response.text
@@ -405,15 +383,15 @@ def test_the_allow_list_follows_the_public_urls_port(settings: Settings) -> None
 def test_a_loopback_bind_still_refuses_a_stranger_hostname(settings: Settings) -> None:
     """The DNS-rebinding check stays on: a name that is neither loopback nor the public
     URL is refused before the protocol, key or no key."""
-    settings.mcp_bearer_key = KEY
     settings.analysis_workers = False
     settings.public_url = "https://blunderbase.example.com"
+    token = minted_key_for(settings)
     app = create_app(settings)
     with TestClient(app, base_url=BASE_URL) as client:
         response = client.post(
             "/mcp",
             json=INITIALIZE,
-            headers={**MCP_HEADERS, "host": "evil.example", "authorization": f"Bearer {KEY}"},
+            headers={**MCP_HEADERS, "host": "evil.example", "authorization": f"Bearer {token}"},
         )
     assert response.status_code == 421
 
@@ -421,9 +399,9 @@ def test_a_loopback_bind_still_refuses_a_stranger_hostname(settings: Settings) -
 def test_a_wildcard_bind_takes_any_hostname(settings: Settings) -> None:
     """`serve --host 0.0.0.0` / BLUNDERBASE_HOST=0.0.0.0 is reached by whatever name or
     LAN address the network gives it; the bearer key is the door."""
-    settings.mcp_bearer_key = KEY
     settings.analysis_workers = False
     settings.host = "0.0.0.0"
+    token = minted_key_for(settings)
     app = create_app(settings)
     with TestClient(app, base_url=BASE_URL) as client:
         response = client.post(
@@ -432,7 +410,7 @@ def test_a_wildcard_bind_takes_any_hostname(settings: Settings) -> None:
             headers={
                 **MCP_HEADERS,
                 "host": "192.168.1.20:8765",
-                "authorization": f"Bearer {KEY}",
+                "authorization": f"Bearer {token}",
             },
         )
     assert response.status_code == 200, response.text
@@ -455,10 +433,10 @@ def test_serve_hands_its_host_flag_to_the_app(
     assert os.environ["BLUNDERBASE_HOST"] == "0.0.0.0"
 
 
-def test_the_transport_is_mounted_for_a_password_with_no_key_configured(
+def test_the_transport_is_mounted_for_a_password_with_no_key_minted(
     settings: Settings,
 ) -> None:
-    """A deployment set up through the web UI has a remote transport without an env var."""
+    """A deployment set up through the web UI has the route before any key exists."""
     upgrade_to_head(settings)
     with get_sessionmaker(settings)() as session:
         auth_service.set_password(session, PASSWORD)
@@ -524,6 +502,7 @@ def test_a_key_minted_through_the_ui_reaches_mcp_without_a_restart(
 ) -> None:
     """Setup alone cannot open MCP; minting a key does, without restarting."""
     settings.analysis_workers = False
+    assistant_on_for(settings)
     app = create_app(settings)
     with TestClient(app, base_url=BASE_URL) as client:
         before = client.post(

@@ -29,7 +29,6 @@ They take effect on the next thing you click, not on the next restart. See
 |---|---|---|
 | `BLUNDERBASE_RUNTIME_MODE` | `server` | `server`, `desktop` or `demo`. `desktop` is the native shell's mode and needs `BLUNDERBASE_DESKTOP_TOKEN`. `demo` is the public, read-only mode: no password, no `/mcp`, every write answers `403 read_only`, and runners only with tokens the source library already had. Only ever for a database `blunderbase demo create` built |
 | `BLUNDERBASE_DESKTOP_TOKEN` | empty | The per-launch secret the desktop shell authenticates its own window with. 64 lowercase hexadecimal characters, and required in `desktop` mode. The native application sets it; you do not |
-| `BLUNDERBASE_MCP_BEARER_KEY` | empty | One more token `/mcp` accepts, alongside keys minted on Assistant. For compose files and automation |
 | `BLUNDERBASE_CROSS_ORIGIN_ISOLATION` | `true` | Serve the page with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, which is what a browser wants before it gives a tab a `SharedArrayBuffer` — and without one an engine running in the browser is single-threaded. The cost is that every cross-origin subresource must opt in with `Cross-Origin-Resource-Policy` or be blocked; the build loads none. Turn it off behind a proxy that rewrites those headers, or for a page that has to load an asset from somewhere else |
 
 ## Network
@@ -37,7 +36,7 @@ They take effect on the next thing you click, not on the next restart. See
 | Variable | Default | What it does |
 |---|---|---|
 | `BLUNDERBASE_HOST` | `127.0.0.1` | What `serve` binds. The Docker image starts with `0.0.0.0` |
-| `BLUNDERBASE_PORT` | `8765` | The port `serve` binds. `blunderbase mcp --transport http` uses this plus one |
+| `BLUNDERBASE_PORT` | `8765` | The port `serve` binds, for the web app, the API and `/mcp` alike |
 | `BLUNDERBASE_PUBLIC_URL` | empty | How this installation is reached from outside. Written into the `runner.yaml` the create-runner flow hands over; empty falls back to the requesting origin. Set it to the proxy's URL. See [Deploy](deploy.md) |
 
 ## Analysis

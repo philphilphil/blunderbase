@@ -27,11 +27,23 @@ export const SETTING_DEFAULTS = {
   blunder_threshold: 15,
   hide_engine_new_games: 0,
   correspondence_enabled: 0,
+  assistant_enabled: 0,
   correspondence_multipv: 3,
   correspondence_task_nodes: 40_000_000,
   correspondence_task_multipv: 3,
   correspondence_stale_depth: 30,
 } as const
+
+/** The switches of Settings › Features, each 0 or 1 and off by default. */
+export type FeatureKey = 'correspondence_enabled' | 'assistant_enabled'
+
+/**
+ * Whether one optional feature is on: the stored flag, else its default — which is off, so
+ * settings that have not landed yet read as off rather than as a guess.
+ */
+export function featureOn(settings: AppSettings | undefined, key: FeatureKey): boolean {
+  return (settings?.[key] ?? SETTING_DEFAULTS[key]) === 1
+}
 
 /** What a box holds: a number, or the empty string that means "nobody has set this". */
 export function parseSetting(value: string): number | null {
@@ -65,6 +77,8 @@ export function completeUpdate(settings: AppSettings): AppSettingsUpdate {
     // Correspondence mode's five, and the machine's cap. A settings form that left them out would switch the
     // mode off on its next save — the PUT is a replace, and an absent key is a cleared one.
     correspondence_enabled: settings.correspondence_enabled ?? null,
+    // The other switch of Settings › Features, for the same reason.
+    assistant_enabled: settings.assistant_enabled ?? null,
     correspondence_multipv: settings.correspondence_multipv ?? null,
     // The machine's engine cap lives on the Machines page, and is a full member of the
     // registry like the rest.

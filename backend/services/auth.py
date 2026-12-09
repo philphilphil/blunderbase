@@ -353,8 +353,8 @@ def remember_valid_token(token: str) -> None:
 
     Every revocation in this module — a logout, a password change, a prune that drops an
     expired session — clears the whole cache, so inside this process the note cannot
-    outlive what it stands for. Another process (a stdio MCP client, `blunderbase
-    set-password`) keeps its own and cannot be told, which is what the TTL is for and why
+    outlive what it stands for. Another process (`blunderbase set-password`, a second
+    `serve`) keeps its own and cannot be told, which is what the TTL is for and why
     it is seconds rather than minutes: the database is the truth, and this is only ever a
     short-lived note that it has just been asked.
     """

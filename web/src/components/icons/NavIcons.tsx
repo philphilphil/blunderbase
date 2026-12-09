@@ -182,3 +182,24 @@ export function ComputeIcon(props: IconProps) {
     </Glyph>
   )
 }
+
+/**
+ * Three sliders, one knob filled: the settings set once and left. Sliders rather than a
+ * gear, so it is not taken for the gear under the board (Board settings), which is a
+ * different place with a different scope.
+ */
+export function SettingsIcon(props: IconProps) {
+  return (
+    <Glyph {...props}>
+      <path d="M3 6h8" />
+      <path d="M17 6h4" />
+      <path d="M3 12h3" />
+      <path d="M12 12h9" />
+      <path d="M3 18h10" />
+      <path d="M19 18h2" />
+      <circle cx="14" cy="6" r="2.5" />
+      <circle cx="9" cy="12" r="2.5" fill="currentColor" stroke="none" />
+      <circle cx="16" cy="18" r="2.5" />
+    </Glyph>
+  )
+}

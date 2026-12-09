@@ -46,14 +46,10 @@ vi.mock('@/lib/api/queries', () => ({
 const { useEvents } = vi.hoisted(() => ({ useEvents: vi.fn() }))
 vi.mock('@/lib/events/EventsProvider', () => ({ useEvents }))
 
-// The Settings menu wants a session and a query client of its own and has tests of its own;
+// The Help menu wants a session and a query client of its own and has tests of its own;
 // here it is only one of the things the foot is made of.
-vi.mock('./SettingsMenu', () => ({
-  SettingsMenu: ({ variant = 'row' }: { variant?: string }) => (
-    <button type="button" data-testid="settings" data-variant={variant}>
-      Settings
-    </button>
-  ),
+vi.mock('./HelpMenu', () => ({
+  HelpMenu: () => <button type="button" data-testid="help" aria-label="Help" />,
 }))
 
 const pending = { data: undefined, isPending: true }
@@ -63,12 +59,19 @@ function Shell({
   children,
   manual,
   demo = false,
+  desktop = false,
 }: {
   children: ReactNode
   manual?: string
   demo?: boolean
+  /** The desktop app: no password, so no Account page. */
+  desktop?: boolean
 }) {
-  const capabilities = demo ? { ...SERVER_CAPABILITIES, read_only: true } : SERVER_CAPABILITIES
+  const capabilities = demo
+    ? { ...SERVER_CAPABILITIES, read_only: true, password_auth: false }
+    : desktop
+      ? { ...SERVER_CAPABILITIES, password_auth: false }
+      : SERVER_CAPABILITIES
   return (
     <ThemeProvider>
       <RuntimeCapabilitiesProvider capabilities={capabilities}>
@@ -106,21 +109,29 @@ function draw({
   path = '/',
   manual,
   demo,
+  desktop,
   collections,
+  settings,
 }: {
   status?: ConnectionStatus
   reconnects?: number
   path?: string
   manual?: string
   demo?: boolean
+  desktop?: boolean
   collections?: typeof COLLECTIONS
+  /** The deployment's settings, for a test about what Settings › Features switches on. */
+  settings?: Record<string, number | null>
 } = {}) {
   stub(status, reconnects)
   if (collections) {
     useCollections.mockReturnValue({ data: { collections }, isPending: false })
   }
+  if (settings) {
+    useAppSettings.mockReturnValue({ data: settings, isPending: false })
+  }
   return render(
-    <Shell manual={manual} demo={demo}>
+    <Shell manual={manual} demo={demo} desktop={desktop}>
       <MemoryRouter initialEntries={[path]}>
         <SideNav />
       </MemoryRouter>
@@ -159,7 +170,7 @@ describe('the rail’s frame', () => {
   })
 
   it('names each numbered page’s shortcut in its row', () => {
-    draw()
+    draw({ settings: { assistant_enabled: 1 } })
     expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('title', 'Games ⌘2')
     expect(screen.getByRole('link', { name: 'Collections' })).toHaveAttribute(
       'title',
@@ -198,7 +209,7 @@ describe('the rail footer', () => {
       </Shell>,
     )
 
-    // The footer's "engine coverage" bar is gone: `/analysis/coverage` answers the same
+    // The footer's "engine coverage" bar is gone: `/analysis` answers the same
     // question properly, and the bar cost a second `useGames` on every screen in the app to
     // say it badly. The Games row's own count is the one query that remains.
     expect(useGames).not.toHaveBeenCalledWith({ analyzed: true, limit: 1 })
@@ -218,10 +229,14 @@ describe('the rail footer', () => {
     const games = screen.getByRole('link', { name: 'Games' })
     expect(games).toHaveTextContent('')
     expect(games).toHaveAttribute('title', 'Games ⌘2')
-    // The heading and the words go; the engine line and Settings stay, as icons.
+    // The heading and the words go; Settings keeps its row, and the engine line and Help
+    // stay in the foot, as icons.
     expect(screen.queryByText('Data & compute')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Compute › Engines/ })).toHaveTextContent('')
-    expect(screen.getByTestId('settings')).toHaveAttribute('data-variant', 'icon')
+    expect(screen.getByRole('link', { name: /Settings › Engines/ })).toHaveTextContent('')
+    expect(screen.getByTestId('help')).toBeInTheDocument()
+    const settings = screen.getByRole('link', { name: 'Settings' })
+    expect(settings).toHaveTextContent('')
+    expect(settings).toHaveAttribute('title', 'Settings')
 
     // The way back out is the brand row's, where the fold control was.
     const expand = screen.getByRole('button', { name: 'Expand the navigation' })
@@ -239,20 +254,43 @@ describe('the rail footer', () => {
     expect(fold.parentElement).toBe(brand.parentElement)
   })
 
-  it('is two rows: the engine line, and Settings with the connection dot', () => {
-    draw({ status: 'connecting', reconnects: 0 })
+  it('is one block: the engine lines, with Help and the connection dot in its corner', () => {
+    stub('connecting', 0)
+    useEngines.mockReturnValue({
+      data: [{ id: 1, name: 'Stockfish 17', label: 'Stockfish 17', enabled: true }],
+      isPending: false,
+    })
+    render(
+      <Shell>
+        <MemoryRouter>
+          <SideNav />
+        </MemoryRouter>
+      </Shell>,
+    )
 
-    // The theme went to the Settings menu; the rail carries no theme control of its own.
+    // The theme went to the Help menu; the rail carries no theme control of its own.
     expect(screen.queryByRole('group', { name: 'Theme' })).not.toBeInTheDocument()
     // The queue is the titlebar's again: the foot had no room for it.
     expect(screen.queryByText(/^Idle/)).not.toBeInTheDocument()
-    const settings = screen.getByTestId('settings')
-    expect(settings).toHaveAttribute('data-variant', 'row')
-    // The live signal is always there, beside Settings.
-    const dot = screen.getByLabelText('connecting to /events')
+    // Settings is an entry in the list now, and the one thing in the rail called Settings:
+    // the foot has no row of its own for it.
+    const foot = screen.getByTestId('rail-middle').nextElementSibling as HTMLElement
+    const settings = screen.getByRole('link', { name: 'Settings' })
+    expect(screen.getByTestId('rail-middle')).toContainElement(settings)
+    expect(foot).not.toContainElement(settings)
+    expect(screen.getAllByText('Settings')).toHaveLength(1)
+    // The engine line first, then Help and the live signal, which is always there, all on
+    // the one row — Help's menu hangs from the left of the row its square sits in.
+    const engine = within(foot).getByRole('link', { name: 'Stockfish 17' })
+    const help = within(foot).getByTestId('help')
+    const dot = within(foot).getByLabelText('connecting to /events')
     expect(dot).toHaveClass('bg-mistake')
-    expect(dot.parentElement).toBe(settings.parentElement)
-    // The manual, the source and the version went into Settings.
+    expect(help.parentElement).toBe(foot)
+    expect(foot).toHaveClass('items-end')
+    expect(foot).toContainElement(engine)
+    expect(engine.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(help.compareDocumentPosition(dot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // The manual, the source and the version went into the menu.
     expect(screen.queryByRole('link', { name: /github/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /manual/i })).not.toBeInTheDocument()
     expect(screen.queryByText(/^v\d/)).not.toBeInTheDocument()
@@ -265,7 +303,7 @@ describe('the rail footer', () => {
 })
 
 describe('the engines line', () => {
-  it('names the enabled engines and leads to Compute › Engines, never lit', () => {
+  it('names the enabled engines and leads to Settings › Engines, never lit', () => {
     stub('open', 0)
     useEngines.mockReturnValue({
       data: [
@@ -277,7 +315,7 @@ describe('the engines line', () => {
     })
     render(
       <Shell>
-        <MemoryRouter initialEntries={['/compute/engines']}>
+        <MemoryRouter initialEntries={['/settings/engines']}>
           <SideNav />
         </MemoryRouter>
       </Shell>,
@@ -289,13 +327,13 @@ describe('the engines line', () => {
     expect(screen.queryByText('Old')).not.toBeInTheDocument()
     expect(screen.queryByText('maia3')).not.toBeInTheDocument()
     for (const line of lines) {
-      expect(line).toHaveAttribute('href', '/compute/engines')
+      expect(line).toHaveAttribute('href', '/settings/engines')
       expect(line).not.toHaveAttribute('aria-current')
     }
     expect(lines[0]).toHaveTextContent(/^Stockfish 17$/)
-    expect(lines[0]).toHaveAttribute('title', 'Stockfish 17, enabled — Compute › Engines')
+    expect(lines[0]).toHaveAttribute('title', 'Stockfish 17, enabled — Settings › Engines')
     expect(lines[0]!.compareDocumentPosition(lines[1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    // On the Engines page it is the Engines row under Compute that is lit, not the line.
+    // On the Engines page it is the Engines row under Settings that is lit, not the line.
     expect(lit()).toHaveLength(1)
     expect(lit()[0]).toHaveTextContent('Engines')
   })
@@ -314,8 +352,8 @@ describe('the engines line', () => {
       </Shell>,
     )
     const line = screen.getByRole('link', { name: 'No engine enabled' })
-    expect(line).toHaveAttribute('href', '/compute/engines')
-    expect(line).toHaveAttribute('title', 'Compute › Engines: enable one')
+    expect(line).toHaveAttribute('href', '/settings/engines')
+    expect(line).toHaveAttribute('title', 'Settings › Engines: enable one')
     expect(screen.queryByText('Old')).not.toBeInTheDocument()
   })
 
@@ -331,7 +369,7 @@ describe('the engines line', () => {
     )
     expect(screen.getByRole('link', { name: /No engines/ })).toHaveAttribute(
       'title',
-      'Compute › Engines: set one up',
+      'Settings › Engines: set one up',
     )
   })
 })
@@ -370,38 +408,158 @@ describe('one lit row', () => {
   })
 })
 
-describe('the analysis navigation', () => {
+describe('the analysis entry', () => {
+  it('is one page, lit itself, with nothing folded under it', () => {
+    draw({ path: '/analysis' })
+
+    const analysis = screen.getByRole('link', { name: 'Analysis' })
+    expect(analysis).toHaveAttribute('href', '/analysis')
+    expect(lit()).toHaveLength(1)
+    expect(lit()[0]).toBe(analysis)
+    for (const gone of ['Coverage', 'Engine passes', 'Maia']) {
+      expect(screen.queryByRole('link', { name: gone })).not.toBeInTheDocument()
+    }
+  })
+})
+
+describe('the settings navigation', () => {
   it('folds its pages away everywhere else', () => {
     draw({ path: '/games' })
 
-    expect(screen.queryByRole('link', { name: 'Engine passes' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Maia' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'General' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument()
   })
 
-  it('unfolds them on the analysis overview', () => {
-    draw({ path: '/analysis' })
+  it('is an entry in the list where Compute was, after Library and Analysis', () => {
+    draw()
 
-    expect(screen.getByRole('link', { name: 'Engine passes' })).toHaveAttribute(
-      'href',
-      '/analysis/engine',
+    const settings = screen.getByRole('link', { name: 'Settings' })
+    expect(settings).toHaveAttribute('href', '/settings')
+    expect(screen.getByTestId('rail-middle')).toContainElement(settings)
+    expect(screen.queryByRole('link', { name: 'Compute' })).not.toBeInTheDocument()
+    const rows = within(screen.getByTestId('rail-middle'))
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'))
+    expect(rows.slice(-3)).toEqual(['/library', '/analysis', '/settings'])
+  })
+
+  it('unfolds a row per page under it on one of its pages, the page lit, Settings plain', () => {
+    draw({ path: '/settings/analysis' })
+
+    const rows = ['General', 'Features', 'Analysis', 'Engines', 'Machines', 'Account'].map(
+      (name) =>
+        // "Analysis" is also the list's entry; the settings row is the later link of the two.
+        screen.getAllByRole('link', { name }).at(-1),
     )
-    expect(screen.getByRole('link', { name: 'Maia' })).toHaveAttribute('href', '/analysis/maia')
+    const settings = screen.getByRole('link', { name: 'Settings' })
+    for (const row of rows) {
+      expect(settings.compareDocumentPosition(row!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(rows.map((row) => row?.getAttribute('href'))).toEqual([
+      '/settings/general',
+      '/settings/features',
+      '/settings/analysis',
+      '/settings/engines',
+      '/settings/machines',
+      '/settings/account',
+    ])
+    expect(lit()).toHaveLength(1)
+    expect(lit()[0]).toBe(rows[2])
+    expect(settings).not.toHaveAttribute('aria-current')
+    expect(settings).toHaveClass('text-ink')
   })
 
-  it('keeps them open on one of its own pages', () => {
-    draw({ path: '/analysis/maia' })
+  it('lights Engines and Machines under Settings, and the old Compute address is gone', () => {
+    draw({ path: '/settings/machines' })
+    expect(lit()).toHaveLength(1)
+    expect(lit()[0]).toHaveTextContent('Machines')
+    expect(lit()[0]).toHaveAttribute('href', '/settings/machines')
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveClass('text-ink')
+    const rail = screen.getByRole('navigation', { name: 'Sections' })
+    expect(rail.querySelector('a[href^="/compute"]')).toBeNull()
+  })
 
-    expect(screen.getByRole('link', { name: 'Engine passes' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Maia' })).toBeInTheDocument()
+  it('lights Settings itself once the rail is folded to icons', async () => {
+    const user = userEvent.setup()
+    draw({ path: '/settings/general' })
+    await user.click(screen.getByRole('button', { name: 'Collapse the navigation' }))
+    expect(lit()).toHaveLength(1)
+    expect(lit()[0]).toHaveAccessibleName('Settings')
+  })
+
+  it('lists Correspondence only while the mode is on, after Analysis', () => {
+    // Off — the settings are still loading, which reads as off — so there is no
+    // Correspondence link at all: the switch is on Features, not on its page.
+    draw({ path: '/settings/general' })
+    expect(screen.queryByRole('link', { name: 'Correspondence' })).not.toBeInTheDocument()
+    cleanup()
+
+    draw({ path: '/settings/general', settings: { correspondence_enabled: 1 } })
+    const rows = within(screen.getByRole('navigation', { name: 'Sections' }))
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'))
+      .filter((href) => href?.startsWith('/settings/'))
+    expect(rows).toEqual([
+      '/settings/general',
+      '/settings/features',
+      '/settings/analysis',
+      '/settings/correspondence',
+      '/settings/engines',
+      '/settings/machines',
+      '/settings/account',
+    ])
+  })
+
+  it('has no Account row where there is no password', () => {
+    draw({ path: '/settings/general', desktop: true })
+    expect(screen.getByRole('link', { name: 'General' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument()
+  })
+})
+
+describe('the live entry', () => {
+  it('is not in the rail while the assistant is off, or never switched on', () => {
+    draw({ settings: { assistant_enabled: 0 } })
+    expect(screen.queryByRole('link', { name: /Live/ })).not.toBeInTheDocument()
+    cleanup()
+    // Null is "nobody has set this", and a fresh installation's default is off.
+    draw({ settings: { assistant_enabled: null } })
+    expect(screen.queryByRole('link', { name: /Live/ })).not.toBeInTheDocument()
+  })
+
+  it('asks the server nothing about the live session while the assistant is off', () => {
+    useLiveState.mockClear()
+    draw({ settings: { assistant_enabled: 0 } })
+    expect(useLiveState).toHaveBeenCalledWith({ enabled: false })
+    expect(useLiveState).not.toHaveBeenCalledWith({ enabled: true })
+  })
+
+  it('follows Notes once it is on, on air while a session is', () => {
+    stub('open', 0)
+    useAppSettings.mockReturnValue({ data: { assistant_enabled: 1 }, isPending: false })
+    useLiveState.mockReturnValue({ data: { active: true }, isPending: false })
+    render(
+      <Shell>
+        <MemoryRouter>
+          <SideNav />
+        </MemoryRouter>
+      </Shell>,
+    )
+    const entry = screen.getByRole('link', { name: /Live/ })
+    expect(entry).toHaveAttribute('href', '/live')
+    expect(entry).toHaveTextContent('on air')
+    const rows = within(screen.getByRole('navigation', { name: 'Sections' })).getAllByRole('link')
+    expect(rows.indexOf(entry)).toBe(rows.findIndex((row) => row.textContent === 'Notes') + 1)
+    expect(useLiveState).toHaveBeenCalledWith({ enabled: true })
   })
 })
 
 describe('the correspondence entry', () => {
   /** The mode as the settings report it, with the games the list would answer with. */
-  function withMode(enabled: number | null, yourMove = 0) {
+  function withMode(enabled: number | null, yourMove = 0, live: number | null = null) {
     stub('open', 0)
     useAppSettings.mockReturnValue({
-      data: { correspondence_enabled: enabled },
+      data: { correspondence_enabled: enabled, assistant_enabled: live },
       isPending: false,
     })
     useCorrespondenceGames.mockReturnValue({
@@ -429,13 +587,18 @@ describe('the correspondence entry', () => {
     expect(screen.queryByRole('link', { name: /Correspondence/ })).not.toBeInTheDocument()
   })
 
-  it('appears after Live once the mode is on', () => {
-    withMode(1)
-    const entry = screen.getByRole('link', { name: /Correspondence/ })
+  it('appears after Live once the mode is on, and after Notes with Live off', () => {
+    withMode(1, 0, 1)
+    let entry = screen.getByRole('link', { name: /Correspondence/ })
     expect(entry).toHaveAttribute('href', '/correspondence')
-    const rail = screen.getByRole('navigation', { name: 'Sections' })
-    const rows = within(rail).getAllByRole('link')
+    let rows = within(screen.getByRole('navigation', { name: 'Sections' })).getAllByRole('link')
     expect(rows.indexOf(entry)).toBe(rows.findIndex((row) => row.textContent === 'Live') + 1)
+    cleanup()
+
+    withMode(1)
+    entry = screen.getByRole('link', { name: /Correspondence/ })
+    rows = within(screen.getByRole('navigation', { name: 'Sections' })).getAllByRole('link')
+    expect(rows.indexOf(entry)).toBe(rows.findIndex((row) => row.textContent === 'Notes') + 1)
   })
 
   it('carries the count of games waiting on you, and nothing when none are', () => {
@@ -663,26 +826,40 @@ describe('pinned collections', () => {
   })
 })
 
-describe('the fit at 1440×900', () => {
+describe('the fit at 1920×1080', () => {
   /**
    * The rail's parts at their rendered heights at the 120 % root (design px × 1.2, from the
    * prototype's measurements): a row 42, a fold row 33, a fold label 22, the heading 34,
-   * search 44, brand 50, the foot 105. jsdom lays nothing out, so the sum is taken over the
-   * rows the rail actually renders for the worst case the spec names: the Explorer fold
-   * open (four lines), five saved filters and two pinned collections.
+   * search 44, brand 50. The foot is its rule and padding (15) and the taller of the Help
+   * square (34) and its lines (26.4 each, and 3.6 under the last to sit level with the
+   * square). jsdom lays nothing out, so the sum is taken over the rows the rail actually
+   * renders.
    */
   function railHeight(nav: HTMLElement): number {
     const middle = within(nav).getByTestId('rail-middle')
-    let height = 50 + 44 + 105
+    const foot = middle.nextElementSibling as HTMLElement
+    let height = 50 + 44
     for (const link of within(middle).getAllByRole('link')) {
       height += link.closest('.ml-3') ? 33 : 42
     }
     height += middle.querySelectorAll('.text-meta.text-dim-2').length * 22
     height += 34
-    return height
+    const lines = foot.querySelectorAll('.py-\\[0\\.1875rem\\]').length
+    height += 15 + Math.max(34, lines * 26.4 + 3.6)
+    return Math.round(height)
   }
 
-  it('fits the worst case without scrolling while correspondence is off', () => {
+  /**
+   * The worst case since Settings became a list entry: Settings open on one of its pages
+   * with all seven rows (correspondence on, a password to change), Live and Correspondence
+   * in the list, the two pinned collections, the saved filters the old worst case had, and
+   * a foot of two engines and a busy correspondence line. It is the longest fold the rail
+   * has: the Explorer's (a label and four lines) and the capped ones are shorter.
+   *
+   * Measured: 1007px. Full HD fits it with room; a 900px window scrolls the middle by 107px,
+   * about three rows, which the owner accepted when Settings moved into the list.
+   */
+  it('fits the worst case, Settings open with all seven pages, without scrolling', () => {
     resetSavedFilters()
     for (const [label, outcome] of [
       ['Wins', 'win'],
@@ -694,27 +871,44 @@ describe('the fit at 1440×900', () => {
     try {
       stub('open', 0)
       useCollections.mockReturnValue({ data: { collections: COLLECTIONS }, isPending: false })
-      useGames.mockReturnValue({
-        data: {
-          total: 3000,
-          games: ['B01', 'D00', 'C21', 'B00', 'A00'].flatMap((eco) =>
-            Array.from({ length: 3 }, () => ({ eco, opening: eco, outcome: 'win' })),
-          ),
-        },
+      useGames.mockReturnValue({ data: { total: 3000, games: [] }, isPending: false })
+      useAppSettings.mockReturnValue({
+        data: { correspondence_enabled: 1, assistant_enabled: 1 },
+        isPending: false,
+      })
+      useCorrespondenceGames.mockReturnValue({
+        data: { games: [], counts: { ongoing: 3, finished: 0, your_move: 2 } },
+        isPending: false,
+      })
+      useCorrespondenceStatus.mockReturnValue({
+        data: { slots: 2, in_use: 1, queued: 0, paused: 0, parked: [], hosts: [], engines: [] },
+        isPending: false,
+      })
+      useEngines.mockReturnValue({
+        data: [
+          { id: 1, name: 'Stockfish 17', label: 'Stockfish 17', enabled: true },
+          { id: 2, name: 'maia3', label: 'Maia', enabled: true },
+        ],
         isPending: false,
       })
       render(
         <Shell>
-          <MemoryRouter initialEntries={['/explorer']}>
+          <MemoryRouter initialEntries={['/settings/engines']}>
             <SideNav />
           </MemoryRouter>
         </Shell>,
       )
       const nav = screen.getByRole('navigation', { name: 'Sections' })
-      const lines = screen.getByText(/^Your lines/).parentElement!
-      expect(within(lines).getAllByRole('link')).toHaveLength(4)
+      const pages = within(nav)
+        .getAllByRole('link')
+        .filter((link) => link.closest('.ml-3') && link.getAttribute('href')?.startsWith('/settings/'))
+      expect(pages).toHaveLength(7)
       expect(within(nav).getAllByRole('link', { name: /League|Club/ })).toHaveLength(2)
-      expect(railHeight(nav)).toBeLessThanOrEqual(900)
+      expect(screen.getByText('1/2')).toBeInTheDocument()
+      const height = railHeight(nav)
+      expect(height).toBeLessThanOrEqual(1080)
+      // What the comment above reports, so the two cannot drift apart unnoticed.
+      expect(height).toBe(1007)
     } finally {
       resetSavedFilters()
     }
@@ -828,31 +1022,32 @@ describe('the phone drawer', () => {
 
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/games')
-    expect(screen.getByRole('link', { name: 'Compute' })).toHaveAttribute('href', '/compute')
     expect(screen.getByRole('link', { name: 'Library' })).toHaveAttribute('href', '/library')
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
   })
 
-  it('keeps the rail’s order, Settings in its foot, and no fold or theme control', () => {
+  it('keeps the rail’s order, Help in its foot, and no fold or theme control', () => {
     drawDrawer()
 
     const nav = screen.getByRole('navigation', { name: 'Sections' })
     const brand = within(nav).getByRole('link', { name: 'Blunderbase' })
     const search = within(nav).getByRole('button', { name: 'Search everything' })
-    const settings = within(nav).getByTestId('settings')
+    const settings = within(nav).getByRole('link', { name: 'Settings' })
+    const help = within(nav).getByTestId('help')
     expect(brand.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(search.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(settings).toHaveAttribute('data-variant', 'row')
+    expect(settings.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // A control that does nothing is never drawn: the drawer does not fold.
     expect(screen.queryByRole('button', { name: /Collapse the navigation/ })).not.toBeInTheDocument()
-    // Appearance is the Settings menu's, here as on a desktop.
+    // Appearance is the Help menu's, here as on a desktop.
     expect(screen.queryByRole('group', { name: 'Theme' })).not.toBeInTheDocument()
     expect(screen.queryByRole('radiogroup', { name: 'Appearance' })).not.toBeInTheDocument()
   })
 
   it('unfolds the section it is opened in, the way the rail does', () => {
-    drawDrawer({ path: '/analysis' })
+    drawDrawer({ path: '/settings/general' })
 
-    expect(screen.getByRole('link', { name: 'Engine passes' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'General' })).toBeInTheDocument()
   })
 
   it('closes on the backdrop', async () => {

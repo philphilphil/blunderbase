@@ -5,9 +5,11 @@ is the one being played: a move every few days, for months, on the ICCF server o
 else that gives you that much time. The work is not the move list — it is the tree of
 candidate moves behind it, which is what this screen keeps.
 
-The mode is off until you switch it on under **Analysis › Correspondence**, see
-[Analysis](analysis.md#correspondence). With it on, **Correspondence** sits in the sidebar
-under **Live**; with it off there is no entry and the pages send you home.
+The mode is off until you switch it on under **Settings › Features**, see
+[Features](settings.md#features). With it on, **Correspondence** sits in the sidebar under
+**Notes** (and under **Live** where that is on too), and its numbers are under
+[Settings › Correspondence](settings.md#correspondence); with it off there is no entry and
+the pages send you to Features.
 
 ## The list
 
@@ -213,7 +215,7 @@ running or paused there is refused, and a finished game takes no searches at all
 is frozen.
 
 Each search on this machine holds one of its engine slots — **Queue processes** under
-**Compute › Machines** on this server's card, the same slots the analysis passes and
+**Settings › Machines** on this server's card, the same slots the analysis passes and
 the analysis boards use — and each search on a runner holds one of that runner's slots,
 shared with its queue work and never taken from a run already going. With all of them busy
 a new search is **queued** and starts by itself the moment one comes free. A search that

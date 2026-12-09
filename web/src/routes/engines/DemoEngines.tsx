@@ -20,7 +20,7 @@ import { browserRunnerSupport } from '@/lib/runner/support'
  * three things the page normally holds, one line each. Prose, not disabled controls: a
  * greyed-out button invites clicking and explains nothing.
  *
- * It names the page as the real one does, `Compute › Engines`. Setting up the browser
+ * It names the page as the real one does, `Settings › Engines`. Setting up the browser
  * engine is the page's one primary; once it is ready that is a status (a green dot and
  * the words), not accent text, which is kept for links.
  */
@@ -46,7 +46,7 @@ export function DemoEngines() {
   return (
     <PageBody>
       <SetPageChrome
-        breadcrumb={[{ label: t`Compute`, to: '/compute' }, { label: t`Engines` }]}
+        breadcrumb={[{ label: t`Settings`, to: '/settings' }, { label: t`Engines` }]}
         manual="operate/engines"
       />
       <div className="flex max-w-2xl flex-col gap-5">

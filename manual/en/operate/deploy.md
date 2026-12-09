@@ -162,6 +162,7 @@ What the failures mean:
 | `301` or `307` to `/mcp/` | rule 3: a rewrite or a trailing-slash redirect in the proxy |
 | `200` with HTML | the request reached the web app's fallback, not `/mcp` — the location is not matching |
 | `401` with a key you know is right | rule 1: the header is not arriving — or the key was revoked on Assistant |
+| `403` with `assistant_disabled` | the proxy is fine: the AI assistant is switched off under **Settings › Features** |
 | the second curl hangs with no output | rule 2: the response is being buffered |
 | `502` after exactly 60s | a read timeout shorter than the longest MCP tool call |
 

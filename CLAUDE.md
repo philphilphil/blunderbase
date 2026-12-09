@@ -13,8 +13,8 @@ built (see "Where things are").
 - **Frontend** `web/` — React 19 + TypeScript, Vite, Tailwind CSS 4, shadcn/Radix,
   chessground + chessops. Package manager is **pnpm** (10.33.0, pinned in `Dockerfile`
   and CI). Lint is oxlint, tests are vitest + testing-library.
-- **MCP** is built into the backend (`backend/mcp/`), stdio for local clients and
-  streamable HTTP at `/mcp` inside the serve process.
+- **MCP** is built into the backend (`backend/mcp/`), streamable HTTP at `/mcp` inside
+  the serve process, opened by keys minted on the Assistant page.
 - **Ship** — `docker/` holds the Dockerfile, both compose files and the entrypoint. The
   image is built from the repository root (`docker build -f docker/Dockerfile .`). A GitHub
   release builds and pushes `ghcr.io/philphilphil/blunderbase` and tells Komodo to redeploy.

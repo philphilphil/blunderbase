@@ -1,17 +1,20 @@
 /**
- * The two configuration pages under Analysis: **Engine passes** and **Maia**.
+ * **Settings › Analysis**: the two sections that configure a pass, **Engine passes** and
+ * **Maia**, stacked on one page in that order.
  *
- * One Settings page held both, plus the board preferences and the danger zone, which meant
- * a form of eleven boxes where nothing said which of them belonged together or which pass
- * a change would show up in. Split by the question being asked instead — how hard the
- * engine works and where the move labels fall, versus which humans Maia speaks for and
- * when it is asked — each page is one screen the owner can read to the bottom.
+ * One Settings page once held both, plus the board preferences and the danger zone, which
+ * meant a form of eleven boxes where nothing said which of them belonged together or which
+ * pass a change would show up in. Then they were two pages under Analysis, split by the
+ * question being asked — how hard the engine works and where the move labels fall, versus
+ * which humans Maia speaks for and when it is asked. Now that Analysis is status only and
+ * every setting lives under Settings, they share a page again, but as two sections with a
+ * heading each and a Save each: the split by question survives, and a change to one never
+ * rides along with the other's draft.
  *
  * They share this file because they share a shape — a draft over the stored settings, a
- * Save that sends the whole of them (`lib/api/appSettings.ts`) — and because a reader
- * comparing the two pages should not have to open two. What is *not* here is queueing work
- * over the library: that is not configuration, and stays on Analysis › Coverage
- * (`LibraryActions`) — the Maia page links out to it.
+ * Save that sends the whole of them (`lib/api/appSettings.ts`). What is *not* here is
+ * queueing work over the library: that is not configuration, and stays on Analysis
+ * (`LibraryActions`) — the Maia section links out to it.
  *
  * The controls follow the app's grammar: numbers and the speed select are sunk fields
  * (`Input`, `NativeSelect`), the Maia flags are `Switch`es (a setting that persists, labelled
@@ -26,6 +29,7 @@ import { useState, type FormEvent } from 'react'
 import { SaveRow, SettingField, type SettingSpec } from '@/components/settings/SettingField'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { PageBody } from '@/components/shell/PageHeader'
+import { Section } from '@/components/shell/Section'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -156,12 +160,43 @@ function LoadingOrError({
 }
 
 /**
+ * The page: the configuration read once for both sections, so a slow or failed read is one
+ * skeleton or one error rather than two, and then the two sections under their headings.
+ */
+export function AnalysisSettingsPage() {
+  const { t } = useLingui()
+  const settings = useAppSettings()
+  return (
+    <PageBody>
+      <SetPageChrome
+        breadcrumb={[{ label: t`Settings`, to: '/settings' }, { label: t`Analysis` }]}
+        manual="guide/settings#analysis"
+      />
+      <LoadingOrError pending={settings.isPending} error={settings.error} retry={() => void settings.refetch()} />
+      {settings.data ? (
+        <div className="flex max-w-3xl flex-col gap-6">
+          <Section title={t`Engine passes`} bodyClassName="pt-3">
+            <EnginePassesSection />
+          </Section>
+          <Section title="Maia" bodyClassName="pt-3">
+            <MaiaSection />
+          </Section>
+        </div>
+      ) : null}
+    </PageBody>
+  )
+}
+
+/**
  * What a pass costs and what it calls a mistake — the two things that decide what the rest
  * of the app says about a game. Both cards are numbers with an empty box meaning "the
  * default", never zero, which is why every field spells its default underneath.
+ *
+ * A section, not a page: it renders nothing until the configuration is read, and the page
+ * around it says that it is loading.
  */
-export function EnginePassesPage() {
-  const { i18n, t } = useLingui()
+export function EnginePassesSection() {
+  const { i18n } = useLingui()
   const settings = useAppSettings()
   const save = useSaveAppSettings({
     onSuccess: () => {
@@ -196,97 +231,89 @@ export function EnginePassesPage() {
     save.mutate(body)
   }
 
+  if (!settings.data) return null
   return (
-    <PageBody>
-      <SetPageChrome
-        breadcrumb={[{ label: t`Analysis`, to: '/analysis' }, { label: t`Engine passes` }]}
-        manual="guide/analysis#how-much-work-does-a-pass-do"
+    <form noValidate onSubmit={submit} className="flex flex-col gap-3">
+      <Card>
+        <CardHeader className="flex-col items-stretch gap-1">
+          <CardTitle>
+            <Trans>Analysis pass</Trans>
+          </CardTitle>
+          <CardDescription>
+            <Trans>
+              Runs automatically on every imported game and on a backfill. Deeper work on
+              one game is asked for there, with Analyse…, which starts from these numbers.
+            </Trans>
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-4">
+          {PASS_FIELDS.map((field) => (
+            <SettingField key={field.key} field={spec(field)} value={value(field.key)} onChange={(next) => setDraft({ ...draft, [field.key]: next })} />
+          ))}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="flex-col items-stretch gap-1">
+          <CardTitle>
+            <Trans>Move classification</Trans>
+          </CardTitle>
+          <CardDescription>
+            <Trans>
+              Win-percentage points lost by the mover. The three thresholds must rise.
+            </Trans>
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-4">
+          {CLASSIFICATION_FIELDS.map((field) => (
+            <SettingField key={field.key} field={spec(field)} value={value(field.key)} onChange={(next) => setDraft({ ...draft, [field.key]: next })} />
+          ))}
+        </CardContent>
+      </Card>
+      {/*
+        Not a budget, but it belongs beside them: it decides what the analysis pass every
+        new game receives is allowed to *show* before the owner has read the game. A
+        speed rather than a switch, because a bullet game is nobody's homework and a
+        classical one is the whole point — so one select, and the rest of the rule
+        (games already in the library, correspondence, model games) lives in the manual
+        where a paragraph beside a control would only be read once.
+      */}
+      <Card>
+        <CardHeader className="flex-col items-stretch gap-1">
+          <CardTitle>
+            <Trans>New games</Trans>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-1.5">
+          <Label htmlFor="hide-engine-new-games">
+            <Trans>Hide the engine on</Trans>
+          </Label>
+          <NativeSelect
+            id="hide-engine-new-games"
+            value={String(hideNewShown)}
+            onChange={(event) => setHideNew(Number(event.target.value))}
+            className="h-8 w-64"
+          >
+            {HIDE_ENGINE_CHOICES.map((choice) => (
+              <option key={choice.value} value={choice.value}>
+                {i18n._(choice.label)}
+              </option>
+            ))}
+          </NativeSelect>
+          <p className="text-label text-dim">
+            <Trans>Still analysed — press Show the engine when you have read it.</Trans>
+          </p>
+        </CardContent>
+      </Card>
+      {save.isError ? <p role="alert" className="text-label text-blunder">{save.error.message}</p> : null}
+      <SaveRow
+        dirty={dirty}
+        pending={save.isPending}
+        onRevert={() => {
+          setDraft({})
+          setHideNew(null)
+        }}
       />
-      <LoadingOrError pending={settings.isPending} error={settings.error} retry={() => void settings.refetch()} />
-      {settings.data ? (
-        <form noValidate onSubmit={submit} className="flex max-w-3xl flex-col gap-3">
-          <Card>
-            <CardHeader className="flex-col items-stretch gap-1">
-              <CardTitle>
-                <Trans>Analysis pass</Trans>
-              </CardTitle>
-              <CardDescription>
-                <Trans>
-                  Runs automatically on every imported game and on a backfill. Deeper work on
-                  one game is asked for there, with Analyse…, which starts from these numbers.
-                </Trans>
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-4">
-              {PASS_FIELDS.map((field) => (
-                <SettingField key={field.key} field={spec(field)} value={value(field.key)} onChange={(next) => setDraft({ ...draft, [field.key]: next })} />
-              ))}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex-col items-stretch gap-1">
-              <CardTitle>
-                <Trans>Move classification</Trans>
-              </CardTitle>
-              <CardDescription>
-                <Trans>
-                  Win-percentage points lost by the mover. The three thresholds must rise.
-                </Trans>
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-4">
-              {CLASSIFICATION_FIELDS.map((field) => (
-                <SettingField key={field.key} field={spec(field)} value={value(field.key)} onChange={(next) => setDraft({ ...draft, [field.key]: next })} />
-              ))}
-            </CardContent>
-          </Card>
-          {/*
-            Not a budget, but it belongs beside them: it decides what the analysis pass every
-            new game receives is allowed to *show* before the owner has read the game. A
-            speed rather than a switch, because a bullet game is nobody's homework and a
-            classical one is the whole point — so one select, and the rest of the rule
-            (games already in the library, correspondence, model games) lives in the manual
-            where a paragraph beside a control would only be read once.
-          */}
-          <Card>
-            <CardHeader className="flex-col items-stretch gap-1">
-              <CardTitle>
-                <Trans>New games</Trans>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-1.5">
-              <Label htmlFor="hide-engine-new-games">
-                <Trans>Hide the engine on</Trans>
-              </Label>
-              <NativeSelect
-                id="hide-engine-new-games"
-                value={String(hideNewShown)}
-                onChange={(event) => setHideNew(Number(event.target.value))}
-                className="h-8 w-64"
-              >
-                {HIDE_ENGINE_CHOICES.map((choice) => (
-                  <option key={choice.value} value={choice.value}>
-                    {i18n._(choice.label)}
-                  </option>
-                ))}
-              </NativeSelect>
-              <p className="text-label text-dim">
-                <Trans>Still analysed — press Show the engine when you have read it.</Trans>
-              </p>
-            </CardContent>
-          </Card>
-          {save.isError ? <p role="alert" className="text-label text-blunder">{save.error.message}</p> : null}
-          <SaveRow
-            dirty={dirty}
-            pending={save.isPending}
-            onRevert={() => {
-              setDraft({})
-              setHideNew(null)
-            }}
-          />
-        </form>
-      ) : null}
-    </PageBody>
+    </form>
   )
 }
 
@@ -382,26 +409,18 @@ function MaiaLevels({ elos, onChange }: { elos: number[]; onChange: (next: numbe
  * The levels are a set, not a number, because the reading is a comparison — what a 1500
  * plays here beside what a 1900 plays here — and every surface asks the same set, so the
  * board and the coach never quote two different humans. Changing them only affects games
- * analysed afterwards, hence the link out to the fill on the Analysis overview.
+ * analysed afterwards, hence the link out to the fill on Analysis.
+ *
+ * A section, like the one above it: nothing until the configuration is read.
  */
-export function MaiaSettingsPage() {
-  const { i18n, t } = useLingui()
+export function MaiaSection() {
+  const { i18n } = useLingui()
   const settings = useAppSettings()
   const save = useSaveAppSettings({ onSuccess: () => { setDraft({}); setElos(null) } })
   const [draft, setDraft] = useState<Partial<Record<MaiaFlagKey, string>>>({})
   const [elos, setElos] = useState<number[] | null>(null)
 
-  if (!settings.data) {
-    return (
-      <PageBody>
-        <SetPageChrome
-          breadcrumb={[{ label: t`Analysis`, to: '/analysis' }, { label: 'Maia' }]}
-          manual="guide/analysis#what-is-maia-asked"
-        />
-        <LoadingOrError pending={settings.isPending} error={settings.error} retry={() => void settings.refetch()} />
-      </PageBody>
-    )
-  }
+  if (!settings.data) return null
 
   const stored = settings.data
   const levels = elos ?? storedElos(stored)
@@ -424,69 +443,63 @@ export function MaiaSettingsPage() {
   }
 
   return (
-    <PageBody>
-      <SetPageChrome
-        breadcrumb={[{ label: t`Analysis`, to: '/analysis' }, { label: 'Maia' }]}
-        manual="guide/analysis#what-is-maia-asked"
-      />
-      <form noValidate onSubmit={submit} className="flex max-w-3xl flex-col gap-3">
-        <Card>
-          <CardHeader className="flex-col items-stretch gap-1">
-            <CardTitle>
-              <Trans>Human levels</Trans>
-            </CardTitle>
-            <CardDescription>
-              <Trans>
-                Choose up to {MAX_MAIA_ELOS} rating levels. Every position is asked at all of
-                them, so the answers can be read against each other.
-              </Trans>
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <MaiaLevels elos={levels} onChange={setElos} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex-col items-stretch gap-1">
-            <CardTitle>
-              <Trans>When Maia runs</Trans>
-            </CardTitle>
-            <CardDescription>
-              <Trans>
-                Choose whether passes pay for human-move predictions and whose moves they cover.
-              </Trans>
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {FLAGS.map((item) => (
-              // The switch carries its own label, so the words are part of its hit area; the
-              // caption under it lines up with the words rather than with the track.
-              <div key={item.key} className="flex flex-col items-start gap-0.5">
-                <Switch
-                  checked={flag(item.key)}
-                  onCheckedChange={(next) => setDraft({ ...draft, [item.key]: next ? '1' : '0' })}
-                  label={i18n._(item.label)}
-                  className="gap-2.5 text-data text-body"
-                />
-                <span className="pl-[2.375rem] text-meta leading-[1.5] text-dim-2">
-                  {i18n._(item.caption)}
-                </span>
-              </div>
-            ))}
-            <p className="border-t border-hairline pt-3 text-meta text-dim-2">
-              <Trans>
-                Changed the levels?{' '}
-                <TextLink to="/analysis/coverage" placement="inline">
-                  Fill missing levels
-                </TextLink>{' '}
-                on Analysis › Coverage.
-              </Trans>
-            </p>
-          </CardContent>
-        </Card>
-        {save.isError ? <p role="alert" className="text-label text-blunder">{save.error.message}</p> : null}
-        <SaveRow dirty={dirty} pending={save.isPending} onRevert={() => { setDraft({}); setElos(null) }} />
-      </form>
-    </PageBody>
+    <form noValidate onSubmit={submit} className="flex flex-col gap-3">
+      <Card>
+        <CardHeader className="flex-col items-stretch gap-1">
+          <CardTitle>
+            <Trans>Human levels</Trans>
+          </CardTitle>
+          <CardDescription>
+            <Trans>
+              Choose up to {MAX_MAIA_ELOS} rating levels. Every position is asked at all of
+              them, so the answers can be read against each other.
+            </Trans>
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <MaiaLevels elos={levels} onChange={setElos} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="flex-col items-stretch gap-1">
+          <CardTitle>
+            <Trans>When Maia runs</Trans>
+          </CardTitle>
+          <CardDescription>
+            <Trans>
+              Choose whether passes pay for human-move predictions and whose moves they cover.
+            </Trans>
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {FLAGS.map((item) => (
+            // The switch carries its own label, so the words are part of its hit area; the
+            // caption under it lines up with the words rather than with the track.
+            <div key={item.key} className="flex flex-col items-start gap-0.5">
+              <Switch
+                checked={flag(item.key)}
+                onCheckedChange={(next) => setDraft({ ...draft, [item.key]: next ? '1' : '0' })}
+                label={i18n._(item.label)}
+                className="gap-2.5 text-data text-body"
+              />
+              <span className="pl-[2.375rem] text-meta leading-[1.5] text-dim-2">
+                {i18n._(item.caption)}
+              </span>
+            </div>
+          ))}
+          <p className="border-t border-hairline pt-3 text-meta text-dim-2">
+            <Trans>
+              Changed the levels?{' '}
+              <TextLink to="/analysis" placement="inline">
+                Fill missing levels
+              </TextLink>{' '}
+              on Analysis.
+            </Trans>
+          </p>
+        </CardContent>
+      </Card>
+      {save.isError ? <p role="alert" className="text-label text-blunder">{save.error.message}</p> : null}
+      <SaveRow dirty={dirty} pending={save.isPending} onRevert={() => { setDraft({}); setElos(null) }} />
+    </form>
   )
 }

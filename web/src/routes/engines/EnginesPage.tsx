@@ -19,7 +19,8 @@ import { RolesForm } from './RolesForm'
 import { engineRoles } from './roles'
 
 /**
- * **Compute → Engines**: what is installed, how each engine is set up, and which job it does.
+ * **Settings › Engines**: what is installed, how each engine is set up, and which job it does.
+ * (It and Machines were a rail entry of their own, Compute, until Settings took them in.)
  *
  * Two sections, ranked. Policy comes first because a role that cannot run is the actionable
  * failure; the flat inventory under it makes kind, machine, threads, hash and state
@@ -35,7 +36,7 @@ import { engineRoles } from './roles'
  * One detail key spans the engine editors and the add form: the summaries stay visible and
  * every new detail replaces the old.
  *
- * The bar carries the page (`Compute › Engines`, the parent linked) and its one primary,
+ * The bar carries the page (`Settings › Engines`, the parent linked) and its one primary,
  * Add an engine; everything else on the page is a secondary face, a field or a readout.
  */
 export function EnginesPage() {
@@ -58,7 +59,7 @@ export function EnginesPage() {
   return (
     <PageBody>
       <SetPageChrome
-        breadcrumb={[{ label: t`Compute`, to: '/compute' }, { label: t`Engines` }]}
+        breadcrumb={[{ label: t`Settings`, to: '/settings' }, { label: t`Engines` }]}
         manual="operate/engines"
         actions={
           <Button
@@ -135,7 +136,7 @@ export function EnginesPage() {
                   <Trans>
                     Add a path-based engine above, or install browser Stockfish and connect
                     remote runners on{' '}
-                    <TextLink to="/compute/machines" placement="inline">
+                    <TextLink to="/settings/machines" placement="inline">
                       Machines
                     </TextLink>
                     .
@@ -161,7 +162,7 @@ export function EnginesPage() {
             <Trans>
               Threads and hash belong to one process of one engine. How many processes a machine
               runs at once — passes, boards and correspondence searches together — is set per machine on{' '}
-              <TextLink to="/compute/machines" placement="inline">
+              <TextLink to="/settings/machines" placement="inline">
                 Machines
               </TextLink>
               .

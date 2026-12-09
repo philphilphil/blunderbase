@@ -1,14 +1,15 @@
 /**
- * **Analysis → Correspondence**: whether the mode exists at all, and the numbers a new
- * game, a new search and a new task start from.
+ * **Settings → Correspondence**: the numbers a new game, a new search and a new task start
+ * from.
  *
- * It is a small page on purpose. Correspondence mode is off by default — most owners never
- * play it and should never see the rail entry — so the first thing on the page is the
- * switch that brings it into existence, and everything under it is what that mode will do
- * once it is on.
+ * It is a small page on purpose, and only there while the mode is. Correspondence mode is
+ * off by default — most owners never play it and should never see the rail entry — and the
+ * switch that brings it into existence is on Settings › Features with the other optional
+ * parts. This page used to hold that switch, which is why it had to be listed with the mode
+ * off; now its row, its route and its palette entry exist only while the mode does.
  *
  * **No slot count is here.** A search holds one of the machine's engine slots — the same
- * **Queue processes** the passes and the boards use, set on Compute → Machines — and this
+ * **Queue processes** the passes and the boards use, set on Settings › Machines — and this
  * page only says so. There used to be a cap of the searches' own beside it; it went, because
  * a search is visible wherever slots are counted and one number beats two to add up.
  * Nothing here needs a restart.
@@ -18,12 +19,11 @@
  * preselected; a search greys out the engines it cannot run on and says why. A list kept
  * here was a second place for the same choice, and one that hid engines from the dialogs.
  *
- * The form saves through `completeUpdate` like the other two settings pages: `PUT
- * /settings` is a replace, so a page that sent only its own fields would clear everything
- * Maia and Engine passes hold.
+ * The form saves through `completeUpdate` like the two sections of Settings › Analysis:
+ * `PUT /settings` is a replace, so a page that sent only its own fields would clear
+ * everything Maia and Engine passes hold.
  *
- * The mode is a `Switch` labelled with what it does (a setting that persists), the numbers
- * are sunk fields, links are inline links, and the one primary is Save, last.
+ * The numbers are sunk fields, links are inline links, and the one primary is Save, last.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useState, type FormEvent } from 'react'
@@ -34,13 +34,11 @@ import { PageBody } from '@/components/shell/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Switch } from '@/components/ui/switch'
 import { TextLink } from '@/components/ui/text-link'
 import {
   completeUpdate,
   parseSetting as parse,
   settingText as storedText,
-  SETTING_DEFAULTS as DEFAULTS,
 } from '@/lib/api/appSettings'
 import { useAppSettings, useSaveAppSettings } from '@/lib/api/queries'
 
@@ -54,14 +52,12 @@ export function CorrespondenceSettingsPage() {
   const { t } = useLingui()
   const settings = useAppSettings()
   const save = useSaveAppSettings({ onSuccess: () => setDraft({}) })
-  const [draft, setDraft] = useState<
-    Partial<Record<NumberKey | 'correspondence_enabled', string>>
-  >({})
+  const [draft, setDraft] = useState<Partial<Record<NumberKey, string>>>({})
 
   const chrome = (
     <SetPageChrome
-      breadcrumb={[{ label: t`Analysis`, to: '/analysis' }, { label: t`Correspondence` }]}
-      manual="guide/analysis#correspondence"
+      breadcrumb={[{ label: t`Settings`, to: '/settings' }, { label: t`Correspondence` }]}
+      manual="guide/settings#correspondence"
     />
   )
 
@@ -95,8 +91,7 @@ export function CorrespondenceSettingsPage() {
   }
 
   const stored = settings.data
-  const text = (key: NumberKey | 'correspondence_enabled') => draft[key] ?? storedText(stored, key)
-  const enabled = (parse(text('correspondence_enabled')) ?? DEFAULTS.correspondence_enabled) === 1
+  const text = (key: NumberKey) => draft[key] ?? storedText(stored, key)
   const fields: SettingSpec<NumberKey>[] = [
     {
       key: 'correspondence_multipv',
@@ -133,7 +128,6 @@ export function CorrespondenceSettingsPage() {
     },
   ]
   const keys = [
-    'correspondence_enabled',
     ...fields.map((field) => field.key),
     ...taskFields.map((field) => field.key),
   ] as const
@@ -145,7 +139,6 @@ export function CorrespondenceSettingsPage() {
     if (!dirty) return
     save.mutate({
       ...completeUpdate(stored),
-      correspondence_enabled: enabled ? 1 : 0,
       correspondence_multipv: parse(text('correspondence_multipv')),
       correspondence_task_nodes: parse(text('correspondence_task_nodes')),
       correspondence_task_multipv: parse(text('correspondence_task_multipv')),
@@ -157,50 +150,6 @@ export function CorrespondenceSettingsPage() {
     <PageBody>
       {chrome}
       <form noValidate onSubmit={submit} className="flex max-w-3xl flex-col gap-3">
-        <Card>
-          <CardHeader className="flex-col items-stretch gap-1">
-            <CardTitle>
-              <Trans>Correspondence mode</Trans>
-            </CardTitle>
-            <CardDescription>
-              <Trans>
-                Off, nothing changes: there is no rail entry and the screens are not
-                reachable. Games already stored keep everything they hold.
-              </Trans>
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {/* The switch carries its own label, so the words are part of its hit area; the
-                caption lines up with the words rather than with the track. */}
-            <div className="flex flex-col items-start gap-0.5">
-              <Switch
-                checked={enabled}
-                onCheckedChange={(next) =>
-                  setDraft({ ...draft, correspondence_enabled: next ? '1' : '0' })
-                }
-                label={t`Show correspondence mode`}
-                className="gap-2.5 text-data text-body"
-              />
-              <span className="pl-[2.375rem] text-meta leading-[1.5] text-dim-2">
-                <Trans>
-                  Adds Correspondence to the rail, after Live, with the number of games
-                  waiting on your move.
-                </Trans>
-              </span>
-            </div>
-            {enabled ? (
-              <p className="border-t border-hairline pt-3 text-meta text-dim-2">
-                <Trans>
-                  Start a game from{' '}
-                  <TextLink to="/correspondence" placement="inline">
-                    Correspondence
-                  </TextLink>
-                  .
-                </Trans>
-              </p>
-            ) : null}
-          </CardContent>
-        </Card>
         <Card>
           <CardHeader className="flex-col items-stretch gap-1">
             <CardTitle>
@@ -242,8 +191,8 @@ export function CorrespondenceSettingsPage() {
             <p className="text-meta leading-[1.6] text-dim-2">
               <Trans>
                 How many engine processes this machine runs at once — searches, passes and
-                boards together — is <strong>Queue processes</strong> on Compute ›{' '}
-                <TextLink to="/compute/machines" placement="inline">
+                boards together — is <strong>Queue processes</strong> on Settings ›{' '}
+                <TextLink to="/settings/machines" placement="inline">
                   Machines
                 </TextLink>
                 , and it takes effect when saved.

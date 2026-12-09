@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Providers } from '@/app/Providers'
 import type { AppSettings, AppSettingsUpdate } from '@/lib/api/types'
 
-import { EnginePassesPage, MaiaSettingsPage } from './AnalysisSettings'
+import { PageChromeProvider, usePageChrome } from '@/components/shell/PageChrome'
+
+import { AnalysisSettingsPage, EnginePassesSection, MaiaSection } from './AnalysisSettings'
 
 class FakeSocket {
   onopen: (() => void) | null = null
@@ -65,7 +67,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('focused analysis configuration', () => {
   it('keeps engine-pass controls together and carries Maia through its whole-object save', async () => {
-    draw(<EnginePassesPage />)
+    draw(<EnginePassesSection />)
 
     const nodes = await screen.findByLabelText('Nodes per move')
     expect(screen.getByText('Analysis pass')).toBeInTheDocument()
@@ -91,7 +93,7 @@ describe('focused analysis configuration', () => {
   })
 
   it('hides the engine on new games from a chosen speed down, and saves the rank', async () => {
-    draw(<EnginePassesPage />)
+    draw(<EnginePassesSection />)
 
     const hide = await screen.findByLabelText('Hide the engine on')
     // Nothing stored means nothing hidden, which is what every game before it existed did.
@@ -108,7 +110,7 @@ describe('focused analysis configuration', () => {
   })
 
   it('keeps Maia controls together and carries engine-pass values through its save', async () => {
-    draw(<MaiaSettingsPage />)
+    draw(<MaiaSection />)
 
     const level = await screen.findByLabelText('Add a level')
     expect(screen.getByText('When Maia runs')).toBeInTheDocument()
@@ -134,5 +136,45 @@ describe('focused analysis configuration', () => {
       mistake_threshold: 9,
       blunder_threshold: 14,
     })
+  })
+})
+
+/** Prints the chrome the page set, so its title and manual chapter are assertions. */
+function Chrome() {
+  const { breadcrumb, manual } = usePageChrome()
+  return (
+    <span data-testid="chrome">
+      {breadcrumb.map((crumb) => `${String(crumb.label)}${crumb.to ? `(${crumb.to})` : ''}`).join(' › ')}
+      {` | ${manual ?? ''}`}
+    </span>
+  )
+}
+
+describe('Settings › Analysis', () => {
+  it('stacks Engine passes over Maia, each with its own Save, under Settings', async () => {
+    draw(
+      <PageChromeProvider>
+        <Chrome />
+        <AnalysisSettingsPage />
+      </PageChromeProvider>,
+    )
+
+    const engine = await screen.findByRole('heading', { name: 'Engine passes' })
+    const maia = screen.getByRole('heading', { name: 'Maia' })
+    expect(engine.compareDocumentPosition(maia) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // The hide-the-engine select is on this page, in the Engine passes section.
+    const hide = screen.getByLabelText('Hide the engine on')
+    expect(hide.compareDocumentPosition(maia) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByLabelText('Add a level')).toBeInTheDocument()
+    // Two forms, two drafts: a Save each, so one never sends the other's half-typed change.
+    expect(screen.getAllByRole('button', { name: /^save$/i })).toHaveLength(2)
+    // The fill is on Analysis now, which is one page.
+    expect(screen.getByRole('link', { name: /Fill missing levels/ })).toHaveAttribute(
+      'href',
+      '/analysis',
+    )
+    expect(screen.getByTestId('chrome')).toHaveTextContent(
+      'Settings(/settings) › Analysis | guide/settings#analysis',
+    )
   })
 })
