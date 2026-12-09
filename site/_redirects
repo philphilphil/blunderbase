@@ -2,3 +2,6 @@
 # The changelog is one file in the repository and is read there; the site only owns a
 # short address for it.
 /changelog https://github.com/philphilphil/blunderbase/blob/main/CHANGELOG.md 302
+# The Live chapter became the Board chapter in v1.14.0; old links keep working.
+/manual/guide/live/ /manual/guide/board/ 301
+/manual/de/guide/live/ /manual/de/guide/board/ 301

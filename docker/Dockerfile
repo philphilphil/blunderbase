@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # One image, one port, one process: the API, the `/events` socket, the built web app and
-# — when a bearer key is set — the MCP transport are all served by the same uvicorn.
+# the MCP transport at `/mcp` are all served by the same uvicorn.
 #
 # Built from the repository root, not from this folder — every COPY below is root-relative:
 #   docker build -f docker/Dockerfile .

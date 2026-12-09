@@ -68,7 +68,9 @@ gibt es nichts.
 | **Repertoire** | [Das Repertoire](repertoire.md): ein Baum der Eröffnungen, die du mit Weiß spielen willst, und einer für Schwarz, aufgebaut, indem du die Züge spielst, mit einem Kommentar zu jedem. Bringt **Repertoire** in die Seitenleiste unter **Explorer** und seinen Abschnitt in das Stellungsfeld auf dem [Brett](board.md#what-you-know-here). Abfragen oder Training gibt es dort nicht |
 
 Schaltest du eine Funktion aus, verschwindet sie aus der Seitenleiste und der
-Befehlspalette, und ihre Seiten schicken dich hierher. Gelöscht wird nichts:
+Befehlspalette, und ihre Seiten schicken dich hierher. Die Seite des Assistenten ist die
+Ausnahme: Sie bleibt in der Befehlspalette und bietet an, den Assistenten einzuschalten.
+Gelöscht wird nichts:
 Fernschachpartien, ihre Bäume, dein Repertoire und deine Notizen sind alle wieder da, wenn
 du sie einschaltest. Die öffentliche Demo hat keine Zeile **KI-Assistent**, denn sie bedient gar
 kein MCP.

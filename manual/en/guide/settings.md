@@ -65,7 +65,8 @@ throw it: there is nothing to save and nothing to restart.
 | **Repertoire** | [The repertoire](repertoire.md): one tree of the openings you mean to play as White and one as Black, built by playing the moves, with a comment on each. Adds **Repertoire** to the sidebar under **Explorer**, and its section to the position panel on the [Board](board.md#what-you-know-here). It has no drills |
 
 Switched off, a feature leaves the sidebar and the command palette, and its pages send you
-here. Nothing stored is deleted: correspondence games, their trees, your repertoire and your
+here. The assistant's page is the exception: it stays in the command palette and offers to
+switch the assistant on. Nothing stored is deleted: correspondence games, their trees, your repertoire and your
 notes are all still there when you switch it back on. The public demo has no **AI assistant** row, since
 it serves no MCP at all.
 

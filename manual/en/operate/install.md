@@ -174,7 +174,7 @@ for a password.
 
 ## Changing the password
 
-Settings › **Change password**. It asks for the current one and the new one twice.
+Settings › Account › **Change password**. It asks for the current one and the new one twice.
 
 A password change signs every other browser out. MCP keys keep working.
 

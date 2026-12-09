@@ -161,7 +161,10 @@ export function BoardPage() {
    * from and then slid out a second time when the answer landed. It is tagged with the
    * position it was played in and only counts while that is still the server's position:
    * once the answer is in the cache the tag no longer matches and the real state is drawn,
-   * which is the same board, so nothing moves. Kept rather than cleared, like a preview.
+   * which is the same board, so nothing moves. It is dropped as soon as the position has
+   * moved on (the effect below): kept, it came back to life whenever the board returned
+   * to the position it was played in — a take-back, Reset, the assistant — and drew the
+   * move over a position the server no longer held.
    */
   const [dragged, setDragged] = useState<{ base: string; fen: string; uci: string } | null>(null)
   // An engine line clicked in the panel: the whole line in one write, standing after the
@@ -242,6 +245,9 @@ export function BoardPage() {
     [fen, send],
   )
   const shown = dragged && dragged.base === fen ? dragged : null
+  useEffect(() => {
+    if (dragged && dragged.base !== fen) setDragged(null)
+  }, [dragged, fen])
   const { mutate: go } = step
   const onMove = useCallback(
     (orig: string, dest: string) => {

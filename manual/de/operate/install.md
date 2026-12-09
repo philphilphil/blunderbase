@@ -184,7 +184,7 @@ fragt nie nach einem Passwort.
 
 ## Das Passwort ändern { #changing-the-password }
 
-Einstellungen › **Passwort ändern**. Gefragt wird nach dem aktuellen und zweimal nach dem
+Einstellungen › Konto › **Passwort ändern**. Gefragt wird nach dem aktuellen und zweimal nach dem
 neuen.
 
 Eine Passwortänderung meldet jeden anderen Browser ab. MCP-Schlüssel funktionieren weiter.

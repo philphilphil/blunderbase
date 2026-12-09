@@ -163,6 +163,13 @@ export function PgnTransfer({
                 <Download aria-hidden />
                 <Trans>Export the current one first</Trans>
               </Button>
+              {/* Said here as well as in the titlebar: that one is behind this dialog, and a
+                  failed export beside "Delete and replace" must not look like it worked. */}
+              {exporting.isError ? (
+                <p role="alert" className="text-data leading-relaxed text-blunder">
+                  <Trans>The export failed.</Trans> {exporting.error.message}
+                </p>
+              ) : null}
             </div>
           ) : null}
 

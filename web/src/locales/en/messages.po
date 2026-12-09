@@ -8596,6 +8596,10 @@ msgid "Export the current one first"
 msgstr "Export the current one first"
 
 #: src/routes/repertoire/PgnTransfer.tsx
+msgid "The export failed."
+msgstr "The export failed."
+
+#: src/routes/repertoire/PgnTransfer.tsx
 msgid "Nothing was changed."
 msgstr "Nothing was changed."
 

@@ -236,6 +236,13 @@ def import_pgn(session: Session, color: Color, pgn: str) -> dict[str, Any]:
             raise RepertoireError(f"the PGN could not be read: {game.errors[0]}")
         if not game.variations:
             continue
+        # A variant's game can start from the standard position too, and its moves need not
+        # be legal chess: stored, they would break every replay on a standard board.
+        if game.board().uci_variant != "chess":
+            raise RepertoireError(
+                f"{game.headers.get('Variant', 'this variant')} is not chess; "
+                "a repertoire holds standard chess only"
+            )
         if game.board().fen() != chess.STARTING_FEN:
             raise RepertoireError(
                 "a repertoire starts from the standard position; "

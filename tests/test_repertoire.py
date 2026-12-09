@@ -331,6 +331,7 @@ def test_an_imported_tree_is_found_by_position(session: Session) -> None:
         "not a pgn at all",
         "1. e4 e4 2. Nf3 *",
         '[SetUp "1"]\n[FEN "8/8/8/8/8/4k3/8/4K2R w - - 0 1"]\n\n1. Rh3+ *',
+        '[Variant "Atomic"]\n\n1. e4 e5 *',
     ],
 )
 def test_a_pgn_that_cannot_be_a_repertoire_changes_nothing(session: Session, pgn: str) -> None:
