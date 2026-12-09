@@ -853,11 +853,10 @@ to migrate and nothing to clean up. That makes the process boundary the feature'
 the browser sees what the coach does only when the MCP tools and the `/events` sockets run
 in one process. `blunderbase serve` arranges exactly that — it always mounts the
 streamable-HTTP transport at `/mcp` (behind the bearer guard) inside the API app, so a
-coach connected there drives the board the browser is watching. The
-standalone transports still exist (`blunderbase mcp` for stdio, `--transport http` for its
-own uvicorn app), but each is its own process with its own board and no viewers — fine for
-querying the database, wrong for live mode. Point the coach at the served `/mcp` when the
-board should follow.
+coach connected there drives the board the browser is watching. It is MCP's only
+transport: there is no stdio server and no standalone HTTP process, because each would be
+its own process with its own board and no viewers, and a second door to keep in step with
+the key check and the assistant switch.
 
 **Binding.** `settings.host` defaults to `127.0.0.1`, and `blunderbase serve` binds what
 it says. It is no longer what keeps the database private — see below.
@@ -913,13 +912,13 @@ worker thread rather than blocking the loop, the same place a `def` handler's qu
 Assistant. Keys (`services/mcp_keys.py`, the `mcp_keys` table) follow the runner-token
 design: SHA-256 stored, shown once, and individually revocable. Password changes leave
 these keys valid. `services.auth.verify_bearer` checks only minted keys, without password
-derivation or spending browser login attempts.
-`BLUNDERBASE_MCP_BEARER_KEY` is one more accepted token, checked first and without a
-database read, which is what keeps existing automation working while the rest changes
-underneath. `/mcp` is
+derivation or spending browser login attempts. A minted key is the only thing `/mcp`
+accepts; there is no key in the environment. After the key, the guard asks the
+`assistant_enabled` switch: off is `403 assistant_disabled` for a right key and the plain
+401 for a wrong one. `/mcp` is
 mounted unconditionally — key or no key, password or none yet — because "is there a
 password" is a row rather than a setting, and a row can change while the server is serving.
 The route is added in the lifespan (after the migration) rather than in `create_app`, since
 the lifespan is the only place that can open the task group the transport's sessions live
-in and it runs exactly once. Without a configured or minted key the bearer guard answers 401. A key created on
+in and it runs exactly once. Without a minted key the bearer guard answers 401. A key created on
 Assistant works immediately, with no restart.

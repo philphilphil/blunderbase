@@ -1,0 +1,5 @@
+export { AccountSettingsPage } from './AccountSettings'
+export { AnalysisSettingsPage } from './AnalysisSettings'
+export { CorrespondenceSettingsPage } from './CorrespondenceSettings'
+export { FeaturesSettingsPage } from './FeaturesSettings'
+export { GeneralSettingsPage } from './GeneralSettings'

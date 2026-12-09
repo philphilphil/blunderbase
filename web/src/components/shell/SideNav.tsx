@@ -3,10 +3,11 @@
  * becomes on a phone.
  *
  * Top to bottom, full height: the brand row (42px, its rule continuing the bar's, with the
- * demo tint and the fold control), a search field, the destinations, and a foot of two
- * short rows: the engine line, and Settings with the live dot. Only the middle, from
- * search to the foot, ever scrolls; the brand row and the foot stay put, and at 1440×900
- * with any one fold open nothing scrolls at all (spec §2.2, "Fit").
+ * demo tint and the fold control), a search field, the destinations, and a foot: the engine
+ * lines, with Help and the live dot in its corner. Only the middle, from search to the foot,
+ * ever scrolls; the brand row and the foot stay put, and at full HD (1920×1080) with any
+ * one fold open nothing scrolls at all. A shorter window scrolls the middle a little with
+ * Settings open — the owner's call, once Settings became a list entry (spec §2.2, "Fit").
  *
  * "You are here" is one mark on one row: the leaf (the deepest place that is current) gets
  * the `nav-current` pill and accent text, its parent stays plain ink, and nothing lights on
@@ -14,8 +15,8 @@
  * so three rows could say "here" at once; blue fill is never location (spec §4).
  *
  * An entry with more inside it unfolds when you are in it, and only then — Filters under
- * Games, Your lines under Explorer, Reports under Stats, the pages under Library, Analysis
- * and Compute. They used to be one section at the bottom of the rail that swapped contents
+ * Games, Your lines under Explorer, Reports under Stats, the pages under Library and
+ * Settings. They used to be one section at the bottom of the rail that swapped contents
  * with the screen, which meant the list of cuts of the library sat under a heading of its
  * own three entries away from Games, and nothing said whose they were. Pinned collections
  * are the exception: always shown under Collections, since they are places you return to
@@ -66,11 +67,10 @@ import {
   LibraryIcon,
   LiveIcon,
   NotesIcon,
+  SettingsIcon,
   StatsIcon,
 } from '@/components/icons/NavIcons'
-import { SETTING_DEFAULTS } from '@/lib/api/appSettings'
 import {
-  useAppSettings,
   useCollections,
   useCorrespondenceGames,
   useCorrespondenceStatus,
@@ -78,10 +78,11 @@ import {
   useGames,
   useLiveState,
 } from '@/lib/api/queries'
-import type { Collection, Color } from '@/lib/api/types'
+import type { Collection, Color, RuntimeCapabilities } from '@/lib/api/types'
 import { collectionColorClasses } from '@/lib/collections'
 import { dragRegion, useOverlayTitlebar } from '@/lib/desktop/titlebar'
 import { useEvents } from '@/lib/events/EventsProvider'
+import { useFeatures, type Features } from '@/lib/features'
 import { pinnedCollectionHref, useLibraryPlace } from '@/lib/libraryPlace'
 import { SITE_URL } from '@/lib/links'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
@@ -96,7 +97,7 @@ import {
 import { REPORTS, reportFrom, reportPath } from '@/routes/stats/reports'
 import { cn } from '@/lib/utils'
 
-import { SettingsMenu } from './SettingsMenu'
+import { HelpMenu } from './HelpMenu'
 import { useCommandPalette } from './CommandPalette'
 import { LINE_SAMPLE, scoreTone, topLines } from './openingLines'
 import { pageKeyHint } from './pageKeys'
@@ -124,53 +125,88 @@ const WORKSPACE: NavItem[] = [
   // than a cut of the explorer's tree.
   { to: '/stats', label: msg`Stats`, icon: StatsIcon },
   { to: '/notes', label: msg`Notes`, icon: NotesIcon },
-  { to: '/live', label: msg`Live`, icon: LiveIcon },
 ]
 
 /**
- * The entry that is only there for some deployments: correspondence mode, off by default
- * (`correspondence_enabled`). Kept out of `WORKSPACE` rather than filtered out of it, so
- * that the list every reader of this file sees is the list every install has, and the one
- * conditional entry says so by standing apart.
+ * The entries that are only there once the owner has switched them on under Settings ›
+ * Features: the live board (with the AI assistant, `assistant_enabled`) and correspondence
+ * mode (`correspondence_enabled`), both off on a fresh installation. Kept out of `WORKSPACE`
+ * rather than filtered out of it, so that the list every reader of this file sees is the
+ * list every install has, and the conditional entries say so by standing apart. They follow
+ * Notes in this order when shown.
  */
+const LIVE: NavItem = { to: '/live', label: msg`Live`, icon: LiveIcon }
 const CORRESPONDENCE: NavItem = { to: '/correspondence', label: msg`Correspondence`, icon: CorrespondenceIcon }
 
 /**
- * The data itself, what has been run over it, and what runs it — in that order.
+ * The data itself, what has been run over it, and how all of it is set up — in that order.
+ * Settings holds the engines and the machines as well (they were an entry of their own,
+ * Compute): which engine does what and where it runs is configuration like the rest, and
+ * one entry for every page that sets something up is one place to look instead of two.
+ * It used to sit in the foot, because a fifth row here pushed the rail past a 900px
+ * window; the fit is now measured at full HD, and the middle scrolls below that.
  */
 const DATA: NavItem[] = [
   { to: '/library', label: msg`Library`, icon: LibraryIcon },
   { to: '/analysis', label: msg`Analysis`, icon: AnalysisIcon },
-  { to: '/compute', label: msg`Compute`, icon: ComputeIcon },
+  { to: '/settings', label: msg`Settings`, icon: SettingsIcon },
 ]
+
+interface SubPage {
+  to: string
+  label: MessageDescriptor
+  /**
+   * Whether this installation has the page at all — what it can do, and what the owner
+   * has switched on; absent means every one does.
+   */
+  shown?: (capabilities: RuntimeCapabilities, features: Features) => boolean
+}
 
 /**
  * The pages that live under a rail entry, and only appear once that entry is open.
  *
  * A submenu pinned open is two more rows to read on every screen the owner is not
  * configuring anything on; one that unfolds on entering the section says "these belong to
- * Analysis" by where it sits, and costs nothing everywhere else.
+ * Settings" by where it sits, and costs nothing everywhere else.
  *
- * Every page under an entry is listed, including the one the entry itself used to be: both
- * `/library` and `/analysis` redirect to their first subpage (`app/router.tsx`), so the
+ * Every page under an entry is listed, including the one the entry itself opens on:
+ * `/library` and `/settings` redirect to their first subpage (`app/router.tsx`), so the
  * parent is a heading and each page has a row of its own. An entry that is both a heading
- * and a destination made "Analysis" mean two different things depending on whether you
- * clicked the word or the row under it.
+ * and a destination made a word mean two different things depending on whether you
+ * clicked it or the row under it. Analysis has no rows: it is one page, so the entry is it.
+ *
+ * Settings reads from the app down to what it runs on: the app itself (General, Features),
+ * the analysis it runs and the correspondence mode's numbers, then the engines and the
+ * machines they run on — the two pages that were Compute — and last the account, which is
+ * about the person signed in rather than the app.
+ *
+ * Two rows depend on the installation. Account: without a password (the desktop app, the
+ * public demo) there is nothing to change and no session to end. Correspondence: its page
+ * holds only that mode's numbers, so it is listed while the mode is switched on — the
+ * switch itself is on Features, second, because that is where a new owner goes looking
+ * for what else the app can do.
  */
-const SUBPAGES: Record<string, { to: string; label: MessageDescriptor }[]> = {
+const SUBPAGES: Record<string, SubPage[]> = {
   '/library': [
     { to: '/library/import', label: msg`Import` },
     { to: '/library/manage', label: msg`Manage` },
   ],
-  '/analysis': [
-    { to: '/analysis/coverage', label: msg`Coverage` },
-    { to: '/analysis/engine', label: msg`Engine passes` },
-    { to: '/analysis/maia', label: msg`Maia` },
-    { to: '/analysis/correspondence', label: msg`Correspondence` },
-  ],
-  '/compute': [
-    { to: '/compute/engines', label: msg`Engines` },
-    { to: '/compute/machines', label: msg`Machines` },
+  '/settings': [
+    { to: '/settings/general', label: msg`General` },
+    { to: '/settings/features', label: msg`Features` },
+    { to: '/settings/analysis', label: msg`Analysis` },
+    {
+      to: '/settings/correspondence',
+      label: msg`Correspondence`,
+      shown: (_capabilities, features) => features.correspondence,
+    },
+    { to: '/settings/engines', label: msg`Engines` },
+    { to: '/settings/machines', label: msg`Machines` },
+    {
+      to: '/settings/account',
+      label: msg`Account`,
+      shown: (capabilities) => capabilities.password_auth,
+    },
   ],
 }
 
@@ -299,17 +335,13 @@ function Item({
  * rule, so the rail still reads as one list of destinations with one of them opened. The
  * current page is the leaf; the entry above it stays plain.
  */
-function SubPages({
-  pages,
-  pathname,
-}: {
-  pages: { to: string; label: MessageDescriptor }[]
-  pathname: string
-}) {
+function SubPages({ pages, pathname }: { pages: SubPage[]; pathname: string }) {
   const { i18n } = useLingui()
+  const capabilities = useRuntimeCapabilities()
+  const features = useFeatures()
   return (
     <>
-      {pages.map((page) => {
+      {pages.filter((page) => page.shown?.(capabilities, features) ?? true).map((page) => {
         const here = inSection(pathname, page.to)
         return (
           <Link
@@ -408,9 +440,9 @@ interface FoldRow {
 /**
  * A route fold's rows: at most `FOLD_CAP` rows in all, the last of them `More (n) ›` to the
  * page they belong to when there are more. A fold that grows with every saved filter pushed
- * Compute under the foot on a 900px window, and `More` counts as a row because it takes one
- * (measured: with five saved filters, four of them plus `More` was a row too many). The lit
- * row is never the one hidden, so the rail always shows where you are.
+ * the last entry under the foot on a 900px window, and `More` counts as a row because it
+ * takes one (measured: with five saved filters, four of them plus `More` was a row too
+ * many). The lit row is never the one hidden, so the rail always shows where you are.
  */
 function CappedRows({ rows, more }: { rows: FoldRow[]; more: string }) {
   const { t } = useLingui()
@@ -502,7 +534,7 @@ function SearchSlots() {
 
 /**
  * The engines, at the head of the foot: one line per enabled engine, a green dot and its
- * name, each a way to Compute › Engines; in correspondence mode a line for the searches
+ * name, each a way to Settings › Engines; in correspondence mode a line for the searches
  * under them (`SearchSlots`). One line per engine rather than the names run together, which
  * cut off after the second at 200px and left the rest to guess. A disabled engine does no
  * work, so it has no line here and is found on the Engines page; with every one disabled, a
@@ -527,15 +559,15 @@ function EnginesLine({ correspondence }: { correspondence: boolean }) {
       <StatusDot tone={enabled.length > 0 ? 'healthy' : 'away'} />
     )
   const title = none
-    ? t`Compute › Engines: set one up`
+    ? t`Settings › Engines: set one up`
     : allDisabled
-      ? t`Compute › Engines: enable one`
-      : t`${names} — Compute › Engines`
+      ? t`Settings › Engines: enable one`
+      : t`${names} — Settings › Engines`
   // Folded, the chip with its dot on its corner: the same status, the same way in.
   if (collapsed) {
     return (
       <Link
-        to="/compute/engines"
+        to="/settings/engines"
         aria-label={title}
         title={title}
         className={cn(
@@ -556,7 +588,7 @@ function EnginesLine({ correspondence }: { correspondence: boolean }) {
     <div className="flex min-w-0 flex-col">
       {/* Nothing while the list is on its way: a placeholder line would only jump. */}
       {none || allDisabled ? (
-        <Link to="/compute/engines" title={title} className={row}>
+        <Link to="/settings/engines" title={title} className={row}>
           {dot}
           <span className="min-w-0 truncate underline-offset-2 group-hover:underline">
             {none ? t`No engines` : t`No engine enabled`}
@@ -569,8 +601,8 @@ function EnginesLine({ correspondence }: { correspondence: boolean }) {
           return (
             <Link
               key={engine.id}
-              to="/compute/engines"
-              title={t`${name}, enabled — Compute › Engines`}
+              to="/settings/engines"
+              title={t`${name}, enabled — Settings › Engines`}
               className={row}
             >
               <StatusDot tone="healthy" />
@@ -806,40 +838,55 @@ function ConnectionDot() {
 
 /**
  * The rail's foot: the window's bottom edge, where the app keeps what is about the app
- * rather than about a page. Two rows, about 60px:
+ * rather than about a page. One block, about 50px with one engine:
  *
- * 1. The engine line (`EnginesLine`): what is set up, and in correspondence mode what its
- *    searches are doing, as one line that is also the way to Compute › Engines.
- * 2. Settings (`SettingsMenu`), opening upward, and after it the live-connection dot: the
- *    one signal that is always there, green while `/events` carries the app's news.
+ * - On the left, the engine lines (`EnginesLine`): what is set up, and in correspondence
+ *   mode what its searches are doing, each line also the way to Settings › Engines.
+ * - In the bottom-right corner, Help (`HelpMenu`), a `?` square opening upward, and after it
+ *   the live-connection dot: the one signal that is always there, green while `/events`
+ *   carries the app's news.
  *
- * It used to be four: the engines, a correspondence strip naming the same machines again,
- * the owner's name borrowed from a chess account, and a row of odds and ends (the fold
- * control, the manual as an icon and a word, the source as an icon, the dot and the
+ * It used to be four rows: the engines, a correspondence strip naming the same machines
+ * again, the owner's name borrowed from a chess account, and a row of odds and ends (the
+ * fold control, the manual as an icon and a word, the source as an icon, the dot and the
  * version). The fold control went to the brand row, where it is always in the same place;
- * the manual, the source and the version went into Settings, which is where once-in-a-while
+ * the manual, the source and the version went into Help, which is where once-in-a-while
  * things live; the strip became the engine line's figure.
  *
+ * Then two: the engines, and a Settings row with Help and the dot beside it. When Settings
+ * became an entry in the list, the row would have held only a square and a dot — a row
+ * spent on two marks, and a lone `?` that reads as a stray. So they moved up beside the
+ * engines, into the corner where a help mark is looked for: the engine lines keep their
+ * full width for the names, and the foot is a row shorter, which the list above needs now
+ * that Settings unfolds there with seven pages. The dot stays in the right-hand column,
+ * apart from the engines' own green dots, so the two kinds of green never read as one list.
+ * The last engine line sits level with the square (`pb-[0.1875rem]` is half the difference
+ * between their heights), so with one engine the block reads as a single row.
+ *
  * Folded, the words drop and the same three stay as icons: the chip with its status dot,
- * the gear, the connection dot.
+ * the help mark, the connection dot.
  */
 function NavFooter({ collapsed, correspondence }: { collapsed: boolean; correspondence: boolean }) {
   if (collapsed) {
     return (
       <div className="flex flex-none flex-col items-center gap-1 border-t border-hairline px-1 pt-1.5 pb-1.5">
         <EnginesLine correspondence={correspondence} />
-        <SettingsMenu variant="icon" />
+        <HelpMenu />
         <ConnectionDot />
       </div>
     )
   }
   return (
-    <div className="flex flex-none flex-col gap-0.5 border-t border-hairline px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom,0rem))]">
-      <EnginesLine correspondence={correspondence} />
-      <div className="flex min-w-0 items-center gap-1.5 pr-1.5">
-        <SettingsMenu />
-        <ConnectionDot />
+    // The square's parent is the whole row on purpose: Help hangs its menu from the left of
+    // the row its trigger sits in (`placeAbove`), so it opens over the rail, not off it.
+    <div className="flex min-w-0 flex-none items-end gap-1 border-t border-hairline pt-1.5 pr-2.5 pl-2 pb-[max(0.375rem,env(safe-area-inset-bottom,0rem))]">
+      <div className="min-w-0 flex-1 pb-[0.1875rem]">
+        <EnginesLine correspondence={correspondence} />
       </div>
+      <HelpMenu />
+      <span className="flex h-7 flex-none items-center">
+        <ConnectionDot />
+      </span>
     </div>
   )
 }
@@ -876,17 +923,20 @@ function Folded({ to, pathname, search }: { to: string; pathname: string; search
  * phone drawer, so a route added here appears in both.
  *
  * Only the leaf lights (`Mark`). An entry whose fold holds the current place — Stats with
- * its report, Library/Analysis/Compute with a page, Games with a saved cut — is its plain
+ * its report, Library or Settings with a page, Games with a saved cut — is its plain
  * parent. A collection shown whole on Games is the collection's place, not Games': its
  * pinned row lights (or Collections itself, for one that is not pinned), Collections is its
  * parent, and Games stays unlit with its Filters fold shut. That answer comes from
  * `lib/libraryPlace`, which the Games title asks too, so the rail and the bar never disagree.
  */
-function NavSections({ correspondence }: { correspondence: boolean }) {
+function NavSections({ features }: { features: Features }) {
   const { pathname, search } = useLocation()
   const { t } = useLingui()
   const games = useGames({ limit: 1 })
-  const live = useLiveState()
+  const correspondence = features.correspondence
+  // The live session is asked for only while the board exists: with Live off there is no
+  // row to put "on air" beside, and every page would otherwise fetch `/live` for nothing.
+  const live = useLiveState({ enabled: features.live })
   const collections = useCollections().data?.collections ?? []
 
   const total = games.data?.total
@@ -938,15 +988,9 @@ function NavSections({ correspondence }: { correspondence: boolean }) {
   return (
     <>
       {WORKSPACE.map((item) =>
-        entry(
-          item,
-          item.to === '/games' && total !== undefined
-            ? total.toLocaleString()
-            : item.to === '/live' && liveActive
-              ? t`on air`
-              : undefined,
-        ),
+        entry(item, item.to === '/games' && total !== undefined ? total.toLocaleString() : undefined),
       )}
+      {features.live ? entry(LIVE, liveActive ? t`on air` : undefined) : null}
       {correspondence ? (
         <Item
           item={CORRESPONDENCE}
@@ -1160,9 +1204,9 @@ function SearchField({ onOpen }: { onOpen?: () => void }) {
  * scroll (search and the destinations), then the foot. The desktop rail and the phone
  * drawer both render this, so a route added here appears in both.
  *
- * The middle is the only part that scrolls, and only when it must (correspondence mode on,
- * with its strip busy, on a short window): the brand row and the foot never move, and the
- * scrollbar is left visible, so there is always a sign that more is below.
+ * The middle is the only part that scrolls, and only when it must (Settings open, or many
+ * collections pinned, on a window shorter than full HD): the brand row and the foot never
+ * move, and the scrollbar is left visible, so there is always a sign that more is below.
  */
 function RailBody({
   collapsed,
@@ -1175,10 +1219,8 @@ function RailBody({
   onToggle: () => void
   onClose?: () => void
 }) {
-  const settings = useAppSettings()
+  const features = useFeatures()
   const overlay = useOverlayTitlebar()
-  const correspondence =
-    (settings.data?.correspondence_enabled ?? SETTING_DEFAULTS.correspondence_enabled) === 1
   return (
     <>
       <BrandRow onClose={onClose} onToggle={foldable ? onToggle : undefined} />
@@ -1194,9 +1236,9 @@ function RailBody({
           <UnfoldButton onToggle={onToggle} className="mx-auto mt-2 flex-none" />
         ) : null}
         <SearchField onOpen={onClose} />
-        <NavSections correspondence={correspondence} />
+        <NavSections features={features} />
       </div>
-      <NavFooter collapsed={collapsed} correspondence={correspondence} />
+      <NavFooter collapsed={collapsed} correspondence={features.correspondence} />
     </>
   )
 }
@@ -1256,8 +1298,8 @@ const noop = () => {}
 /**
  * The rail on a phone: the same rail, in the same order, over the page instead of beside
  * it — brand and demo tint (with the close button), search, the destinations, then the foot
- * with the engine line and Settings. Never folded, so there is
- * no fold control; the theme is in the Settings menu here as on a desktop.
+ * with the engine lines and Help. Never folded, so there is no fold control; the theme is
+ * in the Help menu here as on a desktop.
  *
  * Only in the tree while it is open, so nothing below `md` pays for a second copy of the
  * nav's queries and no test finds two of every link. `md:hidden` is the belt to that

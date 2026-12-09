@@ -1,0 +1,34 @@
+import { useMemo } from 'react'
+
+import { featureOn } from '@/lib/api/appSettings'
+import { useAppSettings } from '@/lib/api/queries'
+
+/**
+ * Which optional features the owner has switched on under Settings › Features.
+ *
+ * One reading of the deployment's settings for every place that hides something behind a
+ * switch — the rail, the palette, the routes, the Assistant page — so they cannot disagree
+ * about what "on" means. It is the same `GET /settings` the settings pages edit, not a
+ * second channel: a save there lands in this query's cache and every one of them follows.
+ *
+ * `loaded` is false until the settings have arrived. A route deciding whether to redirect
+ * waits for it; a rail deciding whether to draw a row does not need to, since off is what
+ * a row shows while it waits. The answer is memoised on the settings, so a list built from
+ * it is rebuilt when a switch moves and not on every render.
+ */
+export function useFeatures() {
+  const data = useAppSettings().data
+  return useMemo(() => {
+    const assistant = featureOn(data, 'assistant_enabled')
+    return {
+      loaded: data !== undefined,
+      correspondence: featureOn(data, 'correspondence_enabled'),
+      assistant,
+      // The live board has no switch of its own: only an MCP client can put anything on
+      // it, so it is there exactly while the assistant is.
+      live: assistant,
+    }
+  }, [data])
+}
+
+export type Features = ReturnType<typeof useFeatures>

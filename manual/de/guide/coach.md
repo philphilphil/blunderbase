@@ -5,7 +5,15 @@
 Blunderbase enthält keine eigene KI. Unter **Assistent** verbindest du die, die du ohnehin
 benutzt: jeden Client, der MCP spricht. Blunderbase stellt unter `/mcp` streamable HTTP
 bereit, unter derselben Adresse wie die Web-App. Der Assistent liest also dieselbe Datenbank
-wie die App: deine Partien, keine Allgemeinplätze.
+wie die App: deine Partien, keine Allgemeinplätze. **Assistent** findest du im Hilfemenü,
+dem `?` unten in der linken Leiste, und in der Befehlspalette.
+
+Auf einer neuen Installation ist der Assistent aus. Solange er aus ist, weist `/mcp` jeden
+Client ab, es lässt sich kein Schlüssel erzeugen, und **Assistent** erklärt, was der
+Assistent ist, mit einem Knopf **Assistenten einschalten**; denselben Schalter gibt es
+unter **Einstellungen › Funktionen**, siehe [Funktionen](settings.md#features). Er wirkt
+sofort, ohne Neustart. Schaltest du ihn wieder aus, bleiben deine Schlüssel erhalten und
+gelten wieder, sobald er an ist.
 
 ## Einen Schlüssel erzeugen { #mint-a-key }
 

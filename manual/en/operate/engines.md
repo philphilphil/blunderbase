@@ -8,9 +8,34 @@ The Docker image ships **Stockfish** at `/usr/games/stockfish`; `stockfish` on `
 reaches the same binary, and either spelling works in the path field. **Maia** is a separate
 download in every case.
 
+## Stockfish on first start
+
+A new installation registers Stockfish by itself, so it analyses its first import without
+a visit to this page. On its first start the server looks for `stockfish` on `PATH`
+(`stockfish.exe` on Windows), then at `/usr/games/stockfish`, `/opt/homebrew/bin/stockfish`
+and `/usr/local/bin/stockfish`. The first one it finds is added exactly as **Add an engine**
+would add it — probed, with ID `stockfish`, no options set — and, being the first UCI
+engine, it takes the Analysis role.
+
+In the Docker image this always succeeds. The desktop app does not bundle Stockfish; it
+finds one that is installed, for example with Homebrew. The look happens once:
+
+- An installation that already has an engine, of any kind and on any machine, is left as
+  it is.
+- Once Stockfish has been registered, removing it is final: it does not come back at the
+  next start.
+- A Stockfish that is found but does not answer as an engine is named in the log and not
+  tried again.
+- When nothing is found, the log says so in one line, and the next start looks again — so
+  installing Stockfish and restarting is enough.
+
+Add by hand anything else: Maia, another engine, Stockfish with `Threads` and `Hash` of
+your choosing (or set them on the `stockfish` row's card), or Stockfish at a path not on
+that list.
+
 ## The Engines page
 
-**Compute › Engines** is what is installed, in two parts from top to bottom.
+**Settings › Engines** is what is installed, in two parts from top to bottom.
 
 *What runs what*: one row each for Analysis and Human moves, naming the engine assigned
 to it and, when it cannot run, saying why in words.
@@ -178,7 +203,7 @@ To use it:
 
 3. Give it the **Human moves** role.
 
-The rating Maia is asked at is a single application setting, **Analysis › Maia**, not a
+The rating Maia is asked at is a single application setting, **Settings › Analysis**, not a
 per-engine one, so nothing ever asks about two different players. It is clamped to
 1100–2000, and an engine that declares its own bounds narrows that further.
 

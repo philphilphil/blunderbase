@@ -35,6 +35,8 @@ engines.
 
 from __future__ import annotations
 
+import logging
+import os
 import shutil
 import time
 from dataclasses import dataclass, replace
@@ -92,6 +94,21 @@ ROLE_LABELS: dict[EngineRole, str] = {
 # loud, so nothing on this host is tempted to `stat`, split or start it.
 PATH_SCHEMES = ("wasm",)
 SCHEME_SEPARATOR = ":"
+
+# What a fresh installation registers by itself, and where it looks. PATH first — on Windows
+# `shutil.which` tries PATHEXT, so a `stockfish.exe` on PATH is found by the same name — and
+# then the places a package manager puts it, because a desktop app started from Finder runs
+# with a PATH that has none of Homebrew in it. `/usr/games` is Debian's, which is the Docker
+# image's. The row is named `stockfish`, which cannot collide: it is only ever written into
+# an installation with no engine rows at all.
+STOCKFISH_NAME = "stockfish"
+STOCKFISH_LOCATIONS = (
+    "/usr/games/stockfish",
+    "/opt/homebrew/bin/stockfish",
+    "/usr/local/bin/stockfish",
+)
+
+logger = logging.getLogger(__name__)
 
 
 class EngineServiceError(RuntimeError):
@@ -244,6 +261,73 @@ def add_engine(
     session.add(engine)
     session.commit()
     assign_default_roles(session, engine)
+    return engine
+
+
+def find_stockfish() -> str | None:
+    """The first Stockfish this machine has, as a path to store, or None.
+
+    The path is stored as found rather than resolved: `/opt/homebrew/bin/stockfish` is a link
+    that survives `brew upgrade`, and the versioned file it points at does not.
+    """
+    found = shutil.which(STOCKFISH_NAME)
+    if found:
+        return found
+    for location in STOCKFISH_LOCATIONS:
+        if Path(location).is_file() and os.access(location, os.X_OK):
+            return location
+    return None
+
+
+def register_found_stockfish(
+    session: Session,
+    *,
+    locate: Callable[[], str | None] | None = None,
+    probe: ProbeFn | None = None,
+) -> Engine | None:
+    """On a fresh installation, register the Stockfish this machine has. Once, ever.
+
+    Called at the serve process's start, so a new installation analyses its first import
+    without a visit to the Engines page. The engine is added exactly as the Add-engine form
+    adds one — probed, no options, and holding the Analysis role because it is the first UCI
+    engine (`add_engine` → `assign_default_roles`). Never fatal: whatever goes wrong is one
+    log line, and the caller carries on starting.
+
+    The once-only rule, kept in `app_settings`' `engine_discovery_done` row:
+
+    - **Any engine row marks it done**, with nothing added. That is every installation that
+      predates this, and every one whose owner (or a runner) got there first.
+    - **A registration marks it done**, so an owner who deletes the row does not get it back
+      at the next restart.
+    - **A binary that fails its probe marks it done** too. It is named in the warning, and
+      trying again on every boot would start a broken process — up to the probe's timeout —
+      and repeat the warning each time.
+    - **Finding nothing does not.** Installing Stockfish and restarting is then enough. What
+      that costs on each boot of an installation that never has one is a PATH lookup, three
+      `stat`s and one info line.
+    """
+    if app_settings_service.get_engine_discovery_done(session):
+        return None
+    if session.scalar(select(Engine.id).limit(1)) is not None:
+        app_settings_service.set_engine_discovery_done(session)
+        return None
+    path = (locate or find_stockfish)()
+    if path is None:
+        logger.info(
+            "no Stockfish found on PATH or in %s; add an engine on Settings > Engines",
+            ", ".join(STOCKFISH_LOCATIONS),
+        )
+        return None
+    try:
+        engine = add_engine(session, STOCKFISH_NAME, path, probe=probe)
+    except EngineServiceError as exc:
+        session.rollback()
+        logger.warning("found Stockfish at %s but did not register it: %s", path, exc)
+        app_settings_service.set_engine_discovery_done(session)
+        return None
+    app_settings_service.set_engine_discovery_done(session)
+    version = f" {engine.version}" if engine.version else ""
+    logger.info("registered engine %r%s at %s", engine.name, version, path)
     return engine
 
 

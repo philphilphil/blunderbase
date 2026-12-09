@@ -180,6 +180,13 @@ export interface AppSettings {
   correspondence_enabled?: number | null
   correspondence_multipv?: number | null
   /**
+   * The other switch of Settings › Features, 0 or 1 and off on a fresh installation: the
+   * AI assistant (`/mcp` answers and keys can be minted only while it is on), and with it
+   * the live board (its rail entry and `/live`), which only an assistant can drive.
+   * Optional and carried by `completeUpdate` for the reason `correspondence_enabled` is.
+   */
+  assistant_enabled?: number | null
+  /**
    * Engine processes this host runs at once, 1 to 64 — passes, analysis boards and
    * correspondence searches together, applied live: a save resizes the running workers.
    * Null is the machine's cores minus two — and while `BLUNDERBASE_ANALYSIS_CONCURRENCY` is

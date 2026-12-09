@@ -14,6 +14,9 @@ import { McpPage } from './McpPage'
 
 type Route = unknown | { status: number; body: unknown }
 
+/** The settings of a deployment whose owner has switched the assistant on. */
+const ASSISTANT_ON = { maia_target_elo: 2000, maia_elos: [2000], assistant_enabled: 1 }
+
 /** `METHOD /path`, with the `/api` prefix the client adds taken back off. */
 function routeKey(input: RequestInfo | URL, init?: RequestInit): string {
   const path = String(input).split('?')[0]!.replace(/^\/api/, '')
@@ -24,7 +27,9 @@ function routeKey(input: RequestInfo | URL, init?: RequestInit): string {
  * Routes are keyed by `METHOD /path` so a case can answer the list one way and the create
  * another. Returns the mock so a case can assert on what was asked for.
  */
-function stubFetch(routes: Record<string, Route>) {
+function stubFetch(given: Record<string, Route>) {
+  // The assistant switched on unless a case says otherwise: most of these are about keys.
+  const routes: Record<string, Route> = { 'GET /settings': ASSISTANT_ON, ...given }
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const key = routeKey(input, init)
     const route = routes[key]
@@ -212,21 +217,21 @@ describe('McpPage', () => {
     )
   })
 
-  it('points at the import page for a database with nothing in it yet', () => {
+  it('points at the import page for a database with nothing in it yet', async () => {
     stubFetch({ 'GET /mcp-keys': [] })
     renderPage(<McpPage />)
 
-    expect(screen.getByRole('link', { name: 'Import some games' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Import some games' })).toHaveAttribute(
       'href',
       '/library/import',
     )
   })
 
-  it('names the deployment key on a server, and says nothing about an open app', () => {
+  it('says the password cannot connect a client on a server, and nothing about an open app', async () => {
     stubFetch({ 'GET /mcp-keys': [] })
     renderPage(<McpPage />)
 
-    expect(screen.getByText('BLUNDERBASE_MCP_BEARER_KEY')).toBeInTheDocument()
+    expect(await screen.findByText(/your password cannot be used/)).toBeInTheDocument()
     expect(screen.queryByText(/only while the Blunderbase app is open/)).not.toBeInTheDocument()
   })
 
@@ -241,12 +246,11 @@ describe('McpPage', () => {
       </RuntimeCapabilitiesProvider>,
     )
 
-    expect(screen.getByText(/only while the Blunderbase app is open/)).toHaveTextContent(
+    expect(await screen.findByText(/only while the Blunderbase app is open/)).toHaveTextContent(
       /this computer alone/,
     )
-    // A deployment's environment variable and a make target mean nothing in the app.
-    expect(screen.queryByText('BLUNDERBASE_MCP_BEARER_KEY')).not.toBeInTheDocument()
-    expect(screen.queryByText('make mcp-key')).not.toBeInTheDocument()
+    // The app has no password, so the server's footnote about one means nothing here.
+    expect(screen.queryByText(/your password cannot be used/)).not.toBeInTheDocument()
     // The snippets are still this page's own origin: the shell's loopback port.
     await userEvent.click(await screen.findByRole('button', { name: /Copy config/ }))
     const config = JSON.parse(writeText.mock.calls[0]![0])
@@ -264,5 +268,47 @@ describe('McpPage', () => {
     )
 
     expect(screen.queryByText(/only while the Blunderbase app is open/)).not.toBeInTheDocument()
+  })
+})
+
+describe('McpPage with the assistant switched off', () => {
+  const OFF = { maia_target_elo: 2000, maia_elos: [2000], analysis_nodes: 123_000 }
+
+  it('says what the assistant is and offers to turn it on, with no keys or snippets', async () => {
+    const fetchMock = stubFetch({ 'GET /settings': OFF, 'GET /mcp-keys': [LAPTOP] })
+    renderPage(<McpPage />)
+
+    expect(
+      await screen.findByRole('heading', { name: 'The AI assistant is off' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Turn on the assistant' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Settings › Features' })).toHaveAttribute(
+      'href',
+      '/settings/features',
+    )
+    // The tour's assistant step still finds its anchor.
+    expect(document.querySelector('[data-tour="assistant"]')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /Copy config/ })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('New key name')).not.toBeInTheDocument()
+    expect(requested(fetchMock)).not.toContain('GET /mcp-keys')
+  })
+
+  it('turns it on in place, sending the whole settings record', async () => {
+    const fetchMock = stubFetch({
+      'GET /settings': OFF,
+      'PUT /settings': { ...OFF, assistant_enabled: 1 },
+      'GET /mcp-keys': [],
+    })
+    renderPage(<McpPage />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Turn on the assistant' }))
+
+    await waitFor(() => expect(requested(fetchMock)).toContain('PUT /settings'))
+    const put = fetchMock.mock.calls.find(([input, init]) => routeKey(input, init) === 'PUT /settings')
+    const body = JSON.parse(String(put![1]!.body))
+    // A PUT is a replace: the analysis budget rides along rather than being cleared.
+    expect(body).toMatchObject({ assistant_enabled: 1, analysis_nodes: 123_000 })
+    // The answer lands in the settings cache, and the page becomes the keys page.
+    expect(await screen.findByLabelText('New key name')).toBeInTheDocument()
   })
 })

@@ -1,6 +1,6 @@
 # Machines
 
-**Compute › Machines** is where engines run, how much runs at once, and what is running
+**Settings › Machines** is where engines run, how much runs at once, and what is running
 now: one card per host. [Engines](engines.md) is what is installed; this page is what it
 runs on.
 
@@ -50,7 +50,7 @@ be holding it — and says in words when the cap at full load would exceed the m
 processes of a four-thread Stockfish are twenty-four threads; on eight cores that thrashes,
 and the line says so. Lower the cap, or give a row fewer threads on Engines. Threads are
 per engine; how many processes is per machine. While
-[correspondence mode](../guide/analysis.md#correspondence) is off only the engine holding
+[correspondence mode](../guide/settings.md#features) is off only the engine holding
 Analysis is priced, because nothing else runs here unless you pick another in a game's
 **Analyse…**.
 

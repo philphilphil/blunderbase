@@ -288,7 +288,7 @@ export function ServerCard({
             {local.workers ? (
               <Trans>
                 {local.queued} queued, {local.running} running here. Add or edit engines on{' '}
-                <TextLink to="/compute/engines" placement="inline">
+                <TextLink to="/settings/engines" placement="inline">
                   Engines
                 </TextLink>
                 .
@@ -296,7 +296,7 @@ export function ServerCard({
             ) : (
               <Trans>
                 Add or edit engines on{' '}
-                <TextLink to="/compute/engines" placement="inline">
+                <TextLink to="/settings/engines" placement="inline">
                   Engines
                 </TextLink>
                 .

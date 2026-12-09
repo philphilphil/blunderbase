@@ -1,15 +1,32 @@
 # Einstellungen
 
-## Sprache wechseln { #change-the-language }
+**Einstellungen** ist der letzte Eintrag in der Seitenleiste, nach Bibliothek und Analyse.
+Er öffnet **Allgemein**, und solange du auf einer seiner Seiten bist, stehen die Seiten
+darunter: **Allgemein**, **Funktionen**, **Analyse**, **Fernschach**, **Engines**,
+**Maschinen** und **Konto**. Fernschach steht nur da, solange der Modus unter
+[Funktionen](#features) eingeschaltet ist. Konto gibt es nur, wo Blunderbase ein Passwort
+hat; die Desktop-App und die öffentliche Demo haben keins. Das `?` in der Ecke ganz unten in
+der Leiste, neben den Engine-Zeilen, öffnet das [Hilfemenü](#the-help-menu).
 
-Das Einstellungsmenü öffnet sich über **Einstellungen** unten in der linken Leiste. In der Zeile
-**Sprache** wechselst du zwischen Deutsch und Englisch. Die Einstellung
+Die Konten, aus denen deine Partien kommen, stellst du unter [Bibliothek](library.md) ein,
+den KI-Assistenten auf seiner eigenen Seite, siehe [Dein KI-Assistent](coach.md). Am Ende
+dieses Kapitels steht, was du dort einstellst, wo du es brauchst: der Schalter **Engine
+ausblenden**, das Brett, die Tour, die Befehlspalette und die Tastenkürzel.
+
+## Allgemein { #general }
+
+Wie Blunderbase in diesem Browser aussieht und spricht. Jede Wahl gilt sofort; zu
+speichern gibt es nichts.
+
+### Sprache wechseln { #change-the-language }
+
+**Sprache** wechselt zwischen Deutsch und Englisch. Die Einstellung
 gehört zum Browser, nicht zum Konto: das Handy auf Deutsch und der Rechner auf Englisch ist
 also kein Problem. Die Seite lädt dabei neu, speichere eine offene Notiz vorher.
 
-## Datumsformat wählen { #choose-the-date-format }
+### Datumsformat wählen { #choose-the-date-format }
 
-Die Zeile **Datumsformat** legt fest, wie Blunderbase jedes Datum schreibt: in der
+**Datumsformat** legt fest, wie Blunderbase jedes Datum schreibt: in der
 Partienliste und im Kopf einer Partie, im Explorer, in den Notizen, bei den Sammlungen, in
 der Suche, auf der Übersicht und in der Statistik, im Importverlauf und bei den
 Fernpartien. Die Auswahl zeigt das heutige Datum in jedem Format, damit du siehst, was du
@@ -28,11 +45,137 @@ ist weiterhin nach Monaten beschriftet, Okt. 2026, weil es Monate meint und kein
 die Datumsfelder in den Filtern sind die deines Browsers. Wie die Sprache bleibt das Format
 in diesem Browser.
 
-## Erscheinungsbild wechseln { #switch-the-theme }
+### Erscheinungsbild wechseln { #switch-the-theme }
 
-Ebenfalls im Einstellungsmenü, in der Zeile **Erscheinungsbild**: **Dunkel**, **Hell** oder
-**System**. System richtet sich nach der Einstellung deines Rechners und wechselt mit ihr.
-Dunkel ist die Voreinstellung.
+**Erscheinungsbild**: **Dunkel**, **Hell** oder **System**. System richtet sich nach der
+Einstellung deines Rechners und wechselt mit ihr. Dunkel ist die Voreinstellung. Dieselbe
+Wahl ist auch die erste Zeile im Hilfemenü, damit du umschalten kannst, ohne die Seite zu
+verlassen, auf der du gerade bist.
+
+## Funktionen { #features }
+
+**Einstellungen › Funktionen** schaltet die Teile von Blunderbase ein, die du zum
+Importieren und Nachlesen deiner Partien nicht brauchst. Auf einer neuen Installation sind
+beide aus, damit der erste Blick nur zeigt, was alle benutzen; eine Installation, die
+schon in Gebrauch war, als es diese Seite noch nicht gab, hat den KI-Assistenten
+behalten. Jeder Schalter wirkt, sobald du ihn umlegst – zu speichern oder neu zu starten
+gibt es nichts.
+
+| Funktion | Was du bekommst |
+|---|---|
+| **Fernschach** | Den [Fernschachmodus](correspondence.md): Partien über Tage oder Wochen, jede mit einem Baum von Kandidatenzügen, den deine Engines durchsuchen. Bringt **Fernschach** in die Seitenleiste, mit den Partien, in denen du am Zug bist, und seine Seite mit Zahlen unter Einstellungen |
+| **KI-Assistent** | Lässt Claude oder jeden MCP-Client diese Datenbank so lesen wie die App, siehe [Dein KI-Assistent](coach.md). Bringt **Live** in die Seitenleiste: das [Live-Brett](live.md), das dein Assistent steuert, während ihr redet – er zeigt Partien und Stellungen, spielt Züge und zeichnet darauf. Ist er aus, weist `/mcp` jeden Client ab, und es lässt sich kein Schlüssel erzeugen; vorhandene Schlüssel bleiben und gelten wieder, sobald er an ist |
+
+Schaltest du eine Funktion aus, verschwindet sie aus der Seitenleiste und der
+Befehlspalette, und ihre Seiten schicken dich hierher. Gelöscht wird nichts:
+Fernschachpartien, ihre Bäume und deine Notizen sind alle wieder da, wenn du sie
+einschaltest. Die öffentliche Demo hat keine Zeile **KI-Assistent**, denn sie bedient gar
+kein MCP.
+
+## Analyse { #analysis }
+
+**Einstellungen › Analyse** legt fest, was die Engines mit jeder Partie tun: zuerst
+**Engine-Durchläufe**, darunter **Maia**. Jeder Abschnitt hat sein eigenes **Speichern** –
+eine Änderung im einen wird übernommen oder verworfen, ohne den anderen zu berühren.
+
+### Wie viel rechnet ein Durchlauf? { #how-much-work-does-a-pass-do }
+
+Die Karte **Analysedurchlauf** legt das Knotenbudget der Importanalyse fest (voreingestellt
+500.000) und wie viele Varianten sie behält (1 bis 5, voreingestellt zwei); unter
+**Zugklassifizierung** stehen die drei Schwellen, an denen gemessen wird, was ein Zug
+[gekostet](analysis.md#what-did-a-move-cost) hat – sie müssen ansteigen. Budget und
+Variantenzahl werden beim Einreihen auf den Durchlauf kopiert; eine Änderung gilt also für
+den nächsten. Von hier nimmt auch **Analysieren …** seine Knotenzahl, wenn du Knoten wählst,
+und die Variantenzahl, solange du keine eintippst. Ein leeres Feld heißt: die
+Voreinstellung gilt.
+
+### Die Engine bei neuen Partien ausblenden { #hide-the-engine-on-new-games }
+
+Die Karte **Neue Partien** hat **Engine ausblenden bei**, und jede Auswahl nennt die
+Bedenkzeiten, für die sie gilt: **Nichts**, **Jede Partie**, **Blitz, Schnellschach und
+Klassisch**, **Schnellschach und Klassisch** oder **Nur Klassisch**. Eine Partie, die du von
+da an mit einer dieser Bedenkzeiten importierst, wird wie gewohnt analysiert, kommt aber
+stumm an: keine Bewertung, keine Markierung, kein Verlauf und keine Variante, bis du in der
+Zeile unter dem Brett dieser Partie **Engine zeigen** drückst. Der Gedanke: erst die eigene
+Partie lesen – wo ist sie gekippt? –, dann fragen; das lohnt bei einer Partie, über die du
+nachgedacht hast, und nicht bei der Bullet-Partie, bei der du es nicht hast.
+
+Eine Partie ganz ohne Bedenkzeit – ein PGN einer Partie am Brett – zählt als klassisch, wird
+also von jeder Auswahl außer **Nichts** erfasst, und eine importierte Fernschachpartie
+ebenso. Partien, die schon in der Bibliothek sind, bleiben, wie sie sind; ebenso die Partien
+von Blunderbases eigenem Fernschach-Modus und Musterpartien aus dem Referenz-Explorer. In
+der Partienliste und auf der Startseite zeigt so eine Partie ein Auge statt ihres
+schlechtesten Zugs. `⇧E` blendet weiterhin alles überall aus, zusätzlich dazu; der
+Unterschied ist, dass `⇧E` ein Schalter des Browsers ist und dies an jeder Partie
+gespeichert wird.
+
+### Was wird Maia gefragt? { #what-is-maia-asked }
+
+Der Abschnitt **Maia** legt fest, welche Spielstärken gefragt werden – bis zu fünf
+Wertungen zwischen 1100 und 2000, eine frische Installation fragt nur 2000. Trag eine unter
+**Eine Stufe hinzufügen** ein und drück **Hinzufügen**, oder nimm eine mit dem × daran
+heraus. Danach kommen zwei Schalter: **Maia beim Analysedurchlauf** – voreingestellt an;
+dann schaut Maia bei jedem Durchlauf mit, bei der Importanalyse wie bei denen, die du
+anforderst – und **Nach beiden Seiten fragen**: aus betrachtet nur deine Züge, an sagt auch
+die des Gegners voraus. **Speichern** übernimmt die Änderungen. Eine Variante liefert Maia
+nie: ein Blick ohne Suche ergibt eine Verteilung von Zügen, keine Fortsetzung (siehe
+[Warum zwei Engines?](analysis.md#why-are-there-two-engines)). Neue Stufen gelten für
+Partien, die danach analysiert werden; **Fehlende Stufen nachtragen** unter
+[Analyse](analysis.md#what-is-left-to-analyse) ergänzt sie bei den Partien, die du schon
+hast.
+
+## Fernschach { #correspondence }
+
+**Einstellungen › Fernschach** hält die Zahlen, mit denen eine neue Partie und eine neue
+Suche starten. Die Seite gibt es nur, solange der Modus unter [Funktionen](#features)
+eingeschaltet ist; ist er aus – die Voreinstellung –, steht **Fernschach** weder in der
+Seitenleiste noch unter Einstellungen, und seine Seiten schicken dich zu den Funktionen.
+
+| Einstellung | |
+|---|---|
+| **Linien pro Suche** | Wie viele Kandidatenvarianten eine Engine behält, wenn sie auf eine Stellung eines Fernschachbaums angesetzt wird, 1 bis 5, voreingestellt drei |
+| **Knoten pro Aufgabe** | Was eine Aufgabe kostet, voreingestellt vierzig Millionen: ein bis zwei Minuten einer modernen Engine – gerade so, dass eine Erweiterung über ein Dutzend Stellungen fertig wird, während du noch aufs Brett schaust. Der Wert wird beim Einreihen auf die Aufgabe kopiert; änderst du ihn, gilt er für die nächste |
+| **Linien pro Aufgabe** | Wie viele Kandidatenvarianten eine Aufgabe behält, 1 bis 5, voreingestellt drei – und damit, wie breit eine Erweiterung sein kann, denn die Kinder entstehen aus diesen Varianten |
+| **Veraltet unter Tiefe** | Unter dieser Tiefe wird ein gespeichertes Urteil im Baum als veraltet markiert, 1 bis 100, voreingestellt dreißig. Die andere Hälfte braucht keine Zahl: Ein Urteil von einer Version der Engine, die nicht mehr installiert ist, ist veraltet, wie tief es auch ging |
+
+Eine Engine-Einstellung gibt es nicht: Welche Engine sucht oder eine Aufgabe abarbeitet,
+wählst du an der Stellung, im Dialog, aus allen eingeschalteten Engines – siehe
+[Eine Stellung rechnen lassen](correspondence.md#search-a-position). Vorgeschlagen wird die
+Engine mit der Rolle **Analyse**. Und es gibt hier keine Platzzahl: Wie viele Suchen
+dieser Rechner gleichzeitig laufen lässt, ist eine Eigenschaft der Maschine, eingestellt
+neben der Obergrenze der Warteschlange unter
+[Maschinen](../operate/runners.md#how-much-at-once).
+
+Ein leeres Feld heißt: die Voreinstellung gilt. Was der Modus selbst tut, steht unter
+[Fernschach](correspondence.md); wie du ihm eine eigene Engine gibst, unter
+[Engines](../operate/engines.md).
+
+## Engines { #engines }
+
+**Einstellungen › Engines** zeigt, was installiert ist: welche Engine welche Aufgabe hat,
+**Analyse** und **Menschliche Züge**, und jede Engine mit ihrer Maschine, `Threads`, `Hash`
+und ob sie eingeschaltet ist; ein Klick auf eine Zeile öffnet die Karte der Engine. **Engine
+hinzufügen** in der oberen Leiste richtet eine über ihren Pfad auf diesem Server ein.
+Analysiert wird erst, wenn eine Engine die Rolle **Analyse** hat – deshalb hält die Tour
+hier. Ausführlich beschrieben ist die Seite unter Betrieb, in
+[Engines](../operate/engines.md).
+
+## Maschinen { #machines }
+
+**Einstellungen › Maschinen** zeigt, wo die Engines laufen und wie viel gleichzeitig: eine
+Karte für diesen Server mit den Obergrenzen, gegen die hier alles zählt, eine für die Engine
+dieses Browsers und eine je externem Runner, jede mit dem, was gerade auf ihr läuft.
+**Externer Runner** in der oberen Leiste meldet einen eigenen Rechner an, der Engine-Arbeit
+übernimmt. Die öffentliche Demo hat keine eigenen Maschinen und zeigt stattdessen die
+Engines. Das ganze Kapitel ist [Maschinen](../operate/runners.md).
+
+## Konto { #account }
+
+Nur wo Blunderbase ein Passwort hat – nicht in der Desktop-App, die ihr Fenster selbst
+entsperrt, und nicht in der öffentlichen Demo. **Passwort ändern** fragt nach dem
+derzeitigen Passwort und zweimal nach dem neuen; jeder andere Browser wird abgemeldet,
+dieser bleibt angemeldet. **Abmelden** beendet die Sitzung in diesem Browser und lässt die
+Bibliothek, wie sie ist.
 
 ## Die Engine ausblenden { #hide-the-engine }
 
@@ -54,8 +197,9 @@ geschrieben ist.
 
 Wenn du die Ruhe nur bei *neuen* Partien willst – jede erst durchgehen, wie sie
 hereinkommt, dann die Engine für sie einschalten –, ist das eine Einstellung der
-Bibliothek und nicht des Browsers: **Analyse › Engine-Durchläufe › Neue Partien**,
-beschrieben unter [Analyse](analysis.md#hide-the-engine-on-new-games).
+Bibliothek und nicht des Browsers: **Einstellungen › Analyse › Neue Partien**,
+beschrieben unter
+[Die Engine bei neuen Partien ausblenden](#hide-the-engine-on-new-games).
 
 ## Das Brett einstellen { #set-up-the-board }
 
@@ -75,9 +219,20 @@ Seite, auf der du ihn geschlossen hast.
 | | **Ein einzelner Zug** | Ob das Zeigen auf einen Zug der Variante diese Stellung zeigt, und wie viele Züge danach gezeichnet werden |
 | | **Abspielen**, **Planüberlagerung** | Tempo und Wiederholung beim Abspielen, oder ob die Figuren auf dem Brett unter den Geisterfiguren zurücktreten – nur bei diesen beiden zu sehen |
 
+## Das Hilfemenü { #the-help-menu }
+
+Das `?` in der Ecke ganz unten in der linken Leiste, neben den Engine-Zeilen, öffnet ein
+Menü für das, wonach man mitten in der Arbeit greift: **Erscheinungsbild**, das Farbschema zum schnellen
+Umschalten; **Tastenkürzel**; **Assistent**, die Seite, über die du einen KI-Assistenten
+anbindest oder ihn einschaltest, solange er aus ist (wo diese Installation einen bedient);
+**Handbuch zu dieser Seite**, das dieses
+Handbuch beim Kapitel über den Bildschirm öffnet, auf dem du gerade bist; **Tour erneut
+anzeigen**; und klein darunter die Version mit einem Link zu den Änderungen und zum
+Quelltext.
+
 ## Die Tour wiederholen { #replay-the-tour }
 
-**Tour erneut anzeigen** im Einstellungsmenü startet die Tour in fünf Schritten neu. **Zurück** und
+**Tour erneut anzeigen** im Hilfemenü startet die Tour in fünf Schritten neu. **Zurück** und
 **Weiter** führen hindurch, **Überspringen** oder `Esc` beendet sie. Schritte, deren
 Bedienelement gerade nicht auf dem Bildschirm ist, werden ausgelassen.
 
@@ -91,7 +246,7 @@ aufgelistet. `↵` öffnet den markierten Eintrag.
 
 ## Alle Tastenkürzel { #every-keyboard-shortcut }
 
-`?` oder **Tastenkürzel** im Einstellungsmenü zeigt die Tasten, die auf dem aktuellen Bildschirm
+`?` oder **Tastenkürzel** im Hilfemenü zeigt die Tasten, die auf dem aktuellen Bildschirm
 gelten.
 
 ### Überall { #anywhere }

@@ -11,7 +11,7 @@ from pydantic import SecretStr, ValidationError
 from backend.api.app import create_app
 from backend.api.auth import COOKIE_NAME, DESKTOP_TOKEN_HEADER
 from backend.config import Settings
-from tests.conftest import API_BASE_URL
+from tests.conftest import API_BASE_URL, assistant_on_for
 from tests.test_mcp_http import INITIALIZE, MCP_HEADERS
 
 TOKEN = "a" * 64
@@ -115,9 +115,12 @@ def test_remote_runners_are_absent_but_local_capacity_remains(desktop: TestClien
     assert status.json()["local"]["name"] == "local"
 
 
-def test_desktop_mints_a_key_that_opens_mcp_on_loopback(desktop: TestClient) -> None:
+def test_desktop_mints_a_key_that_opens_mcp_on_loopback(
+    desktop: TestClient, settings: Settings
+) -> None:
     """No password on desktop, so nothing but a minted key opens `/mcp` — and the desktop
     token guard does not stand in front of it: a client has the key, never the launch secret."""
+    assistant_on_for(settings)
     assert desktop.post("/mcp", json=INITIALIZE, headers=MCP_HEADERS).status_code == 401
 
     unlock(desktop)
@@ -239,6 +242,9 @@ def test_demo_hands_out_no_whole_library_download(demo: TestClient) -> None:
 
 def test_demo_has_no_coach_and_mints_no_runner(demo: TestClient) -> None:
     assert demo.get("/api/mcp-keys").status_code == 404
+    # No `/mcp` either: nothing is mounted, so there is no door for any key to open.
+    assert demo.app.state.mcp is None
+    assert "/mcp" not in {getattr(route, "path", None) for route in demo.app.router.routes}
     assert demo.post("/auth/setup", json={"password": "valid-password"}).status_code == 404
     # The runner door is mounted — the owner's machines may serve the demo's board — but
     # nobody gets a key here: creating a runner is a write, and the demo refuses writes.

@@ -1,18 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import {
-  Bot,
-  CalendarDays,
-  ChevronUp,
-  CircleHelp,
-  Compass,
-  KeyRound,
-  Keyboard,
-  Languages,
-  LogOut,
-  Palette,
-  Settings,
-  Users,
-} from 'lucide-react'
+import { BookOpen, Bot, CircleHelp, Compass, Keyboard, Palette } from 'lucide-react'
 import {
   useEffect,
   useLayoutEffect,
@@ -26,21 +13,15 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
-import { Segmented } from '@/components/ui/segmented'
-import { useLogout } from '@/lib/api/queries'
 import { useLocale } from '@/lib/i18n/I18nProvider'
-import { LOCALE_NAMES, LOCALES, type Locale } from '@/lib/i18n/locale'
 import { REPO_URL } from '@/lib/links'
 import { manualUrl } from '@/lib/manual'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { useTour } from '@/lib/tour/TourProvider'
-import { cn } from '@/lib/utils'
 import { VERSION_LABEL } from '@/lib/version'
-import { ChangePasswordDialog } from '@/routes/auth'
 
 import { usePageChrome } from './PageChrome'
 import { useShortcutsOverlay } from './ShortcutsOverlay'
-import { DateFormatPicker } from './DateFormatPicker'
 import { ThemeToggle } from './ThemeToggle'
 
 /**
@@ -75,65 +56,68 @@ const MENU_ITEM = '[role="menuitem"]:not([disabled])'
 const FOCUSABLE =
   'button:not([disabled]):not([tabindex="-1"]), a[href], [tabindex]:not([tabindex="-1"])'
 
-/** A setting row: its name on the left, the `Segmented` that sets it on the right. */
+/** The Appearance row: its name on the left, the `Segmented` that sets it on the right. */
 const FIELD = 'flex items-center gap-2 py-1 pr-1 pl-2 text-label text-soft'
 
-/** Where the menu stands: its bottom-left corner a step above the trigger's top-left. */
+/**
+ * Where the menu stands: its bottom edge a step above the trigger, its left edge at the
+ * left of the row the trigger sits in. The trigger is a square at the row's right end, and
+ * a 20rem menu hung from there would run off a phone's drawer; the row's left is where the
+ * menu stood when the whole row was its trigger.
+ */
 function placeAbove(trigger: HTMLElement | null): CSSProperties {
   if (!trigger) return {}
+  const row = (trigger.parentElement ?? trigger).getBoundingClientRect()
   const rect = trigger.getBoundingClientRect()
-  return { left: Math.max(rect.left, 8), bottom: window.innerHeight - rect.top + 4 }
+  return { left: Math.max(row.left, 8), bottom: window.innerHeight - rect.top + 4 }
 }
 
 /**
- * Settings, at the bottom of the rail: a gear, the word and a `⌃`, as one row
- * (`variant="row"`), or the gear alone in the folded rail (`variant="icon"`). It opens the
- * menu upward, because it is the last thing in its column; `⌃` rather than the picker's `⇅`,
- * since this opens a menu of things to do and not a value to choose.
+ * Help, at the bottom of the rail: a `?` square in the foot's corner beside the engine
+ * lines, opening its menu upward, because it is the last thing in its column.
  *
- * A gear and not a person. It used to be the owner's initials and name, borrowed from a
+ * It was the Settings menu — the whole row, a gear, the word and a `⌃` — and held the
+ * language, the date format and the session as well. Those are settings, and settings have
+ * pages now (`routes/settings/`), reached from the Settings entry in the rail's list; a
+ * second thing called Settings in the foot would leave the reader to guess which one holds
+ * what. What stayed here is what is reached for mid-task and never set: help and a few
+ * quick actions, so it is named Help, and the mark is a `?`. A square rather than a word:
+ * it shares its row with the engine names, which need the width, and the `?` is the mark
+ * every app uses for this menu.
+ *
+ * Not a person either. It used to be the owner's initials and name, borrowed from a
  * connected chess account — but Blunderbase has no user of its own: one library, one owner,
- * and on the desktop not even a sign-in. With two accounts the row had to pick a name, with
- * none it said "Account", and nothing in the menu was about a person anyway. Who the owner
- * plays as is said where it decides something: Mine / Others, the bold name in a row, and
- * Library › Accounts.
+ * and on the desktop not even a sign-in.
  *
- * The menu holds everything about the installation rather than about the games, in the
- * order it is reached for: the settings set once and left (Appearance and Language, each
- * the app's one `Segmented`, and the date format, a picker since six dates do not fit
- * across) and the keyboard shortcuts; the ways into the installation
- * (the accounts the library is made of, the MCP setup); help (this page's chapter of the
- * manual, the tour); the session (changing the password, signing out, only where there is
- * one); and last, as small print, the build's version with what changed and the source. The
- * manual, the source link and the version used to be a row of their own under the rail;
- * they are once-in-a-while things, which is what this menu is for. Each language is named in
- * itself, so the row is legible whatever the page currently speaks.
+ * In the order it is reached for: Appearance, the one setting kept here as a shortcut as
+ * well as on Settings › General, because a dark room or a bright one asks for it at any
+ * moment; the keyboard shortcuts; the MCP setup, which has no rail entry of its own; help
+ * (this page's chapter of the manual, the tour); and last, as small print, the build's
+ * version with what changed and the source.
  *
  * The menu is portalled and fixed rather than hung off the trigger: the rail clips what
  * overflows it (its fold animates its width), and the menu is wider than the rail.
  */
-export function SettingsMenu({ variant = 'row' }: { variant?: 'row' | 'icon' }) {
+export function HelpMenu() {
   const capabilities = useRuntimeCapabilities()
   const { manual } = usePageChrome()
-  const logout = useLogout()
   const tour = useTour()
   const shortcuts = useShortcutsOverlay()
   const { t } = useLingui()
-  const { locale, setLocale } = useLocale()
+  const { locale } = useLocale()
   const [open, setOpen] = useState(false)
-  const [changing, setChanging] = useState(false)
   const [place, setPlace] = useState<CSSProperties>({})
   const trigger = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
 
-  const label = t`Settings`
+  const label = t`Help`
 
   useLayoutEffect(() => {
     if (open) setPlace(placeAbove(trigger.current))
   }, [open])
 
   // Portalled to the end of the page, the menu is not next in the tab order after its
-  // trigger, so opening it moves the focus in (onto the first control, Appearance) and
+  // trigger, so opening it moves the focus in (onto the first control, Appearance's) and
   // Escape hands it back, as `ActionMenu` does for a menu that hangs off its trigger.
   useEffect(() => {
     if (open) menu.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
@@ -166,12 +150,10 @@ export function SettingsMenu({ variant = 'row' }: { variant?: 'row' | 'icon' }) 
   const close = () => setOpen(false)
 
   // The arrows walk the menu's items, as a `role=menu` promises; Tab walks every control in
-  // it, the settings' segments included, and leaving it by Tab closes it rather than
+  // it, Appearance's segments included, and leaving it by Tab closes it rather than
   // leaving it open over the page behind the focus.
   const onMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-    // A select's arrows are its own: on Windows and in Firefox they step through its options.
-    if (event.target instanceof HTMLSelectElement) return
     const items =Array.from(menu.current?.querySelectorAll<HTMLElement>(MENU_ITEM) ?? [])
     if (items.length === 0) return
     const at = items.indexOf(document.activeElement as HTMLElement)
@@ -188,37 +170,19 @@ export function SettingsMenu({ variant = 'row' }: { variant?: 'row' | 'icon' }) 
 
   return (
     <>
-      {variant === 'row' ? (
-        <Button
-          ref={trigger}
-          variant="ghost"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          aria-label={label}
-          onClick={() => setOpen((was) => !was)}
-          className="group h-7 min-w-0 flex-1 justify-start gap-2 px-1 text-left aria-expanded:bg-raised"
-        >
-          <Settings className="size-3.5 flex-none text-dim group-hover:text-ink" aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-data font-normal text-body group-hover:text-ink">
-            {label}
-          </span>
-          <ChevronUp className="size-3 flex-none text-dim" aria-hidden />
-        </Button>
-      ) : (
-        <Button
-          ref={trigger}
-          variant="ghost"
-          size="icon-sm"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          aria-label={label}
-          title={label}
-          onClick={() => setOpen((was) => !was)}
-          className="text-dim aria-expanded:bg-raised"
-        >
-          <Settings className="size-3.5" aria-hidden />
-        </Button>
-      )}
+      <Button
+        ref={trigger}
+        variant="ghost"
+        size="icon-sm"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
+        onClick={() => setOpen((was) => !was)}
+        className="flex-none text-dim aria-expanded:bg-raised"
+      >
+        <CircleHelp className="size-3.5" aria-hidden />
+      </Button>
 
       {open
         ? createPortal(
@@ -237,29 +201,6 @@ export function SettingsMenu({ variant = 'row' }: { variant?: 'row' | 'icon' }) 
                   <Trans>Appearance</Trans>
                 </span>
                 <ThemeToggle />
-              </div>
-              <div className={FIELD}>
-                <span className="inline-flex flex-1 items-center gap-2 whitespace-nowrap">
-                  <Languages className="size-3.5" aria-hidden />
-                  <Trans>Language</Trans>
-                </span>
-                <Segmented<Locale>
-                  label={t`Language`}
-                  size="xs"
-                  value={locale}
-                  onChange={(next) => void setLocale(next)}
-                  options={LOCALES.map((option) => ({
-                    value: option,
-                    label: <span lang={option}>{LOCALE_NAMES[option]}</span>,
-                  }))}
-                />
-              </div>
-              <div className={FIELD}>
-                <span className="inline-flex flex-1 items-center gap-2 whitespace-nowrap">
-                  <CalendarDays className="size-3.5" aria-hidden />
-                  <Trans>Date format</Trans>
-                </span>
-                <DateFormatPicker />
               </div>
               {/*
                 The row prints its key, so opening the list once teaches the `?` that opens
@@ -282,18 +223,18 @@ export function SettingsMenu({ variant = 'row' }: { variant?: 'row' | 'icon' }) 
                   ?
                 </kbd>
               </button>
-              <div className="my-0.5 h-px bg-hairline" />
-
-              {/* The chess accounts this library is made of: what decides "mine". */}
-              <Link to="/library/import" role="menuitem" className={ITEM} onClick={close}>
-                <Users className="size-3.5" aria-hidden />
-                <Trans>Connected accounts</Trans>
-              </Link>
+              {/*
+                The MCP setup has no row in the rail, so this is its one way in by pointer
+                (the palette and the tour are the others).
+              */}
               {capabilities.mcp ? (
-                <Link to="/assistant" role="menuitem" className={ITEM} onClick={close}>
-                  <Bot className="size-3.5" aria-hidden />
-                  <Trans>Assistant</Trans>
-                </Link>
+                <>
+                  <div className="my-0.5 h-px bg-hairline" />
+                  <Link to="/assistant" role="menuitem" className={ITEM} onClick={close}>
+                    <Bot className="size-3.5" aria-hidden />
+                    <Trans>Assistant</Trans>
+                  </Link>
+                </>
               ) : null}
               <div className="my-0.5 h-px bg-hairline" />
 
@@ -311,7 +252,7 @@ export function SettingsMenu({ variant = 'row' }: { variant?: 'row' | 'icon' }) 
                 className={ITEM}
                 onClick={close}
               >
-                <CircleHelp className="size-3.5" aria-hidden />
+                <BookOpen className="size-3.5" aria-hidden />
                 {manual ? <Trans>Manual for this page</Trans> : <Trans>Manual</Trans>}
               </a>
               {/*
@@ -332,36 +273,6 @@ export function SettingsMenu({ variant = 'row' }: { variant?: 'row' | 'icon' }) 
                 <Compass className="size-3.5" aria-hidden />
                 <Trans>Show the tour again</Trans>
               </button>
-              {capabilities.password_auth ? (
-                <>
-                  <div className="my-0.5 h-px bg-hairline" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={ITEM}
-                    onClick={() => {
-                      close()
-                      setChanging(true)
-                    }}
-                  >
-                    <KeyRound className="size-3.5" aria-hidden />
-                    <Trans>Change password</Trans>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={cn(ITEM, 'hover:text-blunder')}
-                    disabled={logout.isPending}
-                    onClick={() => {
-                      close()
-                      logout.mutate()
-                    }}
-                  >
-                    <LogOut className="size-3.5" aria-hidden />
-                    <Trans>Sign out</Trans>
-                  </button>
-                </>
-              ) : null}
               {/*
                 Small print, last: which build this is, a link to what changed in it, and the
                 source. Metadata rather than commands, so `meta` in `dim-2` like every figure.
@@ -398,10 +309,6 @@ export function SettingsMenu({ variant = 'row' }: { variant?: 'row' | 'icon' }) 
             document.body,
           )
         : null}
-
-      {capabilities.password_auth && changing ? (
-        <ChangePasswordDialog onClose={() => setChanging(false)} />
-      ) : null}
     </>
   )
 }

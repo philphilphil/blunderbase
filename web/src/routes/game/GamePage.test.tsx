@@ -1184,7 +1184,7 @@ describe('GamePage', () => {
     // engine to pick is not a step anyone can take.
     expect(await screen.findByText('No engine is set up')).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Analyse…' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Go to Machines' })).toHaveAttribute('href', '/compute/machines')
+    expect(screen.getByRole('link', { name: 'Go to Machines' })).toHaveAttribute('href', '/settings/machines')
     expect(screen.getByRole('button', { name: 'Set up browser engine' })).toBeInTheDocument()
     expect(toast.error).not.toHaveBeenCalled()
   })

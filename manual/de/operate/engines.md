@@ -9,9 +9,34 @@ Das Docker-Image bringt **Stockfish** unter `/usr/games/stockfish` mit; `stockfi
 `PATH` führt zur selben Datei, und beide Schreibweisen funktionieren im Pfadfeld. **Maia**
 ist in jedem Fall ein eigener Download.
 
+## Stockfish beim ersten Start { #stockfish-on-first-start }
+
+Eine neue Installation trägt Stockfish selbst ein und analysiert so schon ihren ersten
+Import, ohne dass du diese Seite öffnen musst. Beim ersten Start sucht der Server nach
+`stockfish` im `PATH` (unter Windows `stockfish.exe`), danach unter `/usr/games/stockfish`,
+`/opt/homebrew/bin/stockfish` und `/usr/local/bin/stockfish`. Den ersten Fund fügt er genau
+so hinzu wie **Engine hinzufügen**: abgefragt, mit der ID `stockfish`, ohne gesetzte
+Optionen. Als erste UCI-Engine übernimmt dieses Stockfish die Rolle Analyse.
+
+Im Docker-Image klappt das immer. Die Desktop-App bringt kein Stockfish mit; sie findet eines,
+das installiert ist, etwa über Homebrew. Gesucht wird nur einmal:
+
+- Hat die Installation schon eine Engine, gleich welcher Art und auf welcher Maschine, bleibt
+  alles, wie es ist.
+- Ist Stockfish einmal eingetragen, ist Entfernen endgültig: Beim nächsten Start kommt es
+  nicht zurück.
+- Ein Stockfish, das gefunden wird, aber nicht als Engine antwortet, steht mit seinem Pfad im
+  Log und wird nicht noch einmal versucht.
+- Wird nichts gefunden, steht das in einer Zeile im Log, und der nächste Start sucht wieder.
+  Stockfish installieren und neu starten genügt also.
+
+Alles andere trägst du von Hand ein: Maia, eine andere Engine, Stockfish mit eigenen
+`Threads` und `Hash` (oder du setzt sie auf der Karte der Zeile `stockfish`), oder Stockfish
+unter einem Pfad, der nicht in dieser Liste steht.
+
 ## Die Engines-Seite { #the-engines-page }
 
-**Rechenleistung › Engines** ist, was installiert ist, in zwei Teilen von oben nach unten.
+**Einstellungen › Engines** ist, was installiert ist, in zwei Teilen von oben nach unten.
 
 *Was läuft womit*: je eine Zeile für Analyse und Menschliche Züge, mit der Engine,
 die die Rolle hält, und, wenn sie nicht laufen kann, dem Grund in Worten.
@@ -196,7 +221,7 @@ So verwendest du es:
 3. Gib ihm die Rolle **Menschliche Züge**.
 
 Die Wertung, nach der Maia gefragt wird, ist eine einzige Einstellung der Anwendung,
-**Analyse › Maia**, und keine je Engine, damit nie nach zwei verschiedenen Spielern gefragt
+**Einstellungen › Analyse**, und keine je Engine, damit nie nach zwei verschiedenen Spielern gefragt
 wird. Sie ist auf 1100–2000 begrenzt, und eine Engine, die eigene Grenzen meldet, engt das
 weiter ein.
 

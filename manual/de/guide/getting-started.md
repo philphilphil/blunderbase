@@ -26,15 +26,17 @@ und in der eingeklappten Leiste rückt das Logo unter sie. Gezogen wird das Fens
 Leiste oben im Fenster und an der obersten Zeile der linken Leiste; ein Doppelklick auf
 eine der beiden zoomt es.
 
-Unten in der Leiste stehen deine eingeschalteten Engines, eine pro Zeile, jede mit einem
-grünen Punkt. Ausgeschaltete Engines fehlen hier; sind alle ausgeschaltet, steht dort in einer
-grauen Zeile **Keine Engine eingeschaltet**. Jede dieser Zeilen führt zu **Rechenleistung ›
-Engines**. Ist
-[Fernschach](correspondence.md) eingeschaltet und läuft eine Suche, zeigt eine Zeile
-**Fernschach** darunter die belegten Plätze (`1/2`), und fährst du darüber, steht dort der
-Rest. Zuletzt kommt **Einstellungen**, darüber öffnet sich das Einstellungsmenü nach oben,
-daneben der Verbindungspunkt: grün, solange die App live ist, orange beim Verbinden, rot
-ohne Verbindung.
+Der letzte Eintrag der Liste ist **Einstellungen**: Er öffnet die
+[Einstellungsseiten](settings.md) und listet sie unter sich auf, die Engines und die
+Maschinen eingeschlossen. Ist das Fenster niedriger als Full HD, rollt die Liste, solange
+sie offen sind. Unten in der Leiste stehen deine eingeschalteten Engines, eine pro Zeile,
+jede mit einem grünen Punkt. Ausgeschaltete Engines fehlen hier; sind alle ausgeschaltet,
+steht dort in einer grauen Zeile **Keine Engine eingeschaltet**. Jede dieser Zeilen führt
+zu **Einstellungen › Engines**. Ist [Fernschach](correspondence.md) eingeschaltet und läuft
+eine Suche, zeigt eine Zeile **Fernschach** darunter die belegten Plätze (`1/2`), und
+fährst du darüber, steht dort der Rest. Rechts daneben, in der unteren Ecke, sitzen das `?`, das
+das Hilfemenü nach oben öffnet, und der Verbindungspunkt: grün, solange die App live ist,
+orange beim Verbinden, rot ohne Verbindung.
 
 Die Leiste oben gehört der Seite. Sie zeigt den Titel der Seite, davor die übergeordneten
 Orte als Links (`Bibliothek › Importieren`). Rechts folgen die Knöpfe der Seite, dann
@@ -57,9 +59,15 @@ eigenen Zeile unter der Leiste.
 
 ## Engines einrichten { #register-your-engines }
 
-Öffne **Rechenleistung › Engines** und trag Stockfish ein, und Maia, wenn du wissen willst, was ein Mensch
-gezogen hätte. Weise jeder Aufgabe eine Engine zu. Vorher wird nichts analysiert. Woher die
-Programme kommen, steht unter [Engines](../operate/engines.md).
+Beim ersten Start sucht Blunderbase auf diesem Rechner nach Stockfish und trägt es, wenn es
+eines findet, selbst als Analyse-Engine ein. Im Docker-Image ist Stockfish immer dabei; auf
+einem Desktop wird es gefunden, sobald es installiert ist. Ein Blick auf **Einstellungen ›
+Engines** genügt: Steht dort eine Zeile `stockfish`, läuft die Analyse schon.
+
+Von Hand trägst du dort Maia ein, wenn du wissen willst, was ein Mensch gezogen hätte, eine
+andere Engine, oder Stockfish selbst, falls keines gefunden wurde. Die erste Engine jeder
+Art übernimmt ihre Aufgabe von allein; solange die Analyse keine hat, wird nichts analysiert.
+Woher die Programme kommen, steht unter [Engines](../operate/engines.md).
 
 ## Partien importieren { #import-games }
 
@@ -73,11 +81,19 @@ Jede neue Partie landet in der Warteschlange für eine Analyse mit Stockfish. Di
 Bewertungen füllen sich also nach einer Synchronisierung von selbst. Die
 [Übersicht](dashboard.md) zeigt, was wartet und was gerade läuft.
 
+## Einschalten, was du sonst brauchst { #switch-on-what-else-you-need }
+
+Eine neue Installation zeigt, was alle benutzen, und lässt zwei Teile aus:
+[Fernschach](correspondence.md) und den [KI-Assistenten](coach.md), der das
+[Live-Brett](live.md) mitbringt. Jeder ist ein Schalter unter **Einstellungen › Funktionen**, mit
+einem Satz dazu, was er dir bringt; siehe [Funktionen](settings.md#features). Sie wirken
+sofort, und wer einen wieder ausschaltet, verliert nichts.
+
 ## Wo du Hilfe findest { #where-to-find-help }
 
 Beim ersten Öffnen läuft eine Tour in fünf Schritten; **Tour erneut anzeigen** im
-Einstellungsmenü startet sie noch einmal. **Handbuch zu dieser Seite** im selben Menü
-öffnet dieses Handbuch beim Kapitel zum aktuellen Bildschirm. Die Taste `?` oder
-**Tastenkürzel** im Einstellungsmenü zeigt, welche Tasten dort gelten. Ganz unten im Menü
+Hilfemenü, dem `?` am Fuß der Leiste, startet sie noch einmal. **Handbuch zu dieser
+Seite** im selben Menü öffnet dieses Handbuch beim Kapitel zum aktuellen Bildschirm. Die
+Taste `?` oder **Tastenkürzel** im Hilfemenü zeigt, welche Tasten dort gelten. Ganz unten im Menü
 stehen die Version, ein Link zu dem, was sich darin geändert hat, und der Quelltext auf
 GitHub.

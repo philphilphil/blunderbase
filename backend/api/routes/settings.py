@@ -5,7 +5,8 @@ two 0/1 flags over the Maia pass itself, the analysis pass's node budget and lin
 the three classification thresholds, whether new games arrive with the engine hidden, the
 machine's engine cap, and the five that correspondence mode is configured with — whether it
 exists at all, how many lines a search keeps, a task's budget and line count, and the depth
-below which a verdict is stale. They
+below which a verdict is stale — and the two other switches of Settings › Features, the live
+board and the AI assistant. They
 are stored settings rather than environment variables
 because they are the ones an owner changes as their play changes, and a restart is not a
 thing to ask of them for that. `services/app_settings.py` owns what they mean; this is the

@@ -8,6 +8,11 @@ it. Until something is put there it is empty; the rail marks it **on air** while
 is running, and so does the line above the board, with a green dot. **Flip** turns it round
 for you only.
 
+The live board comes with the **AI assistant**, since only an assistant can put anything
+on it: switch the assistant on under **Settings › Features** (see
+[Features](settings.md#features)) and **Live** appears in the sidebar under **Notes**.
+Off, as on a new installation, there is no entry and the page sends you to Features.
+
 The title bar says whether this page is hearing the board: **live** with a green dot,
 **connecting** in amber, or **offline — retrying** in red. **Reset** clears the board. When
 your assistant has put up several positions, **Prev** and **Next** step between them.

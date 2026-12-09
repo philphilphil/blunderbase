@@ -23,14 +23,16 @@ the top left of the rail, so the name row shows the logo without the name, and t
 rail keeps the logo just below them. The bar along the top of the window, and the rail's top
 row, are what you drag the window by; double-click either to zoom it.
 
-The foot of the rail lists your enabled engines, one per line, each with a green dot. A
-disabled engine is not listed; when all of them are disabled, one grey line says **No engine
-enabled**. Any of these lines leads to **Compute › Engines**. With
-[correspondence](correspondence.md) on and a search running, a **Correspondence** line
-under them shows the searches in use out of the slots (`1/2`), and pointing at it lists
-the rest. Last comes **Settings**, which opens the settings menu upwards, and the
-connection dot: green while the app is live, orange while it connects, red while it is
-offline.
+The last entry in the list is **Settings**, which opens the [settings pages](settings.md)
+and lists them under it, the engines and the machines among them; on a window shorter than
+full HD the list scrolls while they are open. The foot of the rail lists your enabled
+engines, one per line, each with a green dot. A disabled engine is not listed; when all of
+them are disabled, one grey line says **No engine enabled**. Any of these lines leads to
+**Settings › Engines**. With [correspondence](correspondence.md) on and a search running, a
+**Correspondence** line under them shows the searches in use out of the slots (`1/2`), and
+pointing at it lists the rest. In the foot's right-hand corner are the `?`, which opens the
+Help menu upwards, and the connection dot: green while the app is live, orange while it
+connects, red while it is offline.
 
 The bar across the top belongs to the page. It shows the page's title, with the places
 above it as links (`Library › Import`), then the page's own buttons on the right, then a
@@ -51,8 +53,14 @@ buttons move to a row under the bar.
 
 ## Register your engines
 
-Open **Compute › Engines** and add Stockfish, and Maia if you want human-move predictions. Give
-each job an engine. Nothing is analysed until you do. Where the binaries come from is in
+On its first start Blunderbase looks for Stockfish on this machine and, when it finds one,
+registers it as the analysis engine. The Docker image always has one; on a desktop it is
+found when Stockfish is installed. Open **Settings › Engines** to check: a `stockfish` row
+there means analysis already works.
+
+Add engines by hand on the same page for Maia, if you want human-move predictions, for
+another engine, or when no Stockfish was found. The first engine of each kind takes its job by
+itself; nothing is analysed until the Analysis job has one. Where the binaries come from is in
 [Engines](../operate/engines.md).
 
 ## Import games
@@ -66,10 +74,18 @@ press **Connect**. Or drop a PGN file anywhere in the window. Both are covered i
 Every game that arrives is queued for a Stockfish pass, so evaluations fill in
 behind a sync. The [Dashboard](dashboard.md) shows what is waiting and what is running.
 
+## Switch on what else you need
+
+A new installation shows what everyone uses and leaves two parts off:
+[correspondence](correspondence.md) and the [AI assistant](coach.md), which brings the
+[live board](live.md) with it. Each is one switch under **Settings › Features**, with a sentence
+on what it gives you; see [Features](settings.md#features). They take effect at once, and
+switching one off again deletes nothing.
+
 ## Where to find help
 
 A five-step tour runs the first time the app is opened; **Show the tour again** in the
-settings menu replays it. **Manual for this page**, in the same menu, opens this manual at
-the chapter for the screen you are on. The `?` key, or **Keyboard shortcuts** in the
-settings menu, lists the keys that work there. The menu ends with the version, a link to
+Help menu, the `?` at the foot of the rail, replays it. **Manual for this page**, in the
+same menu, opens this manual at the chapter for the screen you are on. The `?` key, or
+**Keyboard shortcuts** in the Help menu, lists the keys that work there. The menu ends with the version, a link to
 what changed in it, and the source on GitHub.

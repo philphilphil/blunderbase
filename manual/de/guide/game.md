@@ -123,7 +123,7 @@ weiter.
 | | |
 |---|---|
 | **Engine** | Jede Engine, die eingeschaltet ist und UCI spricht, auf diesem Rechner und auf deinen Runnern. Beim Öffnen ist die mit der Rolle **Analyse** gewählt; eine, die nicht rechnen kann – ihr Programm fehlt, Maia liegt auf einem anderen Rechner –, ist ausgegraut, und der Grund steht unter den Engines |
-| **Varianten** | Wie viele Kandidatenvarianten je Zug behalten werden, 1 bis 5. Leer nimmt die Variantenzahl der Importanalyse aus [Analyse](analysis.md#how-much-work-does-a-pass-do) |
+| **Varianten** | Wie viele Kandidatenvarianten je Zug behalten werden, 1 bis 5. Leer nimmt die Variantenzahl der Importanalyse aus [Einstellungen › Analyse](settings.md#how-much-work-does-a-pass-do) |
 | **Jeden Zug beenden bei** | Nach einer Zahl **Sekunden**, bei einer **Tiefe** oder nach einer Zahl **Knoten**. Der Dialog öffnet mit Tiefe 24; wechselst du zu Sekunden, stehen dort 5, bei Knoten das Budget der Importanalyse |
 | **Züge** | **Dieser Zug** – der Zug, der zur Stellung auf dem Brett geführt hat, also der, dessen Markierung du gerade siehst; **Ab hier** – dieser Zug bis zum Ende; **Ganze Partie**, damit öffnet der Dialog. Die ersten beiden sind in der Ausgangsstellung ausgegraut |
 
@@ -160,7 +160,7 @@ den Computer aus. Der Dialog fragt drei Dinge:
 |---|---|
 | **Du spielst** | Weiß oder Schwarz. Er öffnet mit der Seite, die unten auf dem Brett steht |
 | **Gegen** | Maia, oder jede eingeschaltete Suchengine – auf diesem Server, auf einem Runner oder in diesem Browser. Er öffnet mit Maia, wenn Maia antworten kann. Eine Engine, die gerade nicht antworten kann, ist ausgegraut, und der Grund steht unter der Liste |
-| **Spielstärke** | Bei einer Engine mit Wertungsbegrenzung eine Wertung zwischen der niedrigsten und der höchsten, die sie annimmt, oder **Volle Stärke**. Er öffnet mit deiner Maia-Zielwertung. Die Begrenzung von Stockfish ist auf etwa eine Sekunde pro Zug abgestimmt. Eine Engine ohne Begrenzung spielt mit voller Stärke. Bei Maia steht hier stattdessen die **Maia-Stufe**, aus den Stufen, die unter [Analyse](analysis.md) eingestellt sind |
+| **Spielstärke** | Bei einer Engine mit Wertungsbegrenzung eine Wertung zwischen der niedrigsten und der höchsten, die sie annimmt, oder **Volle Stärke**. Er öffnet mit deiner Maia-Zielwertung. Die Begrenzung von Stockfish ist auf etwa eine Sekunde pro Zug abgestimmt. Eine Engine ohne Begrenzung spielt mit voller Stärke. Bei Maia steht hier stattdessen die **Maia-Stufe**, aus den Stufen, die unter [Einstellungen › Analyse](settings.md#what-is-maia-asked) eingestellt sind |
 | **Bedenkzeit** | Wie lange eine Engine je Zug rechnet: eine halbe bis fünf Sekunden |
 
 Ist der Computer am Zug, zieht er zuerst. Deine Züge spielst du auf dem Brett oder tippst
@@ -222,7 +222,7 @@ lass rechnen und vergleiche. Der Modus bleibt an, bis du ihn wieder
 ausschaltest; alles dazu steht unter [Einstellungen](settings.md#hide-the-engine).
 
 Eine Partie kann auch von selbst stumm ankommen: Ist unter
-[Analyse](analysis.md#hide-the-engine-on-new-games) bei **Engine ausblenden bei** eine
+[Einstellungen › Analyse](settings.md#hide-the-engine-on-new-games) bei **Engine ausblenden bei** eine
 Auswahl getroffen, wird eine neu importierte Partie mit einer dieser Bedenkzeiten analysiert,
 zeigt aber nichts davon, und in der Zeile unter dem Brett steht eine Schaltfläche **Engine
 zeigen**. Lies die Partie, dann drück sie –

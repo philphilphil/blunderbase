@@ -138,7 +138,7 @@ $ blunderbase analyze --fen "rn1qkb1r/..." --engine sf-local --seconds 30
 ```
 
 Ohne `--game-id` und ohne `--fen` ist das der Nachtrag: die Importanalyse für jede Partie,
-die noch keine hat, mit Budget und Variantenzahl aus **Analyse › Engine-Durchläufe**, in der
+die noch keine hat, mit Budget und Variantenzahl aus **Einstellungen › Analyse**, in der
 Reihenfolge der Warteschlange. Mit einem von beiden ist es eine angeforderte Analyse, so wie
 **Analysieren …** in einer Partie sie einreiht: vor jeder noch wartenden Importanalyse, mit
 der Engine, den Varianten und der Grenze aus den Flags. Die Flags von `--engine` bis
@@ -161,24 +161,6 @@ du getippt hast. Ohne eines der drei nimmt die Analyse das gespeicherte Knotenbu
 | `--limit N` | — | Höchstens N Partien einreihen |
 | `--queue-only` | aus | Einreihen, ohne die Worker laufen zu lassen |
 | `--timeout` | `3600` | Nach so vielen Sekunden das Warten aufgeben |
-
-## mcp { #mcp }
-
-Betreibt den MCP-Server für sich allein. `serve` bindet `/mcp` schon ein, das hier ist also
-für einen lokalen Client, der einen eigenen Prozess über stdio will.
-
-```console
-$ blunderbase mcp
-$ blunderbase mcp --transport http
-```
-
-| Flag | Standard | Wirkung |
-|---|---|---|
-| `--transport` | `stdio` | `stdio` für einen lokalen Client; `http` braucht `BLUNDERBASE_MCP_BEARER_KEY` |
-| `--host` | `BLUNDERBASE_HOST` | Die Adresse, an die gebunden wird, für `http` |
-| `--port` | `BLUNDERBASE_PORT` plus eins | Der Port, an den gebunden wird, für `http` |
-
-Siehe [Dein KI-Assistent](../guide/coach.md).
 
 ## set-password { #set-password }
 

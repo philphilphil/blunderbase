@@ -1,7 +1,7 @@
-.PHONY: run run-demo backend web desktop desktop-macos desktop-windows ios ios-test ios-run ios-shot install test migrate engines mcp mcp-http mcp-key release publish site screenshots docs docs-serve
+.PHONY: run run-demo backend web desktop desktop-macos desktop-windows ios ios-test ios-run ios-shot install test migrate engines release publish site screenshots docs docs-serve
 
-# The recipes are POSIX sh (mkdir -p, trap, &, wait). On a Windows checkout make would
-# otherwise hand them to cmd.exe, where `mkdir -p data` creates a folder called `-p`.
+# The recipes are POSIX sh (trap, &, wait, `if [ … ]`). On a Windows checkout make would
+# otherwise hand them to cmd.exe, which understands none of it.
 ifeq ($(OS),Windows_NT)
 export PATH := C:\Program Files\Git\usr\bin;$(PATH)
 SHELL := sh.exe
@@ -11,19 +11,12 @@ endif
 # Gitignored, optional, and read before the defaults below so it can override them.
 -include .env
 
-KEY_FILE := data/mcp.key
-key = $$(cat $(KEY_FILE))
-
-$(KEY_FILE):
-	@mkdir -p data
-	@openssl rand -hex 32 > $(KEY_FILE)
-	@echo "generated MCP bearer key in $(KEY_FILE)"
-
 # Start everything: backend (API + analysis workers + MCP at /mcp) and the web app.
-# MCP shares the serve process so the coach drives the same live board the browser sees.
-run: migrate $(KEY_FILE)
+# MCP shares the serve process so the coach drives the same live board the browser sees;
+# a client connects with a key minted on the Assistant page, as on any installation.
+run: migrate
 	@trap 'kill 0' EXIT INT TERM; \
-	BLUNDERBASE_MCP_BEARER_KEY=$(key) uv run blunderbase serve & \
+	uv run blunderbase serve & \
 	cd web && pnpm dev & \
 	wait
 
@@ -110,7 +103,9 @@ test:
 #   make engines MAIA=~/engines/maia3/bin/maia3-5m MAIA_MODELS=~/engines/maia3/models
 #
 # Idempotent — `--replace` re-probes the binary and rewrites the row, so running it again
-# after moving or upgrading one is the whole fix.
+# after moving or upgrading one is the whole fix. The Stockfish row is named `stockfish`, the
+# name the serve process gives the one it registers by itself on a fresh database, so a
+# `make run` before this one leaves one Stockfish row rather than two.
 #
 # Neither path has to be given. `engines/` at the repo root is gitignored and is where a
 # downloaded engine belongs, so a Maia under it is found without being named — and the
@@ -127,7 +122,7 @@ MAIA_MODELS ?= $(firstword $(wildcard engines/maia3/models))
 MAIA_ARGS = --use-uci-history$(if $(MAIA_MODELS), --cache-dir $(MAIA_MODELS) --local-files-only,)
 
 engines: migrate
-	uv run blunderbase engines add stockfish-local "$(SF)" \
+	uv run blunderbase engines add stockfish "$(SF)" \
 		--option Threads=$(SF_THREADS) --role analysis --replace
 	@if [ -n "$(MAIA)" ]; then \
 		uv run blunderbase engines add maia-local "$(MAIA) $(MAIA_ARGS)" \
@@ -139,18 +134,6 @@ engines: migrate
 	fi
 	@echo
 	@uv run blunderbase engines list
-
-# stdio transport, for local MCP clients (Claude Code / Claude Desktop)
-mcp:
-	uv run blunderbase mcp
-
-mcp-http: $(KEY_FILE)
-	BLUNDERBASE_MCP_BEARER_KEY=$(key) uv run blunderbase mcp --transport http
-
-# Print what a remote MCP client needs (the /mcp mount inside `make run`'s serve process)
-mcp-key: $(KEY_FILE)
-	@echo "URL:    http://127.0.0.1:8765/mcp"
-	@echo "Header: Authorization: Bearer $(key)"
 
 # `make release v=0.2.0` (or `make release v0.2.0`) — move the version, commit it, tag it.
 # The work is in scripts/release.sh; what has to live here is only make's half of the

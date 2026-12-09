@@ -74,7 +74,7 @@ export function TaskDialog({
           <p className="text-meta leading-[1.5] text-dim-2">
             <Trans>
               Any engine that is switched on, on this machine or on a runner. The budget and
-              the line count are the ones under Analysis › Correspondence.
+              the line count are the ones under Settings › Correspondence.
             </Trans>
           </p>
         </div>

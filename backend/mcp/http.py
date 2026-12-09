@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import secrets
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
@@ -19,81 +18,99 @@ from backend.config import Settings, get_settings
 from backend.db.session import get_sessionmaker
 from backend.mcp.server import build_server
 from backend.services import auth as auth_service
+from backend.services import mcp_keys as mcp_keys_service
 
-# The remote transport. A bearer token, checked on every request, in front of an app that
-# binds to a network interface rather than to loopback.
+# MCP's one door: streamable HTTP at `/mcp` inside the serve process, with a key minted on
+# the Assistant page checked on every request in front of it.
 MCP_PATH = "/mcp"
 SCHEME = "bearer"
 UNAUTHORIZED = {
     "error": "unauthorized",
-    "message": "this endpoint needs the Blunderbase bearer key in an Authorization header",
+    "message": "this endpoint needs an MCP key from the Assistant page in an Authorization header",
+}
+ASSISTANT_DISABLED = {
+    "error": "assistant_disabled",
+    "message": mcp_keys_service.ASSISTANT_DISABLED_MESSAGE,
 }
 
 Verifier = Callable[[str], bool]
-
-
-class TransportDisabledError(RuntimeError):
-    """The remote transport was asked for with neither a configured key nor a key verifier."""
+# Whether the door is open at all right now, asked per request after the key is checked.
+Gate = Callable[[], bool]
 
 
 class BearerGuard:
-    """ASGI middleware demanding a bearer token of every HTTP request.
+    """ASGI middleware demanding a minted MCP key of every HTTP request.
 
-    Dedicated keys open it: `BLUNDERBASE_MCP_BEARER_KEY` is compared first in constant
-    time, then `verify` checks keys minted on the Assistant page. Browser passwords
-    are never accepted. Each minted key can be revoked independently.
+    Only keys minted on the Assistant page open it, and `verify` looks each one up in the
+    database on every request: a key minted after start-up works at once, and a revoked
+    one stops on its next request. Browser passwords are never accepted.
 
     It sits outside the MCP app so an unauthenticated caller never reaches the protocol at
     all — not even to be told which tools exist. Lifespan and any other scope pass through
     untouched, because the streamable-HTTP app runs its session manager there.
+
+    `enabled` is asked after the key: it is the owner's Settings › Features switch, so a
+    right key on a switched-off assistant gets a 403 that says why, and a wrong one still
+    gets the plain 401 — a stranger learns nothing about the switch. Asked per request,
+    because the route is mounted once at start-up.
     """
 
-    def __init__(self, app: ASGIApp, key: str = "", *, verify: Verifier | None = None) -> None:
+    def __init__(self, app: ASGIApp, *, verify: Verifier, enabled: Gate) -> None:
         self.app = app
-        self.key = key.strip()
         self.verify = verify
-        if not self.key and verify is None:
-            raise TransportDisabledError(
-                "the MCP HTTP transport needs setup for MCP keys or BLUNDERBASE_MCP_BEARER_KEY"
-            )
+        self.enabled = enabled
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or await self.authorized(
-            Headers(scope=scope).get("authorization")
-        ):
+        if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        await self.reject(send)
+        token = self.presented(Headers(scope=scope).get("authorization"))
+        # Both lookups touch the database, so they stay off the event loop.
+        if not token or not await to_thread.run_sync(self.verify, token):
+            await self.reject(send)
+            return
+        if not await to_thread.run_sync(self.enabled):
+            await self.refuse(send)
+            return
+        await self.app(scope, receive, send)
 
-    async def authorized(self, header: str | None) -> bool:
+    @staticmethod
+    def presented(header: str | None) -> str:
+        """The token of a `Bearer …` header, or nothing."""
         scheme, _, presented = (header or "").partition(" ")
         if scheme.strip().casefold() != SCHEME:
-            return False
-        token = presented.strip()
-        if not token:
-            return False
-        # Constant time, so a wrong key tells an attacker nothing about how wrong it was.
-        if self.key and secrets.compare_digest(token, self.key):
-            return True
-        if self.verify is None:
-            return False
-        # Key lookups belong off the event loop.
-        return await to_thread.run_sync(self.verify, token)
+            return ""
+        return presented.strip()
 
     async def reject(self, send: Send) -> None:
-        body = json.dumps(UNAUTHORIZED, separators=(",", ":")).encode()
-        await send(
-            {
-                "type": "http.response.start",
-                "status": 401,
-                "headers": [
-                    (b"content-type", b"application/json"),
-                    (b"content-length", str(len(body)).encode()),
-                    (b"www-authenticate", b'Bearer realm="blunderbase"'),
-                ],
-            }
+        await _send_json(
+            send, 401, UNAUTHORIZED, [(b"www-authenticate", b'Bearer realm="blunderbase"')]
         )
-        await send({"type": "http.response.body", "body": body})
+
+    async def refuse(self, send: Send) -> None:
+        """The key is fine and the door is shut: the assistant is switched off."""
+        await _send_json(send, 403, ASSISTANT_DISABLED)
+
+
+async def _send_json(
+    send: Send,
+    status: int,
+    payload: dict[str, str],
+    headers: list[tuple[bytes, bytes]] | None = None,
+) -> None:
+    body = json.dumps(payload, separators=(",", ":")).encode()
+    await send(
+        {
+            "type": "http.response.start",
+            "status": status,
+            "headers": [
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(body)).encode()),
+                *(headers or []),
+            ],
+        }
+    )
+    await send({"type": "http.response.body", "body": body})
 
 
 LOOPBACK_BINDS = frozenset({"127.0.0.1", "localhost", "::1"})
@@ -150,16 +167,14 @@ def create_http_app(
     sessions: sessionmaker[Session] | None = None,
     path: str = MCP_PATH,
     json_response: bool = False,
-    before_setup: bool = False,
 ) -> ASGIApp:
-    """The streamable-HTTP transport behind the bearer key.
+    """The streamable-HTTP transport behind a minted key and the assistant switch.
 
     Stateless: every request carries everything it needs, so the owner's client can
     reconnect, or reach a restarted server, without a session to resume.
 
-    Raises `TransportDisabledError` without an environment key or initialized setup.
-    `before_setup=True` keeps the API route available before setup so newly minted
-    keys work without restarting the transport.
+    Built whether or not setup has happened or a key exists: the guard asks the database
+    per request, so a key minted later works without rebuilding anything.
     """
     resolved = settings or get_settings()
     app = (server or build_server(resolved, sessions)).streamable_http_app(
@@ -169,31 +184,38 @@ def create_http_app(
         host=resolved.host,
         transport_security=transport_security(resolved),
     )
-    verify = key_verifier(resolved, sessions, before_setup=before_setup)
-    return BearerGuard(app, resolved.mcp_bearer_key, verify=verify)
+    return BearerGuard(
+        app,
+        verify=key_verifier(resolved, sessions),
+        enabled=assistant_gate(resolved, sessions),
+    )
 
 
-def key_verifier(
-    settings: Settings,
-    sessions: sessionmaker[Session] | None = None,
-    *,
-    before_setup: bool = False,
-) -> Verifier | None:
-    """Check a dedicated MCP key against the database on every request.
+def assistant_gate(settings: Settings, sessions: sessionmaker[Session] | None = None) -> Gate:
+    """Ask the owner's Settings › Features switch on every request.
 
-    Standalone transports require initialized setup unless an environment key is set.
-    The API uses `before_setup=True` to mount the route before setup; keys created
-    later become usable immediately, and revocation takes effect on the next request.
+    A database that cannot be read is a shut door rather than a stack trace, the same
+    reading `key_verifier` gives a database without its key table.
     """
     factory = sessions or get_sessionmaker(settings)
-    if not before_setup:
+
+    def enabled() -> bool:
         try:
             with factory() as session:
-                if auth_service.setup_required(session):
-                    return None
+                return mcp_keys_service.assistant_enabled(session)
         except SQLAlchemyError:
-            # No credentials table at all is the same answer as an empty one.
-            return None
+            return False
+
+    return enabled
+
+
+def key_verifier(settings: Settings, sessions: sessionmaker[Session] | None = None) -> Verifier:
+    """Check a minted MCP key against the database on every request.
+
+    Keys created after start-up become usable immediately, and revocation takes effect on
+    the next request.
+    """
+    factory = sessions or get_sessionmaker(settings)
 
     def verify(token: str) -> bool:
         try:
@@ -223,14 +245,15 @@ def mount_http_app(
     no sub-paths of its own: mounted, `/mcp` would answer with a redirect to `/mcp/` that
     a client posting JSON-RPC has no reason to follow.
 
-    The route exists before setup. Without a configured or minted key the guard answers
-    401 to everyone. A key minted on Assistant works immediately because the route and
-    its task group are already there.
+    The route exists before setup. Without a minted key the guard answers 401 to
+    everyone. A key minted on Assistant works immediately because the route and its task
+    group are already there. The route exists whether or not the owner has switched the
+    assistant on, for the same reason: the switch is asked per request, so turning it on
+    needs no restart.
 
     The caller keeps `server.session_manager.run()` open for as long as it serves. The
     transport runs its sessions in a task group that context opens, and the host app
-    never drives a route's lifespan — the standalone app's `lifespan=` is exactly this
-    same call, which is why `run_http` needs nothing extra.
+    never drives a route's lifespan.
 
     A session manager runs once and never again, so a second call replaces the route
     rather than adding one: the transport belongs to the lifespan that is serving, and an
@@ -238,22 +261,8 @@ def mount_http_app(
     """
     resolved = settings or get_settings()
     server = build_server(resolved, sessions)
-    transport = create_http_app(
-        resolved, server=server, sessions=sessions, path=path, before_setup=True
-    )
+    transport = create_http_app(resolved, server=server, sessions=sessions, path=path)
     routes = app.router.routes
     routes[:] = [route for route in routes if not (isinstance(route, Route) and route.path == path)]
     routes.append(Route(path, endpoint=transport))
     return server
-
-
-def run_http(settings: Settings | None = None, host: str | None = None, port: int = 0) -> None:
-    """Serve the remote transport with uvicorn."""
-    import uvicorn
-
-    resolved = settings or get_settings()
-    bind = host or resolved.host
-    if bind != resolved.host:
-        # The transport's Host check follows the address it is actually bound to.
-        resolved = resolved.model_copy(update={"host": bind})
-    uvicorn.run(create_http_app(resolved), host=bind, port=port or resolved.port)

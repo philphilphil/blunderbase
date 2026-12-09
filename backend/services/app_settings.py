@@ -5,8 +5,8 @@ boot (`backend/config.py`). These are not: they are the ones a person changes wh
 app is running and expects to take effect on the next thing they click, so they live in
 the database and are read where they are used rather than cached in the process.
 
-There are twenty-one of them, in eight groups, plus three rows that are not settings at all
-(`queue_paused`, `tour_seen` and `game_columns`, at the bottom).
+There are twenty-three of them, in nine groups, plus four rows that are not settings at all
+(`queue_paused`, `tour_seen`, `engine_discovery_done` and `game_columns`, at the bottom).
 
 **The Maia levels.** The ratings every Maia question is asked at — the ratings the owner
 is playing towards and the ones they want to contrast with, not the one they have. Batch
@@ -71,6 +71,17 @@ wherever the slots are counted, so one number the owner can see beats two to add
 There is deliberately no engine setting for the mode: every enabled UCI engine is offered
 wherever an engine is chosen, and the analysis role's engine is the one preselected.
 
+**The optional features** — `assistant_enabled`, 0 or 1, and with
+`correspondence_enabled` above the two switches of Settings › Features. A new owner who
+is shown everything at once reads none of it, so what is not needed to import and read
+games is off until it is asked for. The assistant off refuses `/mcp`, MCP's only door, and
+the minting of keys (`services.mcp_keys`). The live board has no switch of its own: only an
+MCP client can put anything on it, so the web app shows it exactly while the assistant is
+on. Off by default; an installation that existed before the switch did has it switched on
+by migration `0037_feature_switches`, so an upgrade takes nothing away. An ordinary member
+of `SETTINGS`, read where it is used — on every request to `/mcp`, so the switch takes
+effect without a restart.
+
 **How many engine processes this host runs at once** — `analysis_concurrency`, the one cap
 the analysis workers, the analysis boards and the correspondence searches on this host all
 share: it is the engine processes this machine may have going, whatever asked for them. It
@@ -112,6 +123,12 @@ tour has been finished or skipped. Not one of the settings proper and outside `r
 reason `queue_paused` is. It lives here rather than in the browser because it is a fact
 about the owner and not about a browser: a tour that came back on a second machine, or
 after clearing site data, would be a tour that had not run once.
+
+**Whether the first start has looked for a Stockfish** — `engine_discovery_done`, written by
+`services.engines.register_found_stockfish` once it has registered one, found one it could
+not register, or found the installation already had engines. Outside `SETTINGS` and outside
+`replace` for the reason `tour_seen` is, and never shown: it is what keeps an engine the
+owner deleted from coming back at the next restart.
 
 **Which columns the games list shows, and in what order** — `game_columns`, the Columns
 menu on the games screen. Outside `SETTINGS` and outside `replace` for the reason the other
@@ -182,6 +199,10 @@ HIDE_ENGINE_NEW_GAMES = "hide_engine_new_games"
 # authority on its clock, and the owner types the deadline off that page.
 CORRESPONDENCE_ENABLED = "correspondence_enabled"
 CORRESPONDENCE_MULTIPV = "correspondence_multipv"
+# The other switch of Settings › Features: the AI assistant's door (`/mcp` and its keys),
+# and with it the live board only an assistant can drive. A flag like
+# `correspondence_enabled`, and a member of `SETTINGS` for the reason it is one.
+ASSISTANT_ENABLED = "assistant_enabled"
 # Engine processes this host may run at once — passes, boards and correspondence searches
 # together. Applied live (a save resizes the running workers) and overridden by the
 # environment variable of the same name; see the module docstring.
@@ -222,6 +243,10 @@ AUTO_SYNC_MINUTES = "auto_sync_minutes"
 # range, and a member of the set `replace` rewrites would be un-seen by the next save of
 # the Analysis pass page.
 TOUR_SEEN = "tour_seen"
+# Whether this installation has had its one look for a Stockfish to register by itself
+# (`services.engines.register_found_stockfish`). Outside `SETTINGS` for the reason
+# `tour_seen` is: a fact about the installation, not a number anybody edits.
+ENGINE_DISCOVERY_DONE = "engine_discovery_done"
 # The games list's columns: `{"order": [...], "hidden": [...]}`. Outside `SETTINGS` because
 # `replace` rewrites every key it knows, so a member would be wiped by the next save of the
 # Analysis pass page; and it is a list of names, not a number with a clamp.
@@ -267,6 +292,10 @@ MAIA_ELOS_DEFAULT: tuple[int, ...] = (MAIA_MAX_RATING,)
 # Off, because most owners never play correspondence: the rail entry and the routes only
 # exist once this is on.
 CORRESPONDENCE_ENABLED_DEFAULT = 0
+# Off on a fresh installation, for the reason correspondence is: a first run shows what
+# importing and reading games needs and nothing else. An installation from before the
+# switch existed is turned on by its migration instead, so nobody loses a screen.
+ASSISTANT_ENABLED_DEFAULT = 0
 # Three candidate moves is the shape of correspondence work: the question is which of a
 # handful of moves survives a week of looking, not what the single best move is.
 CORRESPONDENCE_MULTIPV_DEFAULT = 3
@@ -404,6 +433,13 @@ SETTINGS: tuple[Setting, ...] = (
     Setting(
         key=CORRESPONDENCE_ENABLED,
         default=CORRESPONDENCE_ENABLED_DEFAULT,
+        low=FLAG_OFF,
+        high=FLAG_ON,
+        whole=True,
+    ),
+    Setting(
+        key=ASSISTANT_ENABLED,
+        default=ASSISTANT_ENABLED_DEFAULT,
         low=FLAG_OFF,
         high=FLAG_ON,
         whole=True,
@@ -693,6 +729,25 @@ def set_tour_seen(session: Session, seen: bool) -> bool:
     return True
 
 
+def get_engine_discovery_done(session: Session) -> bool:
+    """Whether the first-start look for a Stockfish has been settled on this installation.
+
+    No row means it has not, which is what every installation is before its first start.
+    """
+    row = session.get(AppSetting, ENGINE_DISCOVERY_DONE)
+    return False if row is None else bool(row.value)
+
+
+def set_engine_discovery_done(session: Session) -> None:
+    """Record the look as settled. There is no undoing it: it happens once per installation."""
+    row = session.get(AppSetting, ENGINE_DISCOVERY_DONE)
+    if row is None:
+        session.add(AppSetting(key=ENGINE_DISCOVERY_DONE, value=FLAG_ON))
+    else:
+        row.value = FLAG_ON
+    session.commit()
+
+
 # What a column id may look like. The web app's list is the authority on which ids exist; this
 # only keeps a row from holding something no build could ever have named, such as a paragraph.
 GAME_COLUMN_ID = re.compile(r"[a-z][a-z0-9_]{0,31}")
@@ -831,6 +886,16 @@ def get_correspondence_enabled(session: Session) -> bool:
     home, so an owner who never plays correspondence never sees the mode.
     """
     return _flag(session, CORRESPONDENCE_ENABLED)
+
+
+def get_assistant_enabled(session: Session) -> bool:
+    """Whether the AI assistant's door is open: `/mcp` answers and keys can be minted.
+
+    Read per request rather than when the transport is mounted — the route exists from
+    start-up either way (`api.app._mount_mcp`), so the switch takes effect on the next
+    request without a restart.
+    """
+    return _flag(session, ASSISTANT_ENABLED)
 
 
 def get_correspondence_multipv(session: Session) -> int:

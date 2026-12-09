@@ -67,7 +67,7 @@ describe('engine setup', () => {
     const user = userEvent.setup()
     const { resume } = mount()
     await user.click(screen.getByText('Analyse'))
-    expect(screen.getByRole('link', { name: 'Go to Machines' })).toHaveAttribute('href', '/compute/machines')
+    expect(screen.getByRole('link', { name: 'Go to Machines' })).toHaveAttribute('href', '/settings/machines')
     await user.click(screen.getByRole('button', { name: 'Set up browser engine' }))
     expect(resume).not.toHaveBeenCalled()
     await act(async () => ready())

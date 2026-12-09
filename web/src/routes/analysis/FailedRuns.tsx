@@ -89,7 +89,7 @@ function RetryError({ error }: { error: Error }) {
         <Trans>
           Nothing was queued: the engine these runs failed on still cannot take them, so a
           retry would fail the same way.{' '}
-          <TextLink to="/compute/engines" placement="inline">
+          <TextLink to="/settings/engines" placement="inline">
             Register or enable an engine
           </TextLink>{' '}
           for them first.

@@ -382,7 +382,7 @@ export function EngineDetail({
               <Plural value={threadCount} one="thread" other="threads" /> and{' '}
               <span className="font-medium text-soft">{hash}</span> of hash. Both are UCI options
               under More settings; how many processes run at once is set on{' '}
-              <TextLink to="/compute/machines" placement="inline">
+              <TextLink to="/settings/machines" placement="inline">
                 Machines
               </TextLink>
               .
@@ -609,7 +609,7 @@ export function EngineDetail({
                   The name is the one thing editable here. This row belongs to a browser tab —
                   uninstall it under <span className="font-medium text-soft">This browser</span>{' '}
                   on{' '}
-                  <TextLink to="/compute/machines" placement="inline">
+                  <TextLink to="/settings/machines" placement="inline">
                     Machines
                   </TextLink>
                   , or revoke the runner there.
@@ -619,7 +619,7 @@ export function EngineDetail({
                   The name is the one thing editable here. Change everything else in{' '}
                   <span className="font-mono text-soft">runner.yaml</span> on {runnerName}, or
                   open {runnerName} on{' '}
-                  <TextLink to="/compute/machines" placement="inline">
+                  <TextLink to="/settings/machines" placement="inline">
                     Machines
                   </TextLink>{' '}
                   to revoke it.

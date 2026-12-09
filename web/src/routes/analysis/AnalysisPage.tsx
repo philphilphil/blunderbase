@@ -29,6 +29,10 @@ import { MaiaLevels } from './MaiaLevels'
  *
  * The queue is the dashboard's card, rendered rather than rebuilt — the live view of what
  * these buttons put in it already exists, and two of them would drift.
+ *
+ * It is the whole of Analysis in the rail, at `/analysis`: the section is status only. It
+ * used to be Coverage, one of four pages, beside Engine passes, Maia and Correspondence;
+ * those are configuration, and live under Settings now.
  */
 export function AnalysisPage() {
   const { t } = useLingui()
@@ -37,7 +41,7 @@ export function AnalysisPage() {
   return (
     <PageBody>
       <SetPageChrome
-        breadcrumb={[{ label: t`Analysis`, to: '/analysis' }, { label: t`Coverage` }]}
+        breadcrumb={[{ label: t`Analysis` }]}
         manual="guide/analysis#what-is-left-to-analyse"
       />
       {coverage.isPending ? (

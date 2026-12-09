@@ -110,7 +110,7 @@ searching carries on.
 | | |
 |---|---|
 | **Engine** | Every engine that is switched on and speaks UCI, on this machine and on your runners. The one holding the **Analysis** role is picked when the dialog opens; one that cannot run — its program gone, Maia on another machine — is greyed, with the reason written under the engines |
-| **Lines** | How many candidate lines to keep per move, 1 to 5. Blank takes the import pass's line count from [Analysis](analysis.md#how-much-work-does-a-pass-do) |
+| **Lines** | How many candidate lines to keep per move, 1 to 5. Blank takes the import pass's line count from [Settings › Analysis](settings.md#how-much-work-does-a-pass-do) |
 | **Stop each move at** | A number of **seconds**, a **depth** or a number of **nodes**. It opens on depth 24; switching to seconds starts at 5, switching to nodes at the import pass's budget |
 | **Moves** | **This move** — the move that led to the position on the board, the one whose badge you are looking at; **From here on** — that move to the end; **Whole game**, which is where it opens. The first two are greyed at the starting position |
 
@@ -144,7 +144,7 @@ the computer. The dialog asks three things:
 |---|---|
 | **You play** | White or Black. It opens on the side at the bottom of the board |
 | **Against** | Maia, or any search engine that is switched on, on this server, on a runner or in this browser. It opens on Maia where Maia can answer. An engine that cannot answer right now is greyed out, and the reason is written under the list |
-| **Strength** | For an engine that has a rating limit, a rating between the lowest and highest it accepts, or **Full strength**. It opens on your Maia target rating. Stockfish's limit is calibrated for about a second a move. An engine without one plays at full strength. For Maia this is the **Maia level** instead, from the levels set in [Analysis](analysis.md) |
+| **Strength** | For an engine that has a rating limit, a rating between the lowest and highest it accepts, or **Full strength**. It opens on your Maia target rating. Stockfish's limit is calibrated for about a second a move. An engine without one plays at full strength. For Maia this is the **Maia level** instead, from the levels set in [Settings › Analysis](settings.md#what-is-maia-asked) |
 | **Think time** | How long an engine searches for each move: half a second to five seconds |
 
 If the computer is to move, it moves first. Play your moves on the board or type them with
@@ -203,7 +203,7 @@ holds until you press it again; the whole of it is under
 [Settings](settings.md#hide-the-engine).
 
 A game can also arrive quiet on its own: with speeds picked under **Hide the engine on** in
-[Analysis](analysis.md#hide-the-engine-on-new-games), a newly imported game at one of them is
+[Settings › Analysis](settings.md#hide-the-engine-on-new-games), a newly imported game at one of them is
 analysed but shows nothing of it, and a **Show the engine** button sits in the row under the
 board.
 Read the game, then press it — that game speaks from then on, and the others are untouched.

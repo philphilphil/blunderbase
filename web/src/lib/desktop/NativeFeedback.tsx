@@ -86,6 +86,10 @@ export function NativeFeedback() {
     const stopped = finishedImport.status === 'cancelled'
     const imported = finishedImport.imported
     const skipped = finishedImport.skipped
+    // A sync that brought nothing in is not news: the automatic sync runs every few minutes,
+    // and "0 imported" each time would train the owner to ignore the one that matters. A
+    // failure still speaks, whatever it counted.
+    if (!failed && imported === 0) return
     const counted = t`${imported} imported, ${skipped} already in the Library.`
     void sendNativeNotification(
       failed ? t`Import failed` : stopped ? t`Import stopped` : t`Import complete`,

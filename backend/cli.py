@@ -93,7 +93,7 @@ def build_parser(settings: Settings | None = None) -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     serve = commands.add_parser(
-        "serve", help="run the HTTP API and the analysis workers (the coach is `mcp`)"
+        "serve", help="run the HTTP API, the analysis workers and MCP at /mcp"
     )
     serve.add_argument("--host", default=settings.host)
     serve.add_argument("--port", type=int, default=settings.port)
@@ -215,16 +215,6 @@ def build_parser(settings: Settings | None = None) -> argparse.ArgumentParser:
     analyze.add_argument(
         "--timeout", type=float, default=3600.0, help="give up waiting after this many seconds"
     )
-
-    mcp = commands.add_parser("mcp", help="run the MCP coach server")
-    mcp.add_argument(
-        "--transport",
-        choices=("stdio", "http"),
-        default="stdio",
-        help="stdio for a local client; http needs BLUNDERBASE_MCP_BEARER_KEY",
-    )
-    mcp.add_argument("--host", default=settings.host)
-    mcp.add_argument("--port", type=int, default=settings.port + 1)
 
     commands.add_parser(
         "set-password",
@@ -661,23 +651,6 @@ def command_analyze(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
-def command_mcp(args: argparse.Namespace, settings: Settings) -> int:
-    """Serve the coach surface. stdio writes nothing to stdout but the protocol itself."""
-    from backend.mcp.http import TransportDisabledError, run_http
-    from backend.mcp.server import run_stdio
-
-    upgrade_to_head(settings)
-    if args.transport == "stdio":
-        run_stdio(settings)
-        return 0
-    try:
-        run_http(settings, host=args.host, port=args.port)
-    except TransportDisabledError as exc:
-        print(f"mcp: {exc}")
-        return 1
-    return 0
-
-
 def command_set_password(args: argparse.Namespace, settings: Settings) -> int:
     """Bootstrap or reset the password without the UI, for a headless deployment.
 
@@ -800,7 +773,6 @@ COMMANDS = {
     "runners": command_runners,
     "engines": command_engines,
     "analyze": command_analyze,
-    "mcp": command_mcp,
     "set-password": command_set_password,
     "db": command_db,
     "demo": command_demo,

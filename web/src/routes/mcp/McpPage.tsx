@@ -1,11 +1,15 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Bot } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { PageBody } from '@/components/shell/PageHeader'
+import { Button } from '@/components/ui/button'
 import { TextLink } from '@/components/ui/text-link'
+import { completeUpdate } from '@/lib/api/appSettings'
+import { useAppSettings, useSaveAppSettings } from '@/lib/api/queries'
 import type { McpKeyCreated } from '@/lib/api/types'
+import { useFeatures } from '@/lib/features'
 import { MCP_SERVER_NAME } from '@/lib/mcp/status'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 
@@ -29,8 +33,8 @@ import { McpKeys } from './McpKeys'
  * In the desktop app the origin is the shell's own 127.0.0.1 port, so the snippets are
  * still right, but two things a server owner never meets are true there: the server is
  * gone when the app is closed, and only this computer can reach it. The page says so in
- * place of the deployment footnote, which names an environment variable and a make target
- * the app has neither of. Desktop is read from the capabilities rather than the hostname:
+ * place of the server footnote, which is about the password the app does not have.
+ * Desktop is read from the capabilities rather than the hostname:
  * a server install or `make run` opened on localhost is loopback too, and runs whether a
  * window is open or not. Desktop is the one runtime with no password and a writable library.
  */
@@ -63,7 +67,87 @@ function codexCommands(origin: string, token: string): string {
   ].join('\n')
 }
 
+/**
+ * The page while the assistant is switched off (Settings › Features): what it is, and the
+ * switch, in place of keys and snippets that would open nothing.
+ *
+ * Off is the default on a fresh installation, and the assistant is the reason many owners
+ * chose Blunderbase at all — so the page stays reachable from Help and the palette and says
+ * what turning it on gives you, rather than vanishing until somebody finds the right
+ * settings page. The one filled button turns it on here; the link goes to Features, where
+ * the other optional parts are. It carries the tour's anchor, so the tour's assistant step
+ * lands on this card when that is what the page holds.
+ */
+function AssistantOff() {
+  const settings = useAppSettings()
+  const save = useSaveAppSettings()
+  const stored = settings.data
+  return (
+    <section
+      data-tour="assistant"
+      className="flex max-w-3xl flex-col gap-3 rounded-xl border border-line bg-panel px-3.5 py-3.5"
+    >
+      <div className="flex items-center gap-2.5">
+        <Bot className="size-3.5 text-faint" aria-hidden />
+        <h2 className="text-data font-semibold text-ink">
+          <Trans>The AI assistant is off</Trans>
+        </h2>
+      </div>
+      <p className="text-label leading-[1.6] text-dim">
+        <Trans>
+          Blunderbase has no AI of its own. Switch this on and the assistant you already use —
+          Claude, or any client that speaks MCP — reads this database the way the app does:
+          your games, the engine&rsquo;s verdicts, your notes — and writes notes back.
+        </Trans>
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          size="sm"
+          disabled={!stored || save.isPending}
+          onClick={() => {
+            if (stored) save.mutate({ ...completeUpdate(stored), assistant_enabled: 1 })
+          }}
+        >
+          <Trans>Turn on the assistant</Trans>
+        </Button>
+        <span className="text-label text-dim">
+          <Trans>
+            or see every optional part under{' '}
+            <TextLink to="/settings/features" placement="inline">
+              Settings › Features
+            </TextLink>
+          </Trans>
+        </span>
+      </div>
+      {save.isError ? (
+        <p role="alert" className="text-label text-blunder">
+          {save.error.message}
+        </p>
+      ) : null}
+    </section>
+  )
+}
+
 export function McpPage() {
+  const { t } = useLingui()
+  const features = useFeatures()
+  const chrome = <SetPageChrome breadcrumb={[{ label: t`Assistant` }]} manual="guide/coach" />
+  // Nothing until the settings land: the keys and the off card are two different pages,
+  // and drawing one only to swap it for the other is a flash of the wrong one.
+  if (!features.loaded) return <PageBody>{chrome}</PageBody>
+  if (!features.assistant) {
+    return (
+      <PageBody>
+        {chrome}
+        <AssistantOff />
+      </PageBody>
+    )
+  }
+  return <AssistantOn chrome={chrome} />
+}
+
+function AssistantOn({ chrome }: { chrome: ReactNode }) {
   const { t } = useLingui()
   const capabilities = useRuntimeCapabilities()
   const desktop = !capabilities.password_auth && !capabilities.read_only
@@ -74,7 +158,7 @@ export function McpPage() {
 
   return (
     <PageBody>
-      <SetPageChrome breadcrumb={[{ label: t`Assistant` }]} manual="guide/coach" />
+      {chrome}
       <div className="flex max-w-4xl flex-col gap-4">
         <McpKeys minted={minted} onMinted={setMinted} onDismiss={() => setMinted(null)} />
 
@@ -131,11 +215,7 @@ export function McpPage() {
             ) : (
               <p className="text-label leading-[1.5] text-faint">
                 <Trans>
-                  Where the deployment sets{' '}
-                  <span className="font-mono text-soft-2">BLUNDERBASE_MCP_BEARER_KEY</span> that
-                  key is accepted too. Your password cannot be used to connect an MCP client.{' '}
-                  <span className="font-mono text-soft-2">make mcp-key</span>{' '}
-                  prints the local URL and header.
+                  Only a key minted here connects an MCP client; your password cannot be used.
                 </Trans>
               </p>
             )}

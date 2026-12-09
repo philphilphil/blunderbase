@@ -1,32 +1,33 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
-import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom'
 
 import { AppShell } from '@/components/shell/AppShell'
 import { TextLink } from '@/components/ui/text-link'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { PageBody } from '@/components/shell/PageHeader'
-import { SETTING_DEFAULTS } from '@/lib/api/appSettings'
-import { useAppSettings } from '@/lib/api/queries'
+import { useFeatures } from '@/lib/features'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 
 import {
+  AccountSettingsPage,
   AnalysisPage,
+  AnalysisSettingsPage,
   CollectionsPage,
   CorrespondenceGamePage,
   CorrespondencePage,
   CorrespondenceSettingsPage,
   DashboardPage,
-  EnginePassesPage,
   EnginesPage,
   ExplorerPage,
+  FeaturesSettingsPage,
   GamePage,
   GamesPage,
+  GeneralSettingsPage,
   ImportPage,
   LibraryManagePage,
   LivePage,
   MachinesPage,
-  MaiaSettingsPage,
   McpPage,
   NotesPage,
   ReferenceGamePage,
@@ -54,28 +55,55 @@ function McpRoute({ children }: { children: ReactNode }) {
 }
 
 /**
- * Correspondence mode is off by default, and while it is off its screens do not exist —
- * the same shape as `McpRoute` above, with the deployment's own setting in place of a
- * runtime capability.
+ * Settings › Account exists only where there is a password to change and a session to end.
+ * The desktop app and the public demo have neither, so a bookmark to it lands on the
+ * settings that do exist rather than on the dashboard — the reader was after a setting.
+ */
+function PasswordRoute({ children }: { children: ReactNode }) {
+  return useRuntimeCapabilities().password_auth ? (
+    <>{children}</>
+  ) : (
+    <Navigate to="/settings/general" replace />
+  )
+}
+
+/**
+ * An optional feature's screens exist only while the owner has it switched on under
+ * Settings › Features — the same shape as `McpRoute` above, with the deployment's own
+ * setting in place of a runtime capability. Correspondence (its screens and its settings
+ * page) and the live board are behind one — the live board behind the assistant's, since
+ * only an assistant can put anything on it; the Assistant page is not, because it is where
+ * the owner learns what the assistant is and turns it on.
+ *
+ * Off lands on Features rather than on the dashboard: whoever followed a bookmark to
+ * `/live` was after the live board, and Features is where it is switched on.
  *
  * The redirect waits for the settings to land rather than bouncing on a `undefined`:
- * arriving at `/correspondence/7` from a bookmark would otherwise be a trip to the
- * dashboard for everyone, mode on or off. The API itself is not gated — a deployment that
- * has switched the mode off must still be able to read the games it holds.
+ * arriving at `/correspondence/7` from a bookmark would otherwise be a trip to Features
+ * for everyone, mode on or off. The API itself is not gated — a deployment that has
+ * switched the mode off must still be able to read the games it holds.
  */
-function CorrespondenceRoute({ children }: { children: ReactNode }) {
-  const settings = useAppSettings()
-  if (!settings.data) return null
-  const on = (settings.data.correspondence_enabled ?? SETTING_DEFAULTS.correspondence_enabled) === 1
-  return on ? <>{children}</> : <Navigate to="/" replace />
+function FeatureRoute({
+  feature,
+  children,
+}: {
+  feature: 'correspondence' | 'live'
+  children: ReactNode
+}) {
+  const features = useFeatures()
+  if (!features.loaded) return null
+  return features[feature] ? <>{children}</> : <Navigate to="/settings/features" replace />
 }
 
 /**
  * Every route in one place. Screens live in their own directory under `src/routes/` and
  * are re-exported from an `index.ts`, so a page can be rebuilt without this file or the
  * shell changing.
+ *
+ * The table is exported apart from the browser router built from it so a test can mount
+ * the same routes in memory and follow a redirect (`router.test.tsx`).
  */
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   {
     path: '/',
     element: <AppShell />,
@@ -95,20 +123,48 @@ export const router = createBrowserRouter([
       { path: 'library/import', element: <ImportPage /> },
       { path: 'library/manage', element: <LibraryManagePage /> },
       { path: 'import', element: <Navigate to="/library/import" replace /> },
-      // Like `library` above: the section is a heading in the rail and every page under it
-      // has a row of its own, so the parent is a redirect rather than a fourth destination
-      // that only the word "Analysis" reaches.
-      { path: 'analysis', element: <Navigate to="/analysis/coverage" replace /> },
-      { path: 'analysis/coverage', element: <AnalysisPage /> },
-      { path: 'analysis/engine', element: <EnginePassesPage /> },
-      { path: 'analysis/maia', element: <MaiaSettingsPage /> },
-      { path: 'analysis/correspondence', element: <CorrespondenceSettingsPage /> },
-      // Compute is a heading like the two above: Engines is what is installed, Machines
-      // is where it runs and how much at once. The old `/engines` keeps working.
-      { path: 'compute', element: <Navigate to="/compute/engines" replace /> },
-      { path: 'compute/engines', element: <EnginesPage /> },
-      { path: 'compute/machines', element: <MachinesPage /> },
-      { path: 'engines', element: <Navigate to="/compute/engines" replace /> },
+      // Analysis is status only — what has been run over the library and what is left — so
+      // it is one page and the entry is that page. Its configuration moved to Settings; the
+      // old addresses keep working as redirects, for bookmarks and the manual's old links.
+      { path: 'analysis', element: <AnalysisPage /> },
+      { path: 'analysis/coverage', element: <Navigate to="/analysis" replace /> },
+      { path: 'analysis/engine', element: <Navigate to="/settings/analysis" replace /> },
+      { path: 'analysis/maia', element: <Navigate to="/settings/analysis" replace /> },
+      {
+        path: 'analysis/correspondence',
+        element: <Navigate to="/settings/correspondence" replace />,
+      },
+      // Settings is a heading like Library: every setting the owner can change in the app,
+      // a page per kind. Features holds the switches of the optional parts; Correspondence
+      // holds only that mode's numbers, so it exists while the mode does. Engines (what is
+      // installed) and Machines (where it runs, and how much at once) were a heading of
+      // their own, Compute; its addresses, and the older `/engines`, keep working.
+      { path: 'compute', element: <Navigate to="/settings/engines" replace /> },
+      { path: 'compute/engines', element: <Navigate to="/settings/engines" replace /> },
+      { path: 'compute/machines', element: <Navigate to="/settings/machines" replace /> },
+      { path: 'engines', element: <Navigate to="/settings/engines" replace /> },
+      { path: 'settings', element: <Navigate to="/settings/general" replace /> },
+      { path: 'settings/general', element: <GeneralSettingsPage /> },
+      { path: 'settings/features', element: <FeaturesSettingsPage /> },
+      { path: 'settings/analysis', element: <AnalysisSettingsPage /> },
+      {
+        path: 'settings/correspondence',
+        element: (
+          <FeatureRoute feature="correspondence">
+            <CorrespondenceSettingsPage />
+          </FeatureRoute>
+        ),
+      },
+      { path: 'settings/engines', element: <EnginesPage /> },
+      { path: 'settings/machines', element: <MachinesPage /> },
+      {
+        path: 'settings/account',
+        element: (
+          <PasswordRoute>
+            <AccountSettingsPage />
+          </PasswordRoute>
+        ),
+      },
       // `/mcp` is the server itself, so the human-facing setup page uses `/assistant`.
       {
         path: 'assistant',
@@ -118,24 +174,33 @@ export const router = createBrowserRouter([
           </McpRoute>
         ),
       },
-      { path: 'live', element: <LivePage /> },
+      {
+        path: 'live',
+        element: (
+          <FeatureRoute feature="live">
+            <LivePage />
+          </FeatureRoute>
+        ),
+      },
       {
         path: 'correspondence',
         element: (
-          <CorrespondenceRoute>
+          <FeatureRoute feature="correspondence">
             <CorrespondencePage />
-          </CorrespondenceRoute>
+          </FeatureRoute>
         ),
       },
       {
         path: 'correspondence/:id',
         element: (
-          <CorrespondenceRoute>
+          <FeatureRoute feature="correspondence">
             <CorrespondenceGamePage />
-          </CorrespondenceRoute>
+          </FeatureRoute>
         ),
       },
       { path: '*', element: <NotFound /> },
     ],
   },
-])
+]
+
+export const router = createBrowserRouter(routes)

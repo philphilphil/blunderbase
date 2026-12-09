@@ -1224,8 +1224,3 @@ def _tail(text: str | None) -> str | None:
     if not text:
         return None
     return text if len(text) <= ERROR_TAIL else "..." + text[-ERROR_TAIL:]
-
-
-def run_stdio(settings: Settings | None = None) -> None:
-    """Serve the coach surface on stdin/stdout, which is how a local client speaks."""
-    build_server(settings).run("stdio")

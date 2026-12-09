@@ -32,7 +32,7 @@ import {
   stubFetch,
 } from './engines.fixtures'
 
-function renderPage(ui: ReactNode, at = '/compute/engines') {
+function renderPage(ui: ReactNode, at = '/settings/engines') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <Providers client={client}>

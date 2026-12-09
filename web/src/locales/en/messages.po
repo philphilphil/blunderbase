@@ -228,8 +228,8 @@ msgstr "Nothing is on the board to analyse"
 
 #: src/components/analysis/AnalysisControls.tsx
 #: src/components/engine-dialog/LinesField.tsx
-#: src/routes/analysis/AnalysisSettings.tsx
 #: src/routes/engines/EngineDetail.tsx
+#: src/routes/settings/AnalysisSettings.tsx
 msgid "Lines"
 msgstr "Lines"
 
@@ -315,8 +315,8 @@ msgid "Peek board"
 msgstr "Peek board"
 
 #: src/components/analysis/LinePreviewSettings.tsx
-#: src/routes/analysis/AnalysisSettings.tsx
 #: src/routes/correspondence/components/SearchDialog.tsx
+#: src/routes/settings/AnalysisSettings.tsx
 msgid "Nothing"
 msgstr "Nothing"
 
@@ -726,8 +726,8 @@ msgid "Could not add the games to {name}."
 msgstr "Could not add the games to {name}."
 
 #: src/components/engine-dialog/EnginePicker.tsx
-msgid "No engine is switched on that speaks UCI. Add one under Compute › Engines."
-msgstr "No engine is switched on that speaks UCI. Add one under Compute › Engines."
+msgid "No engine is switched on that speaks UCI. Add one under Settings › Engines."
+msgstr "No engine is switched on that speaks UCI. Add one under Settings › Engines."
 
 #. placeholder {0}: engine.hash_mb
 #: src/components/engine-dialog/EnginePicker.tsx
@@ -777,12 +777,13 @@ msgstr "Classical"
 #. Rail foot: correspondence searches running, beside in-use/slots
 #: src/components/filters/SpeedPicker.tsx
 #: src/components/shell/SideNav.tsx
-#: src/routes/analysis/CorrespondenceSettings.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 #: src/routes/correspondence/CorrespondencePage.tsx
 #: src/routes/dashboard/RatingCard.tsx
 #: src/routes/game/gameModel.ts
 #: src/routes/games/filters.ts
+#: src/routes/settings/CorrespondenceSettings.tsx
+#: src/routes/settings/FeaturesSettings.tsx
 msgid "Correspondence"
 msgstr "Correspondence"
 
@@ -1034,16 +1035,58 @@ msgstr "import, export and reset"
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
 #: src/routes/analysis/AnalysisPage.tsx
-#: src/routes/analysis/AnalysisSettings.tsx
-#: src/routes/analysis/CorrespondenceSettings.tsx
 #: src/routes/games/components/columns.ts
 #: src/routes/games/filters.ts
+#: src/routes/settings/AnalysisSettings.tsx
 msgid "Analysis"
 msgstr "Analysis"
 
 #: src/components/shell/CommandPalette.tsx
 msgid "coverage, backfills and what they cost"
 msgstr "coverage, backfills and what they cost"
+
+#: src/components/shell/CommandPalette.tsx
+#: src/components/shell/SideNav.tsx
+#: src/routes/engines/DemoEngines.tsx
+#: src/routes/engines/EnginesPage.tsx
+#: src/routes/engines/MachinesPage.tsx
+#: src/routes/settings/AccountSettings.tsx
+#: src/routes/settings/AnalysisSettings.tsx
+#: src/routes/settings/CorrespondenceSettings.tsx
+#: src/routes/settings/FeaturesSettings.tsx
+#: src/routes/settings/GeneralSettings.tsx
+msgid "Settings"
+msgstr "Settings"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "language, date format and theme"
+msgstr "language, date format and theme"
+
+#: src/components/shell/CommandPalette.tsx
+#: src/components/shell/SideNav.tsx
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Features"
+msgstr "Features"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "switch on correspondence, the live board and the AI assistant"
+msgstr "switch on correspondence, the live board and the AI assistant"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "Analysis settings"
+msgstr "Analysis settings"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "engine passes, move labels and Maia levels"
+msgstr "engine passes, move labels and Maia levels"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "Correspondence settings"
+msgstr "Correspondence settings"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "what searches and tasks start from"
+msgstr "what searches and tasks start from"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
@@ -1070,22 +1113,13 @@ msgstr "where engines run, and how much at once"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Engine passes"
-msgstr "Engine passes"
+#: src/routes/settings/AccountSettings.tsx
+msgid "Account"
+msgstr "Account"
 
 #: src/components/shell/CommandPalette.tsx
-msgid "budgets and move labels"
-msgstr "budgets and move labels"
-
-#: src/components/shell/CommandPalette.tsx
-#: src/components/shell/SideNav.tsx
-msgid "Maia"
-msgstr "Maia"
-
-#: src/components/shell/CommandPalette.tsx
-msgid "human levels and when they run"
-msgstr "human levels and when they run"
+msgid "change the password or sign out"
+msgstr "change the password or sign out"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
@@ -1107,7 +1141,7 @@ msgid "export or reset"
 msgstr "export or reset"
 
 #: src/components/shell/CommandPalette.tsx
-#: src/components/shell/SettingsMenu.tsx
+#: src/components/shell/HelpMenu.tsx
 #: src/routes/mcp/McpPage.tsx
 #: src/routes/notes/filters.ts
 msgid "Assistant"
@@ -1188,7 +1222,7 @@ msgid "Automatic ({example})"
 msgstr "Automatic ({example})"
 
 #: src/components/shell/DateFormatPicker.tsx
-#: src/components/shell/SettingsMenu.tsx
+#: src/routes/settings/GeneralSettings.tsx
 msgid "Date format"
 msgstr "Date format"
 
@@ -1211,6 +1245,50 @@ msgstr "Hide engine"
 #: src/components/shell/EngineToggle.tsx
 msgid "Hide engine evaluations, lines and flags (⇧E)"
 msgstr "Hide engine evaluations, lines and flags (⇧E)"
+
+#: src/components/shell/HelpMenu.tsx
+msgid "Help"
+msgstr "Help"
+
+#: src/components/shell/HelpMenu.tsx
+#: src/components/shell/ThemeToggle.tsx
+#: src/routes/settings/GeneralSettings.tsx
+msgid "Appearance"
+msgstr "Appearance"
+
+#: src/components/shell/HelpMenu.tsx
+#: src/components/shell/ShortcutsOverlay.tsx
+msgid "Keyboard shortcuts"
+msgstr "Keyboard shortcuts"
+
+#: src/components/shell/HelpMenu.tsx
+msgid "Manual for this page"
+msgstr "Manual for this page"
+
+#: src/components/shell/HelpMenu.tsx
+msgid "Manual"
+msgstr "Manual"
+
+#: src/components/shell/HelpMenu.tsx
+msgid "Show the tour again"
+msgstr "Show the tour again"
+
+#: src/components/shell/HelpMenu.tsx
+msgid "Blunderbase {VERSION_LABEL} — what changed"
+msgstr "Blunderbase {VERSION_LABEL} — what changed"
+
+#: src/components/shell/HelpMenu.tsx
+msgid "What changed"
+msgstr "What changed"
+
+#: src/components/shell/HelpMenu.tsx
+msgid "Blunderbase on GitHub"
+msgstr "Blunderbase on GitHub"
+
+#: src/components/shell/LanguagePicker.tsx
+#: src/routes/settings/GeneralSettings.tsx
+msgid "Language"
+msgstr "Language"
 
 #: src/components/shell/LatestGame.tsx
 msgid "unknown opponent"
@@ -1302,70 +1380,9 @@ msgstr "Clear {queued}?"
 msgid "{running} running, {queued} queued"
 msgstr "{running} running, {queued} queued"
 
-#: src/components/shell/SettingsMenu.tsx
-msgid "Settings"
-msgstr "Settings"
-
-#: src/components/shell/SettingsMenu.tsx
-#: src/components/shell/ThemeToggle.tsx
-msgid "Appearance"
-msgstr "Appearance"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Language"
-msgstr "Language"
-
-#: src/components/shell/SettingsMenu.tsx
-#: src/components/shell/ShortcutsOverlay.tsx
-msgid "Keyboard shortcuts"
-msgstr "Keyboard shortcuts"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Connected accounts"
-msgstr "Connected accounts"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Manual for this page"
-msgstr "Manual for this page"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Manual"
-msgstr "Manual"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Show the tour again"
-msgstr "Show the tour again"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Change password"
-msgstr "Change password"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Sign out"
-msgstr "Sign out"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Blunderbase {VERSION_LABEL} — what changed"
-msgstr "Blunderbase {VERSION_LABEL} — what changed"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "What changed"
-msgstr "What changed"
-
-#: src/components/shell/SettingsMenu.tsx
-msgid "Blunderbase on GitHub"
-msgstr "Blunderbase on GitHub"
-
 #: src/components/shell/ShortcutsOverlay.tsx
 msgid "what this screen answers to"
 msgstr "what this screen answers to"
-
-#: src/components/shell/SideNav.tsx
-#: src/routes/engines/DemoEngines.tsx
-#: src/routes/engines/EnginesPage.tsx
-#: src/routes/engines/MachinesPage.tsx
-msgid "Compute"
-msgstr "Compute"
 
 #: src/components/shell/SideNav.tsx
 #: src/routes/import/LibraryManagePage.tsx
@@ -1373,10 +1390,9 @@ msgid "Manage"
 msgstr "Manage"
 
 #: src/components/shell/SideNav.tsx
-#: src/routes/analysis/AnalysisPage.tsx
-#: src/routes/analysis/CoverageSplit.tsx
-msgid "Coverage"
-msgstr "Coverage"
+#: src/routes/settings/GeneralSettings.tsx
+msgid "General"
+msgstr "General"
 
 #: src/components/shell/SideNav.tsx
 msgid "More ({hidden})"
@@ -1403,16 +1419,16 @@ msgid "tasks: {tasks}"
 msgstr "tasks: {tasks}"
 
 #: src/components/shell/SideNav.tsx
-msgid "Compute › Engines: set one up"
-msgstr "Compute › Engines: set one up"
+msgid "Settings › Engines: set one up"
+msgstr "Settings › Engines: set one up"
 
 #: src/components/shell/SideNav.tsx
-msgid "Compute › Engines: enable one"
-msgstr "Compute › Engines: enable one"
+msgid "Settings › Engines: enable one"
+msgstr "Settings › Engines: enable one"
 
 #: src/components/shell/SideNav.tsx
-msgid "{names} — Compute › Engines"
-msgstr "{names} — Compute › Engines"
+msgid "{names} — Settings › Engines"
+msgstr "{names} — Settings › Engines"
 
 #: src/components/shell/SideNav.tsx
 msgid "No engines"
@@ -1423,8 +1439,8 @@ msgid "No engine enabled"
 msgstr "No engine enabled"
 
 #: src/components/shell/SideNav.tsx
-msgid "{name}, enabled — Compute › Engines"
-msgstr "{name}, enabled — Compute › Engines"
+msgid "{name}, enabled — Settings › Engines"
+msgstr "{name}, enabled — Settings › Engines"
 
 #: src/components/shell/SideNav.tsx
 msgid "Forget the saved filter “{name}”"
@@ -2147,8 +2163,6 @@ msgid "The coverage could not be read."
 msgstr "The coverage could not be read."
 
 #: src/routes/analysis/AnalysisPage.tsx
-#: src/routes/analysis/AnalysisSettings.tsx
-#: src/routes/analysis/CorrespondenceSettings.tsx
 #: src/routes/auth/AuthLoading.tsx
 #: src/routes/correspondence/CorrespondencePage.tsx
 #: src/routes/engines/EnginesPage.tsx
@@ -2158,243 +2172,12 @@ msgstr "The coverage could not be read."
 #: src/routes/games/components/CollectionDialog.tsx
 #: src/routes/games/components/GamesTable.tsx
 #: src/routes/repertoire/RepertoirePage.tsx
+#: src/routes/settings/AnalysisSettings.tsx
+#: src/routes/settings/CorrespondenceSettings.tsx
+#: src/routes/settings/FeaturesSettings.tsx
 #: src/routes/stats/kit/states.tsx
 msgid "Try again"
 msgstr "Try again"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Nodes per move"
-msgstr "Nodes per move"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Default 500,000"
-msgstr "Default 500,000"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Default 2"
-msgstr "Default 2"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Inaccuracy"
-msgstr "Inaccuracy"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Default 5"
-msgstr "Default 5"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Mistake"
-msgstr "Mistake"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Default 10"
-msgstr "Default 10"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Blunder"
-msgstr "Blunder"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Default 15"
-msgstr "Default 15"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Every game"
-msgstr "Every game"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Blitz, rapid and classical"
-msgstr "Blitz, rapid and classical"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Rapid and classical"
-msgstr "Rapid and classical"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Classical only"
-msgstr "Classical only"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Maia on the analysis pass"
-msgstr "Maia on the analysis pass"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse…"
-msgstr "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse…"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Ask about both sides"
-msgstr "Ask about both sides"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Off asks only about your moves; on also predicts what the opponent is likely to play."
-msgstr "Off asks only about your moves; on also predicts what the opponent is likely to play."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "The analysis configuration could not be read."
-msgstr "The analysis configuration could not be read."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Analysis pass"
-msgstr "Analysis pass"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse…, which starts from these numbers."
-msgstr "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse…, which starts from these numbers."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Move classification"
-msgstr "Move classification"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Win-percentage points lost by the mover. The three thresholds must rise."
-msgstr "Win-percentage points lost by the mover. The three thresholds must rise."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "New games"
-msgstr "New games"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Hide the engine on"
-msgstr "Hide the engine on"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Still analysed — press Show the engine when you have read it."
-msgstr "Still analysed — press Show the engine when you have read it."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Remove {elo}"
-msgstr "Remove {elo}"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Maia needs at least one level"
-msgstr "Maia needs at least one level"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Add a level"
-msgstr "Add a level"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Up to {MAX_MAIA_ELOS} levels"
-msgstr "Up to {MAX_MAIA_ELOS} levels"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Type a rating first"
-msgstr "Type a rating first"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "That level is already asked"
-msgstr "That level is already asked"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgctxt "button"
-msgid "Add"
-msgstr "Add"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Human levels"
-msgstr "Human levels"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Choose up to {MAX_MAIA_ELOS} rating levels. Every position is asked at all of them, so the answers can be read against each other."
-msgstr "Choose up to {MAX_MAIA_ELOS} rating levels. Every position is asked at all of them, so the answers can be read against each other."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "When Maia runs"
-msgstr "When Maia runs"
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Choose whether passes pay for human-move predictions and whose moves they cover."
-msgstr "Choose whether passes pay for human-move predictions and whose moves they cover."
-
-#: src/routes/analysis/AnalysisSettings.tsx
-msgid "Changed the levels? <0>Fill missing levels</0> on Analysis › Coverage."
-msgstr "Changed the levels? <0>Fill missing levels</0> on Analysis › Coverage."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Lines per search"
-msgstr "Lines per search"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Default 3"
-msgstr "Default 3"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Nodes per task"
-msgstr "Nodes per task"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Default 40,000,000"
-msgstr "Default 40,000,000"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Lines per task"
-msgstr "Lines per task"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Stale below depth"
-msgstr "Stale below depth"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Default 30"
-msgstr "Default 30"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Correspondence mode"
-msgstr "Correspondence mode"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Off, nothing changes: there is no rail entry and the screens are not reachable. Games already stored keep everything they hold."
-msgstr "Off, nothing changes: there is no rail entry and the screens are not reachable. Games already stored keep everything they hold."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Show correspondence mode"
-msgstr "Show correspondence mode"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Adds Correspondence to the rail, after Live, with the number of games waiting on your move."
-msgstr "Adds Correspondence to the rail, after Live, with the number of games waiting on your move."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Start a game from <0>Correspondence</0>."
-msgstr "Start a game from <0>Correspondence</0>."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Defaults for a new search"
-msgstr "Defaults for a new search"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "How many lines a search over one position keeps unless the search dialog says otherwise. There is no default deadline: the server a game is played on owns its clock, and you type the date off that page."
-msgstr "How many lines a search over one position keeps unless the search dialog says otherwise. There is no default deadline: the server a game is played on owns its clock, and you type the date off that page."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Searches"
-msgstr "Searches"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "A search is one engine on one position for as long as you let it. It holds one of the machine’s engine slots the whole time, so while it runs the queue has one fewer to work with."
-msgstr "A search is one engine on one position for as long as you let it. It holds one of the machine’s engine slots the whole time, so while it runs the queue has one fewer to work with."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "How many engine processes this machine runs at once — searches, passes and boards together — is <0>Queue processes</0> on Compute › <1>Machines</1>, and it takes effect when saved."
-msgstr "How many engine processes this machine runs at once — searches, passes and boards together — is <0>Queue processes</0> on Compute › <1>Machines</1>, and it takes effect when saved."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Which engine searches is chosen on the position: Search with… offers every engine that is switched on, with the one holding the analysis role suggested."
-msgstr "Which engine searches is chosen on the position: Search with… offers every engine that is switched on, with the one holding the analysis role suggested."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Tasks"
-msgstr "Tasks"
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "A task is one bounded look at one position, through the ordinary analysis queue — it holds a slot for a minute or two where a search keeps its own, and an expansion is a dozen of them at once. Unlike a search, it can run on a remote runner; which engine is chosen when the task is queued, with the analysis role’s suggested."
-msgstr "A task is one bounded look at one position, through the ordinary analysis queue — it holds a slot for a minute or two where a search keeps its own, and an expansion is a dozen of them at once. Unlike a search, it can run on a remote runner; which engine is chosen when the task is queued, with the analysis role’s suggested."
-
-#: src/routes/analysis/CorrespondenceSettings.tsx
-msgid "Forty million nodes is a minute or two of a modern engine. The line count is also how wide an expansion can be, since the branches are made from those lines. Below the stale depth a stored verdict is marked on the tree as one to ask again."
-msgstr "Forty million nodes is a minute or two of a modern engine. The line count is also how wide an expansion can be, since the branches are made from those lines. Below the stale depth a stored verdict is marked on the tree as one to ask again."
 
 #: src/routes/analysis/CoverageSplit.tsx
 msgid "an engine has been over every move, on import or when asked"
@@ -2407,6 +2190,10 @@ msgstr "No pass"
 #: src/routes/analysis/CoverageSplit.tsx
 msgid "never analysed — no engine has been over these"
 msgstr "never analysed — no engine has been over these"
+
+#: src/routes/analysis/CoverageSplit.tsx
+msgid "Coverage"
+msgstr "Coverage"
 
 #: src/routes/analysis/CoverageSplit.tsx
 msgid "{games} games"
@@ -2644,6 +2431,7 @@ msgstr "This Blunderbase is behind the owner's password — the one the deployme
 
 #: src/routes/auth/LoginPage.tsx
 #: src/routes/auth/SetupPage.tsx
+#: src/routes/settings/AccountSettings.tsx
 msgid "Password"
 msgstr "Password"
 
@@ -3852,8 +3640,8 @@ msgid "A task on every stale position from {where} down: too shallow, or judged 
 msgstr "A task on every stale position from {where} down: too shallow, or judged by a version of the engine you no longer have."
 
 #: src/routes/correspondence/components/TaskDialog.tsx
-msgid "Any engine that is switched on, on this machine or on a runner. The budget and the line count are the ones under Analysis › Correspondence."
-msgstr "Any engine that is switched on, on this machine or on a runner. The budget and the line count are the ones under Analysis › Correspondence."
+msgid "Any engine that is switched on, on this machine or on a runner. The budget and the line count are the ones under Settings › Correspondence."
+msgstr "Any engine that is switched on, on this machine or on a runner. The budget and the line count are the ones under Settings › Correspondence."
 
 #: src/routes/correspondence/components/TaskDialog.tsx
 msgid "Pick the engine the task runs on"
@@ -6443,8 +6231,8 @@ msgid "Against"
 msgstr "Against"
 
 #: src/routes/game/components/PracticeDialog.tsx
-msgid "There is no engine here that can play. Add one under Compute › Engines."
-msgstr "There is no engine here that can play. Add one under Compute › Engines."
+msgid "There is no engine here that can play. Add one under Settings › Engines."
+msgstr "There is no engine here that can play. Add one under Settings › Engines."
 
 #: src/routes/game/components/PracticeDialog.tsx
 msgid "Maia plays a move humans at this level play here, drawn by how often they play it — so it blunders the way they do."
@@ -7841,6 +7629,7 @@ msgid "The board's position is taken on the server, along with the game it is fo
 msgstr "The board's position is taken on the server, along with the game it is following and any line it has wandered into."
 
 #: src/routes/live/SessionMeta.tsx
+#: src/routes/settings/AccountSettings.tsx
 msgid "Session"
 msgstr "Session"
 
@@ -7968,6 +7757,22 @@ msgid "Create"
 msgstr "Create"
 
 #: src/routes/mcp/McpPage.tsx
+msgid "The AI assistant is off"
+msgstr "The AI assistant is off"
+
+#: src/routes/mcp/McpPage.tsx
+msgid "Blunderbase has no AI of its own. Switch this on and the assistant you already use — Claude, or any client that speaks MCP — reads this database the way the app does: your games, the engine’s verdicts, your notes — and writes notes back."
+msgstr "Blunderbase has no AI of its own. Switch this on and the assistant you already use — Claude, or any client that speaks MCP — reads this database the way the app does: your games, the engine’s verdicts, your notes — and writes notes back."
+
+#: src/routes/mcp/McpPage.tsx
+msgid "Turn on the assistant"
+msgstr "Turn on the assistant"
+
+#: src/routes/mcp/McpPage.tsx
+msgid "or see every optional part under <0>Settings › Features</0>"
+msgstr "or see every optional part under <0>Settings › Features</0>"
+
+#: src/routes/mcp/McpPage.tsx
 msgid "Connect a client"
 msgstr "Connect a client"
 
@@ -8016,8 +7821,8 @@ msgid "The server answers only while the Blunderbase app is open. Its address is
 msgstr "The server answers only while the Blunderbase app is open. Its address is this computer alone: an assistant on another machine, or one that runs on the web, cannot reach it."
 
 #: src/routes/mcp/McpPage.tsx
-msgid "Where the deployment sets <0>BLUNDERBASE_MCP_BEARER_KEY</0> that key is accepted too. Your password cannot be used to connect an MCP client. <1>make mcp-key</1> prints the local URL and header."
-msgstr "Where the deployment sets <0>BLUNDERBASE_MCP_BEARER_KEY</0> that key is accepted too. Your password cannot be used to connect an MCP client. <1>make mcp-key</1> prints the local URL and header."
+msgid "Only a key minted here connects an MCP client; your password cannot be used."
+msgstr "Only a key minted here connects an MCP client; your password cannot be used."
 
 #: src/routes/mcp/McpPage.tsx
 msgid "Nothing to query yet? <0>Import some games</0> first — the coach only knows what the database holds."
@@ -8567,6 +8372,268 @@ msgstr "Repertoire moves"
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "has a comment"
 msgstr "has a comment"
+
+#: src/routes/settings/AccountSettings.tsx
+msgid "Changing it signs out every other browser; this one stays signed in."
+msgstr "Changing it signs out every other browser; this one stays signed in."
+
+#: src/routes/settings/AccountSettings.tsx
+msgid "Change password"
+msgstr "Change password"
+
+#: src/routes/settings/AccountSettings.tsx
+msgid "Signs this browser out. The library stays as it is."
+msgstr "Signs this browser out. The library stays as it is."
+
+#: src/routes/settings/AccountSettings.tsx
+msgid "Sign out"
+msgstr "Sign out"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Nodes per move"
+msgstr "Nodes per move"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Default 500,000"
+msgstr "Default 500,000"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Default 2"
+msgstr "Default 2"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Inaccuracy"
+msgstr "Inaccuracy"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Default 5"
+msgstr "Default 5"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Mistake"
+msgstr "Mistake"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Default 10"
+msgstr "Default 10"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Blunder"
+msgstr "Blunder"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Default 15"
+msgstr "Default 15"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Every game"
+msgstr "Every game"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Blitz, rapid and classical"
+msgstr "Blitz, rapid and classical"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Rapid and classical"
+msgstr "Rapid and classical"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Classical only"
+msgstr "Classical only"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Maia on the analysis pass"
+msgstr "Maia on the analysis pass"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse…"
+msgstr "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse…"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Ask about both sides"
+msgstr "Ask about both sides"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Off asks only about your moves; on also predicts what the opponent is likely to play."
+msgstr "Off asks only about your moves; on also predicts what the opponent is likely to play."
+
+#: src/routes/settings/AnalysisSettings.tsx
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "The analysis configuration could not be read."
+msgstr "The analysis configuration could not be read."
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Engine passes"
+msgstr "Engine passes"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Analysis pass"
+msgstr "Analysis pass"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse…, which starts from these numbers."
+msgstr "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse…, which starts from these numbers."
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Move classification"
+msgstr "Move classification"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Win-percentage points lost by the mover. The three thresholds must rise."
+msgstr "Win-percentage points lost by the mover. The three thresholds must rise."
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "New games"
+msgstr "New games"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Hide the engine on"
+msgstr "Hide the engine on"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Still analysed — press Show the engine when you have read it."
+msgstr "Still analysed — press Show the engine when you have read it."
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Remove {elo}"
+msgstr "Remove {elo}"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Maia needs at least one level"
+msgstr "Maia needs at least one level"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Add a level"
+msgstr "Add a level"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Up to {MAX_MAIA_ELOS} levels"
+msgstr "Up to {MAX_MAIA_ELOS} levels"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Type a rating first"
+msgstr "Type a rating first"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "That level is already asked"
+msgstr "That level is already asked"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgctxt "button"
+msgid "Add"
+msgstr "Add"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Human levels"
+msgstr "Human levels"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Choose up to {MAX_MAIA_ELOS} rating levels. Every position is asked at all of them, so the answers can be read against each other."
+msgstr "Choose up to {MAX_MAIA_ELOS} rating levels. Every position is asked at all of them, so the answers can be read against each other."
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "When Maia runs"
+msgstr "When Maia runs"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Choose whether passes pay for human-move predictions and whose moves they cover."
+msgstr "Choose whether passes pay for human-move predictions and whose moves they cover."
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Changed the levels? <0>Fill missing levels</0> on Analysis."
+msgstr "Changed the levels? <0>Fill missing levels</0> on Analysis."
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Lines per search"
+msgstr "Lines per search"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Default 3"
+msgstr "Default 3"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Nodes per task"
+msgstr "Nodes per task"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Default 40,000,000"
+msgstr "Default 40,000,000"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Lines per task"
+msgstr "Lines per task"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Stale below depth"
+msgstr "Stale below depth"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Default 30"
+msgstr "Default 30"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Defaults for a new search"
+msgstr "Defaults for a new search"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "How many lines a search over one position keeps unless the search dialog says otherwise. There is no default deadline: the server a game is played on owns its clock, and you type the date off that page."
+msgstr "How many lines a search over one position keeps unless the search dialog says otherwise. There is no default deadline: the server a game is played on owns its clock, and you type the date off that page."
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Searches"
+msgstr "Searches"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "A search is one engine on one position for as long as you let it. It holds one of the machine’s engine slots the whole time, so while it runs the queue has one fewer to work with."
+msgstr "A search is one engine on one position for as long as you let it. It holds one of the machine’s engine slots the whole time, so while it runs the queue has one fewer to work with."
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "How many engine processes this machine runs at once — searches, passes and boards together — is <0>Queue processes</0> on Settings › <1>Machines</1>, and it takes effect when saved."
+msgstr "How many engine processes this machine runs at once — searches, passes and boards together — is <0>Queue processes</0> on Settings › <1>Machines</1>, and it takes effect when saved."
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Which engine searches is chosen on the position: Search with… offers every engine that is switched on, with the one holding the analysis role suggested."
+msgstr "Which engine searches is chosen on the position: Search with… offers every engine that is switched on, with the one holding the analysis role suggested."
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Tasks"
+msgstr "Tasks"
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "A task is one bounded look at one position, through the ordinary analysis queue — it holds a slot for a minute or two where a search keeps its own, and an expansion is a dozen of them at once. Unlike a search, it can run on a remote runner; which engine is chosen when the task is queued, with the analysis role’s suggested."
+msgstr "A task is one bounded look at one position, through the ordinary analysis queue — it holds a slot for a minute or two where a search keeps its own, and an expansion is a dozen of them at once. Unlike a search, it can run on a remote runner; which engine is chosen when the task is queued, with the analysis role’s suggested."
+
+#: src/routes/settings/CorrespondenceSettings.tsx
+msgid "Forty million nodes is a minute or two of a modern engine. The line count is also how wide an expansion can be, since the branches are made from those lines. Below the stale depth a stored verdict is marked on the tree as one to ask again."
+msgstr "Forty million nodes is a minute or two of a modern engine. The line count is also how wide an expansion can be, since the branches are made from those lines. Below the stale depth a stored verdict is marked on the tree as one to ask again."
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "The settings could not be read."
+msgstr "The settings could not be read."
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Games played over days or weeks, each with a tree of candidate lines your engines search; adds Correspondence to the sidebar, with the games waiting on your move."
+msgstr "Games played over days or weeks, each with a tree of candidate lines your engines search; adds Correspondence to the sidebar, with the games waiting on your move."
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "AI assistant"
+msgstr "AI assistant"
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Lets Claude or any MCP client read this database the way the app does, with keys you mint on the Assistant page under Help; adds Live to the sidebar, a board the assistant drives while you talk."
+msgstr "Lets Claude or any MCP client read this database the way the app does, with keys you mint on the Assistant page under Help; adds Live to the sidebar, a board the assistant drives while you talk."
+
+#: src/routes/settings/GeneralSettings.tsx
+msgid "Kept in this browser. The page reloads in the new language, so save an open note first."
+msgstr "Kept in this browser. The page reloads in the new language, so save an open note first."
+
+#: src/routes/settings/GeneralSettings.tsx
+msgid "How every date in Blunderbase is written, shown as today’s date. Kept in this browser."
+msgstr "How every date in Blunderbase is written, shown as today’s date. Kept in this browser."
+
+#: src/routes/settings/GeneralSettings.tsx
+msgid "System follows your computer and changes with it. Kept in this browser."
+msgstr "System follows your computer and changes with it. Kept in this browser."
 
 #: src/routes/stats/StatsPage.tsx
 msgid "Window"

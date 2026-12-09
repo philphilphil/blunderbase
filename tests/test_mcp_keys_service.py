@@ -10,8 +10,16 @@ from backend.db.types import utcnow
 from backend.services import auth as auth_service
 from backend.services import mcp_keys as mcp_keys_service
 from backend.services.mcp_keys import DuplicateMcpKeyError, McpKeyValidationError
+from tests.conftest import assistant_on
 
 PASSWORD = "the-owners-own-password"
+
+
+@pytest.fixture(autouse=True)
+def _assistant_switched_on(session: Session) -> None:
+    """Every test here is about keys on an assistant the owner has turned on; the switch's
+    own refusal is `test_feature_switches`'."""
+    assistant_on(session)
 
 
 def test_a_minted_token_carries_the_prefix_and_hashes_stably() -> None:

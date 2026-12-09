@@ -15,6 +15,10 @@ there. The design follows `services/runners.py`'s random tokens:
   writing on each would be a write per request for a number the owner reads at a
   minute's granularity at best. Older than `LAST_USED_GRANULARITY`, or never set, is
   when it is written.
+- **The door can be switched off.** The AI assistant is a feature the owner turns on under
+  Settings › Features (`app_settings.assistant_enabled`). Off, no key is minted and the
+  served `/mcp` refuses every request (`require_assistant` is the one check both use);
+  keys already minted stay listed and revocable, and work again once it is back on.
 """
 
 from __future__ import annotations
@@ -30,6 +34,7 @@ from sqlalchemy.orm import Session
 
 from backend.db.models import McpKey
 from backend.db.types import utcnow
+from backend.services import app_settings as app_settings_service
 
 # `bb_mcp_` so a token found in a client config says what it opens. 32 random bytes behind
 # it, url-safe because it travels in an `Authorization` header.
@@ -53,6 +58,26 @@ class DuplicateMcpKeyError(McpKeyValidationError):
     """A key of that name already exists."""
 
 
+class AssistantDisabledError(McpKeyError):
+    """The AI assistant is switched off under Settings › Features."""
+
+
+ASSISTANT_DISABLED_MESSAGE = (
+    "the AI assistant is switched off; turn it on under Settings › Features"
+)
+
+
+def assistant_enabled(session: Session) -> bool:
+    """Whether the assistant's door is open — what the served `/mcp` asks per request."""
+    return app_settings_service.get_assistant_enabled(session)
+
+
+def require_assistant(session: Session) -> None:
+    """Refuse, typed, while the assistant is switched off."""
+    if not assistant_enabled(session):
+        raise AssistantDisabledError(ASSISTANT_DISABLED_MESSAGE)
+
+
 # --- the registry ----------------------------------------------------------
 
 
@@ -66,7 +91,12 @@ def get_key(session: Session, key_id: int) -> McpKey | None:
 
 
 def create_key(session: Session, name: str) -> tuple[McpKey, str]:
-    """Mint a key. The token is returned here and never again."""
+    """Mint a key. The token is returned here and never again.
+
+    Refused while the assistant is off: a key minted then would open nothing, and the
+    owner would learn so only from a client that cannot connect.
+    """
+    require_assistant(session)
     checked = _valid_name(session, name)
     token = mint_token()
     key = McpKey(name=checked, key_hash=token_hash(token))

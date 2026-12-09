@@ -115,6 +115,9 @@ MAPPINGS: tuple[tuple[type[Exception], int, str], ...] = (
     (runners_service.RunnerAuthError, 401, "unauthorized"),
     (runners_service.RunnerValidationError, 422, "invalid_runner"),
     (mcp_keys_service.DuplicateMcpKeyError, 409, "duplicate_mcp_key"),
+    # 409: a state of the deployment the owner changes under Settings › Features, not a
+    # request to retry or to word differently.
+    (mcp_keys_service.AssistantDisabledError, 409, "assistant_disabled"),
     (mcp_keys_service.McpKeyValidationError, 422, "invalid_mcp_key"),
     (streams_service.UnknownStreamError, 404, "unknown_stream"),
     (streams_service.StreamLimitError, 409, "stream_limit"),

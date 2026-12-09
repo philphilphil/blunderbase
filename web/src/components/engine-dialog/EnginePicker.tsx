@@ -56,7 +56,7 @@ export function EnginePicker({
     return (
       <p className="text-data text-mistake">
         <Trans>
-          No engine is switched on that speaks UCI. Add one under Compute › Engines.
+          No engine is switched on that speaks UCI. Add one under Settings › Engines.
         </Trans>
       </p>
     )

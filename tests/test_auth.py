@@ -29,7 +29,13 @@ from backend.db.types import utcnow
 from backend.services import app_settings as app_settings_service
 from backend.services import auth as auth_service
 from backend.services import mcp_keys as mcp_keys_service
-from tests.conftest import API_BASE_URL, OWNER_PASSWORD, running_app, socket_headers
+from tests.conftest import (
+    API_BASE_URL,
+    OWNER_PASSWORD,
+    assistant_on,
+    running_app,
+    socket_headers,
+)
 
 PASSWORD = "correct-horse-battery"
 OTHER = "a-different-password"
@@ -309,6 +315,7 @@ def test_a_stranger_at_the_mcp_door_cannot_lock_the_owner_out(session: Session) 
 
 def test_mcp_never_derives_a_password(session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     auth_service.set_password(session, PASSWORD)
+    assistant_on(session)
     _key, token = mcp_keys_service.create_key(session, "laptop")
 
     def unexpected_derivation(*args: object) -> bool:
@@ -322,6 +329,7 @@ def test_mcp_never_derives_a_password(session: Session, monkeypatch: pytest.Monk
 
 def test_password_changes_leave_mcp_keys_working(session: Session) -> None:
     auth_service.set_password(session, PASSWORD)
+    assistant_on(session)
     _key, token = mcp_keys_service.create_key(session, "laptop")
     auth_service.reset_password(session, OTHER)
     assert auth_service.verify_bearer(session, PASSWORD) is False

@@ -10,11 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthGate } from '@/app/AuthGate'
 import { Providers } from '@/app/Providers'
-import { getDateFormat, resetDateFormat, writeDate } from '@/lib/i18n/dateFormat'
 import { TourProvider } from '@/lib/tour/TourProvider'
 
+import { HelpMenu } from './HelpMenu'
 import { PageChromeProvider, SetPageChrome } from './PageChrome'
-import { SettingsMenu } from './SettingsMenu'
 
 class FakeSocket {
   onopen: (() => void) | null = null
@@ -38,7 +37,7 @@ function json(status: number, body: unknown) {
 let routes: Record<string, () => Response>
 
 /** The row lives in the rail, which only exists once there is a session — so it is mounted
- * behind the same gate here, and signing out has somewhere real to land. The tour provider
+ * behind the same gate here, which is also what reads the capabilities. The tour provider
  * is here for the same reason: "Show the tour again" is one of the menu's items, and the
  * shell is what mounts the tour around the whole app. The page chrome is what names the
  * manual's chapter for the page. */
@@ -51,7 +50,7 @@ function draw({ manual }: { manual?: string } = {}) {
           <PageChromeProvider>
             {manual ? <SetPageChrome manual={manual} /> : null}
             <TourProvider>
-              <SettingsMenu />
+              <HelpMenu />
             </TourProvider>
           </PageChromeProvider>
         </MemoryRouter>
@@ -85,24 +84,22 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  localStorage.removeItem('blunderbase.dateFormat')
-  resetDateFormat()
 })
 
 async function openMenu() {
-  await userEvent.click(await screen.findByRole('button', { name: 'Settings' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Help' }))
 }
 
-describe('SettingsMenu', () => {
-  it('is the rail’s Settings row: a gear, the word, and a menu that opens upward', async () => {
+describe('HelpMenu', () => {
+  it('is a Help square, not a gear, with a menu that opens upward', async () => {
     draw()
-    const trigger = await screen.findByRole('button', { name: 'Settings' })
-    // A gear, not a person: the app has no user of its own to put a name to.
-    expect(trigger).toHaveTextContent('Settings')
-    expect(trigger.querySelector('.lucide-settings')).not.toBeNull()
-    expect(trigger).not.toHaveTextContent('kn1ghtmare')
+    const trigger = await screen.findByRole('button', { name: 'Help' })
+    // A square with its name in its title, not a word: its row is the engine names'. Not a
+    // gear, and not a person either: the app has no user of its own.
+    expect(trigger).toHaveAttribute('title', 'Help')
+    expect(trigger).toHaveTextContent('')
+    expect(trigger.querySelector('.lucide-settings')).toBeNull()
     expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
-    expect(trigger.querySelector('.lucide-chevron-up')).not.toBeNull()
 
     await openMenu()
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
@@ -116,7 +113,7 @@ describe('SettingsMenu', () => {
   // trigger, so the focus has to be taken in and handed back.
   it('takes the focus in when it opens, walks it with the arrows and hands it back on Escape', async () => {
     draw()
-    const trigger = await screen.findByRole('button', { name: 'Settings' })
+    const trigger = await screen.findByRole('button', { name: 'Help' })
     await openMenu()
     const menu = screen.getByRole('menu')
     expect(menu).toContainElement(document.activeElement as HTMLElement)
@@ -144,7 +141,7 @@ describe('SettingsMenu', () => {
     i18n.loadAndActivate({ locale: 'de', messages: {} })
     try {
       draw({ manual: 'guide/explorer#build-a-repertoire' })
-      await userEvent.click(await screen.findByRole('button', { name: /Settings|Einstellungen/ }))
+      await userEvent.click(await screen.findByRole('button', { name: /Help|Hilfe/ }))
       expect(screen.getByRole('menuitem', { name: /Manual|Handbuch/ })).toHaveAttribute(
         'href',
         '/manual/de/guide/explorer/#build-a-repertoire',
@@ -170,7 +167,7 @@ describe('SettingsMenu', () => {
     )
   })
 
-  it('carries Appearance and Language as one-of choices, and the keyboard shortcuts', async () => {
+  it('keeps Appearance as a shortcut, and the keyboard shortcuts, but no other setting', async () => {
     const user = userEvent.setup()
     draw()
     await openMenu()
@@ -179,9 +176,9 @@ describe('SettingsMenu', () => {
     expect(
       Array.from(appearance.querySelectorAll('[role="radio"]')).map((radio) => radio.textContent),
     ).toEqual(['Dark', 'Light', 'System'])
-    expect(screen.getByRole('radiogroup', { name: 'Language' })).toHaveTextContent(
-      'EnglishDeutsch',
-    )
+    // The language and the date format are Settings › General's now.
+    expect(screen.queryByRole('radiogroup', { name: 'Language' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Date format' })).not.toBeInTheDocument()
 
     const light = screen.getByRole('radio', { name: 'Light' })
     await user.click(light)
@@ -192,41 +189,10 @@ describe('SettingsMenu', () => {
     expect(keys.querySelector('kbd')).toHaveTextContent('?')
   })
 
-  it('picks the date format from today written each way, kept in this browser', async () => {
-    const user = userEvent.setup()
+  it('carries the assistant and help, and nothing about the session or the accounts', async () => {
     draw()
     await openMenu()
 
-    const picker = screen.getByRole('combobox', { name: 'Date format' })
-    expect(picker).toHaveValue('auto')
-    const today = new Date()
-    const options = Array.from((picker as HTMLSelectElement).options).map((option) => option.text)
-    expect(options).toEqual([
-      `Automatic (${writeDate(today, 'auto')})`,
-      writeDate(today, 'dmy-dot'),
-      writeDate(today, 'mdy-slash'),
-      writeDate(today, 'dmy-slash'),
-      writeDate(today, 'iso'),
-      writeDate(today, 'words'),
-    ])
-
-    await user.selectOptions(picker, 'iso')
-    expect(getDateFormat()).toBe('iso')
-    expect(localStorage.getItem('blunderbase.dateFormat')).toBe('iso')
-    // The menu's arrow walk leaves a select's own arrows alone.
-    picker.focus()
-    await user.keyboard('{ArrowDown}')
-    expect(document.activeElement).toBe(picker)
-  })
-
-  it('carries the ways into the installation and the two things an owner does to a session', async () => {
-    draw()
-    await openMenu()
-
-    expect(screen.getByRole('menuitem', { name: /connected accounts/i })).toHaveAttribute(
-      'href',
-      '/library/import',
-    )
     expect(screen.getByRole('menuitem', { name: /^assistant$/i })).toHaveAttribute(
       'href',
       '/assistant',
@@ -235,68 +201,25 @@ describe('SettingsMenu', () => {
     expect(manual).toHaveAttribute('href', '/manual/')
     expect(manual).toHaveAttribute('target', '_blank')
     expect(screen.getByRole('menuitem', { name: /show the tour again/i })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: /change password/i })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: /sign out/i })).toBeInTheDocument()
+    // The password and the session are Settings › Account's; the accounts are Library's.
+    expect(screen.queryByRole('menuitem', { name: /change password/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /sign out/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /connected accounts/i })).not.toBeInTheDocument()
+    // And no second way to Settings: the rail's entry is the one.
+    expect(screen.queryByRole('menuitem', { name: /settings/i })).not.toBeInTheDocument()
   })
 
-  it('shows no server credentials in the desktop runtime, but keeps the assistant', async () => {
+  it('leaves the assistant out where the installation serves no MCP', async () => {
     routes['GET /api/auth/status'] = () =>
       json(200, {
         setup_required: false,
         authenticated: true,
-        capabilities: { password_auth: false, mcp: true, remote_runners: false, read_only: false },
+        capabilities: { password_auth: false, mcp: false, remote_runners: true, read_only: true },
       })
     draw()
     await openMenu()
 
-    expect(screen.getByRole('menuitem', { name: /^assistant$/i })).toHaveAttribute(
-      'href',
-      '/assistant',
-    )
-    expect(screen.queryByRole('menuitem', { name: /change password/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('menuitem', { name: /sign out/i })).not.toBeInTheDocument()
-  })
-
-  it('signs out to the login screen and forgets what the session cached', async () => {
-    routes['POST /api/auth/logout'] = () => new Response(null, { status: 204 })
-    const client = draw()
-    await openMenu()
-    await userEvent.click(screen.getByRole('menuitem', { name: /sign out/i }))
-
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
-    expect(client.getQueryData(['stats', 'profile'])).toBeUndefined()
-  })
-
-  it('keeps this browser signed in after the password is changed', async () => {
-    routes['POST /api/auth/password'] = () =>
-      json(200, { setup_required: false, authenticated: true })
-    draw()
-    await openMenu()
-    await userEvent.click(screen.getByRole('menuitem', { name: /change password/i }))
-
-    const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent(/every other browser is signed out/i)
-    await userEvent.type(screen.getByLabelText('Current password'), 'the old one')
-    await userEvent.type(screen.getByLabelText('New password'), 'the newer one')
-    await userEvent.type(screen.getByLabelText('Repeat the new one'), 'the newer one')
-    await userEvent.click(screen.getByRole('button', { name: /change it/i }))
-
-    expect(await screen.findByText(/still signed in here/i)).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument()
-  })
-
-  it('does not send a change the two new fields disagree about', async () => {
-    draw()
-    await openMenu()
-    await userEvent.click(screen.getByRole('menuitem', { name: /change password/i }))
-    await userEvent.type(await screen.findByLabelText('Current password'), 'the old one')
-    await userEvent.type(screen.getByLabelText('New password'), 'the newer one')
-    await userEvent.type(screen.getByLabelText('Repeat the new one'), 'the newer oue')
-    await userEvent.click(screen.getByRole('button', { name: /change it/i }))
-
-    expect(screen.getByRole('alert')).toHaveTextContent('those two do not match')
-    expect(vi.mocked(fetch).mock.calls.some((call) => String(call[0]).includes('/auth/password'))).toBe(
-      false,
-    )
+    expect(screen.queryByRole('menuitem', { name: /^assistant$/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /show the tour again/i })).toBeInTheDocument()
   })
 })

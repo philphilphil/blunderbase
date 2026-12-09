@@ -154,6 +154,11 @@ class AppSettings(BaseModel):
         description="1 if correspondence mode is on; the rail entry and the "
         "`/correspondence` routes exist only while it is",
     )
+    assistant_enabled: int | None = Field(
+        default=None,
+        description="1 if the AI assistant is on; while it is off the served `/mcp` answers "
+        "403, no MCP key can be minted and the live board is hidden",
+    )
     correspondence_multipv: int | None = Field(
         default=None, description="how many lines a correspondence search keeps, 1 to 5"
     )
@@ -215,6 +220,9 @@ class AppSettingsUpdate(Input):
     )
     correspondence_enabled: int | None = Field(
         default=None, description="1 to show correspondence mode, 0 or null to hide it"
+    )
+    assistant_enabled: int | None = Field(
+        default=None, description="1 to open `/mcp` to the AI assistant, 0 or null to close it"
     )
     correspondence_multipv: int | None = Field(
         default=None, description="1 to 5 lines per correspondence search"

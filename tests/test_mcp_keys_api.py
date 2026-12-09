@@ -12,7 +12,7 @@ from mcp.types import LATEST_PROTOCOL_VERSION
 from backend.api.app import create_app
 from backend.config import Settings
 from backend.services import mcp_keys as mcp_keys_service
-from tests.conftest import running_app
+from tests.conftest import assistant_on_for, running_app
 
 MCP_HEADERS = {
     "content-type": "application/json",
@@ -33,6 +33,7 @@ INITIALIZE = {
 @pytest.fixture()
 def api(settings: Settings) -> Iterator[TestClient]:
     settings.analysis_workers = False
+    assistant_on_for(settings)
     with running_app(create_app(settings)) as client:
         yield client
 

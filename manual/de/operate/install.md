@@ -14,8 +14,10 @@ Nimm eines von dreien:
 
 ## Docker { #docker }
 
-Das Image ist `ghcr.io/philphilphil/blunderbase:latest`. Stockfish ist enthalten, eine
-frische Installation kann also analysieren, ohne dass sonst etwas installiert wird.
+Das Image ist `ghcr.io/philphilphil/blunderbase:latest`. Stockfish ist enthalten und wird
+beim ersten Start selbst als Analyse-Engine eingetragen; eine frische Installation analysiert
+also, ohne dass sonst etwas installiert oder eingerichtet wird
+([Stockfish beim ersten Start](engines.md#stockfish-on-first-start)).
 
 ```bash
 # Eine Beispiel-Compose-Datei: ein Service, ein Volume.
@@ -54,7 +56,7 @@ Jede Datei trägt ihre Version im Namen: `Blunderbase-<version>-macOS-arm64.dmg`
 
 Die Anwendung bringt die Web-App und das Backend mit. Sie braucht kein Python, keinen
 Container und kein Terminal und läuft vollständig auf diesem Rechner. **Handbuch zu dieser Seite**
-im Einstellungsmenü öffnet dieses Handbuch in einem zweiten Fenster; Links auf andere Seiten –
+im Hilfemenü öffnet dieses Handbuch in einem zweiten Fenster; Links auf andere Seiten –
 lichess, chess.com, GitHub – öffnen sich in deinem Browser.
 
 | Plattform | Hinweise |
@@ -75,11 +77,14 @@ meist nach wenigen Sekunden, erscheint an ihrer Stelle die App. Kommt sie nicht,
 Startseite das. `desktop.log` liegt neben der Datenbank und ist dann die erste Stelle zum
 Nachsehen.
 
-Die Desktop-Anwendung bringt keine Engine-Binärdatei mit. Zeig ihr ein Stockfish, das schon
-auf dem Rechner liegt, nutz den WebAssembly-Build des Browsers oder häng einen
+Die Desktop-Anwendung bringt keine Engine-Binärdatei mit. Ein Stockfish, das schon auf dem
+Rechner installiert ist – im `PATH` oder über Homebrew –, trägt sie beim ersten Start selbst
+ein ([Stockfish beim ersten Start](engines.md#stockfish-on-first-start)). Fehlt es, trag eine
+Engine von Hand ein, nutz den WebAssembly-Build des Browsers oder häng einen
 [Remote Runner](runners.md) an. Siehe [Engines](engines.md).
 
-MCP stellt sie ebenfalls bereit, unter `http://127.0.0.1:<port>/mcp`: nur solange die App
+MCP stellt sie ebenfalls bereit, unter `http://127.0.0.1:<port>/mcp`, sobald der
+KI-Assistent unter **Einstellungen › Funktionen** eingeschaltet ist: nur solange die App
 geöffnet ist, und nur für Clients auf demselben Computer. Der Port bleibt normalerweise von
 einem Start zum nächsten gleich und ändert sich nur, wenn ein anderes Programm ihn belegt
 hat. Welche Assistenten sie erreichen und was zu tun ist, wenn sich der Port ändert, steht
@@ -122,14 +127,21 @@ ist, zeigt die App den Einrichtungsbildschirm statt der Anmeldung, und jeder API
 antwortet `401 setup_required`. Es gibt keine Registrierung und kein zweites Konto: ein
 Besitzer, ein Passwort.
 
-Das Passwort muss mindestens acht Zeichen haben. Erzeuge für MCP nach der Einrichtung
-einen separaten Schlüssel auf der Seite **Assistent**.
+Das Passwort muss mindestens acht Zeichen haben. Für MCP schaltest du unter **Einstellungen
+› Funktionen** den KI-Assistenten ein und erzeugst einen eigenen Schlüssel auf der Seite
+**Assistent**.
 
-Arbeite dann [Erste Schritte](../guide/getting-started.md) durch: ein Konto verbinden,
-importieren, eine Engine registrieren.
+Eine frische Installation startet mit Fernschach, Live-Brett und KI-Assistent
+ausgeschaltet; jedes davon ist ein Schalter unter **Einstellungen › Funktionen**
+([Funktionen](../guide/settings.md#features)). Aktualisierst du eine Installation, die
+schon Partien, Konten oder MCP-Schlüssel hat, werden Live-Brett und Assistent für sie
+eingeschaltet, damit nichts verschwindet, was sie schon hatte.
+
+Arbeite dann [Erste Schritte](../guide/getting-started.md) durch: nachsehen, ob Stockfish
+eingetragen wurde, ein Konto verbinden, importieren.
 
 Eine frische Installation zeigt beim ersten Öffnen eine kurze geführte Tour.
-**Tour erneut anzeigen** im Einstellungsmenü holt sie zurück.
+**Tour erneut anzeigen** im Hilfemenü holt sie zurück.
 
 Das Passwort ohne Browser setzen oder zurücksetzen:
 
@@ -170,11 +182,9 @@ Eine Passwortänderung meldet jeden anderen Browser ab. MCP-Schlüssel funktioni
 
 ## Wie sich ein MCP-Client authentifiziert { #how-an-mcp-client-authenticates }
 
-`/mcp` akzeptiert, in dieser Reihenfolge:
-
-1. `BLUNDERBASE_MCP_BEARER_KEY`, wenn die Installation es setzt – ein zusätzlich
-   akzeptiertes Token, für Automatisierung und Compose-Dateien.
-2. Einen Schlüssel, den du auf der Seite **Assistent** erzeugt hast.
+`/mcp`, das `serve` neben der Web-App ausliefert, ist der einzige Weg hinein, und es nimmt
+genau eines an: einen Schlüssel, den du auf der Seite **Assistent** erzeugt hast. Einen
+Schlüssel aus der Umgebung gibt es nicht, einen eigenen MCP-Prozess auch nicht.
 
 Das Passwort des Besitzers wird nicht akzeptiert. Erzeuge unter **Assistent** je Client
 einen Schlüssel; er funktioniert sofort, ohne Neustart. Schlüssel sehen aus wie `bb_mcp_…`, werden als SHA-256-Hash gespeichert, genau
@@ -183,6 +193,11 @@ sonst nichts. Die Liste zeigt, wann jeder Schlüssel zuletzt benutzt wurde.
 
 MCP prüft ausschließlich Schlüssel. Fehlgeschlagene MCP-Anmeldungen verbrauchen keine
 Anmeldeversuche im Browser.
+
+Ein Schlüssel gilt nur, solange der KI-Assistent unter **Einstellungen › Funktionen**
+eingeschaltet ist. Ist er aus, bekommt ein richtiger Schlüssel `403 assistant_disabled` und
+ein falscher das übliche `401`, und die Seite **Assistent** erzeugt keine Schlüssel. Der
+Schalter wird bei jeder Anfrage gelesen, ein Neustart ist also nicht nötig.
 
 Einen Client anzuschließen steht unter [Dein KI-Assistent](../guide/coach.md).
 

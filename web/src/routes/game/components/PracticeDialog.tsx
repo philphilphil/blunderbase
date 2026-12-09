@@ -178,7 +178,7 @@ export function PracticeDialog({
           ) : null}
           {opponents && engines.length === 0 && !opponents.maia.available ? (
             <p className="text-label text-dim">
-              <Trans>There is no engine here that can play. Add one under Compute › Engines.</Trans>
+              <Trans>There is no engine here that can play. Add one under Settings › Engines.</Trans>
             </p>
           ) : null}
           {unavailable.map((row) => (

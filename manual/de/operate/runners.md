@@ -1,6 +1,6 @@
 # Maschinen
 
-**Rechenleistung › Maschinen** ist, wo Engines laufen, wie viel gleichzeitig läuft und was
+**Einstellungen › Maschinen** ist, wo Engines laufen, wie viel gleichzeitig läuft und was
 gerade läuft: eine Karte je Host. [Engines](engines.md) ist, was installiert ist; diese
 Seite ist, worauf es läuft.
 
@@ -53,7 +53,7 @@ die Maschine übersteigt. Sechs Prozesse eines Stockfish mit vier Threads sind
 vierundzwanzig Threads; auf acht Kernen kommt das ins Schwimmen, und die Zeile sagt es. Senk
 die Obergrenze, oder gib einer Zeile unter Engines weniger Threads. Threads gelten je
 Engine; wie viele Prozesse, gilt je Maschine. Solange der
-[Fernschachmodus](../guide/analysis.md#correspondence) aus ist, wird nur die Engine mit
+[Fernschachmodus](../guide/settings.md#features) aus ist, wird nur die Engine mit
 der Rolle Analyse bemessen, weil sonst nichts hier läuft, es sei denn, du wählst in
 **Analysieren …** einer Partie eine andere.
 
