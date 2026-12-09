@@ -60,7 +60,9 @@ COOKIE_SAMESITE = "lax"
 
 # A `Secure` cookie is dropped by the browser over plain HTTP, so it cannot be the default
 # for a developer on `http://localhost`. Everywhere else it is: a deployment reachable by
-# name is a deployment that belongs behind TLS.
+# name is a deployment that belongs behind TLS. `BLUNDERBASE_COOKIE_SECURE` is the owner
+# overriding that rule in either direction — `false` for a private network reached over
+# plain HTTP on purpose.
 LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "[::1]"})
 
 EXEMPT_EXACT = frozenset({"/health", "/lichess/callback"})
@@ -89,8 +91,13 @@ def exempt(path: str) -> bool:
 
 def cookie_secure(request: Request) -> bool:
     """Whether the session cookie should carry `Secure` for this request's origin."""
+    # A request that arrived over TLS always gets the flag: `false` excuses plain HTTP, it
+    # does not weaken an installation that is — or later ends up — behind TLS as well.
     if request.url.scheme == "https":
         return True
+    configured = request.app.state.settings.cookie_secure
+    if configured is not None:
+        return configured
     return (request.url.hostname or "").lower() not in LOOPBACK_HOSTS
 
 

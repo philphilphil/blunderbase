@@ -152,6 +152,13 @@ request you make pushes the expiry out again. The cookie carries `Secure` on any
 is not loopback, so an installation reached by name over plain HTTP will not keep you
 signed in — put TLS in front of it.
 
+The symptom is a sign-in that succeeds and a page that asks for the password again: the
+browser drops a `Secure` cookie it received over `http://`. If the plain HTTP is on
+purpose — a home server reached by its LAN address, or over Tailscale or WireGuard — set
+[`BLUNDERBASE_COOKIE_SECURE=false`](configuration.md#runtime-and-access) and the cookie is
+sent without the flag. The password and the session then cross that network unencrypted,
+so this is for a network you trust and never for an address the internet can reach.
+
 Five wrong passwords in a row pause password checks from that client address for five
 seconds, and each further failure doubles that up to five minutes. Other addresses can
 still sign in. Devices sharing a public address share the limit; five minutes without an

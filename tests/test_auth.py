@@ -518,6 +518,43 @@ def test_the_cookie_is_secure_anywhere_that_is_not_loopback(signed_in: TestClien
     assert "Secure" in response.headers["set-cookie"]
 
 
+def test_cookie_secure_off_lets_a_plain_http_host_keep_its_session(
+    settings: Settings,
+) -> None:
+    settings.analysis_workers = False
+    settings.cookie_secure = False
+    with running_app(create_app(settings)) as client:
+        response = client.post(
+            "http://192.168.1.20:8765/auth/login", json={"password": OWNER_PASSWORD}
+        )
+
+        assert "Secure" not in response.headers["set-cookie"]
+
+        # Off excuses plain HTTP only: the same installation over TLS still sets the flag.
+        over_tls = client.post(
+            "https://blunderbase.example/auth/login", json={"password": OWNER_PASSWORD}
+        )
+        assert "Secure" in over_tls.headers["set-cookie"]
+
+
+def test_cookie_secure_on_forces_the_flag_on_loopback_too(settings: Settings) -> None:
+    settings.analysis_workers = False
+    settings.cookie_secure = True
+    with running_app(create_app(settings)) as client:
+        response = client.post("/auth/login", json={"password": OWNER_PASSWORD})
+
+        assert "Secure" in response.headers["set-cookie"]
+
+
+def test_cookie_secure_is_read_from_the_environment(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert settings.cookie_secure is None
+    monkeypatch.setenv("BLUNDERBASE_COOKIE_SECURE", "false")
+
+    assert Settings().cookie_secure is False
+
+
 def test_a_wrong_password_is_refused_without_saying_how_wrong(signed_in: TestClient) -> None:
     response = signed_in.post("/auth/login", json={"password": OTHER})
 

@@ -113,6 +113,7 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Settin
     monkeypatch.delenv("BLUNDERBASE_ANALYSIS_CONCURRENCY", raising=False)
     monkeypatch.delenv("BLUNDERBASE_RUNTIME_MODE", raising=False)
     monkeypatch.delenv("BLUNDERBASE_DESKTOP_TOKEN", raising=False)
+    monkeypatch.delenv("BLUNDERBASE_COOKIE_SECURE", raising=False)
     get_settings.cache_clear()
     reset_engines()
     yield get_settings()

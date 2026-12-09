@@ -380,8 +380,9 @@ describe('RepertoirePage', () => {
     const post = seen.find((call) => call.method === 'POST')
     expect(post?.url).toContain('/repertoire/white/line')
     expect(post?.body).toEqual({ ucis: ['d2d4'] })
-    // The line moved anyway — the URL does not wait for the write.
-    expect(board).toHaveAttribute('data-last-move', 'd2d4')
+    // The line moved anyway — the URL does not wait for the write. Waited for, because the
+    // POST is seen the moment it is sent and the navigation's render lands a tick later.
+    await waitFor(() => expect(board).toHaveAttribute('data-last-move', 'd2d4'))
 
     vi.unstubAllGlobals()
   })
