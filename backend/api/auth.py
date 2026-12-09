@@ -91,11 +91,13 @@ def exempt(path: str) -> bool:
 
 def cookie_secure(request: Request) -> bool:
     """Whether the session cookie should carry `Secure` for this request's origin."""
+    # A request that arrived over TLS always gets the flag: `false` excuses plain HTTP, it
+    # does not weaken an installation that is — or later ends up — behind TLS as well.
+    if request.url.scheme == "https":
+        return True
     configured = request.app.state.settings.cookie_secure
     if configured is not None:
         return configured
-    if request.url.scheme == "https":
-        return True
     return (request.url.hostname or "").lower() not in LOOPBACK_HOSTS
 
 

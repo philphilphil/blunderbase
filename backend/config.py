@@ -70,6 +70,7 @@ class Settings(BaseSettings):
     # deployment that lost its proxy's forwarded scheme hand out a cookie that travels in
     # the clear. `false` is the owner saying the plain HTTP is on purpose — a LAN, Tailscale
     # or WireGuard address with no TLS in front — and is what lets a sign-in stick there.
+    # It only excuses plain HTTP: a request that arrived over TLS gets the flag regardless.
     # `true` forces the flag whatever the request looks like.
     cookie_secure: bool | None = None
 

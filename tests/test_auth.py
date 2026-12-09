@@ -530,6 +530,12 @@ def test_cookie_secure_off_lets_a_plain_http_host_keep_its_session(
 
         assert "Secure" not in response.headers["set-cookie"]
 
+        # Off excuses plain HTTP only: the same installation over TLS still sets the flag.
+        over_tls = client.post(
+            "https://blunderbase.example/auth/login", json={"password": OWNER_PASSWORD}
+        )
+        assert "Secure" in over_tls.headers["set-cookie"]
+
 
 def test_cookie_secure_on_forces_the_flag_on_loopback_too(settings: Settings) -> None:
     settings.analysis_workers = False
