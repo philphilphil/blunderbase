@@ -4,6 +4,20 @@ One line per change, newest first. Written by hand when a release is cut — see
 
 ## Unreleased
 
+## v1.14.0 — 2026-12-09
+
+- Added a Settings page that gathers every setting, Compute included
+- Added switches for correspondence, the AI assistant and the repertoire
+- Added the Board, an analysis board that replaces Live
+- Added a position panel with the notes, games and repertoire on a position
+- Added "From here" and "All lines" views to the repertoire
+- Added PGN export and import for a repertoire
+- Added BLUNDERBASE_COOKIE_SECURE for signing in over plain HTTP on a private network
+- Changed Stockfish found on the machine to be registered at start-up
+- Changed the foot menu to Help
+- Removed the MCP environment key, stdio command and standalone HTTP transport (mint a key on the Assistant page and point clients at /mcp)
+- Fixed the desktop app notifying for a sync that imported nothing
+
 ## v1.13.0 — 2026-12-08
 
 - Added automatic updates to the desktop app (install this version by hand once; later ones arrive in the app)
