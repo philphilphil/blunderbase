@@ -4,11 +4,16 @@ import type { RepertoireNode } from '@/lib/api/types'
 
 import {
   childrenAt,
+  collapseTree,
+  countLines,
   countNodes,
-  flattenTree,
   inRepertoire,
+  leadingComment,
+  nextFork,
   nodeAt,
   pathOf,
+  pruneTree,
+  type RepertoireRun,
   sortSiblings,
   walk,
 } from './tree'
@@ -133,38 +138,85 @@ describe('countNodes', () => {
   })
 })
 
-describe('flattenTree', () => {
-  it('prints movetext order: a sideline before the main move’s own continuation', () => {
-    const rows = flattenTree(repertoire())
-    expect(rows.map((row) => `${row.depth}:${row.node.san}`)).toEqual([
-      '0:e4',
-      '1:d4',
-      '0:e5',
-      '1:c5',
-      '0:Nf3',
-    ])
+describe('countLines', () => {
+  it('counts the leaves under a move, and a leaf as one line', () => {
+    const [e4, d4] = repertoire()
+    expect(countLines(e4)).toBe(2)
+    expect(countLines(d4)).toBe(1)
+  })
+})
+
+describe('leadingComment', () => {
+  it('takes the first comment before the line branches again', () => {
+    const answer = node('g1f3', 'Nf3', { comment: 'develop first' })
+    const reply = node('e7e5', 'e5', { children: [answer] })
+    expect(leadingComment(reply)).toBe('develop first')
   })
 
-  it('numbers plies absolutely and carries the full path of every row', () => {
-    const rows = flattenTree(repertoire())
-    const nf3 = rows.find((row) => row.node.san === 'Nf3')
-    expect(nf3?.ply).toBe(2)
-    expect(nf3?.path).toEqual(['e2e4', 'e7e5', 'g1f3'])
-    const c5 = rows.find((row) => row.node.san === 'c5')
-    expect(c5?.ply).toBe(1)
-    expect(c5?.path).toEqual(['e2e4', 'c7c5'])
+  it('does not reach past a fork for one', () => {
+    const [e4] = repertoire()
+    // 1.e4 has no comment and two replies; the Sicilian's comment is not about 1.e4.
+    expect(leadingComment(e4)).toBe('')
+  })
+})
+
+describe('nextFork', () => {
+  it('walks on for as long as only one move follows', () => {
+    expect(nextFork(repertoire(), ['e2e4', 'e7e5'])).toEqual(['e2e4', 'e7e5', 'g1f3'])
   })
 
-  it('marks exactly the first sibling of each group as the main move', () => {
-    const rows = flattenTree(repertoire())
-    expect(rows.filter((row) => row.main).map((row) => row.node.san)).toEqual([
-      'e4',
-      'e5',
-      'Nf3',
-    ])
+  it('has nowhere to go from a fork, a leaf or a line outside the repertoire', () => {
+    expect(nextFork(repertoire(), [])).toBeNull()
+    expect(nextFork(repertoire(), ['e2e4'])).toBeNull()
+    expect(nextFork(repertoire(), ['d2d4'])).toBeNull()
+    expect(nextFork(repertoire(), ['c2c4'])).toBeNull()
+  })
+})
+
+describe('collapseTree', () => {
+  it('starts a row only where the tree forks, main move first', () => {
+    const runs = collapseTree(repertoire())
+    const text = (run: RepertoireRun) => run.moves.map((move) => move.node.san).join(' ')
+    expect(runs.map(text)).toEqual(['e4', 'd4'])
+    expect(runs[0].branches.map(text)).toEqual(['e5 Nf3', 'c5'])
+    expect(runs[1].branches).toEqual([])
+  })
+
+  it('numbers plies absolutely and carries the full path of every move', () => {
+    const nf3 = collapseTree(repertoire())[0].branches[0].moves[1]
+    expect(nf3.ply).toBe(2)
+    expect(nf3.path).toEqual(['e2e4', 'e7e5', 'g1f3'])
+  })
+
+  it('says how many lines run through each row', () => {
+    const runs = collapseTree(repertoire())
+    expect(runs.map((run) => run.lines)).toEqual([2, 1])
   })
 
   it('has nothing to print for an empty repertoire', () => {
-    expect(flattenTree([])).toEqual([])
+    expect(collapseTree([])).toEqual([])
+  })
+})
+
+describe('pruneTree', () => {
+  it('keeps the lines asked for and the moves that lead to them', () => {
+    const kept = pruneTree(repertoire(), (line) => line.some((move) => move.comment !== ''))
+    expect(kept.map((move) => move.san)).toEqual(['e4'])
+    expect(kept[0].children?.map((move) => move.san)).toEqual(['c5'])
+  })
+
+  it('hands the whole line to the question, first move to leaf', () => {
+    const seen: string[] = []
+    pruneTree(repertoire(), (line) => {
+      seen.push(line.map((move) => move.san).join(' '))
+      return true
+    })
+    expect(seen).toEqual(['e4 e5 Nf3', 'e4 c5', 'd4'])
+  })
+
+  it('does not change the tree it was given', () => {
+    const tree = repertoire()
+    pruneTree(tree, () => false)
+    expect(countNodes(tree)).toBe(5)
   })
 })

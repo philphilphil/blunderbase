@@ -28,6 +28,7 @@ The rules worth knowing before reading the code:
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from typing import Any
 
@@ -42,6 +43,15 @@ from backend.services.explorer import normalize_fen
 # What "the caller said nothing about the comment" looks like. `None` cannot be it: the
 # contract gives `None` the meaning "clear it", and the two have to stay tellable apart.
 UNCHANGED: Any = object()
+
+
+# The most moves an imported PGN may hold. A repertoire is hundreds of moves, a big one a
+# few thousand; past this the file is somebody's game database picked by mistake, and
+# importing it would replace the repertoire with it.
+MAX_IMPORT_MOVES = 20_000
+
+# `[%eval 0.3]`, `[%clk 0:05:00]`, `[%csl Gd4]`: what other programs write into comments.
+_COMMENT_COMMAND = re.compile(r"\[%[^\]]*\]")
 
 
 class RepertoireError(ValueError):
@@ -159,6 +169,133 @@ def subtrees_at(session: Session, color: Color, fen: str) -> list[dict[str, Any]
     ]
 
 
+def export_pgn(session: Session, color: Color) -> str:
+    """One colour's repertoire as a single PGN game with variations.
+
+    One game rather than one per line: a repertoire is a tree, and a PGN game with nested
+    variations is the same tree, so nothing has to be cut up and stitched back. The main
+    move is the mainline and its alternatives follow in rank order, which is also the order
+    `import_pgn` reads them back in. Comments travel as PGN comments. An empty repertoire
+    is a game with no moves, which is still a file a board program opens.
+    """
+    import chess
+    import chess.pgn
+
+    game = chess.pgn.Game()
+    game.headers["Event"] = f"{str(color).capitalize()} repertoire"
+    game.headers["Site"] = "Blunderbase"
+    game.headers["Date"] = utcnow().strftime("%Y.%m.%d")
+    game.headers["White"] = "Repertoire" if color == Color.WHITE else "?"
+    game.headers["Black"] = "Repertoire" if color == Color.BLACK else "?"
+    game.headers["Result"] = "*"
+
+    _nodes, roots = _assemble(_rows(session, color))
+    # Iterative: a line can be longer than Python likes to recurse.
+    stack: list[tuple[Any, list[dict[str, Any]]]] = [(game, roots)]
+    while stack:
+        parent, children = stack.pop()
+        for child in children:
+            node = parent.add_variation(
+                chess.Move.from_uci(child["uci"]), comment=child["comment"]
+            )
+            stack.append((node, child["children"]))
+
+    exporter = chess.pgn.StringExporter(headers=True, variations=True, comments=True)
+    return game.accept(exporter) + "\n"
+
+
+def import_pgn(session: Session, color: Color, pgn: str) -> dict[str, Any]:
+    """Replace one colour's repertoire with what a PGN holds.
+
+    Replace, not merge: what was there is deleted, comments included, and the caller is
+    expected to have said so to the owner first. The file is read to the end and checked
+    before anything is deleted — a move that cannot be played, a game that does not start
+    from the standard position, a file with no moves or with more than `MAX_IMPORT_MOVES`
+    is a `RepertoireError` and the repertoire stays as it was.
+
+    Every game in the file is read and they are merged into one tree, so a file of one
+    game per line works as well as one game with variations. Order is kept: the first move
+    seen at a position is its main move. Comments are kept without the `[%eval …]` /
+    `[%clk …]` commands other programs write into them; of two comments on the same move
+    the first one wins. Returns how many moves were stored and how many were replaced.
+    """
+    import io
+
+    import chess
+    import chess.pgn
+
+    # A tree of plain dicts first, keyed by UCI, so the same move in two games is one node.
+    roots: dict[str, dict[str, Any]] = {}
+    count = 0
+    stream = io.StringIO(pgn.lstrip("﻿"))
+    while True:
+        game = chess.pgn.read_game(stream)
+        if game is None:
+            break
+        if game.errors:
+            raise RepertoireError(f"the PGN could not be read: {game.errors[0]}")
+        if not game.variations:
+            continue
+        if game.board().fen() != chess.STARTING_FEN:
+            raise RepertoireError(
+                "a repertoire starts from the standard position; "
+                "this PGN has a game that starts somewhere else"
+            )
+        stack: list[tuple[Any, dict[str, dict[str, Any]]]] = [(game, roots)]
+        while stack:
+            parent, siblings = stack.pop()
+            board = parent.board()
+            for variation in parent.variations:
+                move = variation.move
+                if not move:
+                    raise RepertoireError("the PGN has a null move, which is not a move")
+                uci = move.uci()
+                entry = siblings.get(uci)
+                if entry is None:
+                    after = variation.board()
+                    epd, _zobrist, _side = normalize_fen(after.fen())
+                    entry = {
+                        "uci": uci,
+                        "san": board.san(move),
+                        "epd": epd,
+                        "comment": "",
+                        "children": {},
+                    }
+                    siblings[uci] = entry
+                    count += 1
+                    if count > MAX_IMPORT_MOVES:
+                        raise RepertoireError(
+                            f"this PGN holds more than {MAX_IMPORT_MOVES} moves, "
+                            "which is a game collection rather than a repertoire"
+                        )
+                if not entry["comment"]:
+                    entry["comment"] = _plain_comment(variation.comment)
+                stack.append((variation, entry["children"]))
+    if count == 0:
+        raise RepertoireError("the PGN holds no moves")
+
+    replaced = len(_rows(session, color))
+    session.execute(delete(RepertoireMove).where(RepertoireMove.color == color))
+    pending: list[tuple[int | None, dict[str, dict[str, Any]]]] = [(None, roots)]
+    while pending:
+        parent_id, siblings = pending.pop()
+        for rank, entry in enumerate(siblings.values()):
+            row = RepertoireMove(
+                color=color,
+                parent_id=parent_id,
+                move_uci=entry["uci"],
+                move_san=entry["san"],
+                epd=entry["epd"],
+                comment=entry["comment"],
+                rank=rank,
+            )
+            session.add(row)
+            session.flush()
+            pending.append((row.id, entry["children"]))
+    session.commit()
+    return {"color": str(color), "moves": count, "replaced": replaced}
+
+
 def move_payload(
     row: RepertoireMove, children: list[dict[str, Any]] | None = None
 ) -> dict[str, Any]:
@@ -208,6 +345,11 @@ def _replay(ucis: Sequence[str]) -> list[tuple[str, str, str]]:
         epd, _zobrist, _side = normalize_fen(board.fen())
         steps.append((uci, san, epd))
     return steps
+
+
+def _plain_comment(comment: str) -> str:
+    """A PGN comment as the owner's words: no embedded commands, whitespace collapsed."""
+    return " ".join(_COMMENT_COMMAND.sub(" ", comment or "").split())
 
 
 def _rows(session: Session, color: Color) -> list[RepertoireMove]:

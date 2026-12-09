@@ -131,11 +131,11 @@ Das Passwort muss mindestens acht Zeichen haben. Für MCP schaltest du unter **E
 › Funktionen** den KI-Assistenten ein und erzeugst einen eigenen Schlüssel auf der Seite
 **Assistent**.
 
-Eine frische Installation startet mit Fernschach, Live-Brett und KI-Assistent
-ausgeschaltet; jedes davon ist ein Schalter unter **Einstellungen › Funktionen**
+Eine frische Installation startet mit Fernschach und KI-Assistent ausgeschaltet; beides ist
+je ein Schalter unter **Einstellungen › Funktionen**
 ([Funktionen](../guide/settings.md#features)). Aktualisierst du eine Installation, die
-schon Partien, Konten oder MCP-Schlüssel hat, werden Live-Brett und Assistent für sie
-eingeschaltet, damit nichts verschwindet, was sie schon hatte.
+schon Partien, Konten oder MCP-Schlüssel hat, wird der Assistent für sie eingeschaltet,
+damit nichts verschwindet, was sie schon hatte.
 
 Arbeite dann [Erste Schritte](../guide/getting-started.md) durch: nachsehen, ob Stockfish
 eingetragen wurde, ein Konto verbinden, importieren.

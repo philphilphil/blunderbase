@@ -13,14 +13,14 @@ Fernschachpartie.
 Solche Notizen erscheinen nur bei dieser einen Partie – siehe
 [Eine Partie analysieren](game.md#write-a-note).
 
-Wo immer eine Notiz geschrieben wird – Partie-Bildschirm, Explorer, Live-Brett,
+Wo immer eine Notiz geschrieben wird – Partie-Bildschirm, Explorer, Brett,
 Fernschachpartie, Notizseite –, speichert **Enter** sie, und **Shift+Enter** beginnt eine
 neue Zeile. Ein Feld, das beim Wegklicken speichert, tut das weiterhin.
 
 ## Wo tauchen sie auf? { #where-do-they-show-up }
 
 Unter dem Brett jeder Partie, die die Stellung erreicht, im Explorer unter **Deine Notizen
-zu dieser Stellung** und auf dem Live-Brett. Die Zugspalte markiert Züge, zu deren Stellung
+zu dieser Stellung** und auf dem [Brett](board.md). Die Zugspalte markiert Züge, zu deren Stellung
 eine Notiz existiert. Eine Partie, über die du schon einmal nachgedacht hast, sagt es dir
 also. Zeigst du auf einen markierten Zug, liest du die Notiz; ein Zug ohne Notiz zeigt
 keinen Tooltip.
@@ -39,7 +39,7 @@ wurde und die Tags. Die gewählte Ansicht merkt sich die Seite.
 Danach folgen die Filter, jeder ein Knopf, der ein kleines Feld aufklappt: **Tags**,
 **Betrifft** (woran die Notiz hängt), **Gegner** und **Ergebnis** der Partie, zu der sie
 entstand, **Partie**, **Geschrieben** (wann) und **Geschrieben von** (du in der App, dein
-Assistent über MCP oder das Live-Brett). Ein gesetzter Filter wird blau und nennt seinen
+Assistent über MCP oder das Brett). Ein gesetzter Filter wird blau und nennt seinen
 Wert, etwa *Tags: Endspiel*; sein **×** hebt ihn auf, **zurücksetzen** hebt alle auf. Das
 Suchfeld **Notizen filtern…** am Ende der Zeile durchsucht den Text der Notizen selbst.
 

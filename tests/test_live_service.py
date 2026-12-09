@@ -163,15 +163,61 @@ def test_an_illegal_move_is_refused_and_changes_nothing() -> None:
     assert live.get_state()["fen"] == START
 
 
+def test_a_line_is_played_in_one_step() -> None:
+    live.show_position(START)
+    state = live.play_line(["e2e4", "e7e5", "g1f3"], by=live.OWNER)
+    assert state["moves"] == ["e2e4", "e7e5", "g1f3"]
+    assert state["last_move"] == "g1f3"
+    assert state["driver"] == "owner"
+    assert state["line_cursor"] == 3
+
+
+def test_a_line_clicked_in_the_middle_keeps_its_rest_ahead() -> None:
+    live.show_position(START)
+    state = live.play_line(["e2e4", "e7e5", "g1f3", "b8c6"], stand=2)
+    assert state["moves"] == ["e2e4", "e7e5"]
+    assert state["line_cursor"] == 2
+    assert [move["uci"] for move in state["line_moves"]] == ["e2e4", "e7e5", "g1f3", "b8c6"]
+    assert live.go_to(4)["moves"] == ["e2e4", "e7e5", "g1f3", "b8c6"]
+    with pytest.raises(live.LiveRequestError):
+        live.play_line(["e2e4"], stand=2)
+
+
+def test_a_line_with_an_illegal_move_plays_none_of_it() -> None:
+    live.show_position(START)
+    with pytest.raises(live.IllegalMoveError):
+        live.play_line(["e2e4", "e7e5", "e4e5"])
+    assert live.get_state()["fen"] == START
+    with pytest.raises(live.IllegalMoveError):
+        live.play_line([])
+
+
+def test_a_line_on_an_empty_board_starts_from_the_initial_position() -> None:
+    state = live.play_line(["d2d4", "d7d5"])
+    assert state["active"] is True
+    assert state["root_fen"] == START
+    assert state["moves"] == ["d2d4", "d7d5"]
+
+
 def test_a_move_that_is_not_a_move_at_all_is_refused() -> None:
     live.show_position(START)
     with pytest.raises(live.IllegalMoveError):
         live.make_move("king to e4")
 
 
-def test_moving_with_no_board_says_so() -> None:
-    with pytest.raises(live.NoLivePositionError):
-        live.make_move("e2e4")
+def test_moving_on_an_empty_board_starts_from_the_initial_position() -> None:
+    """The page draws the initial position for an empty board, so that is what is played on."""
+    state = live.make_move("e2e4")
+    assert state["active"] is True
+    assert state["moves"] == ["e2e4"]
+    assert state["root_fen"] == START
+    assert state["fen"].startswith("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b")
+
+
+def test_an_illegal_first_move_leaves_the_board_empty() -> None:
+    with pytest.raises(live.IllegalMoveError):
+        live.make_move("e2e5")
+    assert live.get_state()["active"] is False
 
 
 def test_a_position_that_is_not_one_is_refused() -> None:
@@ -311,8 +357,10 @@ def test_a_read_publishes_nothing(published: list[dict[str, Any]]) -> None:
 def test_a_refused_mutation_publishes_nothing(published: list[dict[str, Any]]) -> None:
     with pytest.raises(live.LiveFenError):
         live.show_position("nonsense")
-    with pytest.raises(live.NoLivePositionError):
-        live.make_move("e2e4")
+    with pytest.raises(live.IllegalMoveError):
+        live.make_move("e2e5")
+    with pytest.raises(live.LiveSetupError):
+        live.set_up("hello world")
     assert published == []
 
 
@@ -373,3 +421,204 @@ def test_batch_game_reference_contains_replay(session: Session, game: Game) -> N
     assert state["game_positions"][2]["fen"] == state["fen"]
     assert len(state["game_positions"]) == len(game.moves_uci) + 1
     assert state["game_positions"][1]["san"]
+
+
+# --- the line: taking back and stepping forward ----------------------------
+
+
+def test_the_line_lists_every_move_in_san_with_the_cursor() -> None:
+    live.make_move("e2e4")
+    state = live.make_move("e7e6")
+    assert state["line_moves"] == [{"uci": "e2e4", "san": "e4"}, {"uci": "e7e6", "san": "e6"}]
+    assert state["line_cursor"] == 2
+    assert state["fen"] == FRENCH
+
+
+def test_an_empty_board_has_no_line() -> None:
+    state = live.get_state()
+    assert state["root_fen"] is None
+    assert state["line_moves"] == []
+    assert state["line_cursor"] == 0
+
+
+def test_taking_back_keeps_the_move_ahead_and_forward_replays_it() -> None:
+    live.make_move("e2e4")
+    live.make_move("e7e6")
+
+    back = live.go_to(1)
+    assert back["line_cursor"] == 1
+    assert back["moves"] == ["e2e4"]
+    assert back["last_move"] == "e2e4"
+    assert back["turn"] == "black"
+    assert [move["san"] for move in back["line_moves"]] == ["e4", "e6"], "e6 is still ahead"
+
+    forward = live.go_to(2)
+    assert forward["fen"] == FRENCH
+    assert forward["line_cursor"] == 2
+
+
+def test_playing_the_move_ahead_keeps_the_rest_of_the_line() -> None:
+    for uci in ("e2e4", "e7e6", "d2d4"):
+        live.make_move(uci)
+    live.go_to(0)
+    state = live.make_move("e2e4")
+    assert [move["san"] for move in state["line_moves"]] == ["e4", "e6", "d4"]
+    assert state["line_cursor"] == 1
+
+
+def test_playing_something_else_drops_what_was_ahead() -> None:
+    live.make_move("e2e4")
+    live.make_move("e7e6")
+    live.go_to(1)
+    state = live.make_move("c7c5")
+    assert [move["san"] for move in state["line_moves"]] == ["e4", "c5"]
+    assert state["line_cursor"] == 2
+
+
+def test_back_to_the_start_of_an_ad_hoc_position() -> None:
+    live.show_position(FRENCH)
+    live.make_move("d2d4")
+    state = live.go_to(0)
+    assert state["fen"] == FRENCH
+    assert state["last_move"] is None
+    assert state["root_fen"] == FRENCH
+
+
+def test_stepping_wipes_the_marks_but_keeps_the_comment() -> None:
+    live.make_move("e2e4")
+    live.annotate(arrows=["e7e5"], text="the centre")
+    state = live.go_to(0)
+    assert state["arrows"] == []
+    assert state["text"] == "the centre"
+
+
+def test_a_cursor_off_the_line_is_refused_and_changes_nothing() -> None:
+    live.make_move("e2e4")
+    before = live.get_state()
+    with pytest.raises(live.LiveRequestError):
+        live.go_to(2)
+    with pytest.raises(live.LiveRequestError):
+        live.go_to(-1)
+    assert live.get_state() == before
+
+
+def test_stepping_an_empty_board_says_so() -> None:
+    with pytest.raises(live.NoLivePositionError):
+        live.go_to(0)
+
+
+def test_staying_put_publishes_nothing(published: list[dict[str, Any]]) -> None:
+    live.make_move("e2e4")
+    published.clear()
+    live.go_to(1)
+    assert published == []
+
+
+def test_a_game_can_be_stepped_back_before_the_ply_it_was_shown_at(
+    session: Session, game: Game
+) -> None:
+    live.show_game(session, game.id, ply=4)
+    state = live.go_to(2)
+    assert state["ply"] == 2
+    assert state["moves"] == []
+    assert state["last_move"] == game.moves_uci[1]
+    # Forward follows the game itself, all the way to its end.
+    assert len(state["line_moves"]) == len(game.moves_uci)
+    assert live.go_to(len(game.moves_uci))["ply"] == len(game.moves_uci)
+
+
+def test_a_departure_taken_back_returns_to_the_game(session: Session, game: Game) -> None:
+    live.show_game(session, game.id, ply=2)
+    played = "a2a3" if game.moves_uci[2] != "a2a3" else "h2h3"
+    live.make_move(played)
+    back = live.go_to(2)
+    assert back["moves"] == []
+    assert back["ply"] == 2
+    # Ahead is the departure, not the game: that is what was taken back.
+    assert back["line_moves"][2]["uci"] == played
+    assert len(back["line_moves"]) == 3
+    assert live.go_to(3)["moves"] == [played]
+
+
+# --- setting up from a paste -------------------------------------------------
+
+
+def test_set_up_reads_a_fen() -> None:
+    state = live.set_up(f"  {FRENCH}\n")
+    assert state["active"] is True
+    assert state["fen"] == FRENCH
+    assert state["ply"] is None
+    assert state["line_moves"] == []
+
+
+def test_set_up_reads_a_pgn_and_lands_on_the_end_of_its_main_line() -> None:
+    pgn = '[Event "Casual"]\n\n1. e4 {a comment} e6 (1... c5 2. Nf3) 2. d4 d5 *'
+    state = live.set_up(pgn)
+    assert state["active"] is True
+    assert state["game_id"] is None
+    assert state["ply"] == 4
+    assert state["moves"] == []
+    assert state["last_move"] == "d7d5"
+    assert state["root_fen"] == START
+    assert [move["san"] for move in state["line_moves"]] == ["e4", "e6", "d4", "d5"]
+    assert state["line_cursor"] == 4
+
+
+def test_a_pasted_pgn_is_a_line_to_follow() -> None:
+    live.set_up("1. e4 e6 2. d4 d5")
+    back = live.go_to(1)
+    assert back["ply"] == 1
+    assert back["moves"] == []
+    # Its own next move keeps the board on it; anything else leaves it.
+    assert live.make_move("e7e6")["moves"] == []
+    left = live.make_move("g1f3")
+    assert left["moves"] == ["g1f3"]
+    assert [move["san"] for move in left["line_moves"]] == ["e4", "e6", "Nf3"]
+
+
+def test_set_up_reads_bare_movetext() -> None:
+    state = live.set_up("e4 e6 d4")
+    assert state["ply"] == 3
+    assert state["turn"] == "black"
+
+
+def test_set_up_honours_a_pgn_fen_header() -> None:
+    pgn = f'[SetUp "1"]\n[FEN "{FRENCH}"]\n\n2. d4 *'
+    state = live.set_up(pgn)
+    assert state["root_fen"] == FRENCH
+    assert state["ply"] == 1
+    assert state["last_move"] == "d2d4"
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("", "paste a FEN or a PGN"),
+        ("   ", "paste a FEN or a PGN"),
+        ("hello world", "neither a FEN nor a PGN"),
+        ("1. e4 e5 2. Qxf7", "does not play"),
+        ('[Variant "Atomic"]\n\n1. e4 *', "not a variant"),
+        ("x" * (live.MAX_SETUP + 1), "import it instead"),
+    ],
+    ids=["empty", "blank", "prose", "illegal move", "variant", "too long"],
+)
+def test_set_up_refuses_what_it_cannot_play_and_changes_nothing(text: str, said: str) -> None:
+    live.show_position(FRENCH)
+    before = live.get_state()
+    with pytest.raises(live.LiveSetupError, match=said):
+        live.set_up(text)
+    assert live.get_state() == before
+
+
+# --- who is driving ------------------------------------------------------------
+
+
+def test_the_board_says_who_moved_it_last(session: Session, game: Game) -> None:
+    assert live.get_state()["driver"] is None
+    assert live.show_game(session, game.id)["driver"] == live.ASSISTANT
+    assert live.make_move(game.moves_uci[0], by=live.OWNER)["driver"] == live.OWNER
+    assert live.annotate(text="look")["driver"] == live.ASSISTANT
+    assert live.go_to(0)["driver"] == live.OWNER
+    assert live.make_move(game.moves_uci[0])["driver"] == live.ASSISTANT
+    assert live.set_up(FRENCH)["driver"] == live.OWNER
+    assert live.clear()["driver"] is None

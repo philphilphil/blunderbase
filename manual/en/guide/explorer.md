@@ -68,11 +68,5 @@ needing a stored row: passes, notes, pinned lines. **Add to library** stores it 
 you did not play, so it gets the analysis pass and takes notes but counts in no statistic and is
 not in your opening tree.
 
-## Build a repertoire
-
-The repertoire keeps a white and a black tree of your own choosing; the **white** / **black**
-switch beside its name picks which one you see. Play a line on the board and it is saved as
-you go; a line that is not in the tree yet offers **Add this line**. **Promote to main** and
-**Delete branch** (click it twice) shape the tree, and each move takes a comment saying why.
-The board, the **Line** and the arrow buttons work as they do in the explorer. It is not in
-the sidebar yet: open `/repertoire` directly.
+What you mean to play, as opposed to what you have played, is the
+[repertoire](repertoire.md), a chapter of its own.

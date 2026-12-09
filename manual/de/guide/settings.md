@@ -56,20 +56,21 @@ verlassen, auf der du gerade bist.
 
 **Einstellungen › Funktionen** schaltet die Teile von Blunderbase ein, die du zum
 Importieren und Nachlesen deiner Partien nicht brauchst. Auf einer neuen Installation sind
-beide aus, damit der erste Blick nur zeigt, was alle benutzen; eine Installation, die
+alle drei aus, damit der erste Blick nur zeigt, was alle benutzen; eine Installation, die
 schon in Gebrauch war, als es diese Seite noch nicht gab, hat den KI-Assistenten
-behalten. Jeder Schalter wirkt, sobald du ihn umlegst – zu speichern oder neu zu starten
+behalten, und wer schon ein Repertoire angelegt hatte, behält auch das. Jeder Schalter wirkt, sobald du ihn umlegst – zu speichern oder neu zu starten
 gibt es nichts.
 
 | Funktion | Was du bekommst |
 |---|---|
 | **Fernschach** | Den [Fernschachmodus](correspondence.md): Partien über Tage oder Wochen, jede mit einem Baum von Kandidatenzügen, den deine Engines durchsuchen. Bringt **Fernschach** in die Seitenleiste, mit den Partien, in denen du am Zug bist, und seine Seite mit Zahlen unter Einstellungen |
-| **KI-Assistent** | Lässt Claude oder jeden MCP-Client diese Datenbank so lesen wie die App, siehe [Dein KI-Assistent](coach.md). Bringt **Live** in die Seitenleiste: das [Live-Brett](live.md), das dein Assistent steuert, während ihr redet – er zeigt Partien und Stellungen, spielt Züge und zeichnet darauf. Ist er aus, weist `/mcp` jeden Client ab, und es lässt sich kein Schlüssel erzeugen; vorhandene Schlüssel bleiben und gelten wieder, sobald er an ist |
+| **KI-Assistent** | Lässt Claude oder jeden MCP-Client diese Datenbank so lesen wie die App, siehe [Dein KI-Assistent](coach.md). Bringt die Felder des Assistenten auf das [Brett](board.md), das dein Assistent dann steuern kann, während ihr redet – er zeigt Partien und Stellungen, spielt Züge und zeichnet darauf. Ist er aus, weist `/mcp` jeden Client ab, und es lässt sich kein Schlüssel erzeugen; vorhandene Schlüssel bleiben und gelten wieder, sobald er an ist |
+| **Repertoire** | [Das Repertoire](repertoire.md): ein Baum der Eröffnungen, die du mit Weiß spielen willst, und einer für Schwarz, aufgebaut, indem du die Züge spielst, mit einem Kommentar zu jedem. Bringt **Repertoire** in die Seitenleiste unter **Explorer** und seinen Abschnitt in das Stellungsfeld auf dem [Brett](board.md#what-you-know-here). Abfragen oder Training gibt es dort nicht |
 
 Schaltest du eine Funktion aus, verschwindet sie aus der Seitenleiste und der
 Befehlspalette, und ihre Seiten schicken dich hierher. Gelöscht wird nichts:
-Fernschachpartien, ihre Bäume und deine Notizen sind alle wieder da, wenn du sie
-einschaltest. Die öffentliche Demo hat keine Zeile **KI-Assistent**, denn sie bedient gar
+Fernschachpartien, ihre Bäume, dein Repertoire und deine Notizen sind alle wieder da, wenn
+du sie einschaltest. Die öffentliche Demo hat keine Zeile **KI-Assistent**, denn sie bedient gar
 kein MCP.
 
 ## Analyse { #analysis }
@@ -308,7 +309,22 @@ gelten.
 | `/` | In der Liste suchen |
 | `Esc` | Das Suchfeld verlassen; der Suchtext bleibt stehen |
 
-### Im Explorer eine Variante entlanggehen { #walking-a-line-in-the-explorer }
+### Das Brett { #the-board }
+
+Das [Brett](board.md) übernimmt die Tasten des Partie-Bildschirms, soweit sie ohne eine
+gespeicherte Partie dahinter Sinn ergeben.
+
+| Taste | Wirkung |
+|---|---|
+| `←` `→` | Ein Zug zurück, ein Zug vor |
+| `⇧←` `⇧→` | Fünf Züge zurück, fünf Züge vor |
+| `Pos1` `Ende` | Die Ausgangsstellung, der letzte Zug |
+| `F` | Brett drehen |
+| `E` | Die Engine auf dieser Stellung rechnen lassen |
+| `Leertaste` | Den Zug der Engine aufs Brett spielen |
+| `S` | Bretteinstellungen |
+
+### Im Explorer und im Repertoire eine Variante entlanggehen { #walking-a-line-in-the-explorer-and-the-repertoire }
 
 | Taste | Wirkung |
 |---|---|

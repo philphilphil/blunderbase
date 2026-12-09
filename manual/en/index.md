@@ -29,11 +29,14 @@ One chapter per entry in the app's sidebar, in the sidebar's order.
   variations and move classifications.
 - [Collections](guide/collections.md) — the groups you keep, their records and rules, and
   putting games in and taking them out.
-- [Explorer and repertoire](guide/explorer.md) — your own opening tree, the Lichess
-  reference databases and the repertoire.
+- [Explorer](guide/explorer.md) — your own opening tree, the Lichess reference databases
+  and model games.
+- [Repertoire](guide/repertoire.md) — the openings you mean to play, one tree per colour,
+  with a comment on each move. Off until you switch it on.
 - [Statistics](guide/stats.md) — what the numbers count and how to slice them.
 - [Notes](guide/notes.md) — notes on positions, games and variations.
-- [Live](guide/live.md) — the board an MCP client drives, and saving a moment off it.
+- [Board](guide/board.md) — an analysis board to play on or paste a FEN or PGN into, shared
+  with your AI assistant.
 - [Correspondence](guide/correspondence.md) — the games you are in the middle of: deadlines,
   the tree of candidate moves, finishing one. Off until you switch it on.
 - [Library](guide/library.md) — importing from Lichess, Chess.com, FICS and PGN, syncing on

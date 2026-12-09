@@ -7,7 +7,7 @@ im Baum der Kandidatenzüge dahinter – und den hält dieser Bildschirm fest.
 
 Der Modus ist aus, bis du ihn unter **Einstellungen › Funktionen** einschaltest, siehe
 [Funktionen](settings.md#features). Ist er an, steht **Fernschach** in der Seitenleiste unter
-**Notizen** (und unter **Live**, wo das auch an ist), und seine Zahlen findest du unter
+**Brett**, und seine Zahlen findest du unter
 [Einstellungen › Fernschach](settings.md#correspondence); ist er aus, gibt es den Eintrag
 nicht, und die Seiten schicken dich zu den Funktionen.
 

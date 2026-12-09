@@ -401,6 +401,24 @@ const SECTION_NAMES: Record<BoardSection, MessageDescriptor> = {
   [GAME]: msg`The game itself`,
 }
 
+/**
+ * The game view's keys that the Board binds as well (`routes/board/BoardPage.tsx`): the
+ * ones that need no stored game behind them. The page's handlers and this set are the
+ * same list, and `BoardPage.test.tsx` holds them to it.
+ */
+export const BOARD_PAGE_ACTIONS: ReadonlySet<BoardAction> = new Set<BoardAction>([
+  'step-back',
+  'step-forward',
+  'jump-back',
+  'jump-forward',
+  'seek-start',
+  'seek-end',
+  'flip',
+  'toggle-engine',
+  'play-best',
+  'board-settings',
+])
+
 export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     name: msg`Anywhere`,
@@ -435,6 +453,14 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ['/'], label: msg`Search the library` },
       { keys: ['Esc'], label: msg`Leave the search box, keeping what was typed` },
     ],
+  },
+  {
+    // The Board takes the game view's own keys (`useBoardKeys`), so its list is the same
+    // rows rather than a second spelling of them: whatever the game view calls a key and
+    // whatever it does there is what it is called and does here.
+    name: msg`The Board`,
+    where: /^\/board/,
+    shortcuts: BOARD_SHORTCUTS.filter((shortcut) => BOARD_PAGE_ACTIONS.has(shortcut.action)),
   },
   {
     name: msg`Walking a line`,

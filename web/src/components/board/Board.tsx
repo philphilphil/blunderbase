@@ -181,7 +181,7 @@ function toCustomHighlights(squares: BoardSquare[] | undefined): Map<Key, string
  * chessground, as a controlled React component.
  *
  * The board is created once and then reconfigured: chessground animates between two
- * `set()` calls, which is what makes a coach-driven move on `/live` slide rather than
+ * `set()` calls, which is what makes a coach-driven move on `/board` slide rather than
  * jump. Every prop is applied on every render, so the component is a pure function of
  * its props even though the DOM underneath it is imperative.
  */
@@ -240,7 +240,7 @@ export function Board({
       // The position is part of the *creation* config, not left to the effect below:
       // chessground would otherwise paint the initial array first and then animate all 32
       // pieces into place on the first `set()`, which a board that mounts mid-game (a deep
-      // link into the explorer, `/live`, a rebuild because `viewOnly` changed) would show
+      // link into the explorer, `/board`, a rebuild because `viewOnly` changed) would show
       // every single time.
       fen,
       orientation,

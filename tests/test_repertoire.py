@@ -26,6 +26,7 @@ from backend.db.migrate import upgrade_to_head
 from backend.db.models import RepertoireMove
 from backend.db.session import get_engine
 from backend.mcp.server import build_server
+from backend.services import app_settings
 from backend.services import repertoire as repertoire_service
 from tests.conftest import running_app
 
@@ -248,6 +249,110 @@ def test_the_migration_builds_the_table_and_its_indexes(settings: Settings) -> N
 # --- the HTTP surface ------------------------------------------------------
 
 
+def _shape(nodes: list[dict[str, Any]]) -> list[Any]:
+    """A tree as nested `[san, comment, children]`, which is what a round trip must keep."""
+    return [[node["san"], node["comment"], _shape(node["children"])] for node in nodes]
+
+
+def test_the_export_is_one_game_with_variations_and_comments(session: Session) -> None:
+    repertoire_service.add_line(session, Color.WHITE, ["e2e4", "e7e5", "g1f3"])
+    tip = repertoire_service.add_line(session, Color.WHITE, ["e2e4", "c7c5", "c2c3"])["tip"]
+    repertoire_service.update_move(session, tip["id"], comment="Alapin")
+
+    pgn = repertoire_service.export_pgn(session, Color.WHITE)
+
+    assert '[Event "White repertoire"]' in pgn
+    assert "1. e4 e5 ( 1... c5 2. c3 { Alapin } ) 2. Nf3 *" in pgn
+
+
+def test_an_empty_repertoire_exports_a_game_with_no_moves(session: Session) -> None:
+    pgn = repertoire_service.export_pgn(session, Color.BLACK)
+    assert '[Event "Black repertoire"]' in pgn
+    assert pgn.rstrip().endswith("*")
+
+
+def test_an_export_imports_back_as_the_same_tree(session: Session) -> None:
+    repertoire_service.add_line(session, Color.WHITE, ["e2e4", "e7e5", "g1f3", "b8c6"])
+    repertoire_service.add_line(session, Color.WHITE, ["e2e4", "c7c5", "c2c3"])
+    side = repertoire_service.add_line(session, Color.WHITE, ["d2d4", "d7d5"])["tip"]
+    repertoire_service.update_move(session, side["id"], comment="only against the French")
+    before = _shape(repertoire_service.tree(session, Color.WHITE)["moves"])
+
+    pgn = repertoire_service.export_pgn(session, Color.WHITE)
+    done = repertoire_service.import_pgn(session, Color.BLACK, pgn)
+
+    assert done == {"color": "black", "moves": 8, "replaced": 0}
+    assert _shape(repertoire_service.tree(session, Color.BLACK)["moves"]) == before
+
+
+def test_an_import_replaces_what_the_colour_held_and_leaves_the_other(session: Session) -> None:
+    repertoire_service.add_line(session, Color.WHITE, ["d2d4", "d7d5", "c2c4"])
+    repertoire_service.add_line(session, Color.BLACK, ["e2e4", "c7c5"])
+
+    done = repertoire_service.import_pgn(session, Color.WHITE, "1. e4 e5 (1... c5 2. c3) 2. Nf3 *")
+
+    assert done["moves"] == 5
+    assert done["replaced"] == 3
+    white = repertoire_service.tree(session, Color.WHITE)["moves"]
+    assert [move["san"] for move in white] == ["e4"]
+    replies = white[0]["children"]
+    assert [(move["san"], move["rank"]) for move in replies] == [("e5", 0), ("c5", 1)]
+    assert len(repertoire_service.tree(session, Color.BLACK)["moves"]) == 1
+
+
+def test_an_import_merges_every_game_in_the_file(session: Session) -> None:
+    pgn = '[Event "a"]\n\n1. e4 e5 2. Nf3 *\n\n[Event "b"]\n\n1. e4 c5 {second} 2. c3 *\n'
+
+    done = repertoire_service.import_pgn(session, Color.WHITE, pgn)
+
+    assert done["moves"] == 5
+    replies = repertoire_service.tree(session, Color.WHITE)["moves"][0]["children"]
+    assert [(move["san"], move["comment"]) for move in replies] == [("e5", ""), ("c5", "second")]
+
+
+def test_an_imported_comment_loses_the_commands_other_programs_write(session: Session) -> None:
+    pgn = "1. e4 { [%eval 0.3] [%clk 0:05:00] the  king's pawn } *"
+    repertoire_service.import_pgn(session, Color.WHITE, pgn)
+    first = repertoire_service.tree(session, Color.WHITE)["moves"][0]
+    assert first["comment"] == "the king's pawn"
+
+
+def test_an_imported_tree_is_found_by_position(session: Session) -> None:
+    repertoire_service.import_pgn(session, Color.WHITE, "1. c4 Nf6 2. d4 *")
+    assert session.scalars(
+        select(RepertoireMove.epd).where(RepertoireMove.move_uci == "d2d4")
+    ).one() == TRANSPOSED
+
+
+@pytest.mark.parametrize(
+    "pgn",
+    [
+        "",
+        "not a pgn at all",
+        "1. e4 e4 2. Nf3 *",
+        '[SetUp "1"]\n[FEN "8/8/8/8/8/4k3/8/4K2R w - - 0 1"]\n\n1. Rh3+ *',
+    ],
+)
+def test_a_pgn_that_cannot_be_a_repertoire_changes_nothing(session: Session, pgn: str) -> None:
+    repertoire_service.add_line(session, Color.WHITE, ["d2d4", "d7d5"])
+
+    with pytest.raises(repertoire_service.RepertoireError):
+        repertoire_service.import_pgn(session, Color.WHITE, pgn)
+
+    assert [move["san"] for move in repertoire_service.tree(session, Color.WHITE)["moves"]] == [
+        "d4"
+    ]
+
+
+def test_a_game_database_is_not_a_repertoire(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(repertoire_service, "MAX_IMPORT_MOVES", 3)
+    with pytest.raises(repertoire_service.RepertoireError, match="more than 3 moves"):
+        repertoire_service.import_pgn(session, Color.WHITE, "1. e4 e5 2. Nf3 Nc6 *")
+    assert repertoire_service.tree(session, Color.WHITE)["moves"] == []
+
+
 @pytest.fixture()
 def api(settings: Settings) -> Iterator[TestClient]:
     """The app on an empty library: a repertoire needs no games to exist."""
@@ -288,6 +393,39 @@ def test_a_line_that_cannot_be_played_is_a_typed_422(api: TestClient) -> None:
     assert response.status_code == 422
     assert error_of(response) == "repertoire_invalid_line"
     assert api.get("/repertoire/white").json()["moves"] == []
+
+
+def test_the_export_is_a_pgn_download_named_after_the_colour(api: TestClient) -> None:
+    api.post("/repertoire/black/line", json={"ucis": ["e2e4", "c7c5"]})
+
+    response = api.get("/repertoire/black/pgn")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/x-chess-pgn")
+    assert 'filename="blunderbase-repertoire-black.pgn"' in response.headers["content-disposition"]
+    assert "1. e4 c5 *" in response.text
+
+
+def test_putting_a_pgn_replaces_the_repertoire(api: TestClient) -> None:
+    api.post("/repertoire/white/line", json={"ucis": ["d2d4"]})
+
+    response = api.put("/repertoire/white/pgn", json={"pgn": "1. e4 e5 2. Nf3 *"})
+
+    assert response.status_code == 200
+    assert response.json() == {"color": "white", "moves": 3, "replaced": 1}
+    assert [move["san"] for move in api.get("/repertoire/white").json()["moves"]] == ["e4"]
+
+
+def test_a_pgn_that_cannot_be_read_is_a_typed_422_and_keeps_the_repertoire(
+    api: TestClient,
+) -> None:
+    api.post("/repertoire/white/line", json={"ucis": ["d2d4"]})
+
+    response = api.put("/repertoire/white/pgn", json={"pgn": "1. e4 e4 *"})
+
+    assert response.status_code == 422
+    assert error_of(response) == "repertoire_invalid_line"
+    assert [move["san"] for move in api.get("/repertoire/white").json()["moves"]] == ["d4"]
 
 
 def test_a_line_with_no_moves_is_refused(api: TestClient) -> None:
@@ -345,6 +483,10 @@ def test_a_move_that_is_not_there_is_a_typed_404(api: TestClient) -> None:
 
 @pytest.fixture()
 def coach(sessions: sessionmaker[Session]) -> MCPServer:
+    """The coach surface with the repertoire switched on: off, its tools are not offered
+    (`services.mcp_tools`, tested in `test_mcp_features.py`)."""
+    with sessions() as session:
+        app_settings.set_value(session, app_settings.REPERTOIRE_ENABLED, 1)
     return build_server(sessions=sessions)
 
 

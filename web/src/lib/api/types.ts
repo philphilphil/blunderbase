@@ -182,10 +182,17 @@ export interface AppSettings {
   /**
    * The other switch of Settings › Features, 0 or 1 and off on a fresh installation: the
    * AI assistant (`/mcp` answers and keys can be minted only while it is on), and with it
-   * the live board (its rail entry and `/live`), which only an assistant can drive.
+   * the assistant's panels on the Board (`/board`), which is always there itself.
    * Optional and carried by `completeUpdate` for the reason `correspondence_enabled` is.
    */
   assistant_enabled?: number | null
+  /**
+   * The third switch of Settings › Features, 0 or 1 and off on a fresh installation: the
+   * repertoire — its rail entry and page, and its section of the Board's position panel.
+   * An installation that already held a repertoire move was switched on by its upgrade.
+   * Optional and carried by `completeUpdate` for the reason `correspondence_enabled` is.
+   */
+  repertoire_enabled?: number | null
   /**
    * Engine processes this host runs at once, 1 to 64 — passes, analysis boards and
    * correspondence searches together, applied live: a save resizes the running workers.
@@ -1441,10 +1448,62 @@ export interface RepertoireLineCreated extends Extra {
   tip: RepertoireNode
 }
 
+/** What replacing a repertoire with a PGN did: the moves it holds now, and those it lost. */
+export interface RepertoireImported extends Extra {
+  color: Color
+  moves: number
+  replaced: number
+}
+
 /** `comment: null` clears it; `promote: true` makes the move main among its siblings. */
 export interface RepertoireMoveUpdate {
   comment?: string | null
   promote?: boolean
+}
+
+// --- position knowledge (`GET /positions/knowledge`) ------------------------
+
+/**
+ * The owner's games through one position. `total` and the score are the explorer's totals
+ * for it; `recent` is the newest few of them, capped, so `total` can be the larger number.
+ * `score` is points per decided game (0..1), null with nothing decided. `reference_games`
+ * counts the model games standing there too — a number, never a list.
+ */
+export interface PositionKnowledgeGames extends Extra {
+  total: number
+  wins: number
+  draws: number
+  losses: number
+  score: number | null
+  reference_games: number
+  recent: PositionOccurrence[]
+}
+
+/**
+ * What one colour's repertoire says at the position. `moves` are its continuations from
+ * here in rank order (no `children`), `comment` is the one on the move that reached it, and
+ * `line` the UCI path the tree reaches it by — empty at the start position.
+ */
+export interface PositionRepertoire extends Extra {
+  color: Color
+  line: string[]
+  comment: string
+  moves: RepertoireNode[]
+}
+
+/**
+ * What the owner already knows about a position, matched on the position itself so a
+ * transposition finds the same notes, games and preparation. `repertoire` holds an entry
+ * only for a colour whose tree contains the position.
+ */
+export interface PositionKnowledge extends Extra {
+  /** The normalised EPD the answer is keyed by. */
+  fen: string
+  side_to_move: Color
+  /** Every note on the position, newest first. */
+  notes: NoteResponse[]
+  games: PositionKnowledgeGames
+  repertoire: PositionRepertoire[]
 }
 
 // --- stats ----------------------------------------------------------------
@@ -1848,11 +1907,21 @@ export interface LiveState extends Extra {
   ply?: number | null
   fen?: string | null
   turn?: string | null
+  /**
+   * The board's one line: where it starts, every move of it in SAN — the ones ahead of the
+   * board included, so stepping forward has somewhere to go — and how many the board has
+   * played. Optional because a payload from before the Board carried none of it.
+   */
+  root_fen?: string | null
+  line_moves?: { uci: string; san: string }[]
+  line_cursor?: number
   moves: string[]
   last_move?: string | null
   arrows: LiveArrow[]
   squares: LiveSquare[]
   text?: string | null
+  /** Who last changed the board: the assistant over MCP, or the owner on the page. */
+  driver?: 'assistant' | 'owner' | null
   viewer_count: number
   updated_at?: string | null
 }

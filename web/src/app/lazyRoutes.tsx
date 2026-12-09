@@ -18,6 +18,9 @@ export const CorrespondenceSettingsPage = lazy(() =>
 export const AccountSettingsPage = lazy(() =>
   import('@/routes/settings').then((route) => ({ default: route.AccountSettingsPage })),
 )
+export const BoardPage = lazy(() =>
+  import('@/routes/board').then((route) => ({ default: route.BoardPage })),
+)
 export const CollectionsPage = lazy(() =>
   import('@/routes/collections').then((route) => ({ default: route.CollectionsPage })),
 )
@@ -50,9 +53,6 @@ export const ImportPage = lazy(() =>
 )
 export const LibraryManagePage = lazy(() =>
   import('@/routes/import').then((route) => ({ default: route.LibraryManagePage })),
-)
-export const LivePage = lazy(() =>
-  import('@/routes/live').then((route) => ({ default: route.LivePage })),
 )
 export const McpPage = lazy(() =>
   import('@/routes/mcp').then((route) => ({ default: route.McpPage })),
@@ -94,7 +94,8 @@ const CHUNKS: Record<string, () => Promise<unknown>> = {
   analysis: () => import('@/routes/analysis'),
   settings: () => import('@/routes/settings'),
   assistant: () => import('@/routes/mcp'),
-  live: () => import('@/routes/live'),
+  board: () => import('@/routes/board'),
+  live: () => import('@/routes/board'),
   correspondence: () => import('@/routes/correspondence'),
 }
 

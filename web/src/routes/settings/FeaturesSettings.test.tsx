@@ -79,17 +79,32 @@ afterEach(() => {
 })
 
 describe('Settings › Features', () => {
-  it('lists correspondence and the assistant, each off on a fresh install', async () => {
+  it('lists correspondence, the assistant and the repertoire, each off on a fresh install', async () => {
     draw()
     const switches = await screen.findAllByRole('switch')
     expect(switches.map((control) => control.getAttribute('aria-label'))).toEqual([
       'Correspondence',
       'AI assistant',
+      'Repertoire',
     ])
     for (const control of switches) expect(control).toHaveAttribute('aria-checked', 'false')
     // One sentence each on what it gives you.
-    expect(screen.getByText(/adds Live to the sidebar/)).toBeInTheDocument()
+    expect(screen.getByText(/adds its panels to the Board/)).toBeInTheDocument()
     expect(screen.getByText(/Lets Claude or any MCP client read this database/)).toBeInTheDocument()
+    expect(screen.getByText(/It has no drills/)).toBeInTheDocument()
+  })
+
+  it('saves the repertoire switch with the others carried along', async () => {
+    stored = { ...FRESH, assistant_enabled: 1 }
+    draw()
+    await userEvent.click(await screen.findByRole('switch', { name: 'Repertoire' }))
+
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toMatchObject({
+      repertoire_enabled: 1,
+      assistant_enabled: 1,
+      analysis_nodes: 111_000,
+    })
   })
 
   it('saves a switch as it is thrown, carrying every other setting along', async () => {

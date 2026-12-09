@@ -61,7 +61,7 @@ export function SessionMeta({
             </TextLink>
           ) : (
             <span className="text-soft">
-              <Trans>ad-hoc position</Trans>
+              {typeof state.ply === 'number' ? t`pasted PGN` : t`ad-hoc position`}
             </span>
           )}
         </Row>

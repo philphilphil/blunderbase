@@ -63,7 +63,8 @@ def test_the_switches_round_trip_through_the_settings_endpoint(settings: Setting
     settings.analysis_workers = False
     with running_app(create_app(settings)) as client:
         before = client.get("/settings").json()
-        # The live board has no switch of its own: it follows the assistant.
+        # The board has no switch of its own: it is always there, and its assistant panels
+        # follow the assistant's.
         assert "live_enabled" not in before
         assert before["assistant_enabled"] is None
 
@@ -95,7 +96,7 @@ def test_the_migration_leaves_a_fresh_database_with_the_switches_off(settings: S
 def test_the_migration_switches_the_assistant_on_for_a_database_in_use(
     settings: Settings, made: str
 ) -> None:
-    """An upgrade takes nothing away: `/mcp` and the live board it drives were there before."""
+    """An upgrade takes nothing away: `/mcp` and the board panels it drives were there before."""
     upgrade_to_head(settings)
     config = alembic_config(settings)
     command.downgrade(config, BEFORE)
@@ -205,12 +206,12 @@ def test_the_service_refuses_to_mint_while_the_assistant_is_off(session: Session
         mcp_keys_service.create_key(session, "laptop")
 
 
-# --- the live board ---------------------------------------------------------
+# --- the board ---------------------------------------------------------------
 
 
 def test_the_live_import_keeps_running_with_the_assistant_off(settings: Settings) -> None:
-    """The live board follows the assistant's switch in the web app; the Lichess live
-    *import* is import, and a finished game is still synced a moment after it ends."""
+    """The assistant's panels on the Board follow its switch in the web app; the Lichess
+    live *import* is import, and a finished game is still synced a moment after it ends."""
     settings.analysis_workers = False
     with TestClient(create_app(settings), base_url=API_BASE_URL) as client:
         with get_sessionmaker(settings)() as session:
@@ -219,7 +220,7 @@ def test_the_live_import_keeps_running_with_the_assistant_off(settings: Settings
         assert client.app.state.lichess_live.running
 
 
-def test_the_demo_has_no_assistant_and_so_no_live_board(
+def test_the_demo_has_no_assistant_and_so_no_assistant_panels_on_the_board(
     settings: Settings, fixtures_dir: Path, tmp_path: Path
 ) -> None:
     _analyzed_source(settings, fixtures_dir / "query_games.pgn")
@@ -232,3 +233,87 @@ def test_the_demo_has_no_assistant_and_so_no_live_board(
     )
     with session_scope(demo_settings) as session:
         assert app_settings.get_assistant_enabled(session) is False
+
+
+# --- the repertoire ----------------------------------------------------------
+
+# The revision before the repertoire had a switch.
+BEFORE_REPERTOIRE = "0037_feature_switches"
+A_REPERTOIRE_MOVE = (
+    "INSERT INTO repertoire_moves (color, parent_id, move_uci, move_san, epd, comment, rank, "
+    "created_at, updated_at) VALUES ('white', NULL, 'e2e4', 'e4', "
+    "'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -', '', 0, "
+    "'2026-01-01 00:00:00', '2026-01-01 00:00:00')"
+)
+
+
+def _repertoire_row(settings: Settings) -> object | None:
+    with get_sessionmaker(settings)() as session:
+        row = session.get(AppSetting, app_settings.REPERTOIRE_ENABLED)
+        return None if row is None else row.value
+
+
+def _before_the_repertoire_switch(settings: Settings, *statements: str) -> None:
+    """A database at the revision before the switch, holding what `statements` write."""
+    upgrade_to_head(settings)
+    command.downgrade(alembic_config(settings), BEFORE_REPERTOIRE)
+    with get_sessionmaker(settings)() as session:
+        for statement in statements:
+            session.execute(text(statement))
+        session.commit()
+
+
+def test_a_fresh_installation_starts_with_the_repertoire_off(session: Session) -> None:
+    assert app_settings.get_repertoire_enabled(session) is False
+
+
+def test_the_migration_leaves_the_repertoire_off_without_a_repertoire(settings: Settings) -> None:
+    # In use otherwise — an account — but nobody ever added a repertoire move.
+    _before_the_repertoire_switch(
+        settings,
+        "INSERT INTO accounts (platform, username, is_owner, created_at) "
+        "VALUES ('lichess', 'someone', 1, '2026-01-01 00:00:00')",
+    )
+
+    command.upgrade(alembic_config(settings), "head")
+
+    assert _repertoire_row(settings) is None
+
+
+def test_the_migration_switches_the_repertoire_on_for_an_owner_who_keeps_one(
+    settings: Settings,
+) -> None:
+    """An upgrade takes nothing away: the page and the tree on it were there before."""
+    _before_the_repertoire_switch(settings, A_REPERTOIRE_MOVE)
+
+    command.upgrade(alembic_config(settings), "head")
+
+    assert _repertoire_row(settings) == 1
+
+
+def test_the_migration_keeps_a_repertoire_switch_the_owner_already_wrote(
+    settings: Settings,
+) -> None:
+    _before_the_repertoire_switch(
+        settings,
+        A_REPERTOIRE_MOVE,
+        "INSERT INTO app_settings (key, value, updated_at) "
+        "VALUES ('repertoire_enabled', '0', '2026-01-01 00:00:00')",
+    )
+
+    command.upgrade(alembic_config(settings), "head")
+
+    assert _repertoire_row(settings) == 0
+
+
+def test_the_repertoire_migration_goes_down_and_up_again(settings: Settings) -> None:
+    upgrade_to_head(settings)
+    with get_sessionmaker(settings)() as session:
+        session.execute(text(A_REPERTOIRE_MOVE))
+        session.commit()
+    config = alembic_config(settings)
+    command.downgrade(config, BEFORE_REPERTOIRE)
+    assert _repertoire_row(settings) is None
+
+    command.upgrade(config, "head")
+    assert _repertoire_row(settings) == 1

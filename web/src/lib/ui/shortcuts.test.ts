@@ -89,5 +89,23 @@ describe('shortcutsFor', () => {
   it('adds the line-walking keys in the explorer and the repertoire', () => {
     expect(names('/explorer')).toContain('Walking a line')
     expect(names('/repertoire')).toContain('Walking a line')
+    expect(names('/board')).not.toContain('Walking a line')
+  })
+
+  it('prints the game view’s own rows for the keys the Board binds', () => {
+    expect(names('/board')).toContain('The Board')
+    const board = shortcutsFor('/board').find((group) => group.name.message === 'The Board')
+    expect(board?.shortcuts.flatMap((shortcut) => shortcut.keys)).toEqual([
+      '←',
+      '→',
+      '⇧←',
+      '⇧→',
+      'Home',
+      'End',
+      'F',
+      'E',
+      'Space',
+      'S',
+    ])
   })
 })

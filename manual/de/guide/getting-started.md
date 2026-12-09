@@ -83,9 +83,10 @@ Bewertungen füllen sich also nach einer Synchronisierung von selbst. Die
 
 ## Einschalten, was du sonst brauchst { #switch-on-what-else-you-need }
 
-Eine neue Installation zeigt, was alle benutzen, und lässt zwei Teile aus:
-[Fernschach](correspondence.md) und den [KI-Assistenten](coach.md), der das
-[Live-Brett](live.md) mitbringt. Jeder ist ein Schalter unter **Einstellungen › Funktionen**, mit
+Eine neue Installation zeigt, was alle benutzen, und lässt drei Teile aus:
+[Fernschach](correspondence.md), den [KI-Assistenten](coach.md), der seine Felder auf
+das [Brett](board.md) bringt – das Analysebrett selbst ist immer da –, und das
+[Repertoire](repertoire.md), einen Ort für die Eröffnungen, die du spielen willst. Jeder ist ein Schalter unter **Einstellungen › Funktionen**, mit
 einem Satz dazu, was er dir bringt; siehe [Funktionen](settings.md#features). Sie wirken
 sofort, und wer einen wieder ausschaltet, verliert nichts.
 

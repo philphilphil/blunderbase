@@ -101,6 +101,7 @@ import type {
   Outcome,
   PositionAnalysis,
   GameBookEntry,
+  PositionKnowledge,
   PositionOccurrence,
   ProbeRequest,
   ProbeResponse,
@@ -115,6 +116,7 @@ import type {
   ReferenceSource,
   ReferenceTokenStatus,
   RepertoireLineCreate,
+  RepertoireImported,
   RepertoireLineCreated,
   RepertoireMoveUpdate,
   RepertoireNode,
@@ -615,6 +617,29 @@ export const updateRepertoireMove = (id: number, body: RepertoireMoveUpdate) =>
 /** Delete the move and everything played after it. */
 export const deleteRepertoireMove = (id: number) => http.delete<void>(`/repertoire/moves/${id}`)
 
+/** One colour's whole tree as a PGN game with variations. Hand it to `saveDownload`. */
+export const exportRepertoirePgn = (color: Color) =>
+  requestDownload(`/repertoire/${color}/pgn`, {
+    fallbackName: `blunderbase-repertoire-${color}.pgn`,
+  })
+
+/**
+ * Replace one colour's repertoire with a PGN. Everything the colour held is deleted, so
+ * the caller asks first; a PGN the backend cannot read is a 422 and deletes nothing.
+ */
+export const importRepertoirePgn = (color: Color, pgn: string) =>
+  http.put<RepertoireImported>(`/repertoire/${color}/pgn`, { body: { pgn } })
+
+// --- position knowledge ---------------------------------------------------
+
+/**
+ * What the owner already knows about a position: its notes, the games of theirs that
+ * reached it, and what either repertoire says there — matched on the position, so a
+ * transposition finds the same answer. A FEN that is not a position is a 422.
+ */
+export const getPositionKnowledge = (fen: string) =>
+  http.get<PositionKnowledge>('/positions/knowledge', { query: { fen } })
+
 // --- stats ----------------------------------------------------------------
 
 export const listDimensions = () => http.get<DimensionList>('/stats/dimensions')
@@ -845,6 +870,19 @@ export const getLiveState = () => http.get<LiveState>('/live')
 
 export const resetLive = () => http.post<LiveState>('/live/reset')
 export const selectLivePosition = (index: number) => http.post<LiveState>(`/live/positions/${index}`)
+/** The owner's move on the shared board, in UCI; `422` says why it is not legal there. */
+export const playLiveMove = (uci: string) => http.post<LiveState>('/live/move', { body: { uci } })
+/**
+ * Play an engine line on the board in one write and stand after its `stand`-th move (the
+ * one that was clicked); the rest stays ahead to step through. All of it or none: `422`
+ * when a move is not legal where it stands.
+ */
+export const playLiveLine = (ucis: string[], stand: number) =>
+  http.post<LiveState>('/live/line', { body: { ucis, stand } })
+/** Step along the board's line to `cursor` moves from its start. */
+export const stepLiveLine = (cursor: number) => http.post<LiveState>(`/live/cursor/${cursor}`)
+/** Set the board up from a pasted FEN or PGN; `422` says what is wrong with it. */
+export const setUpLive = (text: string) => http.post<LiveState>('/live/setup', { body: { text } })
 
 // --- correspondence -------------------------------------------------------
 

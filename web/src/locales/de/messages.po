@@ -127,6 +127,7 @@ msgid "The analysis pass stops at {budget} nodes."
 msgstr "Der Analysedurchlauf endet nach {budget} Knoten."
 
 #: src/components/analysis/AnalyseDialog.tsx
+#: src/routes/board/LineCard.tsx
 #: src/routes/game/components/MobileGameView.tsx
 #: src/routes/game/components/MoveList.tsx
 #: src/routes/games/components/columns.ts
@@ -165,6 +166,9 @@ msgstr "Von {moveName} bis zum Ende der Partie."
 #: src/components/analysis/useEngineSetup.tsx
 #: src/lib/desktop/PgnDropOverlay.tsx
 #: src/routes/auth/ChangePasswordDialog.tsx
+#: src/routes/board/PromotionChooser.tsx
+#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SetUpBoard.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 #: src/routes/correspondence/components/EnginePane.tsx
 #: src/routes/correspondence/components/ExpandDialog.tsx
@@ -181,9 +185,9 @@ msgstr "Von {moveName} bis zum Ende der Partie."
 #: src/routes/games/components/CollectionDialog.tsx
 #: src/routes/games/components/DeleteGamesDialog.tsx
 #: src/routes/import/DeleteAllGamesDialog.tsx
-#: src/routes/live/SaveMoment.tsx
 #: src/routes/mcp/McpKeys.tsx
 #: src/routes/notes/components/NoteEditor.tsx
+#: src/routes/repertoire/PgnTransfer.tsx
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -229,6 +233,7 @@ msgstr "Auf dem Brett ist nichts zu analysieren"
 #: src/components/analysis/AnalysisControls.tsx
 #: src/components/engine-dialog/LinesField.tsx
 #: src/routes/engines/EngineDetail.tsx
+#: src/routes/repertoire/FromHere.tsx
 #: src/routes/settings/AnalysisSettings.tsx
 msgid "Lines"
 msgstr "Varianten"
@@ -275,8 +280,8 @@ msgid "Start live analysis (E)"
 msgstr "Live-Analyse starten (E)"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
+#: src/routes/board/BoardPage.tsx
 #: src/routes/engines/BrowserRunnerSection.tsx
-#: src/routes/live/LivePage.tsx
 msgid "Start"
 msgstr "Starten"
 
@@ -572,8 +577,12 @@ msgid "Glyphs"
 msgstr "Symbole"
 
 #: src/components/board/BoardSettings.tsx
+#: src/components/shell/CommandPalette.tsx
+#: src/components/shell/SideNav.tsx
+#: src/routes/board/BoardPage.tsx
+#: src/routes/board/SessionMeta.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
-#: src/routes/live/SessionMeta.tsx
+#: src/routes/notes/filters.ts
 msgid "Board"
 msgstr "Brett"
 
@@ -644,7 +653,7 @@ msgid "Shape"
 msgstr "Form"
 
 #: src/components/board/BoardSettings.tsx
-#: src/routes/live/SessionMeta.tsx
+#: src/routes/board/SessionMeta.tsx
 msgid "Marks"
 msgstr "Markierungen"
 
@@ -867,6 +876,112 @@ msgstr "Diese Lichess-Anmeldung ist abgelaufen. Drück noch einmal auf „Mit Li
 msgid "Lichess could not complete the sign-in. Try again."
 msgstr "Lichess konnte die Anmeldung nicht abschließen. Versuch es noch einmal."
 
+#: src/components/position-knowledge/PositionKnowledge.tsx
+msgid "What you know here"
+msgstr "Was du hier schon weißt"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+#: src/routes/explorer/components/PositionNotes.tsx
+msgid "Your notes on this position"
+msgstr "Deine Notizen zu dieser Stellung"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+#: src/components/shell/CommandPalette.tsx
+#: src/components/shell/SideNav.tsx
+#: src/lib/ui/shortcuts.ts
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+#: src/routes/game/components/MobileGameView.tsx
+#: src/routes/game/components/NotesTrack.tsx
+#: src/routes/games/components/columns.ts
+#: src/routes/notes/NotesPage.tsx
+msgid "Notes"
+msgstr "Notizen"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+msgid "No notes on this position"
+msgstr "Keine Notizen zu dieser Stellung"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+#: src/routes/explorer/components/PositionNotes.tsx
+#: src/routes/game/components/NotesTrack.tsx
+#: src/routes/notes/components/NoteItem.tsx
+msgid "Open {from} at {move}"
+msgstr "{from} bei {move} öffnen"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+#: src/routes/explorer/components/PositionNotes.tsx
+#: src/routes/game/components/NotesTrack.tsx
+#: src/routes/notes/components/NoteItem.tsx
+msgid "Open {from}"
+msgstr "{from} öffnen"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+msgid "Open note"
+msgstr "Notiz öffnen"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+#: src/routes/correspondence/components/BookPane.tsx
+msgid "Your games"
+msgstr "Deine Partien"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+msgid "None of your games reached this position"
+msgstr "Keine deiner Partien hat diese Stellung erreicht"
+
+#. placeholder {0}: games.total
+#: src/components/position-knowledge/PositionKnowledge.tsx
+msgid "All {0} in the explorer"
+msgstr "Alle {0} im Explorer"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+msgid "Open in the explorer"
+msgstr "Im Explorer öffnen"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+msgid "{reference, plural, one {Also in # model game} other {Also in # model games}}"
+msgstr "{reference, plural, one {Auch in # Musterpartie} other {Auch in # Musterpartien}}"
+
+#. placeholder {0}: games.wins
+#. placeholder {1}: games.draws
+#. placeholder {2}: games.losses
+#: src/components/position-knowledge/PositionKnowledge.tsx
+msgid "{0} won, {1} drawn, {2} lost"
+msgstr "{0} gewonnen, {1} remis, {2} verloren"
+
+#. placeholder {0}: game.white ?? '?'
+#. placeholder {1}: game.black ?? '?'
+#: src/components/position-knowledge/PositionKnowledge.tsx
+msgid "{0} vs {1}"
+msgstr "{0} – {1}"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+#: src/components/shell/CommandPalette.tsx
+#: src/components/shell/SideNav.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Repertoire"
+msgstr "Repertoire"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+msgid "Not in your repertoire"
+msgstr "Nicht in deinem Repertoire"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+msgid "As White"
+msgstr "Mit Weiß"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+msgid "As Black"
+msgstr "Mit Schwarz"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+msgid "Open in repertoire"
+msgstr "Im Repertoire öffnen"
+
+#: src/components/position-knowledge/PositionKnowledge.tsx
+msgid "End of your prepared line"
+msgstr "Ende deiner vorbereiteten Variante"
+
 #: src/components/settings/SettingField.tsx
 msgid "not set"
 msgstr "nicht gesetzt"
@@ -926,6 +1041,7 @@ msgstr "Seiten"
 #: src/routes/game/components/BookPanel.tsx
 #: src/routes/game/components/ReferenceBook.tsx
 #: src/routes/games/components/GamesTable.tsx
+#: src/routes/repertoire/FromHere.tsx
 #: src/routes/stats/StatsPage.tsx
 #: src/routes/stats/cards/TimeControlCard.tsx
 #: src/routes/stats/cards/TimeOfDayCard.tsx
@@ -939,17 +1055,6 @@ msgstr "Gegner"
 #: src/components/shell/CommandPalette.tsx
 msgid "Openings"
 msgstr "Eröffnungen"
-
-#: src/components/shell/CommandPalette.tsx
-#: src/components/shell/SideNav.tsx
-#: src/lib/ui/shortcuts.ts
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-#: src/routes/game/components/MobileGameView.tsx
-#: src/routes/game/components/NotesTrack.tsx
-#: src/routes/games/components/columns.ts
-#: src/routes/notes/NotesPage.tsx
-msgid "Notes"
-msgstr "Notizen"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
@@ -986,13 +1091,16 @@ msgstr "deine Gruppen von Partien und wie jede lief"
 #: src/lib/ui/shortcuts.ts
 #: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/game/GamePage.tsx
-#: src/routes/repertoire/RepertoirePage.tsx
 msgid "Explorer"
 msgstr "Explorer"
 
 #: src/components/shell/CommandPalette.tsx
 msgid "your games, the reference books and model games"
 msgstr "deine Partien, die Referenzdatenbanken und Musterpartien"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "the openings you mean to play, one tree per colour"
+msgstr "die Eröffnungen, die du spielen willst, ein Baum je Farbe"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
@@ -1011,15 +1119,8 @@ msgid "everything written down"
 msgstr "alles Aufgeschriebene"
 
 #: src/components/shell/CommandPalette.tsx
-#: src/components/shell/SideNav.tsx
-#: src/routes/game/components/MaiaPanel.tsx
-#: src/routes/live/LivePage.tsx
-msgid "Live"
-msgstr "Live"
-
-#: src/components/shell/CommandPalette.tsx
-msgid "the game being played now"
-msgstr "die Partie, die gerade läuft"
+msgid "an analysis board: play, paste a FEN or PGN"
+msgstr "ein Analysebrett: spielen, FEN oder PGN einfügen"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
@@ -1069,8 +1170,8 @@ msgid "Features"
 msgstr "Funktionen"
 
 #: src/components/shell/CommandPalette.tsx
-msgid "switch on correspondence, the live board and the AI assistant"
-msgstr "Fernschach, Live-Brett und KI-Assistenten einschalten"
+msgid "switch on correspondence, the AI assistant and the repertoire"
+msgstr "Fernschach, den KI-Assistenten und das Repertoire einschalten"
 
 #: src/components/shell/CommandPalette.tsx
 msgid "Analysis settings"
@@ -1125,6 +1226,7 @@ msgstr "Passwort ändern oder abmelden"
 #: src/components/shell/SideNav.tsx
 #: src/lib/ui/shortcuts.ts
 #: src/routes/import/ImportPage.tsx
+#: src/routes/repertoire/PgnTransfer.tsx
 msgid "Import"
 msgstr "Import"
 
@@ -1463,15 +1565,15 @@ msgid "Pinned collections"
 msgstr "Angeheftete Sammlungen"
 
 #: src/components/shell/SideNav.tsx
+#: src/routes/board/SessionMeta.tsx
 #: src/routes/explorer/ExplorerPage.tsx
-#: src/routes/live/SessionMeta.tsx
 #: src/routes/stats/StatsPage.tsx
 msgid "white"
 msgstr "Weiß"
 
 #: src/components/shell/SideNav.tsx
+#: src/routes/board/SessionMeta.tsx
 #: src/routes/explorer/ExplorerPage.tsx
-#: src/routes/live/SessionMeta.tsx
 #: src/routes/stats/StatsPage.tsx
 msgid "black"
 msgstr "Schwarz"
@@ -1493,14 +1595,14 @@ msgid "No openings on record yet"
 msgstr "Noch keine Eröffnungen erfasst"
 
 #: src/components/shell/SideNav.tsx
-#: src/routes/live/LivePage.tsx
+#: src/routes/board/BoardPage.tsx
 msgid "live · reconnected {reconnects}×"
 msgstr "live · {reconnects}× neu verbunden"
 
 #. Pill saying these numbers were computed just now, not read from the run
 #: src/components/shell/SideNav.tsx
+#: src/routes/board/BoardPage.tsx
 #: src/routes/game/components/MaiaPanel.tsx
-#: src/routes/live/LivePage.tsx
 msgid "live"
 msgstr "live"
 
@@ -1509,12 +1611,12 @@ msgid "connecting to /events"
 msgstr "verbinde mit /events"
 
 #: src/components/shell/SideNav.tsx
-#: src/routes/live/LivePage.tsx
+#: src/routes/board/BoardPage.tsx
 msgid "offline — retrying"
 msgstr "offline – neuer Versuch"
 
 #: src/components/shell/SideNav.tsx
-#: src/routes/live/LivePage.tsx
+#: src/routes/board/BoardPage.tsx
 msgid "on air"
 msgstr "läuft"
 
@@ -1597,8 +1699,8 @@ msgid "Back"
 msgstr "Zurück"
 
 #: src/components/tour/TourCoachmark.tsx
+#: src/routes/board/BoardPage.tsx
 #: src/routes/game/components/BoardPanel.tsx
-#: src/routes/live/LivePage.tsx
 msgid "Next"
 msgstr "Weiter"
 
@@ -1828,6 +1930,7 @@ msgid "Open Blunderbase for details."
 msgstr "Öffne Blunderbase für die Details."
 
 #: src/lib/desktop/PgnDropOverlay.tsx
+#: src/routes/repertoire/PgnTransfer.tsx
 msgid "That file carried no PGN."
 msgstr "In dieser Datei war kein PGN."
 
@@ -2022,9 +2125,9 @@ msgid "Next game in your games list"
 msgstr "Nächste Partie in deiner Partienliste"
 
 #: src/lib/ui/shortcuts.ts
+#: src/routes/board/BoardPage.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 #: src/routes/game/components/BoardPanel.tsx
-#: src/routes/live/LivePage.tsx
 msgid "Flip the board"
 msgstr "Brett drehen"
 
@@ -2143,6 +2246,10 @@ msgstr "Die Bibliothek durchsuchen"
 #: src/lib/ui/shortcuts.ts
 msgid "Leave the search box, keeping what was typed"
 msgstr "Das Suchfeld verlassen; der Suchtext bleibt stehen"
+
+#: src/lib/ui/shortcuts.ts
+msgid "The Board"
+msgstr "Das Brett"
 
 #: src/lib/ui/shortcuts.ts
 msgid "Walking a line"
@@ -2479,6 +2586,360 @@ msgstr "das ist nicht das Passwort"
 msgid "the server answered {status}"
 msgstr "der Server antwortete mit {status}"
 
+#: src/routes/board/BoardPage.tsx
+#: src/routes/engines/browserRunner.ts
+msgid "connecting"
+msgstr "verbindet"
+
+#: src/routes/board/BoardPage.tsx
+msgid "The coach's previous position"
+msgstr "Die vorige Stellung des Trainers"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Already on the coach's first position"
+msgstr "Schon auf der ersten Stellung des Trainers"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Prev"
+msgstr "Zurück"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Already on the coach's last position"
+msgstr "Schon auf der letzten Stellung des Trainers"
+
+#: src/routes/board/BoardPage.tsx
+msgid "The coach's next position"
+msgstr "Die nächste Stellung des Trainers"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Back to the starting position"
+msgstr "Zurück zur Ausgangsstellung"
+
+#: src/routes/board/BoardPage.tsx
+msgid "The board is at the starting position"
+msgstr "Das Brett steht in der Ausgangsstellung"
+
+#: src/routes/board/BoardPage.tsx
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/game/components/BookFiltersDialog.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+#: src/routes/board/BoardPage.tsx
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/game/components/BoardPanel.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Flip"
+msgstr "Drehen"
+
+#: src/routes/board/BoardPage.tsx
+msgid "The board could not be read."
+msgstr "Das Brett ließ sich nicht lesen."
+
+#: src/routes/board/BoardPage.tsx
+msgid "Game replay"
+msgstr "Partie nachspielen"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Referenced game position"
+msgstr "Stellung aus der verwiesenen Partie"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Step through the game"
+msgstr "Durch die Partie gehen"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Previous game move"
+msgstr "Vorheriger Zug der Partie"
+
+#: src/routes/board/BoardPage.tsx
+#: src/routes/board/LineCard.tsx
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Already at the start"
+msgstr "Schon am Anfang"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Next game move"
+msgstr "Nächster Zug der Partie"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Already at the last move"
+msgstr "Schon beim letzten Zug"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Ply {replayPly}"
+msgstr "Halbzug {replayPly}"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Game moves"
+msgstr "Züge der Partie"
+
+#: src/routes/board/BoardPage.tsx
+msgid "The followed game could not be read — {followedError}"
+msgstr "Die verfolgte Partie konnte nicht gelesen werden – {followedError}"
+
+#: src/routes/board/CoachComment.tsx
+msgid "Coach"
+msgstr "Trainer"
+
+#: src/routes/board/CoachComment.tsx
+#: src/routes/game/components/NotesTrack.tsx
+#: src/routes/notes/components/NoteItem.tsx
+msgid "via MCP"
+msgstr "über MCP"
+
+#: src/routes/board/CoachComment.tsx
+msgid "Nothing said yet. Whatever your assistant writes with <0>annotate</0> appears here as it types it."
+msgstr "Noch nichts gesagt. Was dein Assistent mit <0>annotate</0> schreibt, erscheint hier, während er es tippt."
+
+#: src/routes/board/LineCard.tsx
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/game/components/BoardPanel.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Move navigation"
+msgstr "Zugnavigation"
+
+#: src/routes/board/LineCard.tsx
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+msgid "Back to the start"
+msgstr "Zurück zum Anfang"
+
+#: src/routes/board/LineCard.tsx
+#: src/routes/game/components/PracticeBar.tsx
+msgid "Take back"
+msgstr "Zurücknehmen"
+
+#: src/routes/board/LineCard.tsx
+msgid "Take back (←)"
+msgstr "Zurücknehmen (←)"
+
+#: src/routes/board/LineCard.tsx
+msgid "Forward"
+msgstr "Vor"
+
+#: src/routes/board/LineCard.tsx
+msgid "Nothing ahead"
+msgstr "Kein Zug mehr voraus"
+
+#: src/routes/board/LineCard.tsx
+msgid "Forward (→)"
+msgstr "Vor (→)"
+
+#: src/routes/board/LineCard.tsx
+msgid "To the end"
+msgstr "Zum Ende"
+
+#: src/routes/board/LineCard.tsx
+msgid "Play a move on the board, or set up a position from a FEN or a PGN."
+msgstr "Zieh auf dem Brett, oder stell eine Stellung aus einer FEN oder einem PGN auf."
+
+#. Label before the move path, e.g. “Line  start › 1.e4 › e5”.
+#: src/routes/board/LineCard.tsx
+#: src/routes/explorer/components/LineBreadcrumb.tsx
+msgid "Line"
+msgstr "Variante"
+
+#: src/routes/board/PromotionChooser.tsx
+#: src/routes/stats/cards/BlundersByPieceCard.tsx
+msgid "Queen"
+msgstr "Dame"
+
+#: src/routes/board/PromotionChooser.tsx
+#: src/routes/stats/cards/BlundersByPieceCard.tsx
+msgid "Rook"
+msgstr "Turm"
+
+#: src/routes/board/PromotionChooser.tsx
+#: src/routes/stats/cards/BlundersByPieceCard.tsx
+msgid "Bishop"
+msgstr "Läufer"
+
+#: src/routes/board/PromotionChooser.tsx
+#: src/routes/stats/cards/BlundersByPieceCard.tsx
+msgid "Knight"
+msgstr "Springer"
+
+#: src/routes/board/PromotionChooser.tsx
+msgid "Promote to"
+msgstr "Umwandeln in"
+
+#: src/routes/board/SaveMoment.tsx
+msgid "Saved"
+msgstr "Gespeichert"
+
+#: src/routes/board/SaveMoment.tsx
+msgid "open it"
+msgstr "öffnen"
+
+#: src/routes/board/SaveMoment.tsx
+msgid "Write a note about the position on the board"
+msgstr "Eine Notiz zur Stellung auf dem Brett schreiben"
+
+#: src/routes/board/SaveMoment.tsx
+msgid "Play a move or set up a position first"
+msgstr "Erst ziehen oder eine Stellung aufstellen"
+
+#: src/routes/board/SaveMoment.tsx
+msgid "Save this moment…"
+msgstr "Diesen Moment speichern …"
+
+#: src/routes/board/SaveMoment.tsx
+msgid "About this position"
+msgstr "Zu dieser Stellung"
+
+#: src/routes/board/SaveMoment.tsx
+msgid "Note about this position"
+msgstr "Notiz zu dieser Stellung"
+
+#: src/routes/board/SaveMoment.tsx
+msgid "What is worth remembering here?"
+msgstr "Was ist hier erinnernswert?"
+
+#: src/routes/board/SaveMoment.tsx
+msgid "Write something first"
+msgstr "Schreib zuerst etwas"
+
+#: src/routes/board/SaveMoment.tsx
+#: src/routes/game/components/NoteComposer.tsx
+msgid "Save note"
+msgstr "Notiz speichern"
+
+#: src/routes/board/SaveMoment.tsx
+msgid "The board's position is taken on the server, along with the game it is following and any line it has wandered into."
+msgstr "Die Stellung des Bretts wird auf dem Server festgehalten, zusammen mit der Partie, der es folgt, und jeder Variante, in die es abgebogen ist."
+
+#: src/routes/board/SessionMeta.tsx
+#: src/routes/settings/AccountSettings.tsx
+msgid "Session"
+msgstr "Sitzung"
+
+#. placeholder {0}: state.viewer_count
+#: src/routes/board/SessionMeta.tsx
+msgid "{0, plural, one {# viewer} other {# viewers}}"
+msgstr "{0, plural, one {# Betrachter} other {# Betrachter}}"
+
+#: src/routes/board/SessionMeta.tsx
+msgid "game {followed}"
+msgstr "Partie {followed}"
+
+#: src/routes/board/SessionMeta.tsx
+#: src/routes/dashboard/QueueCard.tsx
+msgid "ad-hoc position"
+msgstr "Freie Stellung"
+
+#: src/routes/board/SessionMeta.tsx
+msgid "pasted PGN"
+msgstr "eingefügtes PGN"
+
+#: src/routes/board/SessionMeta.tsx
+#: src/routes/games/components/CollectionDialog.tsx
+#: src/routes/games/components/columns.ts
+#: src/routes/games/filters.ts
+#: src/routes/import/SyncHistory.tsx
+msgid "Source"
+msgstr "Quelle"
+
+#: src/routes/board/SessionMeta.tsx
+msgid "Ply"
+msgstr "Halbzug"
+
+#: src/routes/board/SessionMeta.tsx
+msgid "To move"
+msgstr "Am Zug"
+
+#: src/routes/board/SessionMeta.tsx
+msgid "Last move"
+msgstr "Letzter Zug"
+
+#: src/routes/board/SessionMeta.tsx
+msgid "{arrows, plural, one {# arrow} other {# arrows}} · {squares, plural, one {# square} other {# squares}}"
+msgstr "{arrows, plural, one {# Pfeil} other {# Pfeile}} · {squares, plural, one {# Feld} other {# Felder}}"
+
+#: src/routes/board/SessionMeta.tsx
+#: src/routes/notes/components/NoteRow.tsx
+msgid "Played"
+msgstr "Gespielt"
+
+#: src/routes/board/SessionMeta.tsx
+msgid "Off the game"
+msgstr "Abweichung"
+
+#: src/routes/board/SetUpBoard.tsx
+msgid "Set the board up from a FEN or a PGN"
+msgstr "Das Brett aus einer FEN oder einem PGN aufstellen"
+
+#: src/routes/board/SetUpBoard.tsx
+msgid "Set up…"
+msgstr "Aufstellen …"
+
+#: src/routes/board/SetUpBoard.tsx
+msgid "A FEN, or a PGN"
+msgstr "Eine FEN oder ein PGN"
+
+#: src/routes/board/SetUpBoard.tsx
+msgid "FEN or PGN to set up"
+msgstr "FEN oder PGN zum Aufstellen"
+
+#: src/routes/board/SetUpBoard.tsx
+msgid "Paste a position or a game"
+msgstr "Eine Stellung oder eine Partie einfügen"
+
+#: src/routes/board/SetUpBoard.tsx
+msgid "A PGN lands on its last move, with its main line to step back through."
+msgstr "Ein PGN landet auf seinem letzten Zug; durch seine Hauptvariante gehst du zurück."
+
+#: src/routes/board/SetUpBoard.tsx
+msgid "Paste something first"
+msgstr "Erst etwas einfügen"
+
+#: src/routes/board/SetUpBoard.tsx
+msgid "Set up"
+msgstr "Aufstellen"
+
+#: src/routes/board/live.ts
+#: src/routes/correspondence/components/NewGameDialog.tsx
+msgid "Starting position"
+msgstr "Ausgangsstellung"
+
+#: src/routes/board/live.ts
+msgid "game {id}"
+msgstr "Partie {id}"
+
+#: src/routes/board/live.ts
+msgid "{players} + {played} played"
+msgstr "{players} + {played} gespielt"
+
+#: src/routes/board/live.ts
+msgid "{players} · ply {ply} + {played} played"
+msgstr "{players} · Halbzug {ply} + {played} gespielt"
+
+#: src/routes/board/live.ts
+msgid "{players} · ply {ply}"
+msgstr "{players} · Halbzug {ply}"
+
+#: src/routes/board/live.ts
+msgid "Pasted PGN · ply {ply} + {played} played"
+msgstr "Eingefügtes PGN · Halbzug {ply} + {played} gespielt"
+
+#: src/routes/board/live.ts
+msgid "Pasted PGN · ply {ply}"
+msgstr "Eingefügtes PGN · Halbzug {ply}"
+
+#: src/routes/board/live.ts
+msgid "Starting position + {played} played"
+msgstr "Ausgangsstellung + {played} gespielt"
+
+#: src/routes/board/live.ts
+msgid "Ad-hoc position + {played} played"
+msgstr "Freie Stellung + {played} gespielt"
+
+#: src/routes/board/live.ts
+msgid "Ad-hoc position"
+msgstr "Freie Stellung"
+
 #: src/routes/collections/CollectionsPage.tsx
 msgid "Grid"
 msgstr "Raster"
@@ -2624,17 +3085,6 @@ msgstr "{0} veraltete Stellungen für eine Engine eingereiht."
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "Nothing under there is stale."
 msgstr "Darunter ist nichts veraltet."
-
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-#: src/routes/explorer/ExplorerPage.tsx
-#: src/routes/game/components/BoardPanel.tsx
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "Move navigation"
-msgstr "Zugnavigation"
-
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "Back to the start"
-msgstr "Zurück zum Anfang"
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "Previous move"
@@ -2929,6 +3379,7 @@ msgstr "Was die Meister aus dieser Stellung spielen"
 #: src/routes/explorer/components/ReferenceMoveTable.tsx
 #: src/routes/game/components/BookPanel.tsx
 #: src/routes/game/components/ReferenceBook.tsx
+#: src/routes/repertoire/FromHere.tsx
 msgid "Move"
 msgstr "Zug"
 
@@ -2945,10 +3396,6 @@ msgstr "Welches Buch"
 #: src/routes/game/components/NotesTrack.tsx
 msgid "Masters"
 msgstr "Meister"
-
-#: src/routes/correspondence/components/BookPane.tsx
-msgid "Your games"
-msgstr "Deine Partien"
 
 #: src/routes/correspondence/components/CapacityStrip.tsx
 msgid "{gb} GB"
@@ -3435,10 +3882,6 @@ msgid "10 moves / 50 days"
 msgstr "10 Züge / 50 Tage"
 
 #: src/routes/correspondence/components/NewGameDialog.tsx
-msgid "Starting position"
-msgstr "Ausgangsstellung"
-
-#: src/routes/correspondence/components/NewGameDialog.tsx
 msgid "FEN — leave empty for the normal array"
 msgstr "FEN – leer lassen für die Grundstellung"
 
@@ -3460,6 +3903,7 @@ msgstr "Füge das PGN ein, das der Server ausgibt. Seine Züge werden zur gespie
 
 #: src/routes/correspondence/components/NewGameDialog.tsx
 #: src/routes/notes/NotesPage.tsx
+#: src/routes/repertoire/PgnTransfer.tsx
 msgid "PGN"
 msgstr "PGN"
 
@@ -3919,11 +4363,6 @@ msgid "Analysis queue"
 msgstr "Analyse-Warteschlange"
 
 #: src/routes/dashboard/QueueCard.tsx
-#: src/routes/live/SessionMeta.tsx
-msgid "ad-hoc position"
-msgstr "Freie Stellung"
-
-#: src/routes/dashboard/QueueCard.tsx
 msgid "+ {hidden} more queued"
 msgstr "+ {hidden} weitere in der Warteschlange"
 
@@ -4087,6 +4526,7 @@ msgstr "Verschenkte Gewinnchance"
 #: src/routes/explorer/components/MoveTreeTable.tsx
 #: src/routes/game/components/BookPanel.tsx
 #: src/routes/game/components/ReferenceBook.tsx
+#: src/routes/repertoire/FromHere.tsx
 #: src/routes/stats/StatsPage.tsx
 #: src/routes/stats/cards/ProgressCard.tsx
 #: src/routes/stats/cards/TimeControlCard.tsx
@@ -5035,11 +5475,6 @@ msgid "loading the engine"
 msgstr "Engine wird geladen"
 
 #: src/routes/engines/browserRunner.ts
-#: src/routes/live/LivePage.tsx
-msgid "connecting"
-msgstr "verbindet"
-
-#: src/routes/engines/browserRunner.ts
 msgid "reconnecting"
 msgstr "verbindet erneut"
 
@@ -5133,12 +5568,6 @@ msgid "This line"
 msgstr "Diese Variante"
 
 #: src/routes/explorer/ExplorerPage.tsx
-#: src/routes/live/LivePage.tsx
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "Already at the start"
-msgstr "Schon am Anfang"
-
-#: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Back one move (←)"
 msgstr "Einen Zug zurück (←)"
@@ -5152,20 +5581,6 @@ msgstr "Einen Zug vor"
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Forward one move (→)"
 msgstr "Einen Zug vor (→)"
-
-#: src/routes/explorer/ExplorerPage.tsx
-#: src/routes/game/components/BoardPanel.tsx
-#: src/routes/live/LivePage.tsx
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "Flip"
-msgstr "Drehen"
-
-#: src/routes/explorer/ExplorerPage.tsx
-#: src/routes/game/components/BookFiltersDialog.tsx
-#: src/routes/live/LivePage.tsx
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "Reset"
-msgstr "Zurücksetzen"
 
 #: src/routes/explorer/ExplorerPage.tsx
 msgid "← Back to game"
@@ -5244,11 +5659,6 @@ msgstr "Bisher hat nichts diese Stellung erreicht."
 #: src/routes/explorer/components/LineBreadcrumb.tsx
 msgid "Move path"
 msgstr "Zugpfad"
-
-#. Label before the move path, e.g. “Line  start › 1.e4 › e5”.
-#: src/routes/explorer/components/LineBreadcrumb.tsx
-msgid "Line"
-msgstr "Variante"
 
 #: src/routes/explorer/components/LineSummary.tsx
 msgid "Your results in this line"
@@ -5393,10 +5803,6 @@ msgid "Played until"
 msgstr "Gespielt bis"
 
 #: src/routes/explorer/components/PositionNotes.tsx
-msgid "Your notes on this position"
-msgstr "Deine Notizen zu dieser Stellung"
-
-#: src/routes/explorer/components/PositionNotes.tsx
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "saved"
 msgstr "gespeichert"
@@ -5404,18 +5810,6 @@ msgstr "gespeichert"
 #: src/routes/explorer/components/PositionNotes.tsx
 msgid "Nothing written about this position yet. What is worth remembering here?"
 msgstr "Zu dieser Stellung ist noch nichts geschrieben. Was lohnt sich hier zu merken?"
-
-#: src/routes/explorer/components/PositionNotes.tsx
-#: src/routes/game/components/NotesTrack.tsx
-#: src/routes/notes/components/NoteItem.tsx
-msgid "Open {from} at {move}"
-msgstr "{from} bei {move} öffnen"
-
-#: src/routes/explorer/components/PositionNotes.tsx
-#: src/routes/game/components/NotesTrack.tsx
-#: src/routes/notes/components/NoteItem.tsx
-msgid "Open {from}"
-msgstr "{from} öffnen"
 
 #: src/routes/explorer/components/PositionNotes.tsx
 msgid "in the model game {from}"
@@ -5845,6 +6239,10 @@ msgid "What the engine finds in this position now"
 msgstr "Was die Engine jetzt in dieser Stellung findet"
 
 #: src/routes/game/components/MaiaPanel.tsx
+msgid "Live"
+msgstr "Live"
+
+#: src/routes/game/components/MaiaPanel.tsx
 msgid "Stop live analysis"
 msgstr "Live-Analyse anhalten"
 
@@ -6064,11 +6462,6 @@ msgstr "Diese Notiz speichern (Enter)"
 msgid "Write something to save"
 msgstr "Schreib etwas, das gespeichert werden kann"
 
-#: src/routes/game/components/NoteComposer.tsx
-#: src/routes/live/SaveMoment.tsx
-msgid "Save note"
-msgstr "Notiz speichern"
-
 #: src/routes/game/components/NotesTrack.tsx
 msgid "My games"
 msgstr "Meine Partien"
@@ -6133,14 +6526,8 @@ msgid "from {origin}"
 msgstr "aus {origin}"
 
 #: src/routes/game/components/NotesTrack.tsx
-#: src/routes/live/CoachComment.tsx
-#: src/routes/notes/components/NoteItem.tsx
-msgid "via MCP"
-msgstr "über MCP"
-
-#: src/routes/game/components/NotesTrack.tsx
-msgid "from the live board"
-msgstr "vom Live-Brett"
+msgid "from the Board"
+msgstr "vom Brett"
 
 #: src/routes/game/components/NotesTrack.tsx
 msgid "from the explorer"
@@ -6173,10 +6560,6 @@ msgstr "Deinen letzten Zug und die Antwort darauf zurücknehmen"
 #: src/routes/game/components/PracticeBar.tsx
 msgid "Nothing to take back yet"
 msgstr "Noch nichts zum Zurücknehmen"
-
-#: src/routes/game/components/PracticeBar.tsx
-msgid "Take back"
-msgstr "Zurücknehmen"
 
 #: src/routes/game/components/PracticeBar.tsx
 msgid "Show or hide the evaluation, the engine lines and Maia (H)"
@@ -6598,14 +6981,6 @@ msgstr "Löschen …"
 #: src/routes/games/components/CollectionDialog.tsx
 msgid "Create collection"
 msgstr "Sammlung anlegen"
-
-#: src/routes/games/components/CollectionDialog.tsx
-#: src/routes/games/components/columns.ts
-#: src/routes/games/filters.ts
-#: src/routes/import/SyncHistory.tsx
-#: src/routes/live/SessionMeta.tsx
-msgid "Source"
-msgstr "Quelle"
 
 #: src/routes/games/components/CollectionDialog.tsx
 msgid "Any source"
@@ -7504,197 +7879,6 @@ msgstr "{mins} min {secs} s"
 msgid "{secs}s"
 msgstr "{secs} s"
 
-#: src/routes/live/CoachComment.tsx
-msgid "Coach"
-msgstr "Trainer"
-
-#: src/routes/live/CoachComment.tsx
-msgid "Nothing said yet. Whatever your assistant writes with <0>annotate</0> appears here as it types it."
-msgstr "Noch nichts gesagt. Was dein Assistent mit <0>annotate</0> schreibt, erscheint hier, während er es tippt."
-
-#: src/routes/live/LivePage.tsx
-msgid "The coach's previous position"
-msgstr "Die vorige Stellung des Trainers"
-
-#: src/routes/live/LivePage.tsx
-msgid "Already on the coach's first position"
-msgstr "Schon auf der ersten Stellung des Trainers"
-
-#: src/routes/live/LivePage.tsx
-msgid "Prev"
-msgstr "Zurück"
-
-#: src/routes/live/LivePage.tsx
-msgid "Already on the coach's last position"
-msgstr "Schon auf der letzten Stellung des Trainers"
-
-#: src/routes/live/LivePage.tsx
-msgid "The coach's next position"
-msgstr "Die nächste Stellung des Trainers"
-
-#: src/routes/live/LivePage.tsx
-msgid "Clear the board"
-msgstr "Das Brett leeren"
-
-#: src/routes/live/LivePage.tsx
-msgid "Nothing is on the board to reset"
-msgstr "Auf dem Brett ist nichts zurückzusetzen"
-
-#: src/routes/live/LivePage.tsx
-msgid "The live session could not be read."
-msgstr "Die Live-Sitzung konnte nicht gelesen werden."
-
-#: src/routes/live/LivePage.tsx
-msgid "Nothing is on the board."
-msgstr "Es ist nichts auf dem Brett."
-
-#: src/routes/live/LivePage.tsx
-msgid "Ask your assistant to put a game on it — <0>show_game</0> for a stored game, <1>show_position</1> for a FEN. It appears here the moment it does, no refresh."
-msgstr "Bitte deinen Assistenten, eine Partie darauf zu legen – <0>show_game</0> für eine gespeicherte Partie, <1>show_position</1> für eine FEN-Stellung. Die Partie erscheint hier in dem Moment, in dem er es tut, ohne Neuladen."
-
-#: src/routes/live/LivePage.tsx
-msgid "Game replay"
-msgstr "Partie nachspielen"
-
-#: src/routes/live/LivePage.tsx
-msgid "Referenced game position"
-msgstr "Stellung aus der verwiesenen Partie"
-
-#: src/routes/live/LivePage.tsx
-msgid "Step through the game"
-msgstr "Durch die Partie gehen"
-
-#: src/routes/live/LivePage.tsx
-msgid "Previous game move"
-msgstr "Vorheriger Zug der Partie"
-
-#: src/routes/live/LivePage.tsx
-msgid "Next game move"
-msgstr "Nächster Zug der Partie"
-
-#: src/routes/live/LivePage.tsx
-msgid "Already at the last move"
-msgstr "Schon beim letzten Zug"
-
-#: src/routes/live/LivePage.tsx
-msgid "Ply {replayPly}"
-msgstr "Halbzug {replayPly}"
-
-#: src/routes/live/LivePage.tsx
-msgid "Game moves"
-msgstr "Züge der Partie"
-
-#: src/routes/live/LivePage.tsx
-msgid "The followed game could not be read — {followedError}"
-msgstr "Die verfolgte Partie konnte nicht gelesen werden – {followedError}"
-
-#: src/routes/live/SaveMoment.tsx
-msgid "Saved"
-msgstr "Gespeichert"
-
-#: src/routes/live/SaveMoment.tsx
-msgid "open it"
-msgstr "öffnen"
-
-#: src/routes/live/SaveMoment.tsx
-msgid "Write a note about the position on the board"
-msgstr "Eine Notiz zur Stellung auf dem Brett schreiben"
-
-#: src/routes/live/SaveMoment.tsx
-msgid "Nothing is on the board to write about"
-msgstr "Es ist nichts auf dem Brett, worüber du schreiben könntest"
-
-#: src/routes/live/SaveMoment.tsx
-msgid "Save this moment…"
-msgstr "Diesen Moment speichern …"
-
-#: src/routes/live/SaveMoment.tsx
-msgid "About this position"
-msgstr "Zu dieser Stellung"
-
-#: src/routes/live/SaveMoment.tsx
-msgid "Note about this position"
-msgstr "Notiz zu dieser Stellung"
-
-#: src/routes/live/SaveMoment.tsx
-msgid "What is worth remembering here?"
-msgstr "Was ist hier erinnernswert?"
-
-#: src/routes/live/SaveMoment.tsx
-msgid "Write something first"
-msgstr "Schreib zuerst etwas"
-
-#: src/routes/live/SaveMoment.tsx
-msgid "The board's position is taken on the server, along with the game it is following and any line it has wandered into."
-msgstr "Die Stellung des Bretts wird auf dem Server festgehalten, zusammen mit der Partie, der es folgt, und jeder Variante, in die es abgebogen ist."
-
-#: src/routes/live/SessionMeta.tsx
-#: src/routes/settings/AccountSettings.tsx
-msgid "Session"
-msgstr "Sitzung"
-
-#. placeholder {0}: state.viewer_count
-#: src/routes/live/SessionMeta.tsx
-msgid "{0, plural, one {# viewer} other {# viewers}}"
-msgstr "{0, plural, one {# Betrachter} other {# Betrachter}}"
-
-#: src/routes/live/SessionMeta.tsx
-msgid "game {followed}"
-msgstr "Partie {followed}"
-
-#: src/routes/live/SessionMeta.tsx
-msgid "Ply"
-msgstr "Halbzug"
-
-#: src/routes/live/SessionMeta.tsx
-msgid "To move"
-msgstr "Am Zug"
-
-#: src/routes/live/SessionMeta.tsx
-msgid "Last move"
-msgstr "Letzter Zug"
-
-#: src/routes/live/SessionMeta.tsx
-msgid "{arrows, plural, one {# arrow} other {# arrows}} · {squares, plural, one {# square} other {# squares}}"
-msgstr "{arrows, plural, one {# Pfeil} other {# Pfeile}} · {squares, plural, one {# Feld} other {# Felder}}"
-
-#: src/routes/live/SessionMeta.tsx
-#: src/routes/notes/components/NoteRow.tsx
-msgid "Played"
-msgstr "Gespielt"
-
-#: src/routes/live/SessionMeta.tsx
-msgid "Off the game"
-msgstr "Abweichung"
-
-#: src/routes/live/live.ts
-msgid "Nothing on the board"
-msgstr "Nichts auf dem Brett"
-
-#: src/routes/live/live.ts
-msgid "game {id}"
-msgstr "Partie {id}"
-
-#: src/routes/live/live.ts
-msgid "{players} + {played} played"
-msgstr "{players} + {played} gespielt"
-
-#: src/routes/live/live.ts
-msgid "{players} · ply {ply} + {played} played"
-msgstr "{players} · Halbzug {ply} + {played} gespielt"
-
-#: src/routes/live/live.ts
-msgid "{players} · ply {ply}"
-msgstr "{players} · Halbzug {ply}"
-
-#: src/routes/live/live.ts
-msgid "Ad-hoc position + {played} played"
-msgstr "Freie Stellung + {played} gespielt"
-
-#: src/routes/live/live.ts
-msgid "Ad-hoc position"
-msgstr "Freie Stellung"
-
 #: src/routes/mcp/CopyButton.tsx
 msgid "Copy"
 msgstr "Kopieren"
@@ -7953,8 +8137,8 @@ msgid "Who wrote it"
 msgstr "Wer sie geschrieben hat"
 
 #: src/routes/notes/components/NoteFilterBar.tsx
-msgid "In the app by you, by your assistant over MCP, or grabbed off the live board."
-msgstr "Du in der App, dein Assistent über MCP, oder vom Live-Brett übernommen."
+msgid "In the app by you, by your assistant over MCP, or grabbed off the Board."
+msgstr "Von dir in der App, von deinem Assistenten über MCP oder vom Brett mitgenommen."
 
 #: src/routes/notes/components/NoteFilterBar.tsx
 msgid "Game id"
@@ -8126,10 +8310,6 @@ msgid "In the app"
 msgstr "In der App"
 
 #: src/routes/notes/filters.ts
-msgid "Live board"
-msgstr "Live-Brett"
-
-#: src/routes/notes/filters.ts
 msgid "games won"
 msgstr "gewonnene Partien"
 
@@ -8150,8 +8330,8 @@ msgid "assistant"
 msgstr "Assistent"
 
 #: src/routes/notes/filters.ts
-msgid "live board"
-msgstr "Live-Brett"
+msgid "board"
+msgstr "Brett"
 
 #: src/routes/notes/filters.ts
 msgid "on a game"
@@ -8263,6 +8443,182 @@ msgstr "Früher in diesem Monat"
 msgid "“{sourceParam}/{gameId}” is not a reference game."
 msgstr "„{sourceParam}/{gameId}“ ist keine Musterpartie."
 
+#: src/routes/repertoire/FromHere.tsx
+msgid "Your move here"
+msgstr "Dein Zug hier"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Replies you have prepared for"
+msgstr "Antworten, auf die du vorbereitet bist"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Walk on for as long as only one move follows"
+msgstr "Weitergehen, solange nur ein Zug folgt"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Next fork"
+msgstr "Nächste Verzweigung"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "The line ends here. Play a move on the board to extend it."
+msgstr "Die Variante endet hier. Spiel einen Zug auf dem Brett, um sie zu verlängern."
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Nothing follows: this line is not in the repertoire."
+msgstr "Hier folgt nichts: Diese Variante steht nicht im Repertoire."
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Repertoire moves from here"
+msgstr "Repertoirezüge ab hier"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Comment"
+msgstr "Kommentar"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Filter lines…"
+msgstr "Varianten filtern…"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Filter lines by a move or a word from a comment"
+msgstr "Varianten nach einem Zug oder einem Wort aus einem Kommentar filtern"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Which lines to show"
+msgstr "Welche Varianten gezeigt werden"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "With comments"
+msgstr "Mit Kommentar"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Only lines with a comment on one of their moves"
+msgstr "Nur Varianten mit einem Kommentar zu einem ihrer Züge"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "No answer yet"
+msgstr "Noch ohne Antwort"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Only lines that stop on the opponent’s move"
+msgstr "Nur Varianten, die mit einem Zug des Gegners enden"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "From this position"
+msgstr "Ab dieser Stellung"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Only lines through the position on the board"
+msgstr "Nur Varianten, die durch die Stellung auf dem Brett führen"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "{total, plural, one {# line} other {# lines}}"
+msgstr "{total, plural, one {# Variante} other {# Varianten}}"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "{shown} of {total} lines"
+msgstr "{shown} von {total} Varianten"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Unfold all"
+msgstr "Alle aufklappen"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Fold all"
+msgstr "Alle zuklappen"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "No line matches."
+msgstr "Keine Variante passt."
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Repertoire lines"
+msgstr "Repertoirevarianten"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Unfold this branch"
+msgstr "Diesen Zweig aufklappen"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Fold this branch"
+msgstr "Diesen Zweig zuklappen"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "has a comment"
+msgstr "hat einen Kommentar"
+
+#: src/routes/repertoire/LinesTree.tsx
+msgid "{hidden, plural, one {# line folded} other {# lines folded}}"
+msgstr "{hidden, plural, one {# Variante zugeklappt} other {# Varianten zugeklappt}}"
+
+#: src/routes/repertoire/PgnTransfer.tsx
+msgid "The file could not be read."
+msgstr "Die Datei ließ sich nicht lesen."
+
+#: src/routes/repertoire/PgnTransfer.tsx
+msgid "Export this repertoire as a PGN file, or replace it from one"
+msgstr "Dieses Repertoire als PGN-Datei exportieren oder durch eine ersetzen"
+
+#: src/routes/repertoire/PgnTransfer.tsx
+msgid "Export as PGN"
+msgstr "Als PGN exportieren"
+
+#: src/routes/repertoire/PgnTransfer.tsx
+msgid "Import from PGN…"
+msgstr "Aus PGN importieren…"
+
+#: src/routes/repertoire/PgnTransfer.tsx
+msgid "Replace your white repertoire?"
+msgstr "Dein Weiß-Repertoire ersetzen?"
+
+#: src/routes/repertoire/PgnTransfer.tsx
+msgid "Replace your black repertoire?"
+msgstr "Dein Schwarz-Repertoire ersetzen?"
+
+#: src/routes/repertoire/PgnTransfer.tsx
+msgid "The moves in <0>{file}</0> become this repertoire. It is empty now, so nothing is lost."
+msgstr "Die Züge aus <0>{file}</0> werden zu diesem Repertoire. Es ist jetzt leer, es geht also nichts verloren."
+
+#: src/routes/repertoire/PgnTransfer.tsx
+msgid "The moves in <0>{file}</0> become this repertoire. They are not added to what you have: they replace it."
+msgstr "Die Züge aus <0>{file}</0> werden zu diesem Repertoire. Sie kommen nicht zu dem hinzu, was du hast: Sie ersetzen es."
+
+#: src/routes/repertoire/PgnTransfer.tsx
+msgid "{total, plural, one {# move and its comment will be deleted.} other {All # moves and their comments will be deleted.}}"
+msgstr "{total, plural, one {# Zug und sein Kommentar werden gelöscht.} other {Alle # Züge und ihre Kommentare werden gelöscht.}}"
+
+#: src/routes/repertoire/PgnTransfer.tsx
+msgid "This cannot be undone. If you may want the current repertoire again, export it first. The other colour's repertoire is not touched."
+msgstr "Das lässt sich nicht rückgängig machen. Wenn du das jetzige Repertoire vielleicht noch einmal brauchst, exportiere es vorher. Das Repertoire der anderen Farbe bleibt unberührt."
+
+#: src/routes/repertoire/PgnTransfer.tsx
+msgid "Export the current one first"
+msgstr "Erst das jetzige exportieren"
+
+#: src/routes/repertoire/PgnTransfer.tsx
+msgid "Nothing was changed."
+msgstr "Es wurde nichts geändert."
+
+#: src/routes/repertoire/PgnTransfer.tsx
+msgid "Delete and replace"
+msgstr "Löschen und ersetzen"
+
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "From here"
+msgstr "Ab hier"
+
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "The moves that follow the position on the board"
+msgstr "Die Züge, die auf die Stellung auf dem Brett folgen"
+
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "All lines"
+msgstr "Alle Varianten"
+
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "The whole repertoire as a tree, with filters"
+msgstr "Das ganze Repertoire als Baum, mit Filtern"
+
 #: src/routes/repertoire/RepertoirePage.tsx
 msgctxt "repertoire toggle"
 msgid "white"
@@ -8272,10 +8628,6 @@ msgstr "Weiß"
 msgctxt "repertoire toggle"
 msgid "black"
 msgstr "Schwarz"
-
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "Repertoire"
-msgstr "Repertoire"
 
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "White repertoire"
@@ -8318,6 +8670,10 @@ msgid "{total, plural, one {# move} other {# moves}}"
 msgstr "{total, plural, one {# Zug} other {# Züge}}"
 
 #: src/routes/repertoire/RepertoirePage.tsx
+msgid "How to show the repertoire"
+msgstr "Wie das Repertoire gezeigt wird"
+
+#: src/routes/repertoire/RepertoirePage.tsx
 msgid "Could not read the repertoire"
 msgstr "Das Repertoire konnte nicht gelesen werden"
 
@@ -8338,12 +8694,12 @@ msgid "No move selected"
 msgstr "Kein Zug ausgewählt"
 
 #: src/routes/repertoire/RepertoirePage.tsx
-msgid "Play a move on the board, or pick one from the tree, to comment on it."
-msgstr "Spiel einen Zug auf dem Brett oder wähl einen aus dem Baum, um ihn zu kommentieren."
+msgid "Play a move on the board, or pick one on the right, to comment on it."
+msgstr "Spiel einen Zug auf dem Brett oder wähl rechts einen aus, um ihn zu kommentieren."
 
 #: src/routes/repertoire/RepertoirePage.tsx
-msgid "<0>{san}</0> — your note on this move"
-msgstr "<0>{san}</0> – deine Notiz zu diesem Zug"
+msgid "Repertoire comment on <0>{san}</0>"
+msgstr "Repertoire-Kommentar zu <0>{san}</0>"
 
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Why this move? It saves when you click away."
@@ -8364,14 +8720,6 @@ msgstr "Bestätigen – Zweig löschen"
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Delete branch"
 msgstr "Zweig löschen"
-
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "Repertoire moves"
-msgstr "Repertoirezüge"
-
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "has a comment"
-msgstr "hat einen Kommentar"
 
 #: src/routes/settings/AccountSettings.tsx
 msgid "Changing it signs out every other browser; this one stays signed in."
@@ -8620,8 +8968,12 @@ msgid "AI assistant"
 msgstr "KI-Assistent"
 
 #: src/routes/settings/FeaturesSettings.tsx
-msgid "Lets Claude or any MCP client read this database the way the app does, with keys you mint on the Assistant page under Help; adds Live to the sidebar, a board the assistant drives while you talk."
-msgstr "Lässt Claude oder jeden MCP-Client diese Datenbank so lesen wie die App, mit Schlüsseln, die du auf der Seite Assistent unter Hilfe erzeugst; bringt Live in die Seitenleiste, ein Brett, das der Assistent steuert, während ihr redet."
+msgid "Lets Claude or any MCP client read this database the way the app does, with keys you mint on the Assistant page under Help; adds its panels to the Board, which it can drive while you talk."
+msgstr "Lässt Claude oder jeden MCP-Client diese Datenbank so lesen wie die App, mit Schlüsseln, die du auf der Assistenten-Seite unter Hilfe erzeugst; bringt seine Felder auf das Brett, das er steuern kann, während ihr redet."
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "One tree of the openings you mean to play as White and one as Black, built by playing the moves, with a comment on each; adds Repertoire to the sidebar and to the Board's position panel. It has no drills."
+msgstr "Ein Baum der Eröffnungen, die du mit Weiß spielen willst, und einer für Schwarz, aufgebaut, indem du die Züge spielst, mit einem Kommentar zu jedem; bringt Repertoire in die Seitenleiste und in das Stellungsfeld auf dem Brett. Abfragen oder Training gibt es nicht."
 
 #: src/routes/settings/GeneralSettings.tsx
 msgid "Kept in this browser. The page reloads in the new language, so save an open note first."
@@ -8742,22 +9094,6 @@ msgstr "{blunders} grobe Patzer in {moves} Zügen – {rate} % davon"
 #: src/routes/stats/cards/BlundersByPieceCard.tsx
 msgid "Pawn"
 msgstr "Bauer"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "Knight"
-msgstr "Springer"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "Bishop"
-msgstr "Läufer"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "Rook"
-msgstr "Turm"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "Queen"
-msgstr "Dame"
 
 #: src/routes/stats/cards/BlundersByPieceCard.tsx
 msgid "King"

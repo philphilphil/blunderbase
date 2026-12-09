@@ -202,7 +202,7 @@ Rechnet die Suche zehn Sekunden an derselben Stellung, steht sie auch in der Tit
 neben der Analyse-Warteschlange: ein grüner Punkt, wie lange die Engine schon an dieser
 Stellung rechnet, und wie viele Knoten sie sich angesehen hat. Zeigst du darauf, nennt sie
 Engine und Tiefe. Hältst du die Suche an oder ziehst weiter, verschwindet die Anzeige und
-kommt nach zehn Sekunden auf der neuen Stellung wieder. Auf dem Live-Brett genauso.
+kommt nach zehn Sekunden auf der neuen Stellung wieder. Auf dem [Brett](board.md) genauso.
 
 ## Was ein Mensch ziehen würde { #what-a-human-would-play }
 
@@ -263,7 +263,7 @@ sagt das unter ihrem Text: **aus** jener Partie (**aus der Musterpartie**, wenn 
 deine ist) und, falls jene Partie über eine andere Zugfolge dorthin kam, mit dem Zug, an
 dem sie geschrieben wurde. Diese Zeile ist ein Link und öffnet die andere Partie an genau
 diesem Zug. Eine Notiz, die nur an der Stellung hängt, nennt stattdessen, wo sie entstanden
-ist – **aus dem Explorer**, **vom Live-Brett** oder **über MCP** – und führt zu dieser
+ist – **aus dem Explorer**, **vom Brett** oder **über MCP** – und führt zu dieser
 Stellung im Explorer.
 
 In beiden Fällen kommst du direkt zurück. Der Explorer bietet **← Zurück zur Partie**; eine

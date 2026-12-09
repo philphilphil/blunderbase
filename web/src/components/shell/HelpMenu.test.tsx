@@ -140,11 +140,11 @@ describe('HelpMenu', () => {
   it('follows the language the app is in', async () => {
     i18n.loadAndActivate({ locale: 'de', messages: {} })
     try {
-      draw({ manual: 'guide/explorer#build-a-repertoire' })
+      draw({ manual: 'guide/explorer#connect-lichess' })
       await userEvent.click(await screen.findByRole('button', { name: /Help|Hilfe/ }))
       expect(screen.getByRole('menuitem', { name: /Manual|Handbuch/ })).toHaveAttribute(
         'href',
-        '/manual/de/guide/explorer/#build-a-repertoire',
+        '/manual/de/guide/explorer/#connect-lichess',
       )
     } finally {
       i18n.loadAndActivate({ locale: 'en', messages: {} })

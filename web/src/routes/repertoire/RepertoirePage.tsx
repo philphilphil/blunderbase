@@ -19,7 +19,13 @@
  * - The board is replayed client-side from the UCI list (`routes/explorer/line.ts`); the
  *   server is asked for the tree and nothing else.
  * - Board on the left with the breadcrumb, transport and the selected move's editor under
- *   it; the tree on the right, as movetext.
+ *   it, then any notes written on the position elsewhere (`PositionNotesCard`); the repertoire beside it, in one of two views (`viewMode.ts`): what follows the
+ *   position on the board (`FromHere`, the default), or the whole colour as a tree that
+ *   branches only at forks, with filters (`LinesTree`).
+ *
+ * It is a place to keep what the owner means to play next to what they actually played,
+ * and deliberately no more: two trees, lines added by playing them, a comment per move.
+ * There are no drills.
  *
  * Two things are on the board rather than in the pane. The continuations from the current
  * position are drawn as arrows — the main move in the strong accent brush, the sidelines
@@ -43,22 +49,24 @@ import {
   ChevronLeft,
   ChevronRight,
   FlipVertical2,
-  MessageSquare,
+  ListTree,
   Plus,
   RefreshCw,
   RotateCcw,
+  Table2,
   Trash2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Board, type BoardArrow } from '@/components/board/Board'
+import { PositionNotesCard } from '@/components/position-knowledge/PositionKnowledge'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
-import { ROW, ROW_SELECTED } from '@/components/ui/row'
 import { Segmented } from '@/components/ui/segmented'
 import { Textarea } from '@/components/ui/textarea'
+import { ViewToggle, type ViewOption } from '@/components/ui/view-toggle'
 import {
   useAddRepertoireLine,
   useDeleteRepertoireMove,
@@ -68,31 +76,42 @@ import {
 import type { Color, RepertoireNode } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { isTyping } from '@/lib/ui/shortcuts'
-import { cn } from '@/lib/utils'
 import { LineBreadcrumb } from '@/routes/explorer/components/LineBreadcrumb'
 import {
   buildLine,
   formatLineParam,
   parseLineParam,
-  plyLabel,
   truncateTo,
   withMove,
 } from '@/routes/explorer/line'
 
-import {
-  childrenAt,
-  countNodes,
-  flattenTree,
-  inRepertoire,
-  nodeAt,
-  type RepertoireRow,
-} from './tree'
+import { FromHere } from './FromHere'
+import { LinesTree } from './LinesTree'
+import { PgnTransfer } from './PgnTransfer'
+import { childrenAt, countNodes, inRepertoire, nextFork, nodeAt } from './tree'
+import { setRepertoireView, useRepertoireView, type RepertoireView } from './viewMode'
 
 /** How long the `saved` mark stays up — the same two seconds `PositionNotes` uses. */
 const FLASH_MS = 2000
 
-/** One indent step per sideline depth, in rem. */
-const INDENT_REM = 0.875
+/**
+ * The two ways the right pane draws the repertoire. "From here" first: it is the default
+ * and the one the page is walked in; the tree is where a line is looked up.
+ */
+const VIEWS: readonly ViewOption<RepertoireView>[] = [
+  {
+    id: 'here',
+    label: msg`From here`,
+    icon: Table2,
+    hint: msg`The moves that follow the position on the board`,
+  },
+  {
+    id: 'tree',
+    label: msg`All lines`,
+    icon: ListTree,
+    hint: msg`The whole repertoire as a tree, with filters`,
+  },
+]
 
 /**
  * The two sides as the colour toggle writes them: lower case, the way the explorer's
@@ -129,9 +148,10 @@ export function RepertoirePage() {
   const roots = useMemo(() => tree.data?.moves ?? [], [tree.data])
   const current = useMemo(() => nodeAt(roots, ucis), [roots, ucis])
   const continuations = useMemo(() => childrenAt(roots, ucis), [roots, ucis])
-  const rows = useMemo(() => flattenTree(roots), [roots])
   const total = useMemo(() => countNodes(roots), [roots])
   const onBook = useMemo(() => inRepertoire(roots, ucis), [roots, ucis])
+  const fork = useMemo(() => nextFork(roots, ucis), [roots, ucis])
+  const view = useRepertoireView()
 
   const setLine = useCallback(
     (next: readonly string[], { remember = true }: { remember?: boolean } = {}) => {
@@ -259,9 +279,19 @@ export function RepertoirePage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {/* A rail entry of its own now, so its own crumb rather than one under Explorer. */}
       <SetPageChrome
-        breadcrumb={[{ label: t`Explorer`, to: '/explorer' }, { label: t`Repertoire` }]}
-        manual="guide/explorer#build-a-repertoire"
+        breadcrumb={[{ label: t`Repertoire` }]}
+        manual="guide/repertoire"
+        // In the bar, where Notes keeps its export: a command about the whole repertoire,
+        // not about the pane below. Offered on an empty repertoire too, since importing is
+        // one way to start one, but not while the tree is unknown, when "how many moves
+        // will be deleted" has no answer.
+        actions={
+          tree.isSuccess ? (
+            <PgnTransfer color={color} total={total} onImported={() => setLine([])} />
+          ) : null
+        }
       />
 
       {/*
@@ -270,7 +300,9 @@ export function RepertoirePage() {
         scroller is not a phone layout.
       */}
       <div className="flex min-h-0 flex-1 gap-[1.125rem] overflow-hidden px-5 py-[1.125rem] max-md:flex-col max-md:gap-3 max-md:overflow-y-auto max-md:px-3 max-md:py-3">
-        <div className="flex w-[31.25rem] flex-none flex-col gap-3.5 max-md:w-full">
+        {/* Board, transport and the move's editor, and nothing else: that much fits a
+            1080p window without scrolling. The overflow is only for a shorter window. */}
+        <div className="flex min-h-0 w-[31.25rem] flex-none flex-col gap-3.5 overflow-y-auto max-md:w-full max-md:overflow-visible">
           <div className="flex flex-col gap-[0.4375rem]">
             <div className="flex items-center gap-2.5">
               {/* The two repertoires are named whole rather than by a colour dropped into
@@ -399,21 +431,40 @@ export function RepertoirePage() {
           {writeError ? (
             <p className="text-label text-blunder">{writeError.message}</p>
           ) : null}
+
+          {/*
+            The other text about this position: notes written on it elsewhere, under the
+            repertoire's own comment so both are read together. Nothing while there are none.
+          */}
+          <PositionNotesCard fen={line.fen} className="flex-none" />
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto max-md:flex-none max-md:overflow-visible">
+        {/*
+          The repertoire, and only the repertoire. The Board's whole position panel is
+          deliberately not here: beside the comment box its empty Notes line read as the
+          same thing saying something else, so only its notes are shown, on the left. Capped in
+          width, because a table of five short columns stretched over a wide window is a
+          move at one edge and its numbers at the other.
+        */}
+        <div className="flex min-w-0 max-w-[52rem] flex-1 flex-col gap-3.5 overflow-y-auto max-md:max-w-none max-md:flex-none max-md:overflow-visible">
           <div className="flex flex-none items-center gap-2.5">
-            <span className="text-data font-semibold text-ink">
+            <span className="whitespace-nowrap text-data font-semibold text-ink">
               {color === 'white' ? (
                 <Trans>Your white repertoire</Trans>
               ) : (
                 <Trans>Your black repertoire</Trans>
               )}
             </span>
-            <div className="flex-1" />
-            <span className="font-mono text-label tabular text-dim">
+            <span className="whitespace-nowrap font-mono text-label tabular text-dim">
               <Plural value={total} one="# move" other="# moves" />
             </span>
+            <div className="flex-1" />
+            <ViewToggle
+              views={VIEWS}
+              value={view}
+              onChange={setRepertoireView}
+              label={t`How to show the repertoire`}
+            />
           </div>
 
           {tree.isError ? (
@@ -429,7 +480,7 @@ export function RepertoirePage() {
                 <Trans>Try again</Trans>
               </Button>
             </div>
-          ) : rows.length === 0 ? (
+          ) : total === 0 ? (
             <div className="rounded-[0.5625rem] border border-dashed border-edge-strong bg-panel/60 px-5 py-8 text-center">
               <p className="text-data leading-relaxed text-dim">
                 {tree.isPending ? (
@@ -447,8 +498,25 @@ export function RepertoirePage() {
                 )}
               </p>
             </div>
+          ) : view === 'tree' ? (
+            <LinesTree
+              color={color}
+              roots={roots}
+              selected={current?.id ?? null}
+              onJump={setLine}
+            />
           ) : (
-            <MoveTree rows={rows} selected={current?.id ?? null} onJump={setLine} />
+            <FromHere
+              color={color}
+              fen={line.fen}
+              ply={ply}
+              turn={line.turn}
+              continuations={continuations}
+              onBook={onBook}
+              onPlay={(move) => setLine([...ucis, move.uci])}
+              fork={fork !== null}
+              onFork={() => (fork ? setLine(fork) : undefined)}
+            />
           )}
         </div>
       </div>
@@ -461,7 +529,7 @@ export function RepertoirePage() {
  *
  * Read off the sorted sibling list rather than off `rank === 0`, so "printed first" and
  * "called main" cannot disagree: the promote button must be hidden for exactly the move
- * the tree pane draws at the top of its group.
+ * both views draw first among its alternatives.
  */
 function continuationIsMain(
   roots: readonly RepertoireNode[],
@@ -594,7 +662,7 @@ function NodeEditor({
           <Trans>No move selected</Trans>
         </span>
         <p className="text-data leading-relaxed text-dim">
-          <Trans>Play a move on the board, or pick one from the tree, to comment on it.</Trans>
+          <Trans>Play a move on the board, or pick one on the right, to comment on it.</Trans>
         </p>
       </div>
     )
@@ -617,8 +685,10 @@ function NodeEditor({
     <div className="flex flex-none flex-col gap-[0.4375rem] rounded-[0.5625rem] border border-line bg-panel p-[0.8125rem]">
       <div className="flex items-center gap-2">
         <span className="text-data font-semibold text-ink">
+          {/* "Comment", never "note": Notes is another screen with its own entries, and
+              this text lives on the repertoire move and nowhere else. */}
           <Trans>
-            <span className="font-mono">{san}</span> — your note on this move
+            Repertoire comment on <span className="font-mono">{san}</span>
           </Trans>
         </span>
         {flash ? (
@@ -678,73 +748,6 @@ function NodeEditor({
           {confirming ? <Trans>Confirm — delete branch</Trans> : <Trans>Delete branch</Trans>}
         </Button>
       </div>
-    </div>
-  )
-}
-
-/**
- * The whole colour's tree as movetext: the main line straight down the page, sidelines
- * indented under the move they replace (`flattenTree` puts them in that order).
- *
- * One button per move and nothing else inside it, so a row has exactly one meaning —
- * jump the line here. Rows are the shared `ROW`, and the move the line stands on is
- * `ROW_SELECTED` (the blue fill plus the accent bar, unchanged under the pointer), so
- * hovering never previews "chosen". A move that carries a comment says so with an icon rather than by
- * printing it: the text belongs under the board, beside the position it is about, and a
- * tree that prints its own annotations stops being scannable after the third one.
- */
-function MoveTree({
-  rows,
-  selected,
-  onJump,
-}: {
-  rows: readonly RepertoireRow[]
-  selected: number | null
-  onJump: (path: string[]) => void
-}) {
-  const { t } = useLingui()
-  const notate = useNotation()
-  return (
-    <div
-      className="flex flex-col gap-px font-mono text-lead"
-      role="tree"
-      aria-label={t`Repertoire moves`}
-    >
-      {rows.map((row) => {
-        const active = row.node.id === selected
-        return (
-          <button
-            key={row.node.id}
-            type="button"
-            role="treeitem"
-            aria-selected={active}
-            aria-level={row.depth + 1}
-            onClick={() => onJump(row.path)}
-            style={{ paddingLeft: `${0.5 + row.depth * INDENT_REM}rem` }}
-            className={cn(
-              ROW,
-              'flex items-center gap-1.5 rounded-sm py-[0.1875rem] pr-2 text-left',
-              active
-                ? cn(ROW_SELECTED, 'text-ink')
-                : row.main
-                  ? 'text-body'
-                  : 'text-dim hover:text-soft',
-            )}
-          >
-            <span className={cn(row.depth > 0 && 'text-data')}>
-              {plyLabel(row.ply)}
-              {notate(row.node.san)}
-            </span>
-            {row.node.comment ? (
-              <MessageSquare
-                role="img"
-                aria-label={t`has a comment`}
-                className="size-2.5 flex-none text-accent-teal"
-              />
-            ) : null}
-          </button>
-        )
-      })}
     </div>
   )
 }

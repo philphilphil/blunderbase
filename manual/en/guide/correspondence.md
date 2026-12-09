@@ -7,7 +7,7 @@ candidate moves behind it, which is what this screen keeps.
 
 The mode is off until you switch it on under **Settings › Features**, see
 [Features](settings.md#features). With it on, **Correspondence** sits in the sidebar under
-**Notes** (and under **Live** where that is on too), and its numbers are under
+**Board**, and its numbers are under
 [Settings › Correspondence](settings.md#correspondence); with it off there is no entry and
 the pages send you to Features.
 

@@ -125,11 +125,10 @@ password.
 The password must be at least eight characters. For MCP access, switch the AI assistant on
 under **Settings › Features** and create a separate key on the **Assistant** page.
 
-A fresh installation starts with correspondence, the live board and the AI assistant
-switched off; each is one switch under **Settings › Features**
-([Features](../guide/settings.md#features)). Upgrading an installation that already holds
-games, accounts or MCP keys switches the live board and the assistant on for it, so nothing
-it had goes away.
+A fresh installation starts with correspondence and the AI assistant switched off; each is
+one switch under **Settings › Features** ([Features](../guide/settings.md#features)).
+Upgrading an installation that already holds games, accounts or MCP keys switches the
+assistant on for it, so nothing it had goes away.
 
 Then work through [Getting started](../guide/getting-started.md): check that Stockfish was
 registered, connect an account, import.

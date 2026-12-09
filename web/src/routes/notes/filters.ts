@@ -36,7 +36,7 @@ export interface NoteFilters {
    */
   opponent?: string
   outcome?: Outcome
-  /** Who wrote it: typed here, saved by the assistant over MCP, or grabbed off the live board. */
+  /** Who wrote it: typed here, saved by the assistant over MCP, or grabbed off the Board. */
   source?: NoteSource
 }
 
@@ -58,7 +58,7 @@ export const OUTCOME_LABELS: Record<Outcome, MessageDescriptor> = {
 export const SOURCE_LABELS: Record<NoteSource, MessageDescriptor> = {
   web: msg`In the app`,
   mcp: msg`Assistant`,
-  live: msg`Live board`,
+  live: msg`Board`,
 }
 
 /** The chip's lower-case words, as their own messages for the reason `scopeSummary` gives. */
@@ -80,7 +80,7 @@ function sourceSummary(source: NoteSource): string {
     case 'mcp':
       return t`assistant`
     case 'live':
-      return t`live board`
+      return t`board`
   }
 }
 

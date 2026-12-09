@@ -1196,12 +1196,13 @@ async def test_an_illegal_live_move_is_a_structured_error(coach: MCPServer) -> N
     assert live_service.get_state()["fen"] == START_FEN
 
 
-async def test_moving_before_showing_anything_says_which_tool_to_call(
+async def test_moving_before_showing_anything_plays_from_the_initial_position(
     coach: MCPServer,
 ) -> None:
-    payload = await failure(coach, "make_move", uci="e2e4")
-    assert payload["error"] == "no_live_position"
-    assert "show_position" in payload["message"]
+    """An empty board is drawn as the initial position, so that is the board moved on."""
+    payload = await call(coach, "make_move", uci="e2e4")
+    assert payload["moves"] == ["e2e4"]
+    assert payload["line_moves"] == [{"uci": "e2e4", "san": "e4"}]
 
 
 async def test_a_live_position_that_is_not_one_is_a_structured_error(coach: MCPServer) -> None:

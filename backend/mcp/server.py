@@ -22,6 +22,7 @@ from backend.mcp.errors import (
     CoachError,
     guarded,
 )
+from backend.mcp.features import FeatureGate
 from backend.services import accounts as accounts_service
 from backend.services import analysis as analysis_service
 from backend.services import collections as collections_service
@@ -29,6 +30,7 @@ from backend.services import explorer as explorer_service
 from backend.services import games as games_service
 from backend.services import live as live_service
 from backend.services import maia_live as maia_live_service
+from backend.services import mcp_tools as mcp_tools_service
 from backend.services import notes as notes_service
 from backend.services import reference as reference_service
 from backend.services import repertoire as repertoire_service
@@ -80,7 +82,15 @@ MAX_QUEUED_RUNS = 200
 # How much of a failed run's error text a status answer carries.
 ERROR_TAIL = 400
 
-INSTRUCTIONS = """Blunderbase is the owner's personal chess database: every game they
+# The instructions a client is sent on connecting, in the order they are read. A section
+# keyed by an optional feature (`services.mcp_tools.FEATURES`) is sent only while that
+# feature is switched on, so the text never mentions a tool the list does not carry —
+# `FeatureGate` composes it per request with `instructions`. Each section stands on its
+# own for the same reason: none leans on one that may be left out.
+INSTRUCTION_SECTIONS: tuple[tuple[str | None, str], ...] = (
+    (
+        None,
+        """Blunderbase is the owner's personal chess database: every game they
 have played, with pre-computed Stockfish and Maia analysis.
 
 Answer chess questions from these tools rather than from the board — the engine numbers
@@ -95,20 +105,41 @@ be pinned to a variation as well as to a move (save_line, get_lines), and export
 hands the memory back as one document.
 The owner groups games into named collections (a league, a training block): read
 list_collections, then pass `collection` — its name or id — to search_games,
-get_last_games, get_stats or opening_explorer to ask about just those games.
-The owner keeps two opening repertoires, one per colour — what they mean to play, not what
-they have played: read get_repertoire before recommending an opening move, and say when a
-position is outside it.
-Theory comes from reference_explorer instead — the masters and rated-lichess databases,
-everyone else's games rather than theirs. Keep the two apart when you quote numbers. A
-model game worth studying can be brought in with import_reference_game: it becomes a
-library game they did not play, analysed and annotatable, and still counts in nothing.
+get_last_games, get_stats or opening_explorer to ask about just those games.""",
+    ),
+    (
+        mcp_tools_service.REPERTOIRE.key,
+        """The owner keeps two opening repertoires, one per colour — what they mean to play,
+not what they have played: read get_repertoire before recommending an opening move, and say
+when a position is outside it.""",
+    ),
+    (
+        None,
+        """Theory comes from reference_explorer — the masters and rated-lichess databases,
+everyone else's games rather than theirs, where opening_explorer is the owner's own. Keep
+the two apart when you quote numbers. A model game worth studying can be brought in with
+import_reference_game: it becomes a library game they did not play, analysed and
+annotatable, and still counts in nothing.
 Maia is asked at every level this deployment is configured for, so the reading is a
 comparison: get_game carries them all per ply, maia_policy asks a live position, and
 maia_fill backfills a level a game was analysed before.
 The owner may have Blunderbase open beside this chat: show_game, show_position, make_move
 and annotate drive the board they are looking at, so show a position rather than spelling
-one out. Those moves are an analysis board — they never change a stored game."""
+one out. Those moves are an analysis board — they never change a stored game.""",
+    ),
+)
+
+
+def instructions(switched_on: frozenset[str]) -> str:
+    """The instructions for a server whose optional features `switched_on` are on."""
+    return "\n".join(
+        text for feature, text in INSTRUCTION_SECTIONS if feature is None or feature in switched_on
+    )
+
+
+# What the server is built with: every optional feature off. `FeatureGate` replaces it on
+# every answer that carries it, so this is only what a path around the gate would see.
+INSTRUCTIONS = instructions(frozenset())
 
 STATS_DESCRIPTION = (
     "One aggregation over the owner's games. `dimension` is one of: "
@@ -149,6 +180,11 @@ class Coach:
                 session.rollback()
                 raise
 
+    def tool_offer(self) -> mcp_tools_service.ToolOffer:
+        """What the switches offer right now — asked by `FeatureGate` on each request."""
+        with self.session() as session:
+            return mcp_tools_service.current_offer(session)
+
 
 def build_server(
     settings: Settings | None = None,
@@ -164,6 +200,7 @@ def build_server(
     """
     coach = Coach(settings, sessions)
     server: MCPServer = MCPServer(name=name, instructions=INSTRUCTIONS)
+    server.middleware.append(FeatureGate(coach.tool_offer, instructions))
     _register_convenience(server, coach)
     _register_query(server, coach)
     _register_accounts(server, coach)
@@ -1181,7 +1218,8 @@ def _register_live(server: MCPServer, coach: Coach) -> None:
         """Play one move on the live board, in UCI (e2e4, e7e8q for a promotion), and let
         the browser animate it. Walk a line one call at a time. An illegal move is
         refused with code illegal_move rather than being shown; playing the followed
-        game's own next move keeps the board on that game."""
+        game's own next move keeps the board on that game. An empty board is the initial
+        position. The owner plays on the same board, so read get_live_state first."""
         state = live_service.make_move(str(uci))
         return payloads.result(state)
 
@@ -1203,8 +1241,10 @@ def _register_live(server: MCPServer, coach: Coach) -> None:
     @guarded
     def get_live_state() -> TextContent:
         """What the owner's board is showing right now, and whether anyone is looking:
-        `viewer_count` is how many browsers are subscribed. Read this before driving the
-        board in a new session, or after being told the page was reloaded."""
+        `viewer_count` is how many browsers are subscribed. The owner plays on this board
+        too: `line_moves` is the line on it (SAN, from `root_fen`) and `line_cursor` how
+        far into it the board is. Read this before driving the board in a new session, or
+        after being told the page was reloaded."""
         return payloads.result(live_service.get_state())
 
 

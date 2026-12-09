@@ -32,14 +32,15 @@ import { useLocation, useNavigate } from 'react-router-dom'
 // it does in the sidebar (`NavIcons`).
 import {
   AnalysisIcon,
+  BoardIcon,
   CollectionsIcon,
   ComputeIcon,
   DashboardIcon,
   ExplorerIcon,
   GamesIcon,
   LibraryIcon,
-  LiveIcon,
   NotesIcon,
+  RepertoireIcon,
   SettingsIcon,
   StatsIcon,
 } from '@/components/icons/NavIcons'
@@ -142,8 +143,13 @@ const PAGES: PageRoute[] = [
     icon: ExplorerIcon,
     to: '/explorer',
   },
-  // `/repertoire` is deliberately absent, as it is from the rail: routed, not yet offered
-  // (see `SideNav`).
+  // Beside Explorer as in the rail, and like it offered only while switched on.
+  {
+    label: msg`Repertoire`,
+    hint: msg`the openings you mean to play, one tree per colour`,
+    icon: RepertoireIcon,
+    to: '/repertoire',
+  },
   {
     label: msg`Stats`,
     hint: msg`reports over your games`,
@@ -151,7 +157,12 @@ const PAGES: PageRoute[] = [
     to: '/stats',
   },
   { label: msg`Notes`, hint: msg`everything written down`, icon: NotesIcon, to: '/notes' },
-  { label: msg`Live`, hint: msg`the game being played now`, icon: LiveIcon, to: '/live' },
+  {
+    label: msg`Board`,
+    hint: msg`an analysis board: play, paste a FEN or PGN`,
+    icon: BoardIcon,
+    to: '/board',
+  },
   {
     label: msg`Library`,
     hint: msg`import, export and reset`,
@@ -174,7 +185,7 @@ const PAGES: PageRoute[] = [
   },
   {
     label: msg`Features`,
-    hint: msg`switch on correspondence, the live board and the AI assistant`,
+    hint: msg`switch on correspondence, the AI assistant and the repertoire`,
     icon: SettingsIcon,
     to: '/settings/features',
   },
@@ -270,8 +281,8 @@ function pageItems(
   for (const page of PAGES) {
     if (!capabilities.mcp && page.to === '/assistant') continue
     if (!capabilities.password_auth && page.to === '/settings/account') continue
-    if (!features.live && page.to === '/live') continue
     if (!features.correspondence && page.to === '/settings/correspondence') continue
+    if (!features.repertoire && page.to === '/repertoire') continue
     const label = i18n._(page.label)
     const hint = i18n._(page.hint)
     if (!matches(query, label, hint)) continue
