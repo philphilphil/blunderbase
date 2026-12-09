@@ -467,7 +467,7 @@ export function BoardPanel({
         The board column takes the page's spare width now (`GamePage`), and the board is
         square: every rem of width is a rem of height, and unchecked it would push the
         player row and the transport row off the bottom of the window. So the board is
-        capped against the viewport, the way `/live` caps its own.
+        capped against the viewport, the way `/board` caps its own.
 
         The eval curve and the note composer live in the right column, and the game header
         is now a bar across the whole workspace rather than a line inside this column — so

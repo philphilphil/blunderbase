@@ -13,6 +13,7 @@ import {
   AccountSettingsPage,
   AnalysisPage,
   AnalysisSettingsPage,
+  BoardPage,
   CollectionsPage,
   CorrespondenceGamePage,
   CorrespondencePage,
@@ -26,7 +27,6 @@ import {
   GeneralSettingsPage,
   ImportPage,
   LibraryManagePage,
-  LivePage,
   MachinesPage,
   McpPage,
   NotesPage,
@@ -71,12 +71,12 @@ function PasswordRoute({ children }: { children: ReactNode }) {
  * An optional feature's screens exist only while the owner has it switched on under
  * Settings › Features — the same shape as `McpRoute` above, with the deployment's own
  * setting in place of a runtime capability. Correspondence (its screens and its settings
- * page) and the live board are behind one — the live board behind the assistant's, since
- * only an assistant can put anything on it; the Assistant page is not, because it is where
- * the owner learns what the assistant is and turns it on.
+ * page) is behind one, and so is the repertoire's page; the Assistant page is not, because it is where the owner learns what
+ * the assistant is and turns it on, and neither is the Board, which is an analysis board
+ * first and only shows the assistant's panels while it is on.
  *
  * Off lands on Features rather than on the dashboard: whoever followed a bookmark to
- * `/live` was after the live board, and Features is where it is switched on.
+ * `/correspondence` was after the mode, and Features is where it is switched on.
  *
  * The redirect waits for the settings to land rather than bouncing on a `undefined`:
  * arriving at `/correspondence/7` from a bookmark would otherwise be a trip to Features
@@ -87,7 +87,7 @@ function FeatureRoute({
   feature,
   children,
 }: {
-  feature: 'correspondence' | 'live'
+  feature: 'correspondence' | 'repertoire'
   children: ReactNode
 }) {
   const features = useFeatures()
@@ -113,7 +113,14 @@ export const routes: RouteObject[] = [
       { path: 'games/:id', element: <GamePage /> },
       { path: 'collections', element: <CollectionsPage /> },
       { path: 'explorer', element: <ExplorerPage /> },
-      { path: 'repertoire', element: <RepertoirePage /> },
+      {
+        path: 'repertoire',
+        element: (
+          <FeatureRoute feature="repertoire">
+            <RepertoirePage />
+          </FeatureRoute>
+        ),
+      },
       // A leaf, not a destination: it is reached from the explorer's model-game list, so
       // it is deliberately absent from the rail and the command palette.
       { path: 'reference/:source/:gameId', element: <ReferenceGamePage /> },
@@ -174,14 +181,10 @@ export const routes: RouteObject[] = [
           </McpRoute>
         ),
       },
-      {
-        path: 'live',
-        element: (
-          <FeatureRoute feature="live">
-            <LivePage />
-          </FeatureRoute>
-        ),
-      },
+      // The shared analysis board. It was `/live` while it was only the assistant's; the
+      // old address keeps working for bookmarks and the manual's old links.
+      { path: 'board', element: <BoardPage /> },
+      { path: 'live', element: <Navigate to="/board" replace /> },
       {
         path: 'correspondence',
         element: (

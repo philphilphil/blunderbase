@@ -11,14 +11,14 @@ Or to a game entire, with no position at all: the *game* row at the top of the g
 screen's **Notes** tab (`⇧N`), or **This game** in a correspondence game. Those come back under
 that one game only — see [Analysing a game](game.md#write-a-note).
 
-Wherever a note is written — the game screen, the explorer, the live board, a
+Wherever a note is written — the game screen, the explorer, the Board, a
 correspondence game, the notes page — **Enter** saves it and **Shift+Enter** starts a new
 line. A box that saves when you click away still does.
 
 ## Where do they show up?
 
 Under the board of any game that reaches the position, in **Your notes on this position**
-in the explorer, and on the live board. The move column marks a move whose position has
+in the explorer, and on the [Board](board.md). The move column marks a move whose position has
 been written about, so a game you have thought about before says so; point at a marked move
 to read the note. A move without a note shows no tooltip.
 
@@ -36,7 +36,7 @@ remembers the view you picked.
 After it come the filters, each a button that opens a small panel: **Tags**, **About**
 (what the note is pinned to), **Opponent** and **Result** of the game it was written on,
 **Game**, **Written** (when) and **Written by** (you in the app, your assistant over MCP,
-or the live board). A filter that is set turns blue and reads *Tags: endgame*; its **×**
+or the Board). A filter that is set turns blue and reads *Tags: endgame*; its **×**
 clears it, and **Clear** clears them all. The **Filter notes…** box at the end of the row
 searches the words of the notes themselves.
 

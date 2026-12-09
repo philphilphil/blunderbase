@@ -6,7 +6,8 @@
  * caps and joins — so they still sit among the lucide icons everywhere else, and one solid
  * accent per glyph. The accent is what makes them a family rather than ten stock pictures:
  * the first tile of the dashboard, the tallest column of the stats, the root the explorer
- * grows from, the seal on a correspondence envelope. Analysis is the scan frame itself
+ * grows from, the seal on a correspondence envelope, the mark on the repertoire's bookmark.
+ * Analysis is the scan frame itself
  * around a pair of squares, which is what ties the rail entry to the button that queues a
  * run on the game view.
  *
@@ -91,6 +92,20 @@ export function ExplorerIcon(props: IconProps) {
   )
 }
 
+/**
+ * A bookmark with a filled mark on it: the lines kept to come back to — what the owner
+ * means to play, marked in advance. A bookmark rather than a second tree, which would be
+ * taken for the explorer's, and rather than a book, which at 14px is the Notes sheet.
+ */
+export function RepertoireIcon(props: IconProps) {
+  return (
+    <Glyph {...props}>
+      <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" />
+      <circle cx="12" cy="9" r="2.5" fill="currentColor" stroke="none" />
+    </Glyph>
+  )
+}
+
 /** Three columns, the tallest filled. */
 export function StatsIcon(props: IconProps) {
   return (
@@ -115,16 +130,17 @@ export function NotesIcon(props: IconProps) {
 }
 
 /**
- * On air: a filled point between two arcs. The live *board*, a game followed as it is
- * played — deliberately nothing like the scan line of the live engine, which is another
- * thing entirely.
+ * A board with a move on it: the filled square it leaves from and the arrow it takes. The
+ * Board is where the owner plays, so the glyph is a move rather than a position — and not
+ * four tiles, which are the dashboard's, or two squares in a frame, which are Analysis'.
  */
-export function LiveIcon(props: IconProps) {
+export function BoardIcon(props: IconProps) {
   return (
     <Glyph {...props}>
-      <path d="M6.3 6.3a8 8 0 0 0 0 11.4" />
-      <path d="M17.7 6.3a8 8 0 0 1 0 11.4" />
-      <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none" />
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <rect x="6" y="13" width="5" height="5" rx="1" fill="currentColor" stroke="none" />
+      <path d="M13 11l4-4" />
+      <path d="M13.5 7H17v3.5" />
     </Glyph>
   )
 }

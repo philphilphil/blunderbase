@@ -87,9 +87,24 @@ Which clients can use it:
 ## What can the assistant do? { #what-can-the-coach-do }
 
 It searches your games, opens one, finds positions, reads the opening explorer and the
-Lichess reference databases, reports statistics, writes and searches notes, keeps
-repertoire lines, queues analysis and reports on the queue. It can also put a game or a
-position on the [Live](live.md) board so you both look at the same thing.
+Lichess reference databases, reports statistics, writes and searches notes, queues
+analysis and reports on the queue. It can also put a game or a position on the
+[Board](board.md) so you both look at the same thing, and it reads back what you played
+there yourself.
+
+Your assistant is only offered the tools of the features you have switched on under
+[Settings › Features](settings.md#features). While a feature is off, its tools are not on
+the list your assistant reads, the instructions it gets on connecting leave that feature
+out, and a client that still asks for one of them, from a list it read earlier, is told
+which switch brings it back. Throwing a switch takes effect on your assistant's next
+request, with no restart; it may need to reconnect before it reads the new list.
+
+| Switch | Tools offered only while it is on |
+|---|---|
+| **Repertoire** | `get_repertoire`, `add_repertoire_line`, `set_repertoire_comment`: reading your two repertoires, adding a line to one and writing the comment on a move |
+
+Every other tool is always offered, including the Board's. **Correspondence** has no
+tools of its own: your assistant reads a correspondence game like any other game.
 
 It knows your [collections](collections.md). `list_collections` names them with their
 counts and rules, and `add_to_collection` and `remove_from_collection` put games in and take

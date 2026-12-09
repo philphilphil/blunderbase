@@ -25,10 +25,10 @@ interface Feature {
  * games, each off until the owner turns it on.
  *
  * A first run that showed everything at once was a first run where nothing stood out, so
- * correspondence mode, the live board and the AI assistant start off on a fresh
- * installation and this page is the one place they are turned on — a row each, with one
- * sentence on what it gives you. An installation from before the page existed was in use
- * with Live and the assistant, and kept them on when it upgraded.
+ * correspondence mode, the AI assistant and the repertoire start off on a fresh installation
+ * and this page is the one place they are turned on — a row each, with one sentence on what
+ * it gives you. An installation from before the page existed was in use with the assistant,
+ * and kept it on when it upgraded; one that held a repertoire kept that too.
  *
  * The rows are `SettingCard`s, the shape of General and Account, rather than a form with a
  * Save: each switch is a whole decision on its own and takes effect as it is thrown — the
@@ -102,13 +102,25 @@ export function FeaturesSettingsPage() {
             description: (
               <Trans>
                 Lets Claude or any MCP client read this database the way the app does, with
-                keys you mint on the Assistant page under Help; adds Live to the sidebar, a
-                board the assistant drives while you talk.
+                keys you mint on the Assistant page under Help; adds its panels to the Board,
+                which it can drive while you talk.
               </Trans>
             ),
           },
         ]
       : []),
+    {
+      key: 'repertoire_enabled',
+      title: <Trans>Repertoire</Trans>,
+      label: t`Repertoire`,
+      description: (
+        <Trans>
+          One tree of the openings you mean to play as White and one as Black, built by playing
+          the moves, with a comment on each; adds Repertoire to the sidebar and to the Board's
+          position panel. It has no drills.
+        </Trans>
+      ),
+    },
   ]
 
   // While a save is on its way the switch shows where it is going, so a click is answered

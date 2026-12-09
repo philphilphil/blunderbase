@@ -176,7 +176,7 @@ describe('the rail’s frame', () => {
       'title',
       'Collections ⌘6',
     )
-    expect(screen.getByRole('link', { name: 'Live' })).not.toHaveAttribute('title')
+    expect(screen.getByRole('link', { name: 'Board' })).not.toHaveAttribute('title')
   })
 
   it('says it is the demo, flat, pointing home, with read-only in its title', () => {
@@ -517,27 +517,11 @@ describe('the settings navigation', () => {
   })
 })
 
-describe('the live entry', () => {
-  it('is not in the rail while the assistant is off, or never switched on', () => {
-    draw({ settings: { assistant_enabled: 0 } })
-    expect(screen.queryByRole('link', { name: /Live/ })).not.toBeInTheDocument()
-    cleanup()
-    // Null is "nobody has set this", and a fresh installation's default is off.
-    draw({ settings: { assistant_enabled: null } })
-    expect(screen.queryByRole('link', { name: /Live/ })).not.toBeInTheDocument()
-  })
-
-  it('asks the server nothing about the live session while the assistant is off', () => {
-    useLiveState.mockClear()
-    draw({ settings: { assistant_enabled: 0 } })
-    expect(useLiveState).toHaveBeenCalledWith({ enabled: false })
-    expect(useLiveState).not.toHaveBeenCalledWith({ enabled: true })
-  })
-
-  it('follows Notes once it is on, on air while a session is', () => {
+describe('the board entry', () => {
+  function withAssistant(enabled: number | null, live?: { active: boolean; driver?: string }) {
     stub('open', 0)
-    useAppSettings.mockReturnValue({ data: { assistant_enabled: 1 }, isPending: false })
-    useLiveState.mockReturnValue({ data: { active: true }, isPending: false })
+    useAppSettings.mockReturnValue({ data: { assistant_enabled: enabled }, isPending: false })
+    if (live) useLiveState.mockReturnValue({ data: live, isPending: false })
     render(
       <Shell>
         <MemoryRouter>
@@ -545,12 +529,70 @@ describe('the live entry', () => {
         </MemoryRouter>
       </Shell>,
     )
-    const entry = screen.getByRole('link', { name: /Live/ })
-    expect(entry).toHaveAttribute('href', '/live')
-    expect(entry).toHaveTextContent('on air')
-    const rows = within(screen.getByRole('navigation', { name: 'Sections' })).getAllByRole('link')
-    expect(rows.indexOf(entry)).toBe(rows.findIndex((row) => row.textContent === 'Notes') + 1)
+  }
+
+  it('is always in the rail, right after Notes, the assistant on or off', () => {
+    for (const enabled of [0, null, 1]) {
+      withAssistant(enabled)
+      const entry = screen.getByRole('link', { name: /Board/ })
+      expect(entry).toHaveAttribute('href', '/board')
+      const rows = within(screen.getByRole('navigation', { name: 'Sections' })).getAllByRole('link')
+      expect(rows.indexOf(entry)).toBe(rows.findIndex((row) => row.textContent === 'Notes') + 1)
+      cleanup()
+    }
+  })
+
+  it('asks the server nothing about the board while the assistant is off', () => {
+    useLiveState.mockClear()
+    draw({ settings: { assistant_enabled: 0 } })
+    expect(useLiveState).toHaveBeenCalledWith({ enabled: false })
+    expect(useLiveState).not.toHaveBeenCalledWith({ enabled: true })
+  })
+
+  it('is on air while the assistant is driving the board', () => {
+    withAssistant(1, { active: true, driver: 'assistant' })
+    expect(screen.getByRole('link', { name: /Board/ })).toHaveTextContent('on air')
     expect(useLiveState).toHaveBeenCalledWith({ enabled: true })
+  })
+
+  it('is not on air for the owner’s own moves', () => {
+    withAssistant(1, { active: true, driver: 'owner' })
+    expect(screen.getByRole('link', { name: /Board/ })).not.toHaveTextContent('on air')
+  })
+})
+
+describe('the repertoire entry', () => {
+  function withRepertoire(enabled: number | null, path = '/') {
+    stub('open', 0)
+    useAppSettings.mockReturnValue({ data: { repertoire_enabled: enabled }, isPending: false })
+    render(
+      <Shell>
+        <MemoryRouter initialEntries={[path]}>
+          <SideNav />
+        </MemoryRouter>
+      </Shell>,
+    )
+  }
+
+  it('is not in the rail while the repertoire is off or was never switched on', () => {
+    for (const enabled of [0, null]) {
+      withRepertoire(enabled)
+      expect(screen.queryByRole('link', { name: /Repertoire/ })).not.toBeInTheDocument()
+      cleanup()
+    }
+  })
+
+  it('appears straight after Explorer once it is on', () => {
+    withRepertoire(1)
+    const entry = screen.getByRole('link', { name: /Repertoire/ })
+    expect(entry).toHaveAttribute('href', '/repertoire')
+    const rows = within(screen.getByRole('navigation', { name: 'Sections' })).getAllByRole('link')
+    expect(rows.indexOf(entry)).toBe(rows.findIndex((row) => row.textContent === 'Explorer') + 1)
+  })
+
+  it('lights on its own page', () => {
+    withRepertoire(1, '/repertoire')
+    expect(screen.getByRole('link', { name: /Repertoire/ })).toHaveAttribute('aria-current', 'page')
   })
 })
 
@@ -587,18 +629,15 @@ describe('the correspondence entry', () => {
     expect(screen.queryByRole('link', { name: /Correspondence/ })).not.toBeInTheDocument()
   })
 
-  it('appears after Live once the mode is on, and after Notes with Live off', () => {
-    withMode(1, 0, 1)
-    let entry = screen.getByRole('link', { name: /Correspondence/ })
-    expect(entry).toHaveAttribute('href', '/correspondence')
-    let rows = within(screen.getByRole('navigation', { name: 'Sections' })).getAllByRole('link')
-    expect(rows.indexOf(entry)).toBe(rows.findIndex((row) => row.textContent === 'Live') + 1)
-    cleanup()
-
-    withMode(1)
-    entry = screen.getByRole('link', { name: /Correspondence/ })
-    rows = within(screen.getByRole('navigation', { name: 'Sections' })).getAllByRole('link')
-    expect(rows.indexOf(entry)).toBe(rows.findIndex((row) => row.textContent === 'Notes') + 1)
+  it('appears after Board once the mode is on, the assistant on or off', () => {
+    for (const assistant of [1, null]) {
+      withMode(1, 0, assistant)
+      const entry = screen.getByRole('link', { name: /Correspondence/ })
+      expect(entry).toHaveAttribute('href', '/correspondence')
+      const rows = within(screen.getByRole('navigation', { name: 'Sections' })).getAllByRole('link')
+      expect(rows.indexOf(entry)).toBe(rows.findIndex((row) => row.textContent === 'Board') + 1)
+      cleanup()
+    }
   })
 
   it('carries the count of games waiting on you, and nothing when none are', () => {
@@ -851,13 +890,15 @@ describe('the fit at 1920×1080', () => {
 
   /**
    * The worst case since Settings became a list entry: Settings open on one of its pages
-   * with all seven rows (correspondence on, a password to change), Live and Correspondence
-   * in the list, the two pinned collections, the saved filters the old worst case had, and
-   * a foot of two engines and a busy correspondence line. It is the longest fold the rail
-   * has: the Explorer's (a label and four lines) and the capped ones are shorter.
+   * with all seven rows (correspondence on, a password to change), Board, Repertoire and
+   * Correspondence in the list, the two pinned collections, the saved filters the old worst
+   * case had, and a foot of two engines and a busy correspondence line. It is the longest
+   * fold the rail has: the Explorer's (a label and four lines) and the capped ones are
+   * shorter.
    *
-   * Measured: 1007px. Full HD fits it with room; a 900px window scrolls the middle by 107px,
-   * about three rows, which the owner accepted when Settings moved into the list.
+   * Measured: 1049px. Full HD fits it, with 31px to spare; a 900px window scrolls the middle
+   * by 149px, about four rows — one more than the owner accepted when Settings moved into
+   * the list, the Repertoire row, and only while the repertoire is on.
    */
   it('fits the worst case, Settings open with all seven pages, without scrolling', () => {
     resetSavedFilters()
@@ -873,7 +914,7 @@ describe('the fit at 1920×1080', () => {
       useCollections.mockReturnValue({ data: { collections: COLLECTIONS }, isPending: false })
       useGames.mockReturnValue({ data: { total: 3000, games: [] }, isPending: false })
       useAppSettings.mockReturnValue({
-        data: { correspondence_enabled: 1, assistant_enabled: 1 },
+        data: { correspondence_enabled: 1, assistant_enabled: 1, repertoire_enabled: 1 },
         isPending: false,
       })
       useCorrespondenceGames.mockReturnValue({
@@ -908,7 +949,7 @@ describe('the fit at 1920×1080', () => {
       const height = railHeight(nav)
       expect(height).toBeLessThanOrEqual(1080)
       // What the comment above reports, so the two cannot drift apart unnoticed.
-      expect(height).toBe(1007)
+      expect(height).toBe(1049)
     } finally {
       resetSavedFilters()
     }

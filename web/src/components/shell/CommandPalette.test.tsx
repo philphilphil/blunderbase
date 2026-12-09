@@ -132,7 +132,7 @@ describe('the ⌘K palette', () => {
     expect(screen.getByRole('option', { name: /^Dashboard/ })).toHaveTextContent('⌘1')
     expect(screen.getByRole('option', { name: /^Collections/ })).toHaveTextContent('⌘6')
     // A page without a number carries none.
-    expect(screen.getByRole('option', { name: /^Live/ }).textContent).not.toMatch(/⌘/)
+    expect(screen.getByRole('option', { name: /^Board/ }).textContent).not.toMatch(/⌘/)
     expect(screen.getByRole('dialog').textContent).not.toMatch(/search the library/)
   })
 
@@ -277,11 +277,11 @@ describe('the ⌘K palette', () => {
     expect(screen.queryByRole('option', { name: /^Account/ })).not.toBeInTheDocument()
   })
 
-  it('offers Live and the correspondence settings only once they are switched on', async () => {
+  it('offers the correspondence settings only once switched on, and Board always', async () => {
     const user = userEvent.setup()
     const fresh = draw()
     await user.keyboard('{Meta>}k{/Meta}')
-    expect(screen.queryByRole('option', { name: /^Live/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /^Board/ })).toBeInTheDocument()
     expect(
       screen.queryByRole('option', { name: /^Correspondence settings/ }),
     ).not.toBeInTheDocument()
@@ -291,8 +291,25 @@ describe('the ⌘K palette', () => {
 
     draw(EMPTY, [], '/games', SERVER_CAPABILITIES, { assistant_enabled: 1, correspondence_enabled: 1 })
     await user.keyboard('{Meta>}k{/Meta}')
-    expect(screen.getByRole('option', { name: /^Live/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /^Board/ })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: /^Correspondence settings/ })).toBeInTheDocument()
+  })
+
+  it('offers the repertoire only once switched on, right after Explorer', async () => {
+    const user = userEvent.setup()
+    const fresh = draw()
+    await user.keyboard('{Meta>}k{/Meta}')
+    expect(screen.getByRole('option', { name: /^Explorer/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /^Repertoire/ })).not.toBeInTheDocument()
+    fresh.unmount()
+
+    draw(EMPTY, [], '/games', SERVER_CAPABILITIES, { repertoire_enabled: 1 })
+    await user.keyboard('{Meta>}k{/Meta}')
+    const options = screen.getAllByRole('option')
+    const repertoire = screen.getByRole('option', { name: /^Repertoire/ })
+    expect(options.indexOf(repertoire)).toBe(
+      options.indexOf(screen.getByRole('option', { name: /^Explorer/ })) + 1,
+    )
   })
 
   it('keeps the Assistant page while the assistant is off, where there is MCP at all', async () => {

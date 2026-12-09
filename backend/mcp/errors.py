@@ -35,6 +35,10 @@ QUEUE_FULL = "queue_full"
 NOT_IMPLEMENTED = "not_implemented"
 ILLEGAL_MOVE = "illegal_move"
 NO_LIVE_POSITION = "no_live_position"
+# A tool of a feature the owner has switched off, called by a client holding a list from
+# before the switch moved. Answered as a protocol error rather than a tool result, because
+# to the client it is now a tool that is not there (`backend.mcp.features`).
+FEATURE_DISABLED = "feature_disabled"
 # The reference databases are somebody else's service, so they can fail in ways nothing
 # else here can: the owner has not pasted a token, the one they pasted was refused, or
 # Lichess itself is unhappy. The first two are asked of a person, the last two are waited

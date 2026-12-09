@@ -75,13 +75,5 @@ hinzufügen** speichert sie als fremde Partie. Sie bekommt dann den Analysedurch
 nimmt Notizen an, zählt aber in keiner Statistik und taucht nicht in deinem Eröffnungsbaum
 auf.
 
-## Ein Repertoire aufbauen { #build-a-repertoire }
-
-Das Repertoire besteht aus einem Baum für Weiß und einem für Schwarz, beide von dir
-zusammengestellt; der Umschalter **Weiß** / **Schwarz** neben dem Namen wählt, welchen du
-siehst. Spielst du eine Variante auf dem Brett, wird sie gleich gespeichert; steht eine
-Variante noch nicht im Baum, bietet die Seite **Variante aufnehmen** an. **Zur
-Hauptvariante machen** und **Zweig löschen** (zweimal klicken) formen den Baum, und zu jedem
-Zug kannst du einen Kommentar schreiben, warum du ihn spielst. Brett, **Variante** und
-Pfeiltasten funktionieren wie im Explorer. Die Seite steht noch nicht in der
-Seitenleiste: öffne `/repertoire` direkt.
+Was du spielen willst – im Unterschied zu dem, was du gespielt hast –, steht im
+[Repertoire](repertoire.md), einem eigenen Kapitel.

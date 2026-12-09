@@ -17,6 +17,8 @@ from fastapi import APIRouter, Response, status
 
 from backend.api.deps import SessionDep
 from backend.api.schemas import (
+    RepertoireImport,
+    RepertoireImported,
     RepertoireLineAdded,
     RepertoireLineCreate,
     RepertoireMoveResponse,
@@ -48,6 +50,38 @@ def add_line(session: SessionDep, color: Color, body: RepertoireLineCreate) -> A
     at zero. An illegal or garbled move is a 422 rather than a half-written line.
     """
     return repertoire_service.add_line(session, color, body.ucis)
+
+
+@router.get(
+    "/{color}/pgn",
+    summary="Export one colour's repertoire as PGN",
+    response_class=Response,
+    responses={200: {"content": {"application/x-chess-pgn": {}}}},
+)
+def export_pgn(session: SessionDep, color: Color) -> Response:
+    """The whole tree as one PGN game with variations, comments included."""
+    return Response(
+        content=repertoire_service.export_pgn(session, color),
+        media_type="application/x-chess-pgn; charset=utf-8",
+        headers={
+            "content-disposition": f'attachment; filename="blunderbase-repertoire-{color}.pgn"'
+        },
+    )
+
+
+@router.put(
+    "/{color}/pgn",
+    response_model=RepertoireImported,
+    summary="Replace one colour's repertoire with a PGN",
+)
+def import_pgn(session: SessionDep, color: Color, body: RepertoireImport) -> Any:
+    """Deletes what the colour held and stores the PGN's tree in its place.
+
+    A PUT because that is what it is: the repertoire becomes the file. A PGN that cannot
+    be read, does not start from the standard position or holds no moves is a 422 and
+    nothing is deleted.
+    """
+    return repertoire_service.import_pgn(session, color, body.pgn)
 
 
 @router.patch(

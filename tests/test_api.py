@@ -2033,3 +2033,56 @@ def test_live_navigation_and_reset_are_shared(api: TestClient) -> None:
     assert api.post("/live/positions/1").status_code == 422
     assert api.post("/live/reset").json()["active"] is False
     assert live_service.get_state()["position_count"] == 0
+
+
+def test_the_owner_plays_on_the_board_the_coach_reads(api: TestClient) -> None:
+    """A move from the page is the shared board's move: the coach's read sees it."""
+    played = api.post("/live/move", json={"uci": "e2e4"})
+    assert played.status_code == 200
+    assert played.json()["line_moves"] == [{"uci": "e2e4", "san": "e4"}]
+    assert live_service.get_state()["moves"] == ["e2e4"]
+
+    refused = api.post("/live/move", json={"uci": "e2e4"})
+    assert refused.status_code == 422
+    assert "not legal" in refused.json()["detail"]
+
+
+def test_the_owner_plays_an_engine_line_in_one_request(api: TestClient) -> None:
+    played = api.post("/live/line", json={"ucis": ["e2e4", "e7e5", "g1f3"]})
+    assert played.status_code == 200
+    assert [move["san"] for move in played.json()["line_moves"]] == ["e4", "e5", "Nf3"]
+    assert played.json()["driver"] == "owner"
+
+    refused = api.post("/live/line", json={"ucis": ["b8c6", "e2e4"]})
+    assert refused.status_code == 422
+    assert live_service.get_state()["moves"] == ["e2e4", "e7e5", "g1f3"]
+    assert api.post("/live/line", json={"ucis": []}).status_code == 422
+
+
+def test_a_promotion_from_the_page_names_its_piece(api: TestClient) -> None:
+    api.post("/live/setup", json={"text": "8/4P1k1/8/8/8/8/8/K7 w - - 0 1"})
+    state = api.post("/live/move", json={"uci": "e7e8n"}).json()
+    assert state["line_moves"][-1]["san"] == "e8=N+"
+
+
+def test_the_page_steps_along_the_line(api: TestClient) -> None:
+    api.post("/live/setup", json={"text": "1. e4 e5 2. Nf3"})
+    back = api.post("/live/cursor/1").json()
+    assert back["line_cursor"] == 1
+    assert back["ply"] == 1
+    assert api.post("/live/cursor/9").status_code == 422
+    assert api.post("/live/cursor/3").json()["line_cursor"] == 3
+
+
+def test_the_page_sets_up_from_a_paste(api: TestClient) -> None:
+    assert api.post("/live/setup", json={"text": FRENCH}).json()["fen"] == FRENCH
+    refused = api.post("/live/setup", json={"text": "not chess"})
+    assert refused.status_code == 422
+    assert "neither a FEN nor a PGN" in refused.json()["detail"]
+    assert live_service.get_state()["fen"] == FRENCH
+
+
+def test_a_move_from_the_page_is_the_owners(api: TestClient) -> None:
+    live_service.show_position(START)
+    assert live_service.get_state()["driver"] == "assistant"
+    assert api.post("/live/move", json={"uci": "e2e4"}).json()["driver"] == "owner"

@@ -76,9 +76,10 @@ behind a sync. The [Dashboard](dashboard.md) shows what is waiting and what is r
 
 ## Switch on what else you need
 
-A new installation shows what everyone uses and leaves two parts off:
-[correspondence](correspondence.md) and the [AI assistant](coach.md), which brings the
-[live board](live.md) with it. Each is one switch under **Settings › Features**, with a sentence
+A new installation shows what everyone uses and leaves three parts off:
+[correspondence](correspondence.md), the [AI assistant](coach.md), which adds its panels
+to the [Board](board.md) — the analysis board itself is always there — and the
+[repertoire](repertoire.md), a place for the openings you mean to play. Each is one switch under **Settings › Features**, with a sentence
 on what it gives you; see [Features](settings.md#features). They take effect at once, and
 switching one off again deletes nothing.
 

@@ -572,6 +572,35 @@ def find_positions(
     return rows
 
 
+def position_totals(
+    session: Session, position: Position, *, color: Color | None = None
+) -> dict[str, Any]:
+    """How the owner's games through one position went: games, wins, draws, losses, score.
+
+    The `totals` of `opening_explorer` without the tree under them, for a caller that asks
+    on every move of a board and wants the count and the score rather than the page. Read
+    the same two ways the tree is: a built position sums its stored `position_totals` rows
+    (white's plus black's, as `_tree_from_book` merges them), and anything else folds its
+    occurrences live — cheap by construction, since a position lacks a book because few
+    games reach it. One game standing in the position twice is one game, as in the fold.
+    """
+    if position.book_state == BOOK_BUILT:
+        statement = select(PositionTotal).where(PositionTotal.position_id == position.id)
+        if color is not None:
+            statement = statement.where(PositionTotal.owner_color == color)
+        total = TotalCounts()
+        for row in session.scalars(statement):
+            total.merge(
+                TotalCounts(games=row.games, wins=row.wins, draws=row.draws, losses=row.losses)
+            )
+        return _totals_from(total.games, total.wins, total.draws, total.losses)
+    seen = {
+        occurrence.game_id: occurrence.outcome
+        for occurrence in position_occurrences(session, position.id, color=color)
+    }
+    return _totals(seen.values())
+
+
 def find_position(session: Session, fen: str) -> Position | None:
     """The stored Position for a FEN, normalised first. None when no game reached it."""
     epd, _zobrist, _side = normalize_fen(fen)

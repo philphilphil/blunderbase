@@ -5,18 +5,20 @@ import { BOARD_KEYS, chordOf, isTyping, JUMP, type BoardAction } from '@/lib/ui/
 /**
  * What each key does, one handler per action in `BOARD_SHORTCUTS`.
  *
- * All but the first six are optional, and a missing one means the key falls through to the
+ * All but the first four are optional, and a missing one means the key falls through to the
  * browser rather than being swallowed. That is what lets one hook serve a screen that has
- * a game behind it and one that does not: the explorer's stand-in board has no note to
- * write, no run to queue and no line to leave, and on it those keys simply are not bound.
+ * a game behind it and one that does not: the Board has no flagged moves to jump between,
+ * no run to queue and no game to leave a line for, and on it those keys simply are not
+ * bound.
  */
 export interface BoardKeyHandlers {
   step: (delta: number) => void
   seekStart: () => void
   seekEnd: () => void
-  nextFlagged: () => void
-  previousFlagged: () => void
   flip: () => void
+  /** Jump between the moves the analysis flagged; unbound where there is no analysis. */
+  nextFlagged?: () => void
+  previousFlagged?: () => void
   /** The game's next move, leaving an analysis line first if the board is in one. */
   nextGameMove?: () => void
   toggleHints?: () => void
@@ -173,11 +175,9 @@ function run(action: BoardAction, keys: BoardKeyHandlers): boolean {
       keys.seekEnd()
       return true
     case 'next-flagged':
-      keys.nextFlagged()
-      return true
+      return call(keys.nextFlagged)
     case 'previous-flagged':
-      keys.previousFlagged()
-      return true
+      return call(keys.previousFlagged)
     case 'flip':
       keys.flip()
       return true

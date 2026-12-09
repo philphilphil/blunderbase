@@ -788,7 +788,8 @@ def _from_live(
         game_id = state.get("game_id")
     if line is None and moves and game_id is not None and board_ply is not None:
         line = {"game_id": game_id, "base_ply": int(board_ply), "moves": moves}
-    if ply is None and board_ply is not None:
+    # A pasted PGN carries a ply too, but a ply is only an anchor in a stored game.
+    if ply is None and board_ply is not None and state.get("game_id") is not None:
         ply = int(board_ply) + len(moves)
     return game_id, fen, ply, line, NoteSource.LIVE
 

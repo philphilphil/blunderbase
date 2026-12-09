@@ -92,9 +92,25 @@ Welche Clients sie nutzen können:
 
 Er durchsucht deine Partien, öffnet eine, findet Stellungen, liest den Eröffnungs-Explorer
 und die Lichess-Referenzdatenbanken, liefert Statistiken, schreibt und durchsucht Notizen,
-pflegt Repertoire-Varianten, reiht Analysen ein und berichtet über die Warteschlange. Er
-kann außerdem eine Partie oder eine Stellung auf das [Live](live.md)-Brett legen, damit
-ihr beide dasselbe seht.
+reiht Analysen ein und berichtet über die Warteschlange. Er kann außerdem eine Partie oder
+eine Stellung auf das [Brett](board.md) legen, damit ihr beide dasselbe seht, und liest
+zurück, was du dort selbst gespielt hast.
+
+Angeboten bekommt dein Assistent nur die Werkzeuge der Funktionen, die du unter
+[Einstellungen › Funktionen](settings.md#features) eingeschaltet hast. Solange eine
+Funktion aus ist, fehlen ihre Werkzeuge in der Liste, die dein Assistent liest, die
+Anleitung, die er beim Verbinden bekommt, lässt die Funktion weg, und fragt ein Client
+trotzdem nach einem davon, weil er die Liste von früher kennt, erfährt er, welcher
+Schalter es zurückbringt. Ein umgelegter Schalter gilt ab der nächsten Anfrage deines
+Assistenten, ohne Neustart; womöglich muss er sich neu verbinden, bevor er die neue Liste
+liest.
+
+| Schalter | Werkzeuge, die es nur gibt, solange er an ist |
+|---|---|
+| **Repertoire** | `get_repertoire`, `add_repertoire_line`, `set_repertoire_comment`: deine beiden Repertoires lesen, einem davon eine Variante hinzufügen und den Kommentar zu einem Zug schreiben |
+
+Alle übrigen Werkzeuge gibt es immer, auch die des Bretts. **Fernschach** hat keine
+eigenen Werkzeuge: Eine Fernschachpartie liest dein Assistent wie jede andere Partie.
 
 Auch deine [Sammlungen](collections.md) kennt er. `list_collections` nennt sie mit
 Partienzahl und Regel, `add_to_collection` und `remove_from_collection` legen Partien hinein

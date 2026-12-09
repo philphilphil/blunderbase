@@ -19,14 +19,14 @@ import { useAppSettings } from '@/lib/api/queries'
 export function useFeatures() {
   const data = useAppSettings().data
   return useMemo(() => {
-    const assistant = featureOn(data, 'assistant_enabled')
     return {
       loaded: data !== undefined,
       correspondence: featureOn(data, 'correspondence_enabled'),
-      assistant,
-      // The live board has no switch of its own: only an MCP client can put anything on
-      // it, so it is there exactly while the assistant is.
-      live: assistant,
+      // Also what the Board shows of the assistant — its comment, the session card, the
+      // queue of positions it pushed. The Board itself has no switch: it is always there.
+      assistant: featureOn(data, 'assistant_enabled'),
+      // Also whether the Board's position panel has a Repertoire section.
+      repertoire: featureOn(data, 'repertoire_enabled'),
     }
   }, [data])
 }

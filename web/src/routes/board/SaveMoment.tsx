@@ -1,8 +1,9 @@
 /**
- * "Save this moment" — the live board, written down.
+ * "Save this moment" — the board, written down.
  *
- * The one thing this screen could not do: something happens on the coach-driven board and
- * there is nowhere to put the thought about it. `POST /notes {from_live: true}` snapshots
+ * Something happens on the board — a line the owner found, a position the assistant put up
+ * — and this is where the thought about it goes. Useful with or without an assistant, so
+ * it is always in the bar. `POST /notes {from_live: true}` snapshots
  * the board on the backend rather than here — its FEN, the game it is following and, off
  * the mainline, the departure as a kept line — so the note is pinned to what was actually
  * on the board at that instant and not to whatever this tab last received.
@@ -83,7 +84,7 @@ export function SaveMoment({ active }: SaveMomentProps) {
         title={
           active
             ? t`Write a note about the position on the board`
-            : t`Nothing is on the board to write about`
+            : t`Play a move or set up a position first`
         }
         onClick={() => {
           setSaved(null)

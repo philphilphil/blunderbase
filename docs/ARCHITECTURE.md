@@ -830,9 +830,13 @@ The UI refetches on reconnect.
 ## The live session
 
 `services/live.py` is one board held in memory, because there is one owner: the game and
-ply the coach is showing, or an ad-hoc FEN with the moves played on top of it, plus arrows,
-highlights and a comment. The MCP tools `show_game`, `show_position`, `make_move` and
-`annotate` drive it and `GET /live` reads it; every mutation publishes `live.updated`
+ply the coach is showing, a pasted PGN or FEN, or an ad-hoc FEN with the moves played on
+top of it, plus arrows, highlights and a comment. The web app calls it the Board
+(`routes/board`, `/board`) and it is always there; the owner plays on it through
+`POST /live/move`, steps along its one line through `POST /live/cursor/{n}` and sets it up
+through `POST /live/setup`, while the MCP tools `show_game`, `show_position`, `make_move` and
+`annotate` drive the same state, and `GET /live` reads it. `driver` says which of the two
+last changed it. Every mutation publishes `live.updated`
 carrying the *whole* new state, so a socket that has the event never needs the route again.
 The state lives on the server rather than in the socket, which is what makes a refresh or a
 reconnect restore it: the page fetches `/live` once and follows the events.

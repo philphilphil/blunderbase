@@ -1,13 +1,14 @@
 import { QueryClient } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Providers } from '@/app/Providers'
-import type { RepertoireTree } from '@/lib/api/types'
+import type { NoteResponse, RepertoireTree } from '@/lib/api/types'
 
 import { RepertoirePage } from './RepertoirePage'
+import { REPERTOIRE_VIEW_KEY, resetRepertoireView } from './viewMode'
 
 // chessground needs a laid-out box jsdom will not give it, and what these tests are about
 // is the position and the writes, not chessground's rendering — so the board is stood in
@@ -77,6 +78,7 @@ const WHITE_TREE: RepertoireTree = {
   ],
 }
 
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -90,7 +92,12 @@ function json(body: unknown, status = 200): Response {
  * `gate` holds the POSTs open, which is how a write still being in flight is expressed: the
  * page's own ordering rules are about what it does before an answer comes back.
  */
-function stubApi(tree: RepertoireTree = WHITE_TREE, gate?: Promise<unknown>) {
+function stubApi(
+  tree: RepertoireTree = WHITE_TREE,
+  gate?: Promise<unknown>,
+  /** The notes the position panel's endpoint reports for whatever position is asked. */
+  notes: NoteResponse[] = [],
+) {
   const seen: { url: string; method: string; body: unknown }[] = []
   vi.stubGlobal(
     'fetch',
@@ -112,7 +119,26 @@ function stubApi(tree: RepertoireTree = WHITE_TREE, gate?: Promise<unknown>) {
       if (method === 'DELETE' && url.includes('/repertoire/moves/')) {
         return new Response(null, { status: 204 })
       }
+      if (url.includes('/positions/knowledge')) {
+        return json({
+          fen: START_FEN,
+          side_to_move: 'white',
+          notes,
+          games: { total: 0, wins: 0, draws: 0, losses: 0, score: null, reference_games: 0, recent: [] },
+          repertoire: [],
+        })
+      }
       if (url.includes('/repertoire/')) return json(tree)
+      // The owner's games through the position: twelve of them went 1.e4.
+      if (url.includes('/explorer')) {
+        return json({
+          path: [],
+          totals: { games: 12 },
+          moves: [{ uci: 'e2e4', san: 'e4', games: 12, wins: 7, draws: 1, losses: 4, score: 0.625 }],
+          main_line: [],
+          book_depth: 0,
+        })
+      }
       return json({ error: 'not_found', detail: url }, 404)
     }),
   )
@@ -134,20 +160,169 @@ function renderPage(entry = '/repertoire') {
   )
 }
 
+// The view is a per-browser preference held in a module; a test that switches it must not
+// hand the next one the tree.
+afterEach(() => {
+  try {
+    window.localStorage.removeItem(REPERTOIRE_VIEW_KEY)
+  } catch {
+    // No storage in this environment: the module's cache is all there is to forget.
+  }
+  resetRepertoireView()
+})
+
 describe('RepertoirePage', () => {
-  it('renders the stored tree as movetext and asks for the colour in the URL', async () => {
+  it('shows what follows the board, with the note, the lines and the games of each move', async () => {
     const seen = stubApi()
     renderPage('/repertoire?color=white')
 
-    expect(await screen.findByText('1.e4')).toBeInTheDocument()
-    expect(screen.getByText('1…e5')).toBeInTheDocument()
-    expect(screen.getByText('1…c5')).toBeInTheDocument()
-    expect(screen.getByText('2.Nf3')).toBeInTheDocument()
-    expect(seen[0].url).toContain('/repertoire/white')
+    const row = await screen.findByRole('row', { name: /1\.e4/ })
+    // The move's own comment, the two lines that run through it, and the owner's games.
+    expect(row).toHaveTextContent('the move I actually play')
+    expect(within(row).getAllByRole('cell')[2]).toHaveTextContent('2')
+    await waitFor(() => expect(within(row).getAllByRole('cell')[3]).toHaveTextContent('12'))
+    expect(screen.getByText('Your move here')).toBeInTheDocument()
+    // Only the moves from this position: the replies are a move away.
+    expect(screen.queryByText(/e5/)).not.toBeInTheDocument()
+    expect(seen.some((call) => call.url.includes('/repertoire/white'))).toBe(true)
+    expect(seen.some((call) => call.url.includes('/explorer') && call.url.includes('color=white'))).toBe(true)
     // The board looks at the repertoire's own colour without being flipped, and a page
     // opened with no line stands on the initial array.
     expect(screen.getByTestId('board')).toHaveAttribute('data-orientation', 'white')
     expect(screen.getByTestId('board')).toHaveAttribute('data-fen', START_FEN)
+
+    vi.unstubAllGlobals()
+  })
+
+  it('plays a move from its row, and names the replies as replies', async () => {
+    const user = userEvent.setup()
+    stubApi()
+    renderPage('/repertoire')
+
+    await user.click(await screen.findByRole('row', { name: /1\.e4/ }))
+
+    expect(await screen.findByText('Replies you have prepared for')).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /1…e5/ })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /1…c5/ })).toBeInTheDocument()
+    expect(screen.getByTestId('board')).toHaveAttribute('data-last-move', 'e2e4')
+
+    vi.unstubAllGlobals()
+  })
+
+  it('walks to the next fork in one press', async () => {
+    const user = userEvent.setup()
+    stubApi()
+    renderPage('/repertoire?line=e2e4,e7e5')
+
+    await user.click(await screen.findByRole('button', { name: 'Next fork' }))
+
+    // 2.Nf3 is the only move, and the line ends on it.
+    await waitFor(() =>
+      expect(screen.getByTestId('board')).toHaveAttribute('data-last-move', 'g1f3'),
+    )
+    expect(screen.getByText(/The line ends here/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next fork' })).toBeDisabled()
+
+    vi.unstubAllGlobals()
+  })
+
+  it('prints the whole repertoire as a tree that only branches at forks', async () => {
+    const user = userEvent.setup()
+    stubApi()
+    renderPage('/repertoire')
+
+    await user.click(await screen.findByRole('radio', { name: 'All lines' }))
+
+    expect(screen.getByRole('button', { name: /^1\.e4\s*has a comment$/ })).toBeInTheDocument()
+    // The reply and the answer to it share a row; the sideline has its own.
+    const reply = screen.getByRole('button', { name: '1…e5' })
+    expect(reply.parentElement).toContainElement(screen.getByRole('button', { name: '2.Nf3' }))
+    expect(reply.parentElement).not.toContainElement(screen.getByRole('button', { name: '1…c5' }))
+    expect(screen.getByText('2 lines')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '2.Nf3' }))
+    await waitFor(() =>
+      expect(screen.getByTestId('board')).toHaveAttribute('data-last-move', 'g1f3'),
+    )
+    const lines = within(screen.getByRole('group', { name: 'Repertoire lines' }))
+    expect(lines.getByRole('button', { name: '2.Nf3' })).toHaveAttribute('aria-current', 'true')
+
+    vi.unstubAllGlobals()
+  })
+
+  it('filters the tree to the lines with no answer yet, and folds a fork', async () => {
+    const user = userEvent.setup()
+    stubApi()
+    renderPage('/repertoire')
+
+    await user.click(await screen.findByRole('radio', { name: 'All lines' }))
+    // 1…c5 is where the white repertoire stops on Black's move.
+    await user.click(screen.getByRole('button', { name: 'No answer yet' }))
+    // With one reply left, 1.e4 c5 is a single row and the reply takes no number.
+    expect(screen.getByRole('button', { name: 'c5' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /e5/ })).not.toBeInTheDocument()
+    expect(screen.getByText('1 of 2 lines')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'No answer yet' }))
+    await user.click(screen.getByRole('button', { name: 'Fold this branch' }))
+    expect(screen.queryByRole('button', { name: '1…e5' })).not.toBeInTheDocument()
+    expect(screen.getByText('2 lines folded')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Unfold all' }))
+    expect(screen.getByRole('button', { name: '1…e5' })).toBeInTheDocument()
+
+    vi.unstubAllGlobals()
+  })
+
+  it('finds a line by a word from its note', async () => {
+    const user = userEvent.setup()
+    stubApi()
+    renderPage('/repertoire')
+
+    await user.click(await screen.findByRole('radio', { name: 'All lines' }))
+    await user.type(screen.getByRole('textbox', { name: /Filter lines/ }), 'nf3')
+    expect(screen.getByRole('button', { name: '2.Nf3' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '1…c5' })).not.toBeInTheDocument()
+
+    await user.clear(screen.getByRole('textbox', { name: /Filter lines/ }))
+    await user.type(screen.getByRole('textbox', { name: /Filter lines/ }), 'no such thing')
+    expect(screen.getByText('No line matches.')).toBeInTheDocument()
+
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the notes written on the position under the comment box, and nothing else of the panel', async () => {
+    const written = {
+      id: 7,
+      text: 'the Alapin keeps it simple',
+      tags: [],
+      fen: 'x',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    } as NoteResponse
+    const seen = stubApi(WHITE_TREE, undefined, [written])
+    renderPage('/repertoire?color=white&line=e2e4,c7c5')
+
+    expect(await screen.findByText('the Alapin keeps it simple')).toBeInTheDocument()
+    expect(screen.getByText('Your notes on this position')).toBeInTheDocument()
+    expect(screen.queryByText('What you know here')).not.toBeInTheDocument()
+    expect(screen.queryByText('None of your games reached this position')).not.toBeInTheDocument()
+    // Asked for the position on the board: after 1.e4 c5.
+    const asked = seen.find((call) => call.url.includes('/positions/knowledge'))
+    expect(decodeURIComponent(asked!.url.replace(/\+/g, ' '))).toContain(
+      'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq',
+    )
+
+    vi.unstubAllGlobals()
+  })
+
+  it('says nothing about notes while the position has none', async () => {
+    stubApi()
+    renderPage('/repertoire?color=white&line=e2e4')
+
+    expect(await screen.findByText(/Repertoire comment on/)).toBeInTheDocument()
+    expect(screen.queryByText('Your notes on this position')).not.toBeInTheDocument()
+    expect(screen.queryByText('No notes on this position')).not.toBeInTheDocument()
 
     vi.unstubAllGlobals()
   })
@@ -320,7 +495,8 @@ describe('RepertoirePage', () => {
     expect(patch?.body).toEqual({ promote: true })
 
     // The mainline reply has nothing to promote.
-    await user.click(screen.getByText('1…e5'))
+    await user.click(screen.getByRole('radio', { name: 'All lines' }))
+    await user.click(screen.getByRole('button', { name: '1…e5' }))
     await waitFor(() => expect(screen.queryByText('Promote to main')).not.toBeInTheDocument())
 
     vi.unstubAllGlobals()

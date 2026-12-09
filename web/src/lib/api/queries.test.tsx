@@ -14,8 +14,10 @@ import {
   useAddToCollection,
   useCollectionOverview,
   useGameColumnsPref,
+  usePositionKnowledge,
   useSaveGameColumns,
   useUpdateCollection,
+  useUpdateRepertoireMove,
 } from './queries'
 import { SERVER_CAPABILITIES, type GameColumns } from './types'
 
@@ -25,6 +27,8 @@ const fake = vi.hoisted(() => ({
   getCollectionOverview: vi.fn(),
   getGameColumns: vi.fn(),
   saveGameColumns: vi.fn(),
+  getPositionKnowledge: vi.fn(),
+  updateRepertoireMove: vi.fn(),
 }))
 vi.mock('./endpoints', () => fake)
 vi.mock('@/lib/toast', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }))
@@ -119,6 +123,58 @@ describe('useCollectionOverview', () => {
     expect(queryKeys.collectionOverview()[0]).toBe(root)
     await act(() => client.invalidateQueries({ queryKey: queryKeys.collections() }))
     expect(fake.getCollectionOverview).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('usePositionKnowledge', () => {
+  const FIRST = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+  const SECOND = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+
+  beforeEach(() => fake.getPositionKnowledge.mockReset())
+
+  it('keeps the last square’s answer up while the next one loads', async () => {
+    const { wrapper } = harness()
+    let answerSecond!: (value: unknown) => void
+    fake.getPositionKnowledge
+      .mockResolvedValueOnce({ fen: 'first' })
+      .mockReturnValueOnce(new Promise((resolve) => (answerSecond = resolve)))
+    const { result, rerender } = renderHook(({ fen }) => usePositionKnowledge(fen), {
+      wrapper,
+      initialProps: { fen: FIRST },
+    })
+    await waitFor(() => expect(result.current.data).toEqual({ fen: 'first' }))
+
+    rerender({ fen: SECOND })
+
+    await waitFor(() => expect(fake.getPositionKnowledge).toHaveBeenLastCalledWith(SECOND))
+    expect(result.current.data).toEqual({ fen: 'first' })
+    expect(result.current.isPlaceholderData).toBe(true)
+    await act(async () => answerSecond({ fen: 'second' }))
+    await waitFor(() => expect(result.current.data).toEqual({ fen: 'second' }))
+    expect(result.current.isPlaceholderData).toBe(false)
+  })
+
+  it('is refreshed by every note frame, which names the explorer root', () => {
+    const key = queryKeys.positionKnowledge(FIRST)
+    for (const event of ['note.created', 'note.updated', 'note.deleted'] as const) {
+      const keys = invalidationsFor({ event, note_id: 1 } as never)
+      expect(keys.some((prefix) => prefix.every((part, index) => part === key[index]))).toBe(true)
+    }
+  })
+
+  it('is refreshed by a repertoire write, which the explorer ignores', async () => {
+    const { wrapper } = harness()
+    fake.getPositionKnowledge.mockResolvedValue({ fen: 'first' })
+    fake.updateRepertoireMove.mockResolvedValue({ id: 5 })
+    const { result } = renderHook(
+      () => ({ knowledge: usePositionKnowledge(FIRST), update: useUpdateRepertoireMove() }),
+      { wrapper },
+    )
+    await waitFor(() => expect(result.current.knowledge.data).toBeDefined())
+
+    await act(() => result.current.update.mutateAsync({ id: 5, body: { comment: 'x' } }))
+
+    await waitFor(() => expect(fake.getPositionKnowledge).toHaveBeenCalledTimes(2))
   })
 })
 

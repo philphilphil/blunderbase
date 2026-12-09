@@ -547,7 +547,7 @@ function Origin({ row }: { row: NoteRow }) {
     )
   }
   if (row.source === 'mcp') return <Trans>via MCP</Trans>
-  if (row.source === 'live') return <Trans>from the live board</Trans>
+  if (row.source === 'live') return <Trans>from the Board</Trans>
   return <Trans>from the explorer</Trans>
 }
 

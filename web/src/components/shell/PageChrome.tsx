@@ -39,7 +39,7 @@ export interface PageChromeValue {
   back: PageBack | null
   /**
    * The manual page this screen is written up in — `guide/analysis`, or
-   * `guide/explorer#build-a-repertoire` for a heading inside one. The rail's Manual link
+   * `guide/settings#features` for a heading inside one. The rail's Manual link
    * (`SideNav`) opens it; a page that sets nothing gets the manual's front page.
    */
   manual: string | null

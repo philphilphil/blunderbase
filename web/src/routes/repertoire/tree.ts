@@ -16,19 +16,6 @@
  */
 import type { RepertoireNode } from '@/lib/api/types'
 
-/** One printed line of the tree pane. */
-export interface RepertoireRow {
-  node: RepertoireNode
-  /** The full UCI path from the initial array — what clicking the row sets `?line=` to. */
-  path: string[]
-  /** Absolute, like `LineStep.ply`: 0 is White's first move. */
-  ply: number
-  /** How far the row is indented: 0 is the main line, each sideline adds one. */
-  depth: number
-  /** Whether this move is the main move among its own siblings. */
-  main: boolean
-}
-
 /** Siblings in printing order: `rank` first, `id` as the tie-break. */
 export function sortSiblings(nodes: readonly RepertoireNode[]): RepertoireNode[] {
   return [...nodes].sort((left, right) => left.rank - right.rank || left.id - right.id)
@@ -106,38 +93,119 @@ export function countNodes(roots: readonly RepertoireNode[]): number {
   return roots.reduce((total, node) => total + 1 + countNodes(childrenOf(node)), 0)
 }
 
-/**
- * The whole tree in movetext order.
- *
- * A sideline prints immediately after the move it is an alternative to and before that
- * move's own continuation — the order a PGN writes its parentheses in — so a branch reads
- * as "…or this instead" rather than as a second game appended to the end of the first.
- * Only sidelines indent; following the main line down the page costs no horizontal space
- * however deep it runs, which is what makes a twenty-move main line legible at all.
- */
-export function flattenTree(roots: readonly RepertoireNode[]): RepertoireRow[] {
-  return flatten(roots, [], 0, 0)
+/** How many finished lines run through a move: its leaves, and one for a leaf itself. */
+export function countLines(node: RepertoireNode): number {
+  const children = childrenOf(node)
+  if (children.length === 0) return 1
+  return children.reduce((total, child) => total + countLines(child), 0)
 }
 
-function flatten(
-  nodes: readonly RepertoireNode[],
-  prefix: readonly string[],
-  ply: number,
-  depth: number,
-): RepertoireRow[] {
-  const ordered = sortSiblings(nodes)
-  if (ordered.length === 0) return []
-
-  const [main, ...sidelines] = ordered
-  const mainPath = [...prefix, main.uci]
-  const rows: RepertoireRow[] = [{ node: main, path: mainPath, ply, depth, main: true }]
-
-  for (const side of sidelines) {
-    const sidePath = [...prefix, side.uci]
-    rows.push({ node: side, path: sidePath, ply, depth: depth + 1, main: false })
-    rows.push(...flatten(childrenOf(side), sidePath, ply + 1, depth + 1))
+/**
+ * The first comment at or below a move, as far as the line has no choice in it.
+ *
+ * A row of the "from here" table stands for everything up to the next fork, and the
+ * comment that explains a reply is often written a move or two later, on the owner's own
+ * answer — so the row shows the first one found before the line branches.
+ */
+export function leadingComment(node: RepertoireNode): string {
+  let at = node
+  for (;;) {
+    if (at.comment) return at.comment
+    const children = childrenOf(at)
+    if (children.length !== 1) return ''
+    at = children[0]
   }
+}
 
-  rows.push(...flatten(childrenOf(main), mainPath, ply + 1, depth))
-  return rows
+/**
+ * Where the line next has a choice in it, or ends: the path walked forward for as long as
+ * exactly one move follows. Null when it cannot move — no single continuation, or the line
+ * has left the repertoire.
+ */
+export function nextFork(
+  roots: readonly RepertoireNode[],
+  ucis: readonly string[],
+): string[] | null {
+  let children = childrenAt(roots, ucis)
+  if (children.length !== 1) return null
+  const path = [...ucis]
+  while (children.length === 1) {
+    path.push(children[0].uci)
+    children = childrenOf(children[0])
+  }
+  return path
+}
+
+/** One move of a run, with what a click on it needs. */
+export interface RunMove {
+  node: RepertoireNode
+  /** The full UCI path from the initial array — what clicking the move sets `?line=` to. */
+  path: string[]
+  /** Absolute, like `LineStep.ply`: 0 is White's first move. */
+  ply: number
+}
+
+/**
+ * A stretch of the tree with no choice in it, and what branches off its last move.
+ *
+ * This is the unit the tree view prints: a repertoire is mostly moves that have exactly
+ * one continuation, so a row per move spends the page on rows that decide nothing. A run
+ * is one row; a new row starts only where the tree forks.
+ */
+export interface RepertoireRun {
+  moves: RunMove[]
+  branches: RepertoireRun[]
+  /** How many finished lines run through it — what a folded run says it is hiding. */
+  lines: number
+}
+
+/** The whole tree as runs, siblings in printing order, the main move first. */
+export function collapseTree(
+  roots: readonly RepertoireNode[],
+  prefix: readonly string[] = [],
+): RepertoireRun[] {
+  return sortSiblings(roots).map((start) => {
+    const moves: RunMove[] = []
+    let node = start
+    let path = [...prefix, start.uci]
+    for (;;) {
+      moves.push({ node, path, ply: path.length - 1 })
+      const children = childrenOf(node)
+      if (children.length !== 1) break
+      node = children[0]
+      path = [...path, node.uci]
+    }
+    return {
+      moves,
+      branches: childrenOf(node).length > 1 ? collapseTree(childrenOf(node), path) : [],
+      lines: countLines(start),
+    }
+  })
+}
+
+/**
+ * The tree with only the finished lines `keep` says yes to, and the moves that lead to
+ * them. A line is the nodes from the first move to a leaf, in order.
+ *
+ * Filters are asked of whole lines rather than of moves because a line is what the owner
+ * is looking for — "the ones I wrote something on", "the ones that stop on the opponent's
+ * move" — and a tree pruned move by move would keep fragments that reach nowhere.
+ */
+export function pruneTree(
+  roots: readonly RepertoireNode[],
+  keep: (line: readonly RepertoireNode[]) => boolean,
+  prefix: readonly RepertoireNode[] = [],
+): RepertoireNode[] {
+  const kept: RepertoireNode[] = []
+  for (const node of roots) {
+    const line = [...prefix, node]
+    const children = childrenOf(node)
+    if (children.length === 0) {
+      if (keep(line)) kept.push(node)
+      continue
+    }
+    const below = pruneTree(children, keep, line)
+    if (below.length > 0) kept.push({ ...node, children: below })
+  }
+  return kept
 }

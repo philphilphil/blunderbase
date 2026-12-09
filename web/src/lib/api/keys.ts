@@ -130,6 +130,15 @@ export const queryKeys = {
     fen,
     query,
   ],
+  /**
+   * What the owner knows about a position (`/positions/knowledge`), one entry per square.
+   * A corner of `['explorer']` on purpose: everything that makes the explorer stale — any
+   * note written, a finished analysis, a collection or a correspondence move — moves this
+   * answer too, so it rides on those invalidations rather than being listed beside them.
+   * Repertoire writes are the one thing the explorer ignores, so they name `positionKnowledgeAll`.
+   */
+  positionKnowledgeAll: (): QueryKey => ['explorer', 'knowledge'],
+  positionKnowledge: (fen: string): QueryKey => ['explorer', 'knowledge', fen],
 
   /**
    * The outside books — Lichess's masters and rated databases, read through

@@ -117,9 +117,10 @@ plugins:
             Analysing a game: Eine Partie analysieren
             Collections: Sammlungen
             Explorer: Explorer
+            Repertoire: Repertoire
             Statistics: Statistiken
             Notes: Notizen
-            Live: Live
+            Board: Brett
             Correspondence: Fernschach
             Library: Bibliothek
             Analysis: Analyse
@@ -150,9 +151,10 @@ nav:
       - Analysing a game: guide/game.md
       - Collections: guide/collections.md
       - Explorer: guide/explorer.md
+      - Repertoire: guide/repertoire.md
       - Statistics: guide/stats.md
       - Notes: guide/notes.md
-      - Live: guide/live.md
+      - Board: guide/board.md
       - Correspondence: guide/correspondence.md
       - Library: guide/library.md
       - Analysis: guide/analysis.md

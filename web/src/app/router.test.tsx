@@ -30,6 +30,7 @@ vi.mock('./lazyRoutes', () => {
   return {
     AccountSettingsPage: page('AccountSettingsPage'),
     AnalysisPage: page('AnalysisPage'),
+    BoardPage: page('BoardPage'),
     AnalysisSettingsPage: page('AnalysisSettingsPage'),
     CollectionsPage: page('CollectionsPage'),
     CorrespondenceGamePage: page('CorrespondenceGamePage'),
@@ -44,7 +45,6 @@ vi.mock('./lazyRoutes', () => {
     GeneralSettingsPage: page('GeneralSettingsPage'),
     ImportPage: page('ImportPage'),
     LibraryManagePage: page('LibraryManagePage'),
-    LivePage: page('LivePage'),
     MachinesPage: page('MachinesPage'),
     McpPage: page('McpPage'),
     NotesPage: page('NotesPage'),
@@ -55,7 +55,7 @@ vi.mock('./lazyRoutes', () => {
 })
 
 /** Every optional feature on unless a test says otherwise: most of these are about paths. */
-const ALL_ON = { correspondence_enabled: 1, assistant_enabled: 1 }
+const ALL_ON = { correspondence_enabled: 1, assistant_enabled: 1, repertoire_enabled: 1 }
 
 function go(
   path: string,
@@ -108,12 +108,30 @@ describe('the settings routes', () => {
   })
 })
 
+describe('the board', () => {
+  it.each([
+    [{ assistant_enabled: 0 }],
+    [{ assistant_enabled: null }],
+    [{ assistant_enabled: 1 }],
+  ])('opens /board whatever the assistant is (%o)', (settings) => {
+    go('/board', SERVER_CAPABILITIES, settings)
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/board$/)
+    expect(screen.getByRole('heading', { name: 'BoardPage' })).toBeInTheDocument()
+  })
+
+  it('sends the old /live to /board', () => {
+    go('/live', SERVER_CAPABILITIES, { assistant_enabled: 0 })
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/board$/)
+    expect(screen.getByRole('heading', { name: 'BoardPage' })).toBeInTheDocument()
+  })
+})
+
 describe('the routes behind Settings › Features', () => {
   it.each([
-    ['/live', 'LivePage'],
     ['/correspondence', 'CorrespondencePage'],
     ['/correspondence/7', 'CorrespondenceGamePage'],
     ['/settings/correspondence', 'CorrespondenceSettingsPage'],
+    ['/repertoire', 'RepertoirePage'],
   ])('opens %s while its feature is on', (path, page) => {
     go(path)
     expect(screen.getByTestId('where')).toHaveTextContent(path)
@@ -121,12 +139,12 @@ describe('the routes behind Settings › Features', () => {
   })
 
   it.each([
-    ['/live', { assistant_enabled: 0 }],
-    ['/live', { assistant_enabled: null }],
     ['/correspondence', { correspondence_enabled: 0 }],
     ['/correspondence/7', {}],
     ['/settings/correspondence', { correspondence_enabled: 0 }],
     ['/analysis/correspondence', { correspondence_enabled: 0 }],
+    ['/repertoire', { repertoire_enabled: 0 }],
+    ['/repertoire', {}],
   ])('sends %s to Features while it is off', (path, settings) => {
     go(path, SERVER_CAPABILITIES, settings)
     expect(screen.getByTestId('where')).toHaveTextContent('/settings/features')
@@ -134,8 +152,8 @@ describe('the routes behind Settings › Features', () => {
   })
 
   it('waits for the settings rather than bouncing a bookmark on a guess', () => {
-    go('/live', SERVER_CAPABILITIES, null)
-    expect(screen.getByTestId('where')).toHaveTextContent('/live')
+    go('/correspondence', SERVER_CAPABILITIES, null)
+    expect(screen.getByTestId('where')).toHaveTextContent('/correspondence')
     expect(screen.queryByRole('heading')).not.toBeInTheDocument()
   })
 

@@ -53,19 +53,20 @@ you can switch without leaving the page you are on.
 ## Features
 
 **Settings › Features** switches on the parts of Blunderbase you do not need to import and
-read your games. On a new installation both are off, so a first look shows what
+read your games. On a new installation all three are off, so a first look shows what
 everyone uses and nothing else; an installation that was already in use when this page
-arrived kept the AI assistant on. Each switch takes effect as you
+arrived kept the AI assistant on, and one that already held a repertoire kept that. Each switch takes effect as you
 throw it: there is nothing to save and nothing to restart.
 
 | Feature | What you get |
 |---|---|
 | **Correspondence** | [Correspondence mode](correspondence.md): games played over days or weeks, each with a tree of candidate lines your engines search. Adds **Correspondence** to the sidebar, with the games waiting on your move, and its page of numbers under Settings |
-| **AI assistant** | Lets Claude or any MCP client read this database the way the app does, see [AI assistant](coach.md). Adds **Live** to the sidebar: the [live board](live.md), which your assistant drives while you talk, showing games and positions, playing moves and drawing on it. Off, `/mcp` turns every client away and no key can be made; the keys you already made are kept and work again once it is back on |
+| **AI assistant** | Lets Claude or any MCP client read this database the way the app does, see [AI assistant](coach.md). Adds the assistant's panels to the [Board](board.md), which your assistant can then drive while you talk, showing games and positions, playing moves and drawing on it. Off, `/mcp` turns every client away and no key can be made; the keys you already made are kept and work again once it is back on |
+| **Repertoire** | [The repertoire](repertoire.md): one tree of the openings you mean to play as White and one as Black, built by playing the moves, with a comment on each. Adds **Repertoire** to the sidebar under **Explorer**, and its section to the position panel on the [Board](board.md#what-you-know-here). It has no drills |
 
 Switched off, a feature leaves the sidebar and the command palette, and its pages send you
-here. Nothing stored is deleted: correspondence games, their trees and your notes are all
-still there when you switch it back on. The public demo has no **AI assistant** row, since
+here. Nothing stored is deleted: correspondence games, their trees, your repertoire and your
+notes are all still there when you switch it back on. The public demo has no **AI assistant** row, since
 it serves no MCP at all.
 
 ## Analysis
@@ -289,7 +290,22 @@ screen you are on.
 | `/` | Search the library |
 | `Esc` | Leave the search box, keeping what was typed |
 
-### Walking a line in the explorer
+### The Board
+
+The [Board](board.md) takes the game view's own keys, as far as they make sense without a
+stored game behind them.
+
+| Key | Does |
+|---|---|
+| `←` `→` | One move back, one move on |
+| `⇧←` `⇧→` | Five moves back, five moves on |
+| `Home` `End` | The starting position, the last move |
+| `F` | Flip the board |
+| `E` | The live engine on this position |
+| `Space` | Play the engine's move onto the board |
+| `S` | Board settings |
+
+### Walking a line in the explorer and the repertoire
 
 | Key | Does |
 |---|---|

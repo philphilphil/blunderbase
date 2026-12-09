@@ -157,7 +157,12 @@ class AppSettings(BaseModel):
     assistant_enabled: int | None = Field(
         default=None,
         description="1 if the AI assistant is on; while it is off the served `/mcp` answers "
-        "403, no MCP key can be minted and the live board is hidden",
+        "403, no MCP key can be minted and the Board hides the assistant's panels",
+    )
+    repertoire_enabled: int | None = Field(
+        default=None,
+        description="1 if the repertoire is on; its page, its section of the Board's position "
+        "panel and its MCP tools exist only while it is",
     )
     correspondence_multipv: int | None = Field(
         default=None, description="how many lines a correspondence search keeps, 1 to 5"
@@ -223,6 +228,9 @@ class AppSettingsUpdate(Input):
     )
     assistant_enabled: int | None = Field(
         default=None, description="1 to open `/mcp` to the AI assistant, 0 or null to close it"
+    )
+    repertoire_enabled: int | None = Field(
+        default=None, description="1 to show the repertoire, 0 or null to hide it"
     )
     correspondence_multipv: int | None = Field(
         default=None, description="1 to 5 lines per correspondence search"
@@ -1798,11 +1806,75 @@ class RepertoireLineAdded(Payload):
     tip: RepertoireMoveResponse
 
 
+class RepertoireImport(Input):
+    """A PGN to replace one colour's repertoire with: one game with variations, or many."""
+
+    pgn: str = Field(min_length=1)
+
+
+class RepertoireImported(Payload):
+    """What an import did: how many moves the repertoire holds now, and how many it lost."""
+
+    color: str
+    moves: int
+    replaced: int = 0
+
+
 class RepertoireMoveUpdate(Input):
     """An edit to one move. `comment: null` clears it; leaving it out leaves it alone."""
 
     comment: str | None = None
     promote: bool = False
+
+
+# --- position knowledge ---------------------------------------------------
+
+
+class PositionKnowledgeGames(Payload):
+    """The owner's games through the position: the whole count, its score, the newest few.
+
+    `total` and the score are the explorer's totals for the position; `recent` is
+    `find_positions`' rows, capped, so `total` can be larger than the list. `score` is the
+    owner's points per decided game (0..1), null with nothing decided. `reference_games` is
+    how many model games stand in the position too — a count, never a list.
+    """
+
+    total: int = 0
+    wins: int = 0
+    draws: int = 0
+    losses: int = 0
+    score: float | None = None
+    reference_games: int = 0
+    recent: list[PositionOccurrence] = Field(default_factory=list)
+
+
+class PositionRepertoire(Payload):
+    """What one colour's repertoire says at the position.
+
+    `moves` are its continuations from here in `rank` order, `comment` is written on the
+    move that reached the position (`""` for none) and `line` is the UCI path the tree
+    reaches it by — empty at the start position, whose continuations are the first moves.
+    """
+
+    color: Color
+    line: list[str] = Field(default_factory=list)
+    comment: str = ""
+    moves: list[RepertoireMoveResponse] = Field(default_factory=list)
+
+
+class PositionKnowledge(Payload):
+    """`services.position_knowledge.position_knowledge`: what the owner already knows here.
+
+    Every part is matched on the normalised position, so a transposition finds the same
+    notes, games and preparation as the move order they were written under. `repertoire`
+    holds an entry only for a colour whose tree contains the position.
+    """
+
+    fen: str
+    side_to_move: Color
+    notes: list[NoteResponse] = Field(default_factory=list)
+    games: PositionKnowledgeGames = Field(default_factory=PositionKnowledgeGames)
+    repertoire: list[PositionRepertoire] = Field(default_factory=list)
 
 
 # --- correspondence -------------------------------------------------------
@@ -2557,11 +2629,20 @@ class LiveGamePosition(BaseModel):
     uci: str | None = None
 
 
+class LiveLineMove(BaseModel):
+    """One move of the board's line, as the move list prints it."""
+
+    uci: str
+    san: str
+
+
 class LiveState(Payload):
-    """`services.live.get_state`: the board the coach is driving, whole.
+    """`services.live.get_state`: the board the owner and the coach share, whole.
 
     The page fetches this once on load or reconnect and follows `live.updated` from there,
-    which is why every field the socket carries is documented here too.
+    which is why every field the socket carries is documented here too. `line_moves` is the
+    whole line from `root_fen`, the moves ahead of the board included, and `line_cursor` is
+    how many of them the board has played.
     """
 
     position_index: int = 0
@@ -2572,13 +2653,39 @@ class LiveState(Payload):
     ply: int | None = None
     fen: str | None = None
     turn: str | None = None
+    root_fen: str | None = None
+    line_moves: list[LiveLineMove] = Field(default_factory=list)
+    line_cursor: int = 0
     moves: list[str] = Field(default_factory=list)
     last_move: str | None = None
     arrows: list[LiveArrow] = Field(default_factory=list)
     squares: list[LiveSquare] = Field(default_factory=list)
     text: str | None = None
+    # `assistant` or `owner`: who last changed the board. On air is the assistant driving.
+    driver: str | None = None
     viewer_count: int = 0
     updated_at: datetime | None = None
+
+
+class LiveMove(Input):
+    """A move the owner played on the board, in UCI (`e2e4`, `e7e8n`)."""
+
+    uci: str = Field(max_length=8)
+
+
+class LiveLine(Input):
+    """Several moves to play on the board in order, in UCI: an engine line up to a move."""
+
+    ucis: list[str] = Field(min_length=1, max_length=200)
+    # How many of them the board stands after; the rest stay ahead to step through.
+    stand: int | None = Field(default=None, ge=1)
+
+
+class LiveSetup(Input):
+    """A pasted FEN or PGN to set the board up from; the service tells the two apart and
+    says what is wrong with either, an empty paste included."""
+
+    text: str
 
 
 # --- search ----------------------------------------------------------------

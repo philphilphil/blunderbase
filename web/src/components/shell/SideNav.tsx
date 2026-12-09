@@ -58,6 +58,7 @@ import { StatusDot } from '@/components/badges/StatusDot'
 import { Button } from '@/components/ui/button'
 import {
   AnalysisIcon,
+  BoardIcon,
   CollectionsIcon,
   ComputeIcon,
   CorrespondenceIcon,
@@ -65,8 +66,8 @@ import {
   ExplorerIcon,
   GamesIcon,
   LibraryIcon,
-  LiveIcon,
   NotesIcon,
+  RepertoireIcon,
   SettingsIcon,
   StatsIcon,
 } from '@/components/icons/NavIcons'
@@ -118,25 +119,32 @@ const WORKSPACE: NavItem[] = [
   // one click from anywhere and each can show its record, not just its name.
   { to: '/collections', label: msg`Collections`, icon: CollectionsIcon },
   { to: '/explorer', label: msg`Explorer`, icon: ExplorerIcon },
-  // The repertoire page (`/repertoire`) is routed but not listed: its base version is in
-  // the code and still needs work before it is offered (issue #4). When it returns it goes
-  // here, next to Openings and not under it — the explorer says what the owner *has*
-  // played and the repertoire what they *mean* to play, a destination of its own rather
-  // than a cut of the explorer's tree.
+  // The repertoire, when it is switched on, is drawn here (`REPERTOIRE`).
   { to: '/stats', label: msg`Stats`, icon: StatsIcon },
   { to: '/notes', label: msg`Notes`, icon: NotesIcon },
+  // Last of the workspace, where Live stood when it was the assistant's alone: the board is
+  // where a thought from any of the screens above goes to be played out, and the one entry
+  // that can be on air (the assistant driving it) is the one nearest the conditional rows.
+  { to: '/board', label: msg`Board`, icon: BoardIcon },
 ]
 
 /**
- * The entries that are only there once the owner has switched them on under Settings ›
- * Features: the live board (with the AI assistant, `assistant_enabled`) and correspondence
- * mode (`correspondence_enabled`), both off on a fresh installation. Kept out of `WORKSPACE`
- * rather than filtered out of it, so that the list every reader of this file sees is the
- * list every install has, and the conditional entries say so by standing apart. They follow
- * Notes in this order when shown.
+ * The entry that is only there once the owner has switched it on under Settings ›
+ * Features: correspondence mode (`correspondence_enabled`), off on a fresh installation.
+ * Kept out of `WORKSPACE` rather than filtered out of it, so that the list every reader of
+ * this file sees is the list every install has, and the conditional entry says so by
+ * standing apart. It follows Board when shown.
  */
-const LIVE: NavItem = { to: '/live', label: msg`Live`, icon: LiveIcon }
 const CORRESPONDENCE: NavItem = { to: '/correspondence', label: msg`Correspondence`, icon: CorrespondenceIcon }
+
+/**
+ * The repertoire (`repertoire_enabled`), off on a fresh installation and apart from
+ * `WORKSPACE` for the reason Correspondence is. Unlike it, it is drawn straight after
+ * Explorer rather than at the end: the explorer says what the owner *has* played and the
+ * repertoire what they *mean* to play, so the two sit together — as a destination of its
+ * own, not a fold under Explorer, because it is not a cut of the explorer's tree.
+ */
+const REPERTOIRE: NavItem = { to: '/repertoire', label: msg`Repertoire`, icon: RepertoireIcon }
 
 /**
  * The data itself, what has been run over it, and how all of it is set up — in that order.
@@ -934,13 +942,16 @@ function NavSections({ features }: { features: Features }) {
   const { t } = useLingui()
   const games = useGames({ limit: 1 })
   const correspondence = features.correspondence
-  // The live session is asked for only while the board exists: with Live off there is no
-  // row to put "on air" beside, and every page would otherwise fetch `/live` for nothing.
-  const live = useLiveState({ enabled: features.live })
+  // "On air" is the assistant's mark — something it put on the board — so the session is
+  // asked for only while the assistant is on; with it off every page would otherwise fetch
+  // `/live` for a marker it would never draw.
+  const live = useLiveState({ enabled: features.assistant })
   const collections = useCollections().data?.collections ?? []
 
   const total = games.data?.total
-  const liveActive = live.data?.active === true
+  // On air is the assistant driving: a board the owner is playing on is not a broadcast.
+  const liveActive =
+    features.assistant && live.data?.active === true && live.data.driver !== 'owner'
 
   // Correspondence mode. The count beside the entry is the one number that decides whether
   // the owner has to do anything today — games waiting on *their* move — which is why it is
@@ -985,12 +996,22 @@ function NavSections({ features }: { features: Features }) {
     )
   }
 
+  const workspace = features.repertoire
+    ? WORKSPACE.flatMap((item) => (item.to === '/explorer' ? [item, REPERTOIRE] : [item]))
+    : WORKSPACE
+
   return (
     <>
-      {WORKSPACE.map((item) =>
-        entry(item, item.to === '/games' && total !== undefined ? total.toLocaleString() : undefined),
+      {workspace.map((item) =>
+        entry(
+          item,
+          item.to === '/games' && total !== undefined
+            ? total.toLocaleString()
+            : item.to === '/board' && liveActive
+              ? t`on air`
+              : undefined,
+        ),
       )}
-      {features.live ? entry(LIVE, liveActive ? t`on air` : undefined) : null}
       {correspondence ? (
         <Item
           item={CORRESPONDENCE}

@@ -183,8 +183,8 @@ you are in.
 Once a search has stayed on one position for ten seconds, the title bar shows it too, beside
 the analysis queue: a green dot, how long the engine has been on this position, and how many
 nodes it has looked at. Point at it for the engine and the depth. It goes when you stop the
-search or move, and comes back after ten seconds on the new position. The live board shows
-the same.
+search or move, and comes back after ten seconds on the new position. The
+[Board](board.md) shows the same.
 
 ## What a human would play
 
@@ -238,7 +238,7 @@ A note that came in from another game, because that game reached the same positi
 so under its text: **from** that game (**from the model game** for one that isn't yours),
 and the move it was written on when that game got there by another move order. That line
 is a link: it opens the other game at that move. A note written on the position alone says
-where instead — **from the explorer**, **from the live board** or **via MCP** — and links
+where instead — **from the explorer**, **from the Board** or **via MCP** — and links
 to that position in the explorer.
 
 Either way you can come straight back. The explorer offers **← Back to game**; another game

@@ -29,11 +29,14 @@ Reihenfolge.
 - [Sammlungen](guide/collections.md) – deine Gruppen von Partien, ihre Bilanz und ihre
   Regeln, Partien hineinlegen und herausnehmen.
 - [Explorer](guide/explorer.md) – dein eigener Eröffnungsbaum, die Lichess-Datenbanken,
-  Musterpartien, das Repertoire.
+  Musterpartien.
+- [Repertoire](guide/repertoire.md) – die Eröffnungen, die du spielen willst, ein Baum je
+  Farbe, mit einem Kommentar zu jedem Zug. Aus, bis du es einschaltest.
 - [Statistiken](guide/stats.md) – welche Berichte es gibt, welche Partien zählen, Zeitraum
   und Filter.
 - [Notizen](guide/notes.md) – woran eine Notiz hängt, wo sie auftaucht, die Notizseite.
-- [Live](guide/live.md) – das Brett, das ein MCP-Client steuert.
+- [Brett](guide/board.md) – ein Analysebrett zum Spielen und für eingefügte FEN oder PGN,
+  geteilt mit deinem KI-Assistenten.
 - [Fernschach](guide/correspondence.md) – die Partien, die du gerade spielst: Fristen, der
   Baum der Kandidatenzüge, das Abschließen. Aus, bis du es einschaltest.
 - [Bibliothek](guide/library.md) – Import von Lichess, Chess.com, FICS und PGN, automatische

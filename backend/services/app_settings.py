@@ -72,15 +72,18 @@ There is deliberately no engine setting for the mode: every enabled UCI engine i
 wherever an engine is chosen, and the analysis role's engine is the one preselected.
 
 **The optional features** — `assistant_enabled`, 0 or 1, and with
-`correspondence_enabled` above the two switches of Settings › Features. A new owner who
+`correspondence_enabled` above two of the switches of Settings › Features. A new owner who
 is shown everything at once reads none of it, so what is not needed to import and read
 games is off until it is asked for. The assistant off refuses `/mcp`, MCP's only door, and
-the minting of keys (`services.mcp_keys`). The live board has no switch of its own: only an
-MCP client can put anything on it, so the web app shows it exactly while the assistant is
-on. Off by default; an installation that existed before the switch did has it switched on
-by migration `0037_feature_switches`, so an upgrade takes nothing away. An ordinary member
-of `SETTINGS`, read where it is used — on every request to `/mcp`, so the switch takes
-effect without a restart.
+the minting of keys (`services.mcp_keys`). The Board (`services.live`) has no switch of its
+own: it is an analysis board the owner always has, and the web app shows the assistant's
+panels on it exactly while the assistant is on. Off by default; an installation that
+existed before the switch did has it switched on by migration `0037_feature_switches`, so
+an upgrade takes nothing away. An ordinary member of `SETTINGS`, read where it is used — on
+every request to `/mcp`, so the switch takes effect without a restart. The third switch,
+`repertoire_enabled`, hides the repertoire's page and its section of the Board's position
+panel (`services.position_knowledge` reads no tree while it is off); an installation that
+already held a repertoire move has it switched on by migration `0038_repertoire_switch`.
 
 **How many engine processes this host runs at once** — `analysis_concurrency`, the one cap
 the analysis workers, the analysis boards and the correspondence searches on this host all
@@ -200,9 +203,13 @@ HIDE_ENGINE_NEW_GAMES = "hide_engine_new_games"
 CORRESPONDENCE_ENABLED = "correspondence_enabled"
 CORRESPONDENCE_MULTIPV = "correspondence_multipv"
 # The other switch of Settings › Features: the AI assistant's door (`/mcp` and its keys),
-# and with it the live board only an assistant can drive. A flag like
+# and with it the assistant's panels on the Board. A flag like
 # `correspondence_enabled`, and a member of `SETTINGS` for the reason it is one.
 ASSISTANT_ENABLED = "assistant_enabled"
+# The repertoire: its rail entry and page, its section of the Board's position panel, and
+# its MCP tools. A flag for the reason the other two are: most owners keep their openings
+# in an app that drills them, and should not be shown a second place to put them.
+REPERTOIRE_ENABLED = "repertoire_enabled"
 # Engine processes this host may run at once — passes, boards and correspondence searches
 # together. Applied live (a save resizes the running workers) and overridden by the
 # environment variable of the same name; see the module docstring.
@@ -296,6 +303,7 @@ CORRESPONDENCE_ENABLED_DEFAULT = 0
 # importing and reading games needs and nothing else. An installation from before the
 # switch existed is turned on by its migration instead, so nobody loses a screen.
 ASSISTANT_ENABLED_DEFAULT = 0
+REPERTOIRE_ENABLED_DEFAULT = 0
 # Three candidate moves is the shape of correspondence work: the question is which of a
 # handful of moves survives a week of looking, not what the single best move is.
 CORRESPONDENCE_MULTIPV_DEFAULT = 3
@@ -440,6 +448,13 @@ SETTINGS: tuple[Setting, ...] = (
     Setting(
         key=ASSISTANT_ENABLED,
         default=ASSISTANT_ENABLED_DEFAULT,
+        low=FLAG_OFF,
+        high=FLAG_ON,
+        whole=True,
+    ),
+    Setting(
+        key=REPERTOIRE_ENABLED,
+        default=REPERTOIRE_ENABLED_DEFAULT,
         low=FLAG_OFF,
         high=FLAG_ON,
         whole=True,
@@ -896,6 +911,15 @@ def get_assistant_enabled(session: Session) -> bool:
     request without a restart.
     """
     return _flag(session, ASSISTANT_ENABLED)
+
+
+def get_repertoire_enabled(session: Session) -> bool:
+    """Whether the repertoire exists for this owner: its page, its place in the Board's
+    position panel and its MCP tools.
+
+    The stored trees are untouched by the switch; off only stops showing them.
+    """
+    return _flag(session, REPERTOIRE_ENABLED)
 
 
 def get_correspondence_multipv(session: Session) -> int:

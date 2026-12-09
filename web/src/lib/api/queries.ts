@@ -1126,6 +1126,30 @@ export function usePositionOccurrences(
   })
 }
 
+/**
+ * What the owner already knows about the position on a board — see
+ * `api.getPositionKnowledge`. Asked once per square and cached by it, so stepping back over
+ * a move costs nothing.
+ *
+ * The previous square's answer stays on screen while the next one is in flight
+ * (`placeholderData`): the panel is read beside a board somebody is moving on, and blanking
+ * it to a skeleton on every move would flash the whole column. `isPlaceholderData` says
+ * when what is shown belongs to the square before. Notes, analyses and repertoire edits
+ * invalidate it by key (`keys.positionKnowledge`).
+ */
+export function usePositionKnowledge(
+  fen: string,
+  options?: Options<Awaited<ReturnType<typeof api.getPositionKnowledge>>>,
+) {
+  return useQuery({
+    queryKey: queryKeys.positionKnowledge(fen),
+    queryFn: () => api.getPositionKnowledge(fen),
+    enabled: fen !== '',
+    placeholderData: (previous) => previous,
+    ...options,
+  })
+}
+
 // --- reference explorer ---------------------------------------------------
 
 /**
@@ -1235,6 +1259,16 @@ export function useImportReferenceGame(
 // --- repertoire -----------------------------------------------------------
 
 /**
+ * After any repertoire write: the trees, and every position-knowledge answer, which says
+ * what the repertoire holds at its square. The explorer's own invalidations cover that
+ * answer for everything else, but a repertoire write is no explorer event.
+ */
+function repertoireWritten(client: QueryClient): void {
+  void client.invalidateQueries({ queryKey: queryKeys.repertoire() })
+  void client.invalidateQueries({ queryKey: queryKeys.positionKnowledgeAll() })
+}
+
+/**
  * One colour's whole tree, in one request.
  *
  * The whole tree rather than a strip per position: a repertoire is small — hundreds of
@@ -1266,7 +1300,7 @@ export function useAddRepertoireLine(
       api.addRepertoireLine(color, body),
     ...options,
     onSuccess: (...args) => {
-      void client.invalidateQueries({ queryKey: queryKeys.repertoire() })
+      repertoireWritten(client)
       options?.onSuccess?.(...args)
     },
   })
@@ -1290,7 +1324,7 @@ export function useUpdateRepertoireMove(
       api.updateRepertoireMove(id, body),
     ...options,
     onSuccess: (...args) => {
-      void client.invalidateQueries({ queryKey: queryKeys.repertoire() })
+      repertoireWritten(client)
       options?.onSuccess?.(...args)
     },
   })
@@ -1303,7 +1337,35 @@ export function useDeleteRepertoireMove(options?: UseMutationOptions<void, Error
     mutationFn: (id: number) => api.deleteRepertoireMove(id),
     ...options,
     onSuccess: (...args) => {
-      void client.invalidateQueries({ queryKey: queryKeys.repertoire() })
+      repertoireWritten(client)
+      options?.onSuccess?.(...args)
+    },
+  })
+}
+
+/** Fetch one colour's repertoire as PGN; the caller saves it (`saveDownload`). */
+export function useExportRepertoire(options?: UseMutationOptions<Download, Error, Color>) {
+  return useMutation({
+    mutationFn: (color: Color) => api.exportRepertoirePgn(color),
+    ...options,
+  })
+}
+
+/** Replace one colour's repertoire with a PGN. Everything shown from it is refetched. */
+export function useImportRepertoire(
+  options?: UseMutationOptions<
+    Awaited<ReturnType<typeof api.importRepertoirePgn>>,
+    Error,
+    { color: Color; pgn: string }
+  >,
+) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ color, pgn }: { color: Color; pgn: string }) =>
+      api.importRepertoirePgn(color, pgn),
+    ...options,
+    onSuccess: (...args) => {
+      repertoireWritten(client)
       options?.onSuccess?.(...args)
     },
   })

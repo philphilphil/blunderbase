@@ -188,7 +188,7 @@ function GroupPanel({
           />
           <span className="text-label leading-snug text-dim">
             <Trans>
-              In the app by you, by your assistant over MCP, or grabbed off the live board.
+              In the app by you, by your assistant over MCP, or grabbed off the Board.
             </Trans>
           </span>
         </>

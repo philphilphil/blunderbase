@@ -24,6 +24,7 @@ import { WHEEL_STEP } from '@/lib/board/wheelStep'
 import { cn } from '@/lib/utils'
 
 import { AnalysisControls, engineOptionLabel, useDefaultEngineLabel } from './AnalysisControls'
+import { LinePreviewRowChip } from './LinePreviewSettings'
 
 // What a hovered line *is* belongs to the preview, not to the panel that reports one, so
 // the type lives beside the hook that consumes it — and is re-exported here because this
@@ -666,6 +667,12 @@ export function InfiniteAnalysisPanel({ className, ...props }: InfiniteAnalysisP
               spending a line's height on a gap.
             */}
             <LiveSearchMeta stream={stream} />
+            {/*
+              What pointing at a line does, on a surface that previews lines at all: the
+              same eye the game page's engine pane carries, beside the rows it governs.
+              Compact, because the readouts before it leave no room for the word.
+            */}
+            {props.onHoverLine ? <LinePreviewRowChip compact /> : null}
           </div>
         </div>
       )}
