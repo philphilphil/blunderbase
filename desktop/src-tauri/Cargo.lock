@@ -282,7 +282,7 @@ dependencies = [
 
 [[package]]
 name = "blunderbase-desktop"
-version = "1.14.0"
+version = "1.14.1"
 dependencies = [
  "libc",
  "rand 0.9.5",
