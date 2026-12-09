@@ -4,6 +4,10 @@ One line per change, newest first. Written by hand when a release is cut — see
 
 ## Unreleased
 
+## v1.14.1 — 2026-12-09
+
+- Fixed the desktop app showing the previous version after an update
+
 ## v1.14.0 — 2026-12-09
 
 - Added a Settings page that gathers every setting, Compute included
