@@ -202,6 +202,21 @@ def test_the_web_build_is_served_with_a_fallback_to_the_index(
         assert client.get("/games").text == INDEX
 
 
+def test_the_document_is_revalidated_and_hashed_assets_are_kept(
+    settings: Settings, built: Path
+) -> None:
+    """An updated desktop app showed the previous version's page out of the webview cache."""
+    with running_app(create_app(settings)) as client:
+        for path in ("/", "/games/7"):
+            assert client.get(path).headers["cache-control"] == "no-cache", path
+        asset = client.get("/assets/app-1234.js")
+        assert asset.headers["cache-control"] == "public, max-age=31536000, immutable"
+        # A chunk of an older build: a 404, not the page with a 200.
+        missing = client.get("/assets/app-0000.js")
+        assert missing.status_code == 404
+        assert INDEX not in missing.text
+
+
 def test_the_api_keeps_the_paths_it_reserved(settings: Settings, built: Path) -> None:
     with running_app(create_app(settings)) as client:
         assert client.get("/health").json() == {"status": "ok"}

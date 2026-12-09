@@ -853,8 +853,15 @@ pub fn run() {
                         return;
                     }
                     if backend_is_ready(port) {
+                        // The version in the query makes the document's URL new after
+                        // every update, so the webview cannot answer it with the page it
+                        // cached from the previous version (which it did: the port, and
+                        // so the origin, is the same from one launch to the next). The
+                        // backend also sends `no-cache` on the document; this covers the
+                        // copy cached before it did.
+                        let version = &app_handle.package_info().version;
                         let url = format!(
-                            "http://127.0.0.1:{port}/#bb-native={feedback_port}:{feedback_token}"
+                            "http://127.0.0.1:{port}/?v={version}#bb-native={feedback_port}:{feedback_token}"
                         )
                             .parse::<Url>()
                             .expect("loopback URL is valid");

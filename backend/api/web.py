@@ -49,7 +49,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException
-from starlette.responses import Response
+from starlette.responses import PlainTextResponse, Response
 from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -95,6 +95,8 @@ WORKER_ISOLATION_HEADERS: dict[str, str] = {
 # Where the browser engine's glue, wasm and network are served from; `web/vite-engine-assets
 # .ts` publishes the same three files at the same prefix for the dev server.
 ENGINE_PREFIX = "engine/"
+# Vite's output directory for everything it names after its content hash.
+ASSETS_PREFIX = "assets/"
 
 
 def reserved(path: str) -> bool:
@@ -135,11 +137,37 @@ class SpaFiles(StaticFiles):
 
     async def get_response(self, path: str, scope: Scope) -> Response:
         try:
-            return self._isolated(await super().get_response(path, scope), path)
+            response = await super().get_response(path, scope)
         except HTTPException as exc:
+            # A missing hashed asset is a 404 and never the page: the only thing that asks
+            # for one is a page from an older build, and a script tag handed HTML with a
+            # 200 fails in a way nobody can read. Answered here rather than raised: this is
+            # middleware, in front of the handlers that would turn the exception into one.
             if exc.status_code != 404:
                 raise
-            return self._isolated(await super().get_response(INDEX, scope), INDEX)
+            if path.lstrip("/").startswith(ASSETS_PREFIX):
+                return PlainTextResponse("Not Found", status_code=404)
+            path = INDEX
+            response = await super().get_response(INDEX, scope)
+        return self._isolated(self._cached(response, path), path)
+
+    @staticmethod
+    def _cached(response: Response, path: str) -> Response:
+        """Say how long each file may be kept, instead of leaving the browser to guess.
+
+        Starlette sends `ETag` and `Last-Modified` and no `Cache-Control`, and a browser
+        engine then keeps a file for a tenth of its age without asking again. For the
+        document that is the wrong guess: the desktop app came back from an update still
+        showing the previous version, because the webview answered `/` from its cache and
+        never asked the new backend. So the document is revalidated on every load (a 304
+        when nothing changed), and the assets Vite names after their content are kept for
+        good, since a changed one has a new name.
+        """
+        if response.headers.get("content-type", "").startswith(DOCUMENT_TYPE):
+            response.headers["Cache-Control"] = "no-cache"
+        elif path.lstrip("/").startswith(ASSETS_PREFIX):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
 
     def _isolated(self, response: Response, path: str) -> Response:
         """COOP and COEP on the document, and COEP on the engine — see the module docstring.
