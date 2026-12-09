@@ -4,7 +4,8 @@ Blunderbase ist ein Prozess auf einem Port. Die Seite, die JSON-API, das WebSock
 `/events` und der Transport unter `/mcp` kommen alle aus derselben Origin. Ein Proxy davor
 hat genau einen Grund: TLS. Das Sitzungs-Cookie trägt `Secure` auf jedem Host, der nicht
 Loopback ist – eine Installation, die über einfaches HTTP erreicht wird, hält dich also
-nicht angemeldet.
+nicht angemeldet. (Ein privates Netz ganz ohne TLS ist der eine Fall, in dem stattdessen
+[`BLUNDERBASE_COOKIE_SECURE=false`](install.md#signing-in-and-sessions) passt.)
 
 ```
 Browser    ─┐

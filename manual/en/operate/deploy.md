@@ -3,7 +3,9 @@
 Blunderbase is one process on one port. The page, the JSON API, the `/events` WebSocket and
 the `/mcp` transport are all the same origin. A proxy in front of it exists for one
 reason: TLS. The session cookie carries `Secure` on any host that is not loopback, so an
-installation reached over plain HTTP will not keep you signed in.
+installation reached over plain HTTP will not keep you signed in. (A private network with
+no TLS at all is the one case for
+[`BLUNDERBASE_COOKIE_SECURE=false`](install.md#signing-in-and-sessions) instead.)
 
 ```
 browser    ─┐

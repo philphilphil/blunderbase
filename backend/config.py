@@ -64,6 +64,14 @@ class Settings(BaseSettings):
     # one that has added an asset from another origin: the page then works exactly as before
     # and a browser engine falls back to one thread. See `api/web.py`.
     cross_origin_isolation: bool = True
+    # Whether the session cookie carries `Secure`. None — the variable is not set — keeps
+    # the rule in `api/auth.py`: always over TLS, and over plain HTTP everywhere but
+    # loopback, which fails closed (the browser drops the cookie) rather than let a
+    # deployment that lost its proxy's forwarded scheme hand out a cookie that travels in
+    # the clear. `false` is the owner saying the plain HTTP is on purpose — a LAN, Tailscale
+    # or WireGuard address with no TLS in front — and is what lets a sign-in stick there.
+    # `true` forces the flag whatever the request looks like.
+    cookie_secure: bool | None = None
 
     # Engine processes running at once, shared by every kind of run. Workers are asyncio tasks in
     # the API process, so this caps CPU rather than connections. None means the variable

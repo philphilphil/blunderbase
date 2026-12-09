@@ -159,6 +159,15 @@ gleitet: jede Anfrage schiebt den Ablauf wieder nach hinten. Das Cookie trägt `
 jedem Host, der nicht Loopback ist. Eine Installation, die über einfaches HTTP unter einem
 Namen erreicht wird, hält dich deshalb nicht angemeldet – setz TLS davor.
 
+Zu erkennen ist das an einer Anmeldung, die klappt, und einer Seite, die gleich wieder nach
+dem Passwort fragt: Der Browser verwirft ein `Secure`-Cookie, das er über `http://`
+bekommen hat. Ist das einfache HTTP Absicht – ein Heimserver, den du über seine LAN-Adresse
+oder über Tailscale oder WireGuard erreichst –, setz
+[`BLUNDERBASE_COOKIE_SECURE=false`](configuration.md#runtime-and-access), dann kommt das
+Cookie ohne das Flag. Passwort und Sitzung laufen dann unverschlüsselt durch dieses Netz:
+Das ist etwas für ein Netz, dem du vertraust, und nie für eine Adresse, die aus dem
+Internet erreichbar ist.
+
 Fünf falsche Passwörter hintereinander pausieren Passwortprüfungen von dieser
 Client-Adresse für fünf Sekunden. Jeder weitere Fehlversuch verdoppelt die Pause bis auf
 fünf Minuten. Von anderen Adressen aus bleibt die Anmeldung möglich. Geräte mit derselben
