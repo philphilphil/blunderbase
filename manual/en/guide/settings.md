@@ -151,7 +151,7 @@ server or PC** (**This computer** in the desktop app), and where remote runners 
 available this browser and each remote runner — and the right side shows whatever is
 selected. The machine Blunderbase runs on is selected when you arrive: its pane has **Runs
 at once**, how many engine processes it runs together, with the arithmetic against its
-cores under it. An engine's pane is its editor, and a runner's or this browser's pane is
+cores beside it. An engine's pane is its editor, and a runner's or this browser's pane is
 where it is set up or taken away. **Add an engine** in the title bar registers one by its
 path where Blunderbase runs, and **Remote runner** at the foot of the list registers a
 machine of your own to take engine work. Nothing is analysed until an engine holds the

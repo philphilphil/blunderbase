@@ -138,7 +138,10 @@ directory are local snapshots pulled 2026-08-25.
   item in the list, so what runs what is always in view; and **the local machine is
   selected on arrival** rather than the jobs, so the page opens on Runs at once, the
   budget line and the engines here, and its warning names the engine to change as a link
-  to that engine's pane. Wording: the capacity field is **Runs at once** (was Queue
+  to that engine's pane. `Threads` and `Hash` are also fields at the top of a local UCI
+engine's editor (one draft and one Save with the option list under More settings), with a
+line linking back to the machine's Runs at once, so the two numbers that multiply are each
+one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). Wording: the capacity field is **Runs at once** (was Queue
   processes; the setting `analysis_concurrency` and `BLUNDERBASE_ANALYSIS_CONCURRENCY` keep
   their names) and the budget reads "3 at once × 4 threads = 12 threads · 8 cores"; the
   machine is **This server or PC** (was This server), captioned "Where Blunderbase runs",

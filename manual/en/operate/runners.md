@@ -10,18 +10,21 @@ one is what it runs on.
 Select a machine's heading row in the list and its pane opens on the right, the way an
 engine's row opens its editor.
 
-**This server or PC** — **This computer** in the desktop app — comes first, captioned
-*Where Blunderbase runs*, and it is the item selected when you arrive. Its pane holds its
-cores, **Runs at once** with the budget line under it, and the engines whose binary is
-here, each a link to its own pane. Where remote runners are available, which is everywhere
-but the desktop app, **This browser** follows, becoming a machine the moment you install
-the engine that ships with the app, and then each **remote runner** with its slots and the
-engines it advertised. A slot is one engine job or one analysis board.
+The machine Blunderbase runs on comes first, and it is the item selected when you arrive.
+It is **This server or PC**, captioned *Where Blunderbase runs* with its cores, or simply
+**This computer** in the desktop app. Its pane holds **Runs at once** with the budget line
+beside it, how much is in use now ("3 of 6 in use · 2 searching" while correspondence
+searches run), and *Engines here*: the engines whose binary is on this machine, each with
+its threads and each a link to its own pane. Where remote runners are available, which is
+everywhere but the desktop app, **This browser** follows — listed whether or not you have
+installed the engine that ships with the app — and then each **remote runner** with its
+slots and the engines it advertised. Each machine's row in the list shows its slots in use
+(`2/4`). A slot is one engine job or one analysis board.
 
 In this browser's pane, **Install browser Stockfish** installs the engine, **Start** and
 **Stop** connect and disconnect it, and **Uninstall…** asks before it revokes the browser
-and forgets it. A runner's pane shows its slots, when it was last seen and the engines it
-advertised, with **Rename or resize** and **Revoke…**.
+and forgets it. A runner's pane shows how many of its slots are in use, when it was last
+seen and the engines it advertised, with **Rename or resize** and **Revoke…**.
 
 **Remote runner** and the **How remote runners work** explainer are at the foot of the
 list, where remote runners are available. **Remote runner** opens its form in the right
@@ -53,7 +56,7 @@ turns the in-process workers off entirely, for an installation that drains the q
 `blunderbase analyze` on its own schedule — the correspondence searches go with them. See
 [Configuration](configuration.md).
 
-Under the field, the **budget line** does the arithmetic, written out — "3 at once × 4
+Beside the field, the **budget line** does the arithmetic, written out — "3 at once × 4
 threads = 12 threads · 8 cores" — with a meter beside it. A process costs its engine's
 `Threads`, so what has to fit the cores is runs at once × threads; the line takes the
 threads from the heaviest engine switched on here, since any slot may be holding it, and

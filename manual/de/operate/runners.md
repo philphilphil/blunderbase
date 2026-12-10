@@ -10,20 +10,23 @@ Engine eingerichtet wird, dieses hier, worauf sie läuft.
 Wählst du in der Liste die Überschriftszeile einer Maschine, öffnet sich rechts ihr
 Bereich – so, wie die Zeile einer Engine deren Editor öffnet.
 
-**Dieser Server oder PC** – in der Desktop-App **Dieser Computer** – steht zuerst, mit der
-Unterzeile *Hier läuft Blunderbase*, und ist beim Öffnen der Seite ausgewählt. In seinem
-Bereich stehen seine Kerne, **Gleichzeitig laufend** mit der Bilanzzeile darunter und die
-Engines, deren Datei hier liegt, jede ein Link zu ihrem eigenen Bereich. Wo es Remote Runner
-gibt, also überall außer in der Desktop-App, folgt **Dieser Browser**, der in dem Moment
-eine Maschine wird, in dem du die mitgelieferte Engine installierst, und danach jeder
-**Remote Runner** mit seinen Slots und den Engines, die er anbietet. Ein Slot ist ein
-Engine-Auftrag oder ein Analysebrett.
+Die Maschine, auf der Blunderbase läuft, steht zuerst und ist beim Öffnen der Seite
+ausgewählt. Sie heißt **Dieser Server oder PC**, mit der Unterzeile *Hier läuft
+Blunderbase* und ihren Kernen, in der Desktop-App schlicht **Dieser Computer**. In ihrem
+Bereich stehen **Gleichzeitig laufend** mit der Bilanzzeile daneben, was gerade belegt ist
+(„3 von 6 belegt · 2 suchen“, solange Fernschachsuchen laufen), und *Engines hier*: die
+Engines, deren Datei auf dieser Maschine liegt, jede mit ihren Threads und jede ein Link zu
+ihrem eigenen Bereich. Wo es Remote Runner gibt, also überall außer in der Desktop-App,
+folgt **Dieser Browser** – er steht in der Liste, ob du die mitgelieferte Engine schon
+installiert hast oder nicht –, und danach jeder **Remote Runner** mit seinen Slots und den
+Engines, die er anbietet. Die Zeile jeder Maschine in der Liste zeigt, wie viele ihrer Slots
+belegt sind (`2/4`). Ein Slot ist ein Engine-Auftrag oder ein Analysebrett.
 
 Im Bereich dieses Browsers installiert **Browser-Stockfish installieren** die Engine,
 **Starten** und **Stoppen** verbinden und trennen sie, und **Deinstallieren …** fragt nach,
-bevor der Browser widerrufen und vergessen wird. Der Bereich eines Runners zeigt seine
-Slots, wann er zuletzt gesehen wurde, und die Engines, die er anbietet, dazu **Umbenennen
-oder Slots ändern** und **Widerrufen …**.
+bevor der Browser widerrufen und vergessen wird. Der Bereich eines Runners zeigt, wie viele
+seiner Slots belegt sind, wann er zuletzt gesehen wurde, und die Engines, die er anbietet,
+dazu **Umbenennen oder Slots ändern** und **Widerrufen …**.
 
 **Externer Runner** und die Erklärung **Wie externe Runner funktionieren** stehen am Fuß der
 Liste, wo es Remote Runner gibt. **Externer Runner** öffnet sein Formular im rechten
@@ -55,7 +58,7 @@ außen fest; das Feld ist dann nur lesbar und sagt es.
 Installation, die die Warteschlange mit `blunderbase analyze` nach eigenem Zeitplan
 abarbeitet – die Fernschachsuchen gehen mit ab. Siehe [Konfiguration](configuration.md).
 
-Unter dem Feld rechnet die **Bilanzzeile** vor, ausgeschrieben – etwa „3 gleichzeitig × 4
+Neben dem Feld rechnet die **Bilanzzeile** vor, ausgeschrieben – etwa „3 gleichzeitig × 4
 Threads = 12 Threads · 8 Kerne“ – und mit einer Anzeige daneben. Ein Prozess kostet die
 `Threads` seiner Engine; in die Kerne passen muss also gleichzeitig laufend × Threads. Die
 Zeile nimmt die Threads der schwersten hier eingeschalteten Engine, denn jeder Platz kann

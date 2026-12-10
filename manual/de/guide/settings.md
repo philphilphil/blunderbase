@@ -163,7 +163,7 @@ ihren Engines darunter – **Dieser Server oder PC** (in der Desktop-App **Diese
 Computer**), und wo es Remote Runner gibt, dieser Browser und jeder Remote Runner –, und
 rechts steht, was ausgewählt ist. Beim Öffnen ist die Maschine ausgewählt, auf der
 Blunderbase läuft: In ihrem Bereich steht **Gleichzeitig laufend**, wie viele
-Engine-Prozesse sie zusammen laufen lässt, und darunter die Rechnung gegen ihre Kerne. Der
+Engine-Prozesse sie zusammen laufen lässt, und daneben die Rechnung gegen ihre Kerne. Der
 Bereich einer Engine ist ihr Editor, und im Bereich eines Runners oder dieses Browsers wird
 er eingerichtet oder wieder entfernt. **Engine hinzufügen** in der oberen Leiste richtet eine
 über ihren Pfad dort ein, wo Blunderbase läuft, und **Externer Runner** am Fuß der Liste

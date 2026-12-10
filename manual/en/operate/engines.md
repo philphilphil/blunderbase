@@ -46,16 +46,22 @@ and, when it cannot run, saying why in words.
 Under it the page is split in two. On the left is a list: each machine is a heading row
 with its engines as rows under it — the machine Blunderbase runs on, then, wherever remote
 runners are available (everywhere but the desktop app), this browser and each remote
-runner. On the right is whatever is selected in the list. The machine Blunderbase runs on
+runner. A machine's row shows how much of it is in use (`3/6`); an engine's row shows the
+job it holds, **Analysis** or **Human moves**, or *off* when it is switched off. On the
+right is whatever is selected in the list. The machine Blunderbase runs on
 is selected when you arrive; what its pane holds, and the panes of this browser and of a
 runner, is in [Machines](runners.md#the-machine-panes).
 
-An engine's row opens its pane, the engine's editor. The **Enabled** switch turns the
-engine on and off; **Save changes** keeps an edited name, path or option; **Remove
-engine…**, in red, asks before it deletes the row, and only **Remove** in its place does.
-`Threads` and `Hash` are the engine's own options, in its pane: they are what one *process*
-of the engine costs. How many processes a machine runs at once is the machine's, set in the
-machine's pane — the heading row above the engine in the same list.
+An engine's row opens its pane, the engine's editor, headed with the machine it runs on as
+a link to that machine's pane. The **Enabled** switch turns the engine on and off; **Save
+changes** keeps an edited name, path or option; **Remove engine…**, in red, asks before it
+deletes the row, and only **Remove** in its place does. `Threads` and `Hash` are the
+engine's own options, in its pane: they are what one *process* of the engine costs. On an
+engine that runs where Blunderbase runs they are fields of their own under **Name** and
+**Path** — the same values as in the option list under **More settings**, kept by the same
+**Save changes**, and each usable once the probe has found the engine declares it. How many
+processes a machine runs at once is the machine's, set in the machine's pane — the heading
+row above the engine in the same list, and the line under the two fields links to it.
 
 The pane's **Name** is what the engine is called on every screen — the rail, the pickers,
 the roles, the analysis board, the correspondence panes — and you can change it on any
@@ -68,9 +74,10 @@ shown by its ID again. Two engines cannot be shown by the same name.
 ## Adding an engine
 
 **Add an engine**, in the title bar of the Engines page, opens its form in the right pane
-and asks for three things. A path-based engine always runs where Blunderbase runs: a
-[remote runner](runners.md)'s engines come from its own yaml, and the engine in your
-browser is a one-press install in this browser's pane.
+and asks for three things; once the engine is added, the pane shows it. A path-based
+engine always runs where Blunderbase runs: a [remote runner](runners.md)'s engines come
+from its own yaml, and the engine in your browser is a one-press install in this browser's
+pane.
 
 | Field | What goes in it |
 |---|---|

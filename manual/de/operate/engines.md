@@ -47,19 +47,27 @@ der Engine, die sie hält, und, wenn sie nicht laufen kann, dem Grund in Worten.
 Darunter ist die Seite zweigeteilt. Links steht eine Liste: Jede Maschine ist eine
 Überschriftszeile, und ihre Engines stehen als Zeilen darunter – zuerst die Maschine, auf
 der Blunderbase läuft, dann, wo es Remote Runner gibt (überall außer in der Desktop-App),
-dieser Browser und jeder Remote Runner. Rechts steht, was in der Liste ausgewählt ist. Beim
+dieser Browser und jeder Remote Runner. Die Zeile einer Maschine zeigt, wie viel von ihr
+belegt ist (`3/6`); die Zeile einer Engine zeigt die Aufgabe, die sie hält, **Analyse** oder
+**Menschliche Züge**, oder *aus*, wenn sie abgeschaltet ist. Rechts steht, was in der Liste
+ausgewählt ist. Beim
 Öffnen ist die Maschine ausgewählt, auf der Blunderbase läuft; was in ihrem Bereich steht und
 in denen des Browsers und eines Runners, steht unter
 [Maschinen](runners.md#the-machine-panes).
 
-Die Zeile einer Engine öffnet ihren Bereich, den Editor der Engine. Der Schalter
-**Aktiviert** schaltet die Engine ein und aus; **Änderungen speichern** übernimmt einen
-geänderten Namen, Pfad oder eine Option; **Engine entfernen …**, rot umrandet, fragt nach,
-bevor die Zeile gelöscht wird, und erst **Entfernen** an ihrer Stelle löscht sie. `Threads`
-und `Hash` sind Optionen der Engine selbst und stehen in ihrem Bereich: Sie sind, was ein
-*Prozess* der Engine kostet. Wie viele Prozesse eine Maschine gleichzeitig laufen lässt,
-gehört zur Maschine und wird in deren Bereich eingestellt – die Überschriftszeile über der
-Engine in derselben Liste.
+Die Zeile einer Engine öffnet ihren Bereich, den Editor der Engine; oben steht, auf welcher
+Maschine sie läuft, als Link zu deren Bereich. Der Schalter **Aktiviert** schaltet die
+Engine ein und aus; **Änderungen speichern** übernimmt einen geänderten Namen, Pfad oder
+eine Option; **Engine entfernen …**, rot umrandet, fragt nach, bevor die Zeile gelöscht
+wird, und erst **Entfernen** an ihrer Stelle löscht sie. `Threads` und `Hash` sind Optionen
+der Engine selbst und stehen in ihrem Bereich: Sie sind, was ein *Prozess* der Engine
+kostet. Bei einer Engine, die dort läuft, wo Blunderbase läuft, sind sie eigene Felder unter
+**Name** und **Pfad** – dieselben Werte wie in der Optionsliste unter **Mehr
+Einstellungen**, übernommen von demselben **Änderungen speichern**, und jedes erst nutzbar,
+wenn die Abfrage ergeben hat, dass die Engine die Option meldet. Wie viele Prozesse eine
+Maschine gleichzeitig laufen lässt, gehört zur Maschine und wird in deren Bereich
+eingestellt – die Überschriftszeile über der Engine in derselben Liste, und die Zeile unter
+den beiden Feldern verlinkt dorthin.
 
 Der **Name** im Bereich der Engine ist das, wie die Engine überall heißt – in der Leiste, in den
 Auswahllisten, bei den Rollen, am Analysebrett, in den Fernschach-Bereichen –, und du kannst
@@ -73,7 +81,8 @@ ihre ID. Zwei Engines können nicht unter demselben Namen erscheinen.
 ## Eine Engine hinzufügen { #adding-an-engine }
 
 **Engine hinzufügen**, in der Titelleiste der Engines-Seite, öffnet ein Formular im
-rechten Bereich, das drei Dinge fragt. Eine Engine über ihren Pfad läuft immer dort, wo
+rechten Bereich, das drei Dinge fragt; ist die Engine hinzugefügt, zeigt der Bereich sie.
+Eine Engine über ihren Pfad läuft immer dort, wo
 Blunderbase läuft: Die Engines eines [Remote Runners](runners.md) kommen aus dessen eigenem
 yaml, und die Engine in deinem Browser ist eine Installation mit einem Klick im Bereich
 dieses Browsers.
