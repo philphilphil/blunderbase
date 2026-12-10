@@ -516,3 +516,31 @@ def test_a_time_control_is_a_clock_only_when_it_is_one() -> None:
     assert chesscom.read_time_control("600") == (600, 0)
     assert chesscom.read_time_control("1/259200") == (None, None)
     assert chesscom.read_time_control(None) == (None, None)
+
+
+def test_thematic_game_without_json_eco_falls_back_to_pgn_ecourl() -> None:
+    payload = {
+        "url": "https://www.chess.com/game/daily/1050755778",
+        "rules": "chess",
+        "time_class": "daily",
+        "time_control": "1/86400",
+        "rated": True,
+        "end_time": 1793454501,
+        "white": {"username": "alice", "rating": 1627, "result": "win"},
+        "black": {"username": "bob", "rating": 1500, "result": "resigned"},
+        "pgn": (
+            '[Event "Halloween Gambit Thematic"]\n'
+            '[Site "Chess.com"]\n'
+            '[White "alice"]\n'
+            '[Black "bob"]\n'
+            '[Result "1-0"]\n'
+            '[SetUp "1"]\n'
+            '[FEN "r1bqkb1r/pppp1ppp/2n2n2/4N3/4P3/2N5/PPPP1PPP/R1BQKB1R b KQkq - 0 4"]\n'
+            '[ECO "C47"]\n'
+            '[ECOUrl "https://www.chess.com/openings/Four-Knights-Game-Halloween-Gambit"]\n\n'
+            "4... Nxe5 5. d4 Ng6 1-0\n"
+        ),
+    }
+    parsed = chesscom.parse_game(payload)
+    assert parsed.eco == "C47"
+    assert parsed.opening_name == "Four Knights Game Halloween Gambit"

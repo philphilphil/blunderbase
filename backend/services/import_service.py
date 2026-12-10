@@ -620,15 +620,17 @@ def ingest_game(
         return IngestOutcome(game=None, created=False, blocked=True)
 
     rows = position_rows(parsed)
-    # A source that names the opening itself (Lichess, chess.com) is believed as it is. One
-    # that does not — a PGN without ECO tags, a masters game — is named from the vendored
-    # book by the deepest position on the game's line the book knows, which is the same
-    # rule the explorer names positions by, so the two never disagree about a game.
+    # A source that names the opening itself (Lichess, chess.com) is believed as it is. When
+    # either the ECO code or the opening name is missing — a PGN without Opening tags, a
+    # masters game, or a thematic game whose source sent only `[ECO]` — the missing half is
+    # filled from the vendored book by the deepest position on the game's line the book knows,
+    # which is the same rule the explorer names positions by.
     eco, opening_name = parsed.eco, parsed.opening_name
-    if not eco and not opening_name:
+    if not eco or not opening_name:
         named = openings.deepest([row[0] for row in rows])
         if named is not None:
-            eco, opening_name = named.eco, named.name
+            eco = eco or named.eco
+            opening_name = opening_name or named.name
     white_account, white_is_owner = accounts.match(parsed.source, parsed.white_name)
     black_account, black_is_owner = accounts.match(parsed.source, parsed.black_name)
     owner_color: Color | None = None

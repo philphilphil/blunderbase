@@ -77,7 +77,6 @@ ARCHIVE_MONTH = re.compile(r"/(\d{4})/(\d{2})/?$")
 MONTH_TEXT = re.compile(r"^(\d{4})[-/](\d{1,2})$")
 
 CURSOR_SEPARATOR = "|"
-OPENING_NAME_LENGTH = 128
 
 
 class UnknownPlayerError(LookupError):
@@ -333,7 +332,7 @@ def parse_game(payload: dict[str, Any]) -> ParsedGame:
         time_control=str(time_control) if time_control else parsed.time_control,
         initial_clock=initial_clock if initial_clock is not None else parsed.initial_clock,
         increment=increment if increment is not None else parsed.increment,
-        opening_name=parsed.opening_name or opening_name(payload.get("eco")),
+        opening_name=opening_name(payload.get("eco")) or parsed.opening_name,
         played_at=parsed.played_at or played_at(payload.get("end_time")),
         ref=ref,
     )
@@ -447,11 +446,7 @@ def source_id(payload: dict[str, Any]) -> str | None:
 
 def opening_name(value: Any) -> str | None:
     """chess.com names the opening in the ECO URL's last segment and nowhere else."""
-    text = _text(value)
-    if "/openings/" not in text:
-        return None
-    slug = text.rsplit("/", 1)[-1].split("?")[0]
-    return slug.replace("-", " ").strip()[:OPENING_NAME_LENGTH] or None
+    return pgn_import.opening_name_from_url(_text(value))
 
 
 def played_at(value: Any) -> datetime | None:
