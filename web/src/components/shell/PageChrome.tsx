@@ -1,11 +1,37 @@
 import {
   createContext,
+  isValidElement,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
+
+const APP_TITLE = 'Blunderbase'
+
+/** Extract plain text from a breadcrumb label so `document.title` never prints `[object Object]`. */
+function textOf(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(textOf).join('')
+  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children)
+  return ''
+}
+
+/**
+ * Format the browser tab title from the active breadcrumb, leaf-first so narrow tabs show
+ * the specific game or report before the section and app name:
+ * `Carlsen – Nepomniachtchi · Games · Blunderbase`, `Dashboard · Blunderbase`, or
+ * `Blunderbase` on routes with no breadcrumb (such as sign-in).
+ */
+export function formatDocumentTitle(breadcrumb: readonly Crumb[]): string {
+  const parts = breadcrumb
+    .map((crumb) => textOf(crumb.label).trim())
+    .filter((label) => label.length > 0)
+    .reverse()
+  return parts.length > 0 ? `${parts.join(' · ')} · ${APP_TITLE}` : APP_TITLE
+}
 
 /**
  * One step of the titlebar's trail: `Library › Import`, `Collections › League 2026`.
@@ -58,6 +84,12 @@ export function PageChromeProvider({ children }: { children: ReactNode }) {
     back: null,
     manual: null,
   })
+  useEffect(() => {
+    document.title = formatDocumentTitle(value.breadcrumb)
+    return () => {
+      document.title = APP_TITLE
+    }
+  }, [value.breadcrumb])
   const store = useMemo<ChromeStore>(
     () => ({
       ...value,
