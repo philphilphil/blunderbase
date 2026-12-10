@@ -31,28 +31,37 @@ das installiert ist, etwa über Homebrew. Gesucht wird nur einmal:
   Stockfish installieren und neu starten genügt also.
 
 Alles andere trägst du von Hand ein: Maia, eine andere Engine, Stockfish mit eigenen
-`Threads` und `Hash` (oder du setzt sie auf der Karte der Zeile `stockfish`), oder Stockfish
+`Threads` und `Hash` (oder du setzt sie im Bereich der Engine `stockfish`), oder Stockfish
 unter einem Pfad, der nicht in dieser Liste steht.
 
 ## Die Engines-Seite { #the-engines-page }
 
-**Einstellungen › Engines** ist, was installiert ist, in zwei Teilen von oben nach unten.
+**Einstellungen › Engines** ist die eine Seite für die Engines und die Maschinen, auf denen
+sie laufen: was installiert ist, welche Engine was macht und wie viel gleichzeitig läuft.
+**Engine hinzufügen** ist der Knopf in der Titelleiste.
 
-*Was läuft womit*: je eine Zeile für Analyse und Menschliche Züge, mit der Engine,
-die die Rolle hält, und, wenn sie nicht laufen kann, dem Grund in Worten.
+*Welche Engine was macht* steht oben und bleibt immer sichtbar: je eine Auswahl für
+**Analyse** und **Menschliche Züge**, jede mit einer Zeile dazu, was die Aufgabe ist, mit
+der Engine, die sie hält, und, wenn sie nicht laufen kann, dem Grund in Worten.
 
-**Engines**: jede eingerichtete Engine – ihre Art, die Maschine, auf der sie läuft, ihre
-`Threads` und ihr `Hash`, welche Aufgaben sie hält und ob sie eingeschaltet ist. Ein Klick
-auf eine Zeile öffnet darunter die Karte der Engine, und die offene Zeile ist hervorgehoben.
-Der Schalter **Aktiviert** auf der Karte schaltet die Engine ein und aus; **Änderungen
-speichern** übernimmt einen geänderten Namen, Pfad oder eine Option; **Engine entfernen …**,
-rot umrandet, fragt nach, bevor die Zeile gelöscht wird, und erst **Entfernen** an ihrer
-Stelle löscht sie. `Threads` und `Hash` stehen auf der Zeile, weil
-sie sind, was ein *Prozess* der Engine kostet; wie viele Prozesse eine Maschine gleichzeitig
-laufen lässt, wird nicht hier entschieden, sondern unter [Maschinen](runners.md), der Seite
-daneben.
+Darunter ist die Seite zweigeteilt. Links steht eine Liste: Jede Maschine ist eine
+Überschriftszeile, und ihre Engines stehen als Zeilen darunter – zuerst die Maschine, auf
+der Blunderbase läuft, dann, wo es Remote Runner gibt (überall außer in der Desktop-App),
+dieser Browser und jeder Remote Runner. Rechts steht, was in der Liste ausgewählt ist. Beim
+Öffnen ist die Maschine ausgewählt, auf der Blunderbase läuft; was in ihrem Bereich steht und
+in denen des Browsers und eines Runners, steht unter
+[Maschinen](runners.md#the-machine-panes).
 
-Der **Name** auf der Karte ist das, wie die Engine überall heißt – in der Leiste, in den
+Die Zeile einer Engine öffnet ihren Bereich, den Editor der Engine. Der Schalter
+**Aktiviert** schaltet die Engine ein und aus; **Änderungen speichern** übernimmt einen
+geänderten Namen, Pfad oder eine Option; **Engine entfernen …**, rot umrandet, fragt nach,
+bevor die Zeile gelöscht wird, und erst **Entfernen** an ihrer Stelle löscht sie. `Threads`
+und `Hash` sind Optionen der Engine selbst und stehen in ihrem Bereich: Sie sind, was ein
+*Prozess* der Engine kostet. Wie viele Prozesse eine Maschine gleichzeitig laufen lässt,
+gehört zur Maschine und wird in deren Bereich eingestellt – die Überschriftszeile über der
+Engine in derselben Liste.
+
+Der **Name** im Bereich der Engine ist das, wie die Engine überall heißt – in der Leiste, in den
 Auswahllisten, bei den Rollen, am Analysebrett, in den Fernschach-Bereichen –, und du kannst
 ihn bei jeder Engine ändern, auch bei einer, die ein Runner anbietet. Er liegt über der
 **ID** der Engine, dem Namen, mit dem sie hinzugefügt wurde oder den ihr das `runner.yaml`
@@ -63,20 +72,21 @@ ihre ID. Zwei Engines können nicht unter demselben Namen erscheinen.
 
 ## Eine Engine hinzufügen { #adding-an-engine }
 
-**Engine hinzufügen**, in der Titelleiste der Engines-Seite, fragt drei Dinge. Eine Engine
-über ihren Pfad ist immer die dieses Servers: Die Engines eines [Remote
-Runners](runners.md) kommen aus dessen eigenem yaml, und die Engine in deinem Browser ist
-eine Installation mit einem Klick unter Maschinen.
+**Engine hinzufügen**, in der Titelleiste der Engines-Seite, öffnet ein Formular im
+rechten Bereich, das drei Dinge fragt. Eine Engine über ihren Pfad läuft immer dort, wo
+Blunderbase läuft: Die Engines eines [Remote Runners](runners.md) kommen aus dessen eigenem
+yaml, und die Engine in deinem Browser ist eine Installation mit einem Klick im Bereich
+dieses Browsers.
 
 | Feld | Was hineingehört |
 |---|---|
-| Name | Deine Wahl, und eindeutig. Er wird zur ID der Engine, und so heißt sie, bis du ihr auf ihrer Karte einen anderen Namen gibst |
+| Name | Deine Wahl, und eindeutig. Er wird zur ID der Engine, und so heißt sie, bis du ihr in ihrem Bereich einen anderen Namen gibst |
 | Pfad | Eine Datei, eine vollständige Kommandozeile mit Argumenten oder ein Name im `PATH` |
 | Art | `uci` für eine Suchengine, `maia` für ein Modell menschlicher Züge |
 
 Blunderbase fragt die Datei ab, bevor die Zeile gespeichert wird; ein falscher Pfad oder
 eine Option, die die Engine nicht meldet, wird also jetzt abgelehnt und nicht erst bei der
-Analyse. UCI-Optionen bearbeitest du auf der Karte der Engine unter **Mehr Einstellungen**,
+Analyse. UCI-Optionen bearbeitest du im Bereich der Engine unter **Mehr Einstellungen**,
 geprüft gegen das, was die Datei gemeldet hat.
 
 Die erste Engine ihrer Art, die registriert wird, übernimmt die Rollen, zu denen sie passt,
@@ -105,7 +115,7 @@ Was jede Rolle kostet und wann sie läuft, steht unter [Analyse](../guide/analys
 
 ## Eine Engine testen { #testing-an-engine }
 
-Öffne auf der Karte einer Engine **Mehr Einstellungen**.
+Öffne im Bereich einer Engine **Mehr Einstellungen**.
 
 - **Abfragen** liest die gemeldeten Optionen der Datei neu ein. Nimm das, nachdem die Engine
   aktualisiert wurde. Das Suchfeld über der Liste filtert nach Namen, und **Nur gesetzte**
@@ -121,27 +131,29 @@ Maßgeblich ist die Konfigurationsdatei des Runners.
 ## Kapazität { #capacity }
 
 Wie viele Engine-Prozesse eine Maschine gleichzeitig laufen lässt, ist eine Eigenschaft der
-Maschine, und sie steht unter [Maschinen](runners.md#how-much-at-once): die
-**Warteschlangenprozesse** dieses Servers, die Slots jedes Remote Runners, und eine
-Bilanzzeile, die das gegen die Kerne aufrechnet, mit den `Threads`, die jede Zeile hier
-verlangt. Diese Seite legt nur fest, was ein Prozess kostet.
+Maschine, und deshalb wird es im Bereich der Maschine eingestellt, nicht in dem einer
+Engine: **Gleichzeitig laufend** für die Maschine, auf der Blunderbase läuft, die Slots
+jedes Remote Runners, und eine Bilanzzeile, die das gegen die Kerne aufrechnet, mit den
+`Threads`, die die Engines verlangen. Der Bereich einer Engine legt nur fest, was ein Prozess
+kostet. Das Ganze steht unter [Wie viel gleichzeitig](runners.md#how-much-at-once).
 
 ## Eine Engine fürs Fernschach { #an-engine-for-correspondence }
 
 Eine Fernschachsuche ist kein Auftrag aus der Warteschlange: Sie ist eine Engine, die
-stunden- oder tagelang auf einer Stellung sitzt. Sie belegt einen der
-**Warteschlangenprozesse** dieses Servers unter [Maschinen](runners.md#how-much-at-once),
-solange sie läuft – dieselben Plätze, die die Analysedurchläufe nutzen; eine Suche,
-die tagelang läuft, ist also ein Platz, ohne den die Warteschlange auskommt, bis du sie
-pausierst oder stoppst. Die Karte unter Maschinen und die Kapazitätsleiste der
-Fernschachseite zählen sie beide, das Warten der Warteschlange hinter einer Suche ist also
+stunden- oder tagelang auf einer Stellung sitzt. Sie belegt, solange sie läuft, einen der
+Prozesse, die **Gleichzeitig laufend** dieser Maschine erlaubt
+([Wie viel gleichzeitig](runners.md#how-much-at-once)) – dieselben Plätze, die die
+Analysedurchläufe nutzen; eine Suche, die tagelang läuft, ist also ein Platz, ohne den die
+Warteschlange auskommt, bis du sie pausierst oder stoppst. Der Bereich dieser Maschine und
+die Kapazitätsleiste der Fernschachseite zählen sie beide, das Warten der Warteschlange
+hinter einer Suche ist also
 nie ein Rätsel. Gib dem Fernschach **eine eigene Engine-Zeile** statt der, die deine
 Durchläufe benutzen: eine Zeile mit hohem `Threads` und so viel `Hash`, wie du entbehren
 kannst, und wähl sie unter **Suchen mit …** an der Stellung. Ändern der Optionen startet
 ohnehin einen frischen Prozess, die beiden Zeilen kommen sich also nie in die Quere.
 
-Weil jeder Platz gerade die Fernschach-Engine halten kann, bemisst die Bilanzzeile auf der
-Karte des Servers jeden Platz mit der schwersten hier eingeschalteten Engine, solange der
+Weil jeder Platz gerade die Fernschach-Engine halten kann, bemisst die Bilanzzeile im
+Bereich dieser Maschine jeden Platz mit der schwersten hier eingeschalteten Engine, solange der
 Modus an ist: Vier Prozesse einer Zeile mit acht Threads sind zweiunddreißig Threads, und
 die Zeile sagt, wann das mehr ist, als die Maschine hat. Setz `Threads` in der
 Fernschach-Zeile mit dieser Summe im Kopf, oder senk die Obergrenze.
@@ -165,7 +177,7 @@ und eine GPU-Engine, die gleichzeitig suchen, jede auf ihrer eigenen Hardware.
 Warteschlangenarbeit.** Eine Aufgabe – ein begrenzter Blick auf eine Stellung, und das,
 woraus eine [Erweiterung](../guide/correspondence.md#tasks-and-expansion) besteht – ist ein
 `AnalysisRun` wie jeder andere: Sie zählt zusammen mit den Analysedurchläufen
-und den Suchen gegen die **Warteschlangenprozesse**, gibt ihren Platz nach ein, zwei
+und den Suchen gegen **Gleichzeitig laufend**, gibt ihren Platz nach ein, zwei
 Minuten zurück, wo eine Suche ihn behält, und sie läuft auf dem Host, dem die Warteschlange
 sie gibt – [Remote Runner](runners.md) eingeschlossen. Die
 Engine, die du für eine Aufgabe wählst – in **Aufgabe einreihen …**, **Erweitern …** oder

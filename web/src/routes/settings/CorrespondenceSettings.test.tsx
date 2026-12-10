@@ -121,13 +121,13 @@ describe('Settings → Correspondence', () => {
     expect(sent?.correspondence_task_multipv).toBe(3)
   })
 
-  it('sends the owner to Machines for the engine cap rather than holding a box', async () => {
+  it('sends the owner to Engines for the engine cap rather than holding a box', async () => {
     draw()
     await screen.findByLabelText('Lines per search')
     expect(screen.queryByLabelText('Search slots')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Machines' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Engines' })).toHaveAttribute(
       'href',
-      '/settings/machines',
+      '/settings/engines',
     )
   })
 })

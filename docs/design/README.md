@@ -114,7 +114,39 @@ directory are local snapshots pulled 2026-08-25.
   - **The last track is `minmax(7rem + the row's padding, 1fr)`** (wider when the column's
     own floor is): it takes the spare width and holds the row's delete; a subgrid adds the
     row's padding to its edge tracks, hence the 1.25rem on top.
-- **Compute: Engines and Machines as two pages**
+- **Engines and machines on one page, as list and detail** (owner, 2026-12-10,
+  `prototypes/engines-one-page.html`, layout C chosen over A "By machine", B "Settings
+  first" and D "One list"). Settings › Engines and Settings › Machines are one page again,
+  `/settings/engines`; `/settings/machines` redirects there and the rail has no Machines
+  row. Why merge: the split had to be understood before the first click (an engine and a
+  machine are two words for one question, and you had to know which you meant to pick the
+  page); every engine was listed on both pages, once in the table with a Where column and
+  again on its machine's card; the budget warning on Machines pointed at a fix on the other
+  page, Threads under an engine's More settings; and on one computer, which is most
+  installations, Machines was a card holding a single field. Why list and detail: it draws
+  the model — machines, with their engines under them — and gives the engine editor, the
+  largest thing on the page, a fixed place and room. The prototype's costs for C (a third
+  navigation column, a second layout for phones) were weighed and accepted: phones are
+  explicitly not a concern here, since they have their own apps. The page, top to bottom:
+  the titlebar `Settings › Engines` with **Add an engine** as its one primary; *What runs
+  what*, the two role pickers each with a sentence saying what the job is; then the split,
+  a list on the left (a heading row per machine — this machine, This browser and each
+  remote runner where runners are available — with its engines under it, and **Remote
+  runner** with the "How remote runners work" explainer at its foot) and the selected item
+  on the right. Adding an engine or a runner opens its form in the right pane. Two
+  departures from the prototype: **the jobs stay above the split** rather than being an
+  item in the list, so what runs what is always in view; and **the local machine is
+  selected on arrival** rather than the jobs, so the page opens on Runs at once, the
+  budget line and the engines here, and its warning names the engine to change as a link
+  to that engine's pane. Wording: the capacity field is **Runs at once** (was Queue
+  processes; the setting `analysis_concurrency` and `BLUNDERBASE_ANALYSIS_CONCURRENCY` keep
+  their names) and the budget reads "3 at once × 4 threads = 12 threads · 8 cores"; the
+  machine is **This server or PC** (was This server), captioned "Where Blunderbase runs",
+  since a Docker installation is often somebody's own PC, and stays **This computer** in
+  the desktop app. German: Gleichzeitig laufend, Dieser Server oder PC, Hier läuft
+  Blunderbase. This supersedes the two-pages entry below.
+- **Compute: Engines and Machines as two pages** — *superseded 2026-12-10 by "Engines and
+  machines on one page" above; kept for the history*
   (`prototypes/compute-pages.html`, built 2026-09-12; plan and what differs from the
   prototype in `docs/compute.md`). The Engines page's inventory and its capacity grid become two rail
   rows under a `Compute` heading: *Engines* is what is installed (roles, the list with
@@ -185,16 +217,17 @@ directory are local snapshots pulled 2026-08-25.
     opening upward, where Appearance, Language and Keyboard shortcuts now live), and the
     utility row (fold, Manual, GitHub, the connection dot, the version). (Since issue #50
     **Settings** is the last entry under Data & compute, where Compute was: its pages —
-    General, Features, Analysis, Correspondence, Engines, Machines, Account — unfold under it
-    like Library's, and Compute is gone, its two pages folded in. The foot is one block: the
+    General, Features, Analysis, Correspondence, Engines, Account — unfold under it
+    like Library's, and Compute is gone, its two pages folded in; Machines was a seventh
+    until 2026-12-10, when it merged into Engines. The foot is one block: the
     engine lines, each a link to Settings › Engines, with a `?` square opening the **Help**
     menu (Appearance as a shortcut, Keyboard shortcuts, Assistant, the manual, the tour and
     the version) and the connection dot after it in the bottom-right corner, the last engine
     line level with the square. Settings first went in the foot because a fifth row under
     Data & compute overflowed the 900px fit; the owner then moved the no-scroll target to
     full HD.) Only the middle scrolls, and at 1920×1080 with any one fold open it does not;
-    the worst case, Settings open with all seven pages, is about 1007px, so a 900px window
-    scrolls it by about three rows. On a phone the bar spans
+    the worst case, Settings open with all seven pages (six since the merge, so a row
+    less), was about 1007px, so a 900px window scrolled it by about three rows. On a phone the bar spans
     the window with ☰ (or a `‹ Parent` back link on a detail page, `SetPageChrome`'s
     `back`), the title, the switch without its word, and search as an icon; the page's
     actions stand in a row under it (`PhoneActions`); the drawer is the rail in the same

@@ -1,43 +1,77 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Cpu, Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Info, Plus } from 'lucide-react'
+import { useMemo, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { PageBody } from '@/components/shell/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { TextLink } from '@/components/ui/text-link'
 import { useEngineRoles, useEngines, useRunnersStatus } from '@/lib/api/queries'
+import type { EngineResponse } from '@/lib/api/types'
 import { hostByEngineId } from '@/lib/engines/hosts'
+import { browserRunnerSupport, useBrowserRunner } from '@/lib/runner'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 
-import { DemoEngines } from './DemoEngines'
-
 import { AddEngineForm } from './AddEngineForm'
-import { EngineInventory } from './EngineInventory'
+import { BrowserRunnerPane } from './BrowserRunnerPane'
+import { CreateRunnerForm } from './CreateRunnerForm'
+import { DemoEngines } from './DemoEngines'
+import { EnginePane } from './EnginePane'
+import { LocalMachinePane } from './LocalMachinePane'
+import { MachineList } from './MachineList'
+import {
+  LOCAL_SELECTION,
+  findMachine,
+  localMachineName,
+  machineList,
+  machineOf,
+  readSelection,
+  selectionKey,
+  selectionSearch,
+  type Machine,
+  type PaneView,
+  type Selection,
+} from './machines'
 import { RolesForm } from './RolesForm'
+import { RunnerPane } from './RunnerPane'
 import { engineRoles } from './roles'
 
+/** What the detail pane shows once the address has been checked against what exists. */
+type Pane =
+  | { kind: 'view'; view: PaneView }
+  | { kind: 'engine'; engine: EngineResponse }
+  | { kind: 'machine'; machine: Machine }
+  | { kind: 'loading' }
+  | { kind: 'unreadable' }
+
 /**
- * **Settings › Engines**: what is installed, how each engine is set up, and which job it does.
- * (It and Machines were a rail entry of their own, Compute, until Settings took them in.)
+ * **Settings › Engines**: which engine does which job, the machines they run on with the
+ * engines under each, and one of them open beside the list.
  *
- * Two sections, ranked. Policy comes first because a role that cannot run is the actionable
- * failure; the flat inventory under it makes kind, machine, threads, hash and state
- * comparable in one table, with the editor under the row it belongs to. Nothing about
- * capacity: how many processes a machine runs at once is a fact about the machine, and it
- * lives on the Machines page beside every other host — the split that stopped this screen
- * from being three equally loud sections and a wall of cards.
+ * It was two pages, Engines and Machines (and before that a rail entry of their own,
+ * Compute). The split had to be understood before the first click: what an engine costs
+ * per process was on one page, how many processes run at once on the other, every engine
+ * was listed on both, and the budget's overrun warning pointed at the other page without
+ * saying which engine to change there. One page holds all of it now.
  *
- * Adding an engine happens here rather than on a machine's card. A path-based engine is
- * always this server's — a runner's engines come from its own yaml and a browser's from
- * the one-press install on Machines — so the form has nothing to ask about *where*.
+ * Its shape is list-and-detail because that draws the model — machines, each with its
+ * engines under it — and gives the editor a fixed place: the list (`MachineList`) stays put
+ * and the pane beside it is whatever was picked. The jobs are not an item in that list:
+ * "What runs what" stands above the split, always visible, since a role that cannot run is
+ * the page's most actionable failure and must be seen without a click.
  *
- * One detail key spans the engine editors and the add form: the summaries stay visible and
- * every new detail replaces the old.
+ * The pane opens on the local machine, whose number most visits are about. What is picked
+ * lives in the address (`machines.ts`), so a reload, the rail's engine lines and the links
+ * between panes all land on the same item, and anything that no longer exists falls back
+ * to the local machine. The two add forms open in the pane over the current pick, and
+ * closing one returns to it.
  *
- * The bar carries the page (`Settings › Engines`, the parent linked) and its one primary,
- * Add an engine; everything else on the page is a secondary face, a field or a readout.
+ * Adding an engine is the bar's one primary. A path-based engine is always the local
+ * machine's — a runner's engines come from its own yaml and a browser's from its one-press
+ * install — so the form has nothing to ask about *where*. Registering a remote runner is a
+ * secondary at the foot of the list, under the machines it adds to, with the explainer's ⓘ
+ * beside it.
  */
 export function EnginesPage() {
   const { t } = useLingui()
@@ -45,16 +79,139 @@ export function EnginesPage() {
   const engines = useEngines()
   const roles = useEngineRoles()
   const status = useRunnersStatus()
-  const [openDetail, setOpenDetail] = useState<string | null>(null)
-  const list = engines.data ?? []
+  const browser = useBrowserRunner()
+  const [params, setParams] = useSearchParams()
   const hosts = useMemo(() => hostByEngineId(status.data), [status.data])
-  // The assignment is read once for the page: the inventory and the form use the same map,
-  // so one engine can never be described two ways in two sections.
+  // The assignment is read once for the page: the list, the panes and the form use the same
+  // map, so one engine can never be described two ways in two places.
   const byRole = useMemo(() => engineRoles(roles.data), [roles.data])
 
   if (capabilities.read_only) return <DemoEngines />
 
-  const adding = openDetail === 'add-engine'
+  const remote = capabilities.remote_runners
+  const list = engines.data ?? []
+  const hostKnown = status.isSuccess
+  const localName = localMachineName(remote)
+  const machines = status.data
+    ? machineList({
+        status: status.data,
+        engines: list,
+        hosts,
+        remoteRunners: remote,
+        browser,
+        support: browserRunnerSupport(),
+      })
+    : null
+
+  const asked = readSelection(params)
+  const select = (selection: Selection) => setParams(new URLSearchParams(selectionSearch(selection)))
+  // A form opens over whatever is picked, and closing it goes back there.
+  const toggleView = (view: PaneView) => {
+    const next = new URLSearchParams(params)
+    if (next.get('open') === view) next.delete('open')
+    else next.set('open', view)
+    setParams(next)
+  }
+  const closeView = () => {
+    const next = new URLSearchParams(params)
+    next.delete('open')
+    setParams(next)
+  }
+
+  const localPane = (): Pane =>
+    machines
+      ? { kind: 'machine', machine: machines[0]! }
+      : status.isError
+        ? { kind: 'unreadable' }
+        : { kind: 'loading' }
+
+  const pane = ((): Pane => {
+    if (asked.kind === 'view') {
+      if (asked.view === 'add-engine' || remote) return { kind: 'view', view: asked.view }
+      return localPane()
+    }
+    if (asked.kind === 'engine') {
+      if (engines.isPending) return { kind: 'loading' }
+      const engine = list.find((row) => row.id === asked.id)
+      return engine ? { kind: 'engine', engine } : localPane()
+    }
+    if (asked.machine === 'local' || (asked.machine === 'browser' && !remote)) return localPane()
+    if (!machines) return status.isError ? localPane() : { kind: 'loading' }
+    const machine = findMachine(machines, asked.machine)
+    return machine ? { kind: 'machine', machine } : localPane()
+  })()
+
+  const selected =
+    pane.kind === 'view'
+      ? null
+      : pane.kind === 'engine'
+        ? selectionKey({ kind: 'engine', id: pane.engine.id })
+        : pane.kind === 'machine'
+          ? selectionKey({ kind: 'machine', machine: pane.machine.key })
+          : pane.kind === 'loading'
+            ? selectionKey(asked)
+            : selectionKey(LOCAL_SELECTION)
+
+  let detail: ReactNode
+  if (pane.kind === 'view' && pane.view === 'add-engine') {
+    detail = (
+      <AddEngineForm
+        onCancel={closeView}
+        onAdded={(engine) => select({ kind: 'engine', id: engine.id })}
+      />
+    )
+  } else if (pane.kind === 'view' && pane.view === 'add-runner') {
+    detail = <CreateRunnerForm onCancel={closeView} />
+  } else if (pane.kind === 'view') {
+    detail = <RemoteRunnerInfo />
+  } else if (pane.kind === 'engine') {
+    const machine = machines ? machineOf(machines, pane.engine.id) : undefined
+    detail = (
+      <EnginePane
+        engine={pane.engine}
+        host={hosts.get(pane.engine.id)}
+        hostKnown={hostKnown}
+        roles={byRole.get(pane.engine.id)}
+        machine={machine}
+        onDeleted={() => select({ kind: 'machine', machine: machine?.key ?? 'local' })}
+      />
+    )
+  } else if (pane.kind === 'machine' && pane.machine.key === 'local' && status.data) {
+    detail = (
+      <LocalMachinePane
+        local={status.data.local}
+        name={localName}
+        remoteRunners={remote}
+        engines={list}
+        roles={byRole}
+      />
+    )
+  } else if (pane.kind === 'machine' && pane.machine.key === 'browser') {
+    detail = <BrowserRunnerPane runner={pane.machine.runner} />
+  } else if (pane.kind === 'machine' && pane.machine.runner) {
+    detail = (
+      <RunnerPane
+        key={pane.machine.runner.id}
+        runner={pane.machine.runner}
+        onRevoked={() => select(LOCAL_SELECTION)}
+      />
+    )
+  } else if (pane.kind === 'unreadable') {
+    detail = (
+      <p className="text-label text-dim">
+        <Trans>Nothing to show here until the machines can be read.</Trans>
+      </p>
+    )
+  } else {
+    detail = (
+      <div className="flex flex-col gap-3" data-testid="pane-loading">
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="h-32 w-full" />
+      </div>
+    )
+  }
+
+  const viewOpen = (view: PaneView) => pane.kind === 'view' && pane.view === view
 
   return (
     <PageBody>
@@ -65,8 +222,8 @@ export function EnginesPage() {
           <Button
             type="button"
             size="sm"
-            aria-expanded={adding}
-            onClick={() => setOpenDetail(adding ? null : 'add-engine')}
+            aria-expanded={viewOpen('add-engine')}
+            onClick={() => toggleView('add-engine')}
           >
             <Plus aria-hidden />
             <Trans>Add an engine</Trans>
@@ -75,101 +232,91 @@ export function EnginesPage() {
       />
 
       <div className="flex max-w-5xl flex-col gap-5">
-        {adding ? (
-          <AddEngineForm
-            onCancel={() => setOpenDetail(null)}
-            onAdded={(engine) => setOpenDetail(`engine:${engine.id}`)}
-          />
-        ) : null}
-
         <RolesForm
           roles={roles.data}
           engines={list}
           hosts={hosts}
+          localName={localName}
           isLoading={roles.isPending}
           error={roles.error}
         />
 
-        <section data-tour="engines" className="flex flex-col gap-2.5">
-          <div className="flex items-center gap-2">
-            <div>
-              <h2 className="text-data font-semibold text-ink">
-                <Trans>Engines</Trans>
-              </h2>
-              <p className="mt-1 text-label text-dim">
-                <Trans>Every configured engine, where it runs, and what it costs per process.</Trans>
-              </p>
-            </div>
-          </div>
-
-          {engines.isPending ? (
-            <div className="flex flex-col gap-1.5" data-testid="engines-loading">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-            </div>
-          ) : engines.isError ? (
-            <div className="rounded-xl border border-blunder/28 bg-blunder/5 px-4 py-6 text-center">
-              <p className="text-data text-blunder">
-                <Trans>The engine list could not be read.</Trans>
-              </p>
-              <p className="mt-1 font-mono text-label text-blunder/80">
-                {engines.error.message}
-              </p>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="mt-3"
-                onClick={() => void engines.refetch()}
-              >
-                <Trans>Try again</Trans>
-              </Button>
-            </div>
-          ) : list.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-edge-strong bg-panel/60 px-4 py-8 text-center">
-              <Cpu className="size-5 text-faint" aria-hidden />
-              <p className="text-data text-soft">
-                <Trans>No engines are registered.</Trans>
-              </p>
-              <p className="max-w-md text-label leading-[1.5] text-dim">
-                {capabilities.remote_runners ? (
-                  <Trans>
-                    Add a path-based engine above, or install browser Stockfish and connect
-                    remote runners on{' '}
-                    <TextLink to="/settings/machines" placement="inline">
-                      Machines
-                    </TextLink>
-                    .
-                  </Trans>
-                ) : (
-                  <Trans>Add a path-based engine on this computer above.</Trans>
-                )}
-              </p>
-            </div>
-          ) : (
-            <EngineInventory
-              engines={list}
-              hosts={hosts}
-              roles={byRole}
-              hostKnown={status.isSuccess}
-              openDetail={openDetail}
-              onOpenDetail={setOpenDetail}
-              localLabel={capabilities.remote_runners ? t`This server` : t`This computer`}
-            />
-          )}
-
-          <p className="text-label leading-[1.6] text-dim">
-            <Trans>
-              Threads and hash belong to one process of one engine. How many processes a machine
-              runs at once — passes, boards and correspondence searches together — is set per machine on{' '}
-              <TextLink to="/settings/machines" placement="inline">
-                Machines
-              </TextLink>
-              .
-            </Trans>
-          </p>
-        </section>
+        {/* One panel, two panes; below `md` the list stacks above the pane. */}
+        <div
+          data-tour="engines"
+          className="grid overflow-hidden rounded-lg border border-line bg-panel md:min-h-[30rem] md:grid-cols-[17rem_minmax(0,1fr)]"
+        >
+          <MachineList
+            machines={machines}
+            engines={list}
+            hosts={hosts}
+            hostKnown={hostKnown}
+            roles={byRole}
+            selected={selected}
+            onSelect={select}
+            statusError={status.error}
+            onRetryStatus={() => void status.refetch()}
+            enginesError={engines.error}
+            onRetryEngines={() => void engines.refetch()}
+            footer={
+              remote ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    aria-expanded={viewOpen('add-runner')}
+                    onClick={() => toggleView('add-runner')}
+                  >
+                    <Plus aria-hidden />
+                    <Trans>Remote runner</Trans>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon-sm"
+                    aria-label={t`How remote runners work`}
+                    title={t`How remote runners work`}
+                    aria-expanded={viewOpen('runners-help')}
+                    onClick={() => toggleView('runners-help')}
+                  >
+                    <Info aria-hidden />
+                  </Button>
+                </>
+              ) : undefined
+            }
+          />
+          <div className="flex min-w-0 flex-col gap-4 bg-surface px-4 py-4">{detail}</div>
+        </div>
       </div>
     </PageBody>
+  )
+}
+
+/**
+ * The remote setup model in one place: an outbound connection, a one-time bearer token and
+ * yaml owned by the other machine. The manual chapter has the long form; the screen still
+ * needs enough to make the Remote runner button understandable before it is pressed.
+ */
+function RemoteRunnerInfo() {
+  return (
+    <section className="flex flex-col gap-1.5">
+      <h2 className="text-heading font-semibold text-ink">
+        <Trans>How remote runners work</Trans>
+      </h2>
+      <p className="text-label leading-[1.6] text-dim">
+        <Trans>
+          A runner is a small process on another machine that connects outward to this
+          Blunderbase deployment. Registering one mints a token shown once and a paste-ready{' '}
+          <span className="font-mono text-soft">runner.yaml</span>. Copy both to that machine,
+          set its engine paths in the yaml, and start the runner. It then appears in the list
+          with the engines it advertises under it; their paths and options remain read-only
+          here because the yaml on that machine is the source of truth.
+        </Trans>
+      </p>
+      <p className="text-label text-faint">
+        <Trans>The manual chapter behind Manual, at the foot of the rail, has the setup and the troubleshooting.</Trans>
+      </p>
+    </section>
   )
 }

@@ -30,25 +30,34 @@ finds one that is installed, for example with Homebrew. The look happens once:
   installing Stockfish and restarting is enough.
 
 Add by hand anything else: Maia, another engine, Stockfish with `Threads` and `Hash` of
-your choosing (or set them on the `stockfish` row's card), or Stockfish at a path not on
+your choosing (or set them in the `stockfish` engine's pane), or Stockfish at a path not on
 that list.
 
 ## The Engines page
 
-**Settings › Engines** is what is installed, in two parts from top to bottom.
+**Settings › Engines** is the one page for engines and the machines they run on: what is
+installed, which engine does which job, and how much runs at once. **Add an engine** is the
+button in the title bar.
 
-*What runs what*: one row each for Analysis and Human moves, naming the engine assigned
-to it and, when it cannot run, saying why in words.
+*What runs what* is at the top and always in view: a picker each for **Analysis** and
+**Human moves**, each with a line saying what the job is, naming the engine assigned to it
+and, when it cannot run, saying why in words.
 
-**Engines**: every configured engine — its kind, the machine it runs on, its `Threads`
-and `Hash`, which jobs it holds, and whether it is on. A row opens the engine's card under
-it, and the open row is highlighted. The card's **Enabled** switch turns the engine on and
-off; **Save changes** keeps an edited name, path or option; **Remove engine…**, in red,
-asks before it deletes the row, and only **Remove** in its place does. `Threads` and `Hash` are on the row because they are what one *process* of the engine
-costs; how many processes a machine runs at once is not decided here but on
-[Machines](runners.md), the page beside this one.
+Under it the page is split in two. On the left is a list: each machine is a heading row
+with its engines as rows under it — the machine Blunderbase runs on, then, wherever remote
+runners are available (everywhere but the desktop app), this browser and each remote
+runner. On the right is whatever is selected in the list. The machine Blunderbase runs on
+is selected when you arrive; what its pane holds, and the panes of this browser and of a
+runner, is in [Machines](runners.md#the-machine-panes).
 
-The card's **Name** is what the engine is called on every screen — the rail, the pickers,
+An engine's row opens its pane, the engine's editor. The **Enabled** switch turns the
+engine on and off; **Save changes** keeps an edited name, path or option; **Remove
+engine…**, in red, asks before it deletes the row, and only **Remove** in its place does.
+`Threads` and `Hash` are the engine's own options, in its pane: they are what one *process*
+of the engine costs. How many processes a machine runs at once is the machine's, set in the
+machine's pane — the heading row above the engine in the same list.
+
+The pane's **Name** is what the engine is called on every screen — the rail, the pickers,
 the roles, the analysis board, the correspondence panes — and you can change it on any
 engine, one a runner advertises included. It is a label over the engine's **ID**, the name
 it was added with or that its runner's `runner.yaml` gives it, and the ID never changes
@@ -58,19 +67,20 @@ shown by its ID again. Two engines cannot be shown by the same name.
 
 ## Adding an engine
 
-**Add an engine**, in the title bar of the Engines page, asks for three things. A path-based
-engine is always this server's: a [remote runner](runners.md)'s engines come from its own
-yaml, and the engine in your browser is a one-press install on Machines.
+**Add an engine**, in the title bar of the Engines page, opens its form in the right pane
+and asks for three things. A path-based engine always runs where Blunderbase runs: a
+[remote runner](runners.md)'s engines come from its own yaml, and the engine in your
+browser is a one-press install in this browser's pane.
 
 | Field | What goes in it |
 |---|---|
-| Name | Yours to choose and unique. It becomes the engine's ID, and the name it is shown by until you give it another on its card |
+| Name | Yours to choose and unique. It becomes the engine's ID, and the name it is shown by until you give it another in its pane |
 | Path | A file, a full command line with arguments, or a name on `PATH` |
 | Kind | `uci` for a search engine, `maia` for a human-move model |
 
 Blunderbase probes the binary before it saves the row, so a wrong path or an option the
 engine does not declare is refused now rather than at analysis time. UCI options are edited
-on the engine's card, under **More settings**, and validated against what the binary
+in the engine's pane, under **More settings**, and validated against what the binary
 declared.
 
 The first engine of a kind to be registered takes the roles it fits, so a fresh
@@ -98,7 +108,7 @@ What each role costs and when it runs is [Analysis](../guide/analysis.md).
 
 ## Testing an engine
 
-On an engine's card, open **More settings**.
+In an engine's pane, open **More settings**.
 
 - **Probe** re-reads the binary's declared options. Use it after the engine is upgraded.
   The search field above the list narrows it by name, and **Only set** shows only the
@@ -112,26 +122,27 @@ runner's own configuration file.
 
 ## Capacity
 
-How many engine processes a machine runs at once is a fact about the machine, and it lives
-on [Machines](runners.md#how-much-at-once): this server's **Queue processes**, each remote
-runner's slots, and a budget line that weighs them against the cores at the `Threads` every
-row here asks for. This page only sets what one process costs.
+How many engine processes a machine runs at once is a fact about the machine, so it is set
+in the machine's pane rather than an engine's: **Runs at once** for the machine Blunderbase
+runs on, each remote runner's slots, and a budget line that weighs them against the cores
+at the `Threads` the engines ask for. An engine's pane only sets what one process costs.
+The whole of it is [How much at once](runners.md#how-much-at-once).
 
 ## An engine for correspondence
 
 A correspondence search is not a queue job: it is one engine sitting on one position for
-hours or days. It holds one of this server's **Queue processes** under
-[Machines](runners.md#how-much-at-once) for as long as it runs — the same slots the analysis
-passes use, so a search that runs for days is one slot the queue does without
-until you pause or stop it. The Machines card and the correspondence page's capacity strip
+hours or days. It holds one of the processes **Runs at once** allows this machine
+([How much at once](runners.md#how-much-at-once)) for as long as it runs — the same slots
+the analysis passes use, so a search that runs for days is one slot the queue does without
+until you pause or stop it. This machine's pane and the correspondence page's capacity strip
 both count it, so the queue waiting behind a search is never a mystery. Give correspondence
 **its own engine row** rather than the one your passes use: a row with `Threads` set high
 and `Hash` set to as much memory as you can spare, and pick it in **Search with…** on the
 position. Editing the options of an engine starts a fresh process, so the two rows never
 fight over one.
 
-Because any slot may be holding the correspondence engine, the budget line on the server's
-card prices every slot at the heaviest engine switched on here while the mode is on: four
+Because any slot may be holding the correspondence engine, the budget line in this
+machine's pane prices every slot at the heaviest engine switched on here while the mode is on: four
 processes of a row with eight threads are thirty-two threads, and the line says when that
 is more than the machine has. Set `Threads` on the correspondence row with that sum in
 mind, or lower the cap.
@@ -154,7 +165,7 @@ one CPU engine and one GPU engine searching at once, each on its own hardware.
 **Tasks are the other half of the mode, and they are ordinary queue work.** A task — a
 bounded look at one position, and what an
 [expansion](../guide/correspondence.md#tasks-and-expansion) is made of — is an
-`AnalysisRun` like any other: it counts against **Queue processes** along with the analysis
+`AnalysisRun` like any other: it counts against **Runs at once** along with the analysis
 passes and the searches, gives its slot back after a minute or two where a search
 keeps it, and it runs on whichever host the queue hands it to, [remote runners](runners.md)
 included. So the engine

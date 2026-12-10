@@ -24,7 +24,7 @@ rail keeps the logo just below them. The bar along the top of the window, and th
 row, are what you drag the window by; double-click either to zoom it.
 
 The last entry in the list is **Settings**, which opens the [settings pages](settings.md)
-and lists them under it, the engines and the machines among them; on a window shorter than
+and lists them under it, among them one page for the engines and the machines they run on; on a window shorter than
 full HD the list scrolls while they are open. The foot of the rail lists your enabled
 engines, one per line, each with a green dot. A disabled engine is not listed; when all of
 them are disabled, one grey line says **No engine enabled**. Any of these lines leads to

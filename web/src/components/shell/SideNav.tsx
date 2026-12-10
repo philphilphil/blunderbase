@@ -148,8 +148,8 @@ const REPERTOIRE: NavItem = { to: '/repertoire', label: msg`Repertoire`, icon: R
 
 /**
  * The data itself, what has been run over it, and how all of it is set up — in that order.
- * Settings holds the engines and the machines as well (they were an entry of their own,
- * Compute): which engine does what and where it runs is configuration like the rest, and
+ * Settings holds the engines and the machines they run on as well (they were an entry of
+ * their own, Compute): which engine does what and where it runs is configuration like the rest, and
  * one entry for every page that sets something up is one place to look instead of two.
  * It used to sit in the foot, because a fifth row here pushed the rail past a 900px
  * window; the fit is now measured at full HD, and the middle scrolls below that.
@@ -184,9 +184,10 @@ interface SubPage {
  * clicked it or the row under it. Analysis has no rows: it is one page, so the entry is it.
  *
  * Settings reads from the app down to what it runs on: the app itself (General, Features),
- * the analysis it runs and the correspondence mode's numbers, then the engines and the
- * machines they run on — the two pages that were Compute — and last the account, which is
- * about the person signed in rather than the app.
+ * the analysis it runs and the correspondence mode's numbers, then the engines with the
+ * machines they run on — one page since Machines folded into it, where there had been two
+ * that were Compute — and last the account, which is about the person signed in rather
+ * than the app.
  *
  * Two rows depend on the installation. Account: without a password (the desktop app, the
  * public demo) there is nothing to change and no session to end. Correspondence: its page
@@ -209,7 +210,6 @@ const SUBPAGES: Record<string, SubPage[]> = {
       shown: (_capabilities, features) => features.correspondence,
     },
     { to: '/settings/engines', label: msg`Engines` },
-    { to: '/settings/machines', label: msg`Machines` },
     {
       to: '/settings/account',
       label: msg`Account`,
@@ -542,7 +542,8 @@ function SearchSlots() {
 
 /**
  * The engines, at the head of the foot: one line per enabled engine, a green dot and its
- * name, each a way to Settings › Engines; in correspondence mode a line for the searches
+ * name, each a way to that engine on Settings › Engines (the page's `?engine=` selection,
+ * so the line lands on the editor it names); in correspondence mode a line for the searches
  * under them (`SearchSlots`). One line per engine rather than the names run together, which
  * cut off after the second at 200px and left the rest to guess. A disabled engine does no
  * work, so it has no line here and is found on the Engines page; with every one disabled, a
@@ -609,7 +610,7 @@ function EnginesLine({ correspondence }: { correspondence: boolean }) {
           return (
             <Link
               key={engine.id}
-              to="/settings/engines"
+              to={`/settings/engines?engine=${engine.id}`}
               title={t`${name}, enabled — Settings › Engines`}
               className={row}
             >

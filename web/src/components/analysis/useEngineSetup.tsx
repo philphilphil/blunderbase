@@ -46,7 +46,7 @@ export function useEngineSetup() {
   }, [])
 
   // `dismiss` is the caller's hook for the person saying no — Cancel, Escape, a click
-  // outside, or leaving for Machines — as opposed to `close`, which also ends a setup that
+  // outside, or leaving for Engines — as opposed to `close`, which also ends a setup that
   // worked. A caller holding something open behind the setup has to let go of it on a no,
   // or the next engine list that arrives would bring it back unasked.
   const show = useCallback((resume: (engineId: number) => void, dismiss?: () => void) => {
@@ -119,7 +119,7 @@ export function useEngineSetup() {
           {/* The dialog footer's order: the way elsewhere on its own at the left, then Cancel
               (secondary) and the one primary last, right-aligned. */}
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <Button asChild variant="secondary"><Link to="/settings/machines" onClick={decline}><Trans>Go to Machines</Trans></Link></Button>
+            <Button asChild variant="secondary"><Link to="/settings/engines" onClick={decline}><Trans>Go to Engines</Trans></Link></Button>
             <span className="flex-1" />
             <Dialog.Close asChild><Button variant="secondary"><Trans>Cancel</Trans></Button></Dialog.Close>
             <Button

@@ -138,8 +138,9 @@ plugins:
 # One chapter per entry in the app's rail, in the rail's order, so a reader looking at a
 # screen has one place to look it up. Getting started is the exception in front of them,
 # and the assistant comes last, since it is reached from the Help menu rather than the
-# rail. Settings is the rail's last entry; its Engines and Machines pages each have a short
-# section there and are written up in full under Operate. Analysing a game is the screen a
+# rail. Settings is the rail's last entry; its Engines page has a short section there and is
+# written up in full under Operate, in Engines (what is installed) and Machines (what it
+# runs on, how much at once, remote runners). Analysing a game is the screen a
 # row of Games opens, not a rail entry, so it follows Games and comes before Collections,
 # the entry after Games.
 nav:

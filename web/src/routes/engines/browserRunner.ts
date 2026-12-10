@@ -13,7 +13,8 @@
  */
 import { plural, t } from '@lingui/core/macro'
 
-import type { BrowserRunnerState } from '@/lib/runner'
+import type { RunnerResponse } from '@/lib/api/types'
+import type { BrowserRunnerState, RunnerSupport } from '@/lib/runner'
 
 export type BrowserTone = 'connected' | 'working' | 'degraded' | 'away' | 'bad'
 
@@ -68,4 +69,23 @@ export function engineLabel(state: BrowserRunnerState): string {
 /** Whether the row can say anything about an engine yet. */
 export function hasEngine(state: BrowserRunnerState): boolean {
   return state.engineName !== null
+}
+
+/**
+ * The dot beside "This browser", in the list and on its pane: grey while there is nothing
+ * to be alive (unsupported, or not installed), otherwise the status pill's own tone.
+ */
+export function browserTone(state: BrowserRunnerState, support: RunnerSupport): BrowserTone {
+  if (!support.supported || state.runnerId === null) return 'away'
+  return statusLabel(state).tone
+}
+
+/**
+ * `used/slots` from this browser's own row in `/runners/status` once it is there; an
+ * install the server has not reported yet is its one slot, and no install is a dash.
+ */
+export function browserInUse(state: BrowserRunnerState, runner: RunnerResponse | undefined): string {
+  if (state.runnerId === null) return '—'
+  if (!runner) return '1'
+  return `${runner.busy + runner.streams}/${runner.slots}`
 }

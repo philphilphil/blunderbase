@@ -27,7 +27,6 @@ import {
   GeneralSettingsPage,
   ImportPage,
   LibraryManagePage,
-  MachinesPage,
   McpPage,
   NotesPage,
   ReferenceGamePage,
@@ -143,12 +142,13 @@ export const routes: RouteObject[] = [
       },
       // Settings is a heading like Library: every setting the owner can change in the app,
       // a page per kind. Features holds the switches of the optional parts; Correspondence
-      // holds only that mode's numbers, so it exists while the mode does. Engines (what is
-      // installed) and Machines (where it runs, and how much at once) were a heading of
-      // their own, Compute; its addresses, and the older `/engines`, keep working.
+      // holds only that mode's numbers, so it exists while the mode does. Engines is what is
+      // installed, where it runs and how much runs at once — it took in Machines, which was a
+      // page of its own, and before that both were a heading of their own, Compute. Every
+      // old address, and the older `/engines`, lands on it.
       { path: 'compute', element: <Navigate to="/settings/engines" replace /> },
       { path: 'compute/engines', element: <Navigate to="/settings/engines" replace /> },
-      { path: 'compute/machines', element: <Navigate to="/settings/machines" replace /> },
+      { path: 'compute/machines', element: <Navigate to="/settings/engines" replace /> },
       { path: 'engines', element: <Navigate to="/settings/engines" replace /> },
       { path: 'settings', element: <Navigate to="/settings/general" replace /> },
       { path: 'settings/general', element: <GeneralSettingsPage /> },
@@ -163,7 +163,7 @@ export const routes: RouteObject[] = [
         ),
       },
       { path: 'settings/engines', element: <EnginesPage /> },
-      { path: 'settings/machines', element: <MachinesPage /> },
+      { path: 'settings/machines', element: <Navigate to="/settings/engines" replace /> },
       {
         path: 'settings/account',
         element: (

@@ -45,7 +45,6 @@ vi.mock('./lazyRoutes', () => {
     GeneralSettingsPage: page('GeneralSettingsPage'),
     ImportPage: page('ImportPage'),
     LibraryManagePage: page('LibraryManagePage'),
-    MachinesPage: page('MachinesPage'),
     McpPage: page('McpPage'),
     NotesPage: page('NotesPage'),
     ReferenceGamePage: page('ReferenceGamePage'),
@@ -80,7 +79,6 @@ describe('the settings routes', () => {
     ['/settings/analysis', '/settings/analysis', 'AnalysisSettingsPage'],
     ['/settings/correspondence', '/settings/correspondence', 'CorrespondenceSettingsPage'],
     ['/settings/engines', '/settings/engines', 'EnginesPage'],
-    ['/settings/machines', '/settings/machines', 'MachinesPage'],
     ['/settings/account', '/settings/account', 'AccountSettingsPage'],
   ])('%s opens %s', (from, to, page) => {
     go(from)
@@ -94,12 +92,14 @@ describe('the settings routes', () => {
     expect(screen.getByRole('heading', { name: 'GeneralSettingsPage' })).toBeInTheDocument()
   })
 
-  // Engines and Machines were Compute's; its addresses, and the `/engines` before it, are
-  // in bookmarks, the manual's old links and log lines, so each lands on the page it meant.
+  // Engines and Machines were Compute's, and then Machines folded into Engines; the old
+  // addresses, and the `/engines` before them, are in bookmarks, the manual's old links and
+  // log lines, so each lands on the page that now holds what it meant.
   it.each([
     ['/compute', '/settings/engines', 'EnginesPage'],
     ['/compute/engines', '/settings/engines', 'EnginesPage'],
-    ['/compute/machines', '/settings/machines', 'MachinesPage'],
+    ['/compute/machines', '/settings/engines', 'EnginesPage'],
+    ['/settings/machines', '/settings/engines', 'EnginesPage'],
     ['/engines', '/settings/engines', 'EnginesPage'],
   ])('redirects the old %s to %s', (from, to, page) => {
     go(from)

@@ -1,6 +1,6 @@
 /**
- * The arithmetic the Machines page does for this server: how many threads its cap would
- * use at full load, against the cores it has.
+ * The arithmetic the Engines page does for the local machine: how many threads its cap
+ * would use at full load, against the cores it has, and which engine sets the price.
  *
  * One cap, `analysis_concurrency`, because every engine process on the host — an analysis
  * pass, an analysis board, a correspondence search — holds one of the same slots.
@@ -33,6 +33,11 @@ export interface HostBudget {
   processes: number
   /** Threads one of them costs — the most any engine a slot may be holding asks for. */
   threads: number
+  /**
+   * The engine those threads are, so an overrun can name the one to lighten; null when no
+   * enabled search engine is here and the price is UCI's default.
+   */
+  engine: EngineResponse | null
   /** Threads at full load: `processes × threads`. */
   total: number
   /** Whether the total exceeds what the machine has; false when the cores are unknown. */
@@ -53,8 +58,13 @@ export function engineHashMb(engine: Pick<EngineResponse, 'options'>): number | 
   return Number.isFinite(hash) && hash >= 0 ? Math.floor(hash) : null
 }
 
-function mostThreads(engines: EngineResponse[]): number {
-  return engines.reduce((most, engine) => Math.max(most, engineThreads(engine)), 0)
+/** The engine asking the most threads; the first of a tie, so the roster order decides. */
+function heaviest(engines: EngineResponse[]): EngineResponse | null {
+  return engines.reduce<EngineResponse | null>(
+    (most, engine) =>
+      most === null || engineThreads(engine) > engineThreads(most) ? engine : most,
+    null,
+  )
 }
 
 export function hostBudget({
@@ -80,10 +90,8 @@ export function hostBudget({
   const roleEngines = enabledSearch.filter((engine) =>
     (roles.get(engine.id) ?? []).includes('analysis'),
   )
-  const threads =
-    (correspondenceOn ? 0 : mostThreads(roleEngines)) ||
-    mostThreads(enabledSearch) ||
-    DEFAULT_THREADS
+  const priced = (correspondenceOn ? null : heaviest(roleEngines)) ?? heaviest(enabledSearch)
+  const threads = priced ? engineThreads(priced) : DEFAULT_THREADS
   const allowed = Math.max(0, processes)
   const total = allowed * threads
   const known = typeof cores === 'number' && cores > 0
@@ -91,6 +99,7 @@ export function hostBudget({
     cores: known ? cores : null,
     processes: allowed,
     threads,
+    engine: priced,
     total,
     over: known && total > cores,
   }

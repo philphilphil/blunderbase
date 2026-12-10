@@ -321,15 +321,15 @@ describe('the engines line', () => {
       </Shell>,
     )
 
-    // One line per enabled engine, each the way in; a disabled one has none. Each is read
-    // by its label — the owner's display name — never by the identity under it.
+    // One line per enabled engine, each the way in to that engine's editor; a disabled one
+    // has none. Each is read by its label — the owner's display name — never by the
+    // identity under it.
     const lines = ['Stockfish 17', 'Maia'].map((name) => screen.getByRole('link', { name }))
     expect(screen.queryByText('Old')).not.toBeInTheDocument()
     expect(screen.queryByText('maia3')).not.toBeInTheDocument()
-    for (const line of lines) {
-      expect(line).toHaveAttribute('href', '/settings/engines')
-      expect(line).not.toHaveAttribute('aria-current')
-    }
+    expect(lines[0]).toHaveAttribute('href', '/settings/engines?engine=1')
+    expect(lines[1]).toHaveAttribute('href', '/settings/engines?engine=2')
+    for (const line of lines) expect(line).not.toHaveAttribute('aria-current')
     expect(lines[0]).toHaveTextContent(/^Stockfish 17$/)
     expect(lines[0]).toHaveAttribute('title', 'Stockfish 17, enabled — Settings › Engines')
     expect(lines[0]!.compareDocumentPosition(lines[1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -446,7 +446,7 @@ describe('the settings navigation', () => {
   it('unfolds a row per page under it on one of its pages, the page lit, Settings plain', () => {
     draw({ path: '/settings/analysis' })
 
-    const rows = ['General', 'Features', 'Analysis', 'Engines', 'Machines', 'Account'].map(
+    const rows = ['General', 'Features', 'Analysis', 'Engines', 'Account'].map(
       (name) =>
         // "Analysis" is also the list's entry; the settings row is the later link of the two.
         screen.getAllByRole('link', { name }).at(-1),
@@ -460,7 +460,6 @@ describe('the settings navigation', () => {
       '/settings/features',
       '/settings/analysis',
       '/settings/engines',
-      '/settings/machines',
       '/settings/account',
     ])
     expect(lit()).toHaveLength(1)
@@ -469,14 +468,15 @@ describe('the settings navigation', () => {
     expect(settings).toHaveClass('text-ink')
   })
 
-  it('lights Engines and Machines under Settings, and the old Compute address is gone', () => {
-    draw({ path: '/settings/machines' })
+  it('lights Engines under Settings, with no Machines row and no old Compute address', () => {
+    draw({ path: '/settings/engines' })
     expect(lit()).toHaveLength(1)
-    expect(lit()[0]).toHaveTextContent('Machines')
-    expect(lit()[0]).toHaveAttribute('href', '/settings/machines')
+    expect(lit()[0]).toHaveTextContent('Engines')
+    expect(lit()[0]).toHaveAttribute('href', '/settings/engines')
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveClass('text-ink')
     const rail = screen.getByRole('navigation', { name: 'Sections' })
     expect(rail.querySelector('a[href^="/compute"]')).toBeNull()
+    expect(rail.querySelector('a[href^="/settings/machines"]')).toBeNull()
   })
 
   it('lights Settings itself once the rail is folded to icons', async () => {
@@ -505,7 +505,6 @@ describe('the settings navigation', () => {
       '/settings/analysis',
       '/settings/correspondence',
       '/settings/engines',
-      '/settings/machines',
       '/settings/account',
     ])
   })
@@ -890,17 +889,16 @@ describe('the fit at 1920×1080', () => {
 
   /**
    * The worst case since Settings became a list entry: Settings open on one of its pages
-   * with all seven rows (correspondence on, a password to change), Board, Repertoire and
+   * with all six rows (correspondence on, a password to change), Board, Repertoire and
    * Correspondence in the list, the two pinned collections, the saved filters the old worst
    * case had, and a foot of two engines and a busy correspondence line. It is the longest
    * fold the rail has: the Explorer's (a label and four lines) and the capped ones are
    * shorter.
    *
-   * Measured: 1049px. Full HD fits it, with 31px to spare; a 900px window scrolls the middle
-   * by 149px, about four rows — one more than the owner accepted when Settings moved into
-   * the list, the Repertoire row, and only while the repertoire is on.
+   * Measured: 1016px, one Settings row fewer since Machines folded into Engines. Full HD fits
+   * it, with 64px to spare; a 900px window scrolls the middle by 116px, about three rows.
    */
-  it('fits the worst case, Settings open with all seven pages, without scrolling', () => {
+  it('fits the worst case, Settings open with all six pages, without scrolling', () => {
     resetSavedFilters()
     for (const [label, outcome] of [
       ['Wins', 'win'],
@@ -943,13 +941,13 @@ describe('the fit at 1920×1080', () => {
       const pages = within(nav)
         .getAllByRole('link')
         .filter((link) => link.closest('.ml-3') && link.getAttribute('href')?.startsWith('/settings/'))
-      expect(pages).toHaveLength(7)
+      expect(pages).toHaveLength(6)
       expect(within(nav).getAllByRole('link', { name: /League|Club/ })).toHaveLength(2)
       expect(screen.getByText('1/2')).toBeInTheDocument()
       const height = railHeight(nav)
       expect(height).toBeLessThanOrEqual(1080)
       // What the comment above reports, so the two cannot drift apart unnoticed.
-      expect(height).toBe(1049)
+      expect(height).toBe(1016)
     } finally {
       resetSavedFilters()
     }

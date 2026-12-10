@@ -9,7 +9,7 @@
  * off; now its row, its route and its palette entry exist only while the mode does.
  *
  * **No slot count is here.** A search holds one of the machine's engine slots — the same
- * **Queue processes** the passes and the boards use, set on Settings › Machines — and this
+ * **Runs at once** the passes and the boards use, set on Settings › Engines — and this
  * page only says so. There used to be a cap of the searches' own beside it; it went, because
  * a search is visible wherever slots are counted and one number beats two to add up.
  * Nothing here needs a restart.
@@ -191,9 +191,9 @@ export function CorrespondenceSettingsPage() {
             <p className="text-meta leading-[1.6] text-dim-2">
               <Trans>
                 How many engine processes this machine runs at once — searches, passes and
-                boards together — is <strong>Queue processes</strong> on Settings ›{' '}
-                <TextLink to="/settings/machines" placement="inline">
-                  Machines
+                boards together — is <strong>Runs at once</strong> on Settings ›{' '}
+                <TextLink to="/settings/engines" placement="inline">
+                  Engines
                 </TextLink>
                 , and it takes effect when saved.
               </Trans>

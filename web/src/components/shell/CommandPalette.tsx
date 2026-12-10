@@ -201,19 +201,14 @@ const PAGES: PageRoute[] = [
     icon: SettingsIcon,
     to: '/settings/correspondence',
   },
-  // Engines and Machines keep the engine glyph rather than the settings one: among the
-  // settings rows it is what tells the two pages about engines from the forms.
+  // Engines keeps the engine glyph rather than the settings one: among the settings rows it
+  // is what tells the page about engines from the forms. It holds the machines as well, so
+  // the hint names both halves.
   {
     label: msg`Engines`,
-    hint: msg`what is installed, and what runs what`,
+    hint: msg`what runs what, where, and how much at once`,
     icon: ComputeIcon,
     to: '/settings/engines',
-  },
-  {
-    label: msg`Machines`,
-    hint: msg`where engines run, and how much at once`,
-    icon: ComputeIcon,
-    to: '/settings/machines',
   },
   {
     label: msg`Account`,

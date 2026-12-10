@@ -1,33 +1,43 @@
 /**
- * The engines a host has advertised, listed the same way whether the host is this server
- * or a runner — what it is, what it runs, and whether it can drive a board.
+ * The engines on one machine, inside that machine's pane, listed the same way whether the
+ * machine is the local host or a runner — what it is, what it runs, and whether it can
+ * drive a board.
  *
- * This is `RunnerCard`'s old `EngineRow`, moved out so the local host's detail can use the
- * same row without a `RunnerResponse` to hang it off. Roles are deliberately absent: a role
- * is a fact about the deployment's policy (which engine analyses, which predicts human moves),
- * not about a machine, and belongs to the role strip at the top of the page.
+ * Each name is a link that selects that engine on the same page: the list beside the pane
+ * already holds these engines, and this is the way to one of them from the machine the
+ * owner is reading about. Roles are deliberately absent: a role is a fact about the
+ * deployment's policy (which engine analyses, which predicts human moves), not about a
+ * machine, and belongs to "What runs what" at the top of the page.
  *
- * Every line is readout: a status dot, the name, a borderless kind tint and, where it
- * applies, a borderless `queue only` warning. Nothing here is pressable, so nothing lifts
- * under the pointer.
+ * Apart from the name every part of a line is readout: a status dot, a borderless kind tint,
+ * where it applies a borderless `queue only` warning, and at the end the path — or, where
+ * the caller has something more useful to say there, its own `aside` (the local machine
+ * prints each engine's threads, the number its budget multiplies). Nothing but the link is
+ * pressable, so the line does not lift under the pointer.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
+import type { ReactNode } from 'react'
 
 import { StatusDot } from '@/components/badges/StatusDot'
 import { Badge } from '@/components/ui/badge'
+import { TextLink } from '@/components/ui/text-link'
 import type { RunnerEngine } from '@/lib/api/types'
 
 import { KindBadge } from './EngineBadges'
+import { engineHref } from './machines'
 
 export function MachineEngineList({
   engines,
   streamable,
   connected,
+  aside,
 }: {
   engines: RunnerEngine[]
   /** Whether this host's transport can open an analysis board at all. */
   streamable: boolean
   connected: boolean
+  /** What closes each line instead of its path. */
+  aside?: (engine: RunnerEngine) => ReactNode
 }) {
   if (engines.length === 0) {
     return (
@@ -44,6 +54,7 @@ export function MachineEngineList({
           engine={engine}
           streamable={streamable}
           connected={connected}
+          aside={aside}
         />
       ))}
     </div>
@@ -54,10 +65,12 @@ function MachineEngineRow({
   engine,
   streamable,
   connected,
+  aside,
 }: {
   engine: RunnerEngine
   streamable: boolean
   connected: boolean
+  aside?: (engine: RunnerEngine) => ReactNode
 }) {
   // The same rule `HostBadge` follows: "queue only" is a machine that takes queue work and
   // refuses a board. One that is simply away takes no queue work either — its backlog is
@@ -66,14 +79,18 @@ function MachineEngineRow({
   const queueOnly = connected && !(engine.streams && streamable)
   const { t } = useLingui()
   return (
-    // No hover: the line is a fact about the machine, not something to press.
+    // No hover: the line is a fact about the machine; only its name is pressable.
     <div className="flex items-center gap-2 px-1 py-1.5">
       <StatusDot tone={engine.enabled ? 'healthy' : 'away'} />
       {/* The name is what the row is read for, so the path gives way first: a `m…` beside
           forty characters of path was the row saying the least important thing. */}
-      <span className="max-w-[60%] flex-none truncate text-data text-body">
-        {engine.label}
-      </span>
+      <TextLink
+        to={engineHref(engine.id)}
+        tone="quiet"
+        className="max-w-[60%] min-w-0 flex-none text-data"
+      >
+        <span className="truncate">{engine.label}</span>
+      </TextLink>
       <KindBadge kind={engine.kind} />
       {queueOnly ? (
         <Badge
@@ -89,7 +106,7 @@ function MachineEngineRow({
         </Badge>
       ) : null}
       <span className="min-w-0 flex-1 truncate text-right font-mono text-label text-faint">
-        {engine.path}
+        {aside ? aside(engine) : engine.path}
       </span>
     </div>
   )

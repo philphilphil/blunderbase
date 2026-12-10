@@ -4,7 +4,7 @@
  * Three numbers and a host list, because those are the three questions an owner asks
  * before starting a fourth search: is there a slot free, how much memory are the parked
  * processes holding, and is the other machine still connected. The slots are the machine's
- * engine slots — **Queue processes** on Machines, shared with the passes and the boards —
+ * engine slots — **Runs at once** on Settings › Engines, shared with the passes and the boards —
  * and the count here is the searches holding one, because that is what this page is about
  * and what the queue behind them is waiting for. A fourth number, apart from them: how many
  * **tasks** are out. Each is a run in the ordinary analysis queue that holds a slot for a

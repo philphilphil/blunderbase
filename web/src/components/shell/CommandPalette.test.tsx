@@ -235,18 +235,18 @@ describe('the ⌘K palette', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('lists Engines and Machines among the settings pages, in the rail’s order', async () => {
+  it('lists Engines among the settings pages, in the rail’s order', async () => {
     const user = userEvent.setup()
     draw(EMPTY, [], '/games', SERVER_CAPABILITIES, { correspondence_enabled: 1 })
     await user.keyboard('{Meta>}k{/Meta}')
 
-    // Compute's two pages are Settings' now: after the correspondence settings, before
-    // Account, as the rail unfolds them.
+    // Compute's pages are Settings' now, and Machines folded into Engines: after the
+    // correspondence settings, before Account, as the rail unfolds them.
     const names = screen.getAllByRole('option').map((option) => option.textContent ?? '')
     const at = (label: string) => names.findIndex((name) => name.startsWith(label))
     expect(at('Engines')).toBe(at('Correspondence settings') + 1)
-    expect(at('Machines')).toBe(at('Engines') + 1)
-    expect(at('Account')).toBe(at('Machines') + 1)
+    expect(at('Account')).toBe(at('Engines') + 1)
+    expect(names.some((name) => name.startsWith('Machines'))).toBe(false)
     expect(names.some((name) => name.startsWith('Compute'))).toBe(false)
   })
 

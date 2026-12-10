@@ -234,15 +234,15 @@ Eine Engine auf einem Knoten hat eine Suche: dieselbe Engine dort noch einmal an
 solange sie eingereiht, laufend oder pausiert ist, wird abgewiesen – und eine beendete
 Partie nimmt gar keine Suche mehr an, ihr Baum ist eingefroren.
 
-Jede Suche auf diesem Rechner belegt einen seiner Engine-Plätze – die
-**Warteschlangenprozesse** unter **Einstellungen › Maschinen** auf der Karte dieses
-Servers, dieselben Plätze, die die Analysedurchläufe und die Analysebretter nutzen –,
+Jede Suche auf diesem Rechner belegt einen seiner Engine-Plätze – **Gleichzeitig laufend**
+unter **Einstellungen › Engines**, im Bereich der Maschine, auf der Blunderbase läuft,
+dieselben Plätze, die die Analysedurchläufe und die Analysebretter nutzen –,
 und jede Suche auf einem Runner belegt einen Slot dieses Runners, geteilt mit seiner
 Warteschlangenarbeit und nie einem laufenden Durchlauf weggenommen. Sind alle belegt, wird
 die Suche **eingereiht** und startet von selbst, sobald einer frei wird. Eine Suche, die
 drei Tage läuft, hält ihren Platz drei Tage, und solange hat die Warteschlange einen
 weniger: Die Analyse einer importierten Partie wartet hinter ihr, bis du sie
-pausierst oder stoppst. Die Kapazitätsleiste dieser Seite und die Karte unter Maschinen
+pausierst oder stoppst. Die Kapazitätsleiste dieser Seite und der Bereich dieser Maschine
 zählen die Suchen beide zu dem, was belegt ist, du weißt also immer, worauf die
 Warteschlange wartet.
 

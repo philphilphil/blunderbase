@@ -36,9 +36,6 @@ export const DashboardPage = lazy(() =>
 export const EnginesPage = lazy(() =>
   import('@/routes/engines').then((route) => ({ default: route.EnginesPage })),
 )
-export const MachinesPage = lazy(() =>
-  import('@/routes/engines').then((route) => ({ default: route.MachinesPage })),
-)
 export const ExplorerPage = lazy(() =>
   import('@/routes/explorer').then((route) => ({ default: route.ExplorerPage })),
 )
@@ -103,8 +100,8 @@ const CHUNKS: Record<string, () => Promise<unknown>> = {
 export function preloadRoute(path: string): void {
   const [first, second] = path.replace(/^\//, '').split(/[/?#]/)
   // `/games` is the library and `/games/7` is a game — two screens, two chunks. Settings'
-  // Engines and Machines pages are their own chunk too (`routes/engines`), apart from the
-  // pages that are forms.
+  // Engines page is its own chunk too (`routes/engines`), apart from the pages that are
+  // forms; the old Machines address redirects there, so it warms the same chunk.
   const load =
     first === 'games' && second
       ? () => import('@/routes/game')
