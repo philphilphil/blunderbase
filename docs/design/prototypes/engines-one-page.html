@@ -1,0 +1,795 @@
+<!doctype html>
+<!-- PROTOTYPE — Engines and Machines back on one Settings page: today's two pages against four
+     merged layouts, each in a one-computer and a server-plus-runner setup. Drawn against the
+     real tokens and type scale from web/src/index.css, at the app's 120 % root. Static HTML,
+     rendered from one data set so every layout shows the same engines. Delete or absorb after
+     review. State is in the URL hash (#layout=a&setup=full&problem=1&theme=light). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engines on one page — layouts</title>
+<link rel="icon" href="../brand/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* --- tokens: the app's own (web/src/index.css), dark first --- */
+:root{color-scheme:dark;
+  --void:#1d1e1f;--panel:#2c2d2e;--surface:#232424;--elevated:#303131;--raised:#363738;--selected:#2b4760;--nav-current:#3a3b3c;
+  --control:#3c3d3e;--control-hover:#444546;--control-edge:#5d5f5e;--control-edge-strong:#777975;--control-shade:rgb(0 0 0/.4);
+  --field:#212222;--field-shade:rgb(0 0 0/.25);--edge-input:#4d4f4e;
+  --hairline:#3a3c3b;--line:#3e4040;--edge:#474949;--edge-strong:#555756;
+  --ink:#eeeeea;--body:#d8d8d3;--soft:#b6b5b0;--dim:#a3a29c;--dim-2:#9a998f;--faint:#8b8a82;--faint-2:#7c7b73;
+  --accent:#83b7e3;--accent-hover:#9cc7ea;--accent-link:#a8d0ef;--accent-ink:#10202c;
+  --blunder:#ee766e;--mistake:#dda05a;--good:#78b98c;--deep:#c1adde;--track:#3a3c3b;--chip:#2e2f2f;--shadow:rgb(0 0 0/.5);
+  --sans:'Geist',ui-sans-serif,'Helvetica Neue',Helvetica,sans-serif;--mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --t-meta:.625rem;--t-label:.6875rem;--t-data:.75rem;--t-lead:.8125rem;--t-heading:.875rem}
+:root[data-theme=light]{color-scheme:light;
+  --void:#e4e4e1;--panel:#efefec;--surface:#fbfbfa;--elevated:#f4f4f1;--raised:#e5e5e1;--selected:#d3e1f0;--nav-current:#e2e2de;
+  --control:#fff;--control-hover:#f6f6f4;--control-edge:#aeaea9;--control-edge-strong:#828282;--control-shade:rgb(0 0 0/.14);
+  --field:#f3f3f0;--field-shade:rgb(0 0 0/.06);--edge-input:#bcbcb7;
+  --hairline:#dcdcd8;--line:#d1d1cd;--edge:#c5c5c0;--edge-strong:#b6b6b1;
+  --ink:#202020;--body:#3b3b39;--soft:#5c5c59;--dim:#696966;--dim-2:#6d6d69;--faint:#767672;--faint-2:#8c8c87;
+  --accent:#245f9e;--accent-hover:#1d4e83;--accent-link:#1d4e83;--accent-ink:#fff;
+  --blunder:#bb3e35;--mistake:#9b6819;--good:#34724a;--deep:#63499a;--track:#dededa;--chip:#eaeae6;--shadow:rgb(30 30 28/.16)}
+
+html{font-size:120%}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--void);color:var(--body);font:var(--t-data)/1.4 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent-link);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+svg{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+p{margin:0}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.ink{color:var(--ink)}.soft{color:var(--soft)}.dim{color:var(--dim)}.dim2{color:var(--dim-2)}.faint{color:var(--faint)}
+.t-meta{font-size:var(--t-meta);line-height:.875rem}.t-label{font-size:var(--t-label);line-height:1rem}.t-lead{font-size:var(--t-lead);line-height:1.25rem}
+.grow{flex:1}.r{text-align:right}.nowrap{white-space:nowrap}
+
+/* --- the prototype's own chrome: intro, control strip, notes, verdict --- */
+.wrap{max-width:92rem;margin:0 auto;padding:0 1.5rem}
+.intro{padding-top:1.75rem}
+.intro h1{margin:0 0 .5rem;font-size:1.25rem;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.lead{max-width:56rem;font-size:var(--t-lead);line-height:1.55;color:var(--soft)}
+.findings{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:1.25rem}
+.finding{border-top:2px solid var(--edge-strong);padding-top:.5rem}
+.finding h2{margin:0 0 .25rem;font-size:var(--t-data);font-weight:600;color:var(--ink)}
+.finding p{font-size:var(--t-label);line-height:1.5;color:var(--dim)}
+.strip{position:sticky;top:0;z-index:5;margin-top:1.25rem;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--void) 90%,transparent);backdrop-filter:blur(8px)}
+.strip-in{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.25rem;padding-top:.5rem;padding-bottom:.5rem}
+.ctl{display:flex;align-items:center;gap:.5rem}.ctl>span{font-size:var(--t-label);color:var(--dim)}.ctl.end{margin-left:auto}
+.seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--edge-input);border-radius:5px;background:var(--field)}
+.seg button{height:1.5rem;padding:0 .625rem;border:0;border-radius:3px;background:none;color:var(--soft);font-size:var(--t-label);font-weight:500;white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--control);color:var(--ink);box-shadow:0 0 0 1px var(--control-edge),inset 0 -1px 0 var(--control-shade)}
+main{padding-top:1rem}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1rem}
+.note{padding:.75rem .875rem;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+.note h3{margin:0 0 .375rem;font-size:var(--t-label);font-weight:600;color:var(--dim)}
+.note.good h3{color:var(--good)}.note.cost h3{color:var(--mistake)}
+.note p,.note li{font-size:var(--t-data);line-height:1.5;color:var(--body)}
+.note ul{margin:0;padding-left:1rem}.note li+li{margin-top:.25rem}
+.verdict{display:grid;grid-template-columns:1.15fr 1fr;gap:2.5rem;padding-top:2rem;padding-bottom:4rem}
+.verdict h2{margin:0 0 .5rem;font-size:var(--t-heading);font-weight:600;color:var(--ink)}
+.verdict h3{margin:0 0 .5rem;font-size:var(--t-data);font-weight:600;color:var(--ink)}
+.verdict p,.verdict li{font-size:var(--t-lead);line-height:1.55;color:var(--soft)}
+.verdict p+p{margin-top:.625rem}.verdict ul{margin:0;padding-left:1.125rem}.verdict li+li{margin-top:.375rem}
+.verdict b{color:var(--ink);font-weight:600}
+
+/* --- the app: frame, rail, titlebar --- */
+.frame{display:grid;grid-template-columns:12.5rem minmax(0,1fr);min-height:38rem;border:1px solid var(--edge-strong);border-radius:8px;background:var(--surface);overflow:hidden}
+.rail{display:flex;flex-direction:column;gap:1px;padding:.625rem .5rem;border-right:1px solid var(--edge-strong);background:var(--panel)}
+.brand{display:flex;align-items:center;gap:.5rem;height:1.75rem;padding:0 .5rem;margin-bottom:.5rem;font-size:var(--t-lead);font-weight:600;color:var(--ink)}
+.brand img{width:1.125rem;height:1.125rem}
+.rail .nv{display:flex;align-items:center;gap:.5rem;height:1.75rem;padding:0 .5rem;border:0;border-radius:4px;background:none;text-align:left;color:var(--body);font-size:var(--t-data);text-decoration:none;cursor:default}
+.rail .nv.sub{margin-left:1.375rem;height:1.625rem;color:var(--soft)}
+.rail .nv.cur{background:var(--nav-current);color:var(--accent)}
+.rail button.nv{cursor:pointer}.rail button.nv:hover{background:var(--raised)}
+.rail .nv .gl{width:.875rem;height:.875rem;border-radius:3px;background:var(--edge-strong);opacity:.7}
+.rail hr{width:100%;height:1px;margin:.5rem 0;border:0;background:var(--line)}
+.rail .foot{margin-top:auto;padding:.5rem .5rem 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:.25rem}
+.rail .foot span{display:flex;align-items:center;gap:.5rem;font-size:var(--t-label);color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.main{display:flex;flex-direction:column;min-width:0}
+.bar{display:flex;align-items:center;gap:.5rem;height:2.5rem;padding:0 .875rem;border-bottom:1px solid var(--edge-strong);background:var(--panel)}
+.crumb{font-size:var(--t-lead);color:var(--dim)}.crumb b{font-weight:600;color:var(--ink)}
+.body{display:flex;flex-direction:column;gap:1.25rem;max-width:64rem;padding:1.25rem 1.5rem 2.5rem}
+
+/* --- controls --- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.375rem;height:1.75rem;padding:0 .625rem;border:1px solid var(--control-edge);border-radius:4px;background:var(--control);color:var(--ink);font-size:var(--t-data);font-weight:500;white-space:nowrap;box-shadow:inset 0 -1px 0 var(--control-shade)}
+.btn:hover{background:var(--control-hover)}
+.btn.primary{border-color:transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;box-shadow:none}
+.btn.primary:hover{background:var(--accent-hover)}
+.btn.ghost{border-color:transparent;background:none;color:var(--soft);box-shadow:none}
+.btn.ghost:hover{background:var(--raised);color:var(--ink)}
+.btn.danger{color:var(--blunder)}
+.btn.icon{width:1.75rem;padding:0;border-color:var(--control-edge-strong)}
+.btn.xs{height:1.5rem;padding:0 .5rem;font-size:var(--t-label)}
+.btn.pressed{background:var(--selected);color:var(--ink)}
+.btn:disabled{border-color:var(--edge);background:none;color:var(--faint-2);box-shadow:none;cursor:not-allowed}
+.btn svg{width:.75rem;height:.75rem}
+.field{height:1.75rem;min-width:0;padding:0 .5rem;border:1px solid var(--edge-input);border-radius:4px;background:var(--field);color:var(--ink);font-size:var(--t-data);box-shadow:inset 0 1px 0 var(--field-shade)}
+.field::placeholder{color:var(--faint-2)}
+.field[readonly]{color:var(--dim)}
+select.field{appearance:none;-webkit-appearance:none;padding-right:1.5rem;text-overflow:ellipsis;
+  background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);
+  background-position:calc(100% - .8125rem) 52%,calc(100% - .5625rem) 52%;background-size:.25rem .25rem;background-repeat:no-repeat}
+.dot{display:inline-block;flex:none;width:.4375rem;height:.4375rem;border-radius:50%;background:var(--faint)}
+.dot.healthy{background:var(--good)}.dot.degraded{background:var(--mistake)}.dot.bad{background:var(--blunder)}
+.dot.away{background:none;box-shadow:inset 0 0 0 1.5px var(--faint)}
+.badge{display:inline-block;padding:0 .375rem;border-radius:3px;background:var(--chip);color:var(--soft);font-size:var(--t-meta);line-height:1.125rem;font-weight:500;white-space:nowrap}
+.badge.maia{background:color-mix(in srgb,var(--deep) 14%,transparent);color:var(--deep)}
+.badge.job{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.chev{width:.75rem;height:.75rem;color:var(--faint);transition:transform .12s}
+[aria-expanded=true]>.chev,[aria-expanded=true]>.nm>.chev{transform:rotate(90deg)}
+.switch{position:relative;display:inline-block;width:1.75rem;height:1rem;border:1px solid var(--edge);border-radius:1rem;background:var(--track)}
+.switch::after{content:'';position:absolute;top:1px;left:1px;width:.75rem;height:.75rem;border-radius:50%;background:var(--soft)}
+.switch.on{border-color:transparent;background:var(--accent)}.switch.on::after{left:calc(100% - .75rem - 1px);background:var(--accent-ink)}
+
+/* --- sections, roles --- */
+.sec{display:flex;flex-direction:column;gap:.625rem}
+.sec h2{margin:0;font-size:var(--t-data);font-weight:600;color:var(--ink)}
+.sec .sub{margin-top:.25rem;font-size:var(--t-label);line-height:1.5;color:var(--dim)}
+.sec-h{display:flex;align-items:flex-end;gap:.5rem}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:.625rem}
+.role{display:flex;flex-direction:column;gap:.375rem;min-width:0;padding:.625rem .75rem;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+.role.broken{border-color:color-mix(in srgb,var(--mistake) 30%,transparent);background:color-mix(in srgb,var(--mistake) 6%,var(--panel))}
+.role.absent{border-style:dashed;border-color:var(--edge-strong)}
+.role-k{display:flex;align-items:center;gap:.5rem;font-size:var(--t-label);font-weight:500;color:var(--ink)}
+.role p{font-size:var(--t-label);line-height:1.5;color:var(--dim)}
+.role.broken p.why{color:var(--mistake)}
+.role select{width:100%}
+
+/* --- lists: the engine table and the machine groups --- */
+.tbl,.group{border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+.tbl{overflow:hidden}
+.group>.rowwrap:last-child{border-radius:0 0 4px 4px;overflow:hidden}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 4.25rem 7.5rem 4rem 5.5rem 5rem;gap:.75rem;align-items:center;padding:0 .75rem}
+.cols.w{grid-template-columns:minmax(0,1fr) 4.25rem 7.5rem 6.5rem 4rem 5.5rem 5rem}
+.cols.p{grid-template-columns:minmax(0,1fr) 4.25rem 10.5rem 4rem 5.5rem 5rem}
+.thead{height:1.75rem;font-size:var(--t-meta);text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+.group .thead{border-top:1px solid var(--hairline)}
+.rowwrap{border-top:1px solid var(--hairline)}
+.row{min-height:2.375rem;cursor:pointer}
+.row:hover{background:var(--raised)}
+.row.sel,.row.sel:hover{background:var(--selected);box-shadow:inset .125rem 0 0 var(--accent)}
+.nm{display:flex;align-items:center;gap:.5rem;min-width:0}
+.nm .name{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-on{color:var(--good)}.st-bad{color:var(--mistake)}.st-off{color:var(--dim)}
+.g-head{display:flex;align-items:center;gap:.5rem;min-height:2.5rem;padding:0 .75rem}
+.g-fold{display:flex;align-items:center;gap:.5rem;min-width:0;padding:0;border:0;background:none;color:inherit}
+.g-cap{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:1.5rem;align-items:start;padding:.75rem;border-top:1px solid var(--hairline)}
+.cap-f{display:flex;flex-direction:column;gap:.375rem}
+.cap-f label{font-size:var(--t-label);font-weight:500;color:var(--ink)}
+.inl{display:flex;align-items:center;gap:.375rem}
+.cap-f input,.sc input{width:4.5rem}
+.budget{display:flex;flex-direction:column;gap:.375rem;min-width:0}
+.budget.box{padding:.625rem .75rem;border:1px solid var(--line);border-radius:4px;background:var(--elevated)}
+.budget .sum{font-size:var(--t-label);color:var(--body)}
+.budget .sum b{font-weight:600;color:var(--ink)}.budget .sum b.warn{color:var(--mistake)}
+.budget b{font-weight:600;color:var(--ink)}
+.meter{display:flex;height:.375rem;border-radius:3px;background:var(--track);overflow:hidden}
+.meter i{background:var(--accent)}.meter i.over{background:var(--blunder)}
+.more{display:flex;align-items:center;gap:.5rem;padding:.125rem .25rem}
+details.am{position:relative}
+details.am summary{list-style:none}details.am summary::-webkit-details-marker{display:none}
+.menu{position:absolute;right:0;top:calc(100% + .25rem);z-index:3;display:flex;flex-direction:column;min-width:11rem;padding:.25rem;border:1px solid var(--edge-strong);border-radius:5px;background:var(--elevated);box-shadow:0 6px 18px var(--shadow)}
+.menu button{height:1.75rem;padding:0 .5rem;border:0;border-radius:3px;background:none;text-align:left;font-size:var(--t-data);color:var(--ink)}
+.menu button:hover{background:var(--raised)}.menu button.danger{color:var(--blunder)}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 7rem 6rem 5rem;gap:.75rem;align-items:center;min-height:2.5rem;padding:0 .75rem;cursor:pointer}
+.mrow:hover{background:var(--raised)}
+.mrow.sel,.mrow.sel:hover{background:var(--selected);box-shadow:inset .125rem 0 0 var(--accent)}
+.mdet{display:flex;flex-direction:column;gap:.625rem;padding:.75rem .875rem;border-top:1px solid var(--hairline);background:var(--surface)}
+.elist{display:flex;flex-direction:column;gap:.375rem}
+.elist div{display:flex;align-items:center;gap:.5rem;font-size:var(--t-data);color:var(--body)}
+
+/* --- the engine editor, the forms --- */
+.editor{display:flex;flex-direction:column;gap:.75rem;padding:.75rem .875rem;border-top:1px solid var(--hairline);background:var(--surface)}
+.editor.pane{border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+.ed-top,.ed-foot{display:flex;align-items:center;gap:.5rem}
+.sw{display:flex;align-items:center;gap:.5rem;font-size:var(--t-label);color:var(--soft)}
+.ed-grid{display:grid;grid-template-columns:minmax(0,13rem) minmax(0,1fr) 5.5rem 6.5rem;gap:.75rem}
+.ed-grid.two{grid-template-columns:minmax(0,13rem) minmax(0,1fr)}
+.f{display:flex;flex-direction:column;gap:.25rem;min-width:0}
+.f label{font-size:var(--t-label);font-weight:500;color:var(--soft)}
+.f .hint{font-size:var(--t-meta);line-height:1.4;color:var(--dim-2)}
+.f input,.f select{width:100%}
+.fold-row{display:flex;align-items:center;gap:.5rem;padding-top:.625rem;border-top:1px solid var(--hairline);font-size:var(--t-label);color:var(--ink)}
+.formb{display:flex;flex-direction:column;gap:.75rem;padding:.75rem;border-top:1px solid var(--hairline)}
+.two-f{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+
+/* --- today's server card --- */
+.two{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+.two>div{display:flex;flex-direction:column;gap:.75rem;padding:.75rem .875rem}
+.two>div+div{border-left:1px solid var(--line)}
+.two h4{margin:0;font-size:var(--t-label);font-weight:500;color:var(--dim)}
+.mcard{display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;cursor:pointer;border-radius:4px}
+.mcard:hover{background:var(--raised)}
+.mcard.sel,.mcard.sel:hover{background:var(--selected);box-shadow:inset .125rem 0 0 var(--accent)}
+.mact{display:flex;justify-content:flex-end;gap:.375rem;padding:.5rem .625rem;border-top:1px solid var(--hairline)}
+
+/* --- B: setting cards --- */
+.scard{display:flex;flex-wrap:wrap;align-items:center;gap:.625rem 1rem;padding:.875rem;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+.scard.broken{border-color:color-mix(in srgb,var(--mistake) 30%,transparent)}
+.scard .st{display:flex;flex:1;flex-direction:column;gap:.25rem;min-width:14rem}
+.scard .st b{font-size:var(--t-heading);line-height:1.25rem;font-weight:600;color:var(--ink)}
+.scard .st span{font-size:var(--t-label);line-height:1.5;color:var(--dim)}
+.scard .sc{display:flex;flex:none;align-items:center;gap:.5rem}
+.scard .sc select{width:17rem}
+.scard .sb{flex-basis:100%}
+.scard .why{font-size:var(--t-label);line-height:1.5;color:var(--mistake)}
+.stack{display:flex;flex-direction:column;gap:.5rem}
+
+/* --- C: list and detail --- */
+.split{display:grid;grid-template-columns:17rem minmax(0,1fr);min-height:30rem;border:1px solid var(--line);border-radius:5px;background:var(--panel);overflow:hidden}
+.lst{display:flex;flex-direction:column;gap:1px;padding:.375rem;border-right:1px solid var(--line)}
+.li{display:flex;align-items:center;gap:.5rem;width:100%;min-height:1.875rem;padding:0 .5rem;border:0;border-radius:4px;background:none;text-align:left;color:var(--body);font-size:var(--t-data)}
+.li:hover{background:var(--raised)}
+.li.sel,.li.sel:hover{background:var(--selected);color:var(--ink);box-shadow:inset .125rem 0 0 var(--accent)}
+.li.mh{margin-top:.5rem;font-weight:600;color:var(--ink)}
+.li.en{padding-left:1.375rem}
+.li .nme{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lst-foot{display:flex;gap:.375rem;margin-top:auto;padding:.5rem .125rem .125rem;border-top:1px solid var(--hairline)}
+.det{display:flex;flex-direction:column;gap:.875rem;min-width:0;padding:1rem 1.125rem;background:var(--surface)}
+.det h2{display:flex;align-items:center;gap:.5rem;margin:0;font-size:var(--t-heading);font-weight:600;color:var(--ink)}
+.det .roles{grid-template-columns:1fr}
+
+/* --- D: the banner --- */
+.banner{display:flex;align-items:baseline;gap:.5rem;padding:.625rem .75rem;border:1px solid color-mix(in srgb,var(--mistake) 30%,transparent);border-radius:5px;background:color-mix(in srgb,var(--mistake) 6%,var(--panel));font-size:var(--t-data);line-height:1.5;color:var(--body)}
+.banner.absent{border-style:dashed;border-color:var(--edge-strong);background:var(--panel)}
+.banner b{color:var(--ink);font-weight:600}
+
+@media (max-width:60rem){
+  .findings{grid-template-columns:1fr 1fr}.notes,.verdict{grid-template-columns:1fr}
+  .frame{grid-template-columns:1fr}.rail{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="wrap intro">
+  <h1>Engines and Machines on one page</h1>
+  <p class="lead">Today's two Settings pages against four ways to make them one. Pick a layout, then flip the
+    setup between <b class="ink">one computer</b> and <b class="ink">a server with a browser engine and a runner</b>:
+    a layout has to read well in both. Rows open, the pickers work, and the “at once” number recalculates as you type.</p>
+  <div class="findings">
+    <div class="finding"><h2>Two words for one question</h2>
+      <p>You have to know how an engine differs from a machine before you know which of the two pages to open.</p></div>
+    <div class="finding"><h2>Engines are listed twice</h2>
+      <p>Once in the Engines table, with a Where column, and again on each machine's card.</p></div>
+    <div class="finding"><h2>The warning and its fix are apart</h2>
+      <p>Machines says “more threads than cores”. Threads is changed on Engines, under More settings.</p></div>
+    <div class="finding"><h2>One number gets a page</h2>
+      <p>On one computer, which is most installations, Machines is a card holding a single field.</p></div>
+  </div>
+</header>
+
+<div class="strip"><div class="wrap strip-in">
+  <div class="ctl"><span>Layout</span><div class="seg" data-seg="layout">
+    <button data-act="layout" data-v="today">Today</button>
+    <button data-act="layout" data-v="a">A · By machine</button>
+    <button data-act="layout" data-v="b">B · Settings first</button>
+    <button data-act="layout" data-v="c">C · List and detail</button>
+    <button data-act="layout" data-v="d">D · One list</button></div></div>
+  <div class="ctl"><span>Setup</span><div class="seg" data-seg="setup">
+    <button data-act="setup" data-v="simple">One computer</button>
+    <button data-act="setup" data-v="full">Server, browser, runner</button></div></div>
+  <div class="ctl"><span>State</span><div class="seg" data-seg="problem">
+    <button data-act="problem" data-v="0">All well</button>
+    <button data-act="problem" data-v="1">A job cannot run</button></div></div>
+  <div class="ctl end"><span>Theme</span><div class="seg" data-seg="theme">
+    <button data-act="theme" data-v="auto">Auto</button>
+    <button data-act="theme" data-v="dark">Dark</button>
+    <button data-act="theme" data-v="light">Light</button></div></div>
+</div></div>
+
+<main class="wrap">
+  <div class="frame">
+    <aside class="rail" id="rail"></aside>
+    <div class="main"><div class="bar" id="bar"></div><div class="body" id="body"></div></div>
+  </div>
+  <div class="notes" id="notes"></div>
+</main>
+
+<section class="wrap verdict">
+  <div>
+    <h2>My pick: A, with B's sentences</h2>
+    <p><b>A</b> is the only layout where the two numbers that multiply sit in one box: how many run at once in the
+      machine's header, Threads in the column under it. The warning can name the row to change, and it is on screen.
+      On one computer the machine is just the frame around the list, so nobody has to learn the word.
+      A runner is one more frame of the same shape.</p>
+    <p><b>B</b> looks most like the rest of Settings and is the cheapest to build, but it gives capacity two homes
+      again (this server's number on top, a runner's slots in its row), which is the thing the split was made to end.
+      What I would take from it is the sentence under each job, which A's pickers now carry.</p>
+    <p><b>D</b> is the calmest page and worth a look if you think the jobs strip is one section too many.
+      It gets harder exactly when something is wrong. <b>C</b> gives the editor room, at the cost of a third
+      navigation column and an empty-looking page for the two-engine installation; I would not build it.</p>
+  </div>
+  <div>
+    <h3>The same in A to D</h3>
+    <ul>
+      <li>The rail loses a row. <span class="mono">/settings/machines</span> redirects to <span class="mono">/settings/engines</span>.</li>
+      <li>Add an engine stays the page's one primary. One detail is open at a time.</li>
+      <li>The manual keeps both Operate chapters; only the page descriptions move.</li>
+    </ul>
+    <h3 style="margin-top:1.25rem">Wording I changed along the way (say no to any)</h3>
+    <ul>
+      <li><b>Runs at once</b> instead of Queue processes, and “3 at once × 4 threads”.</li>
+      <li><b>Used for</b> instead of Assignment as the column head.</li>
+      <li><b>Threads and Hash as fields</b> at the top of the engine editor, instead of only under More settings › UCI options.</li>
+      <li>On one machine the pickers name the engine only, without “· local”.</li>
+      <li><b>This server or PC</b> instead of This server, captioned “Where Blunderbase runs”, since a Docker
+        installation is often somebody's own PC. The desktop app keeps This computer.</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+/* ---------- state ---------- */
+const state = { layout:'today', page:'engines', setup:'simple', problem:false, theme:'auto', open:null, sel:'roles', adding:null,
+  folded:new Set(), roles:{ simple:{}, full:{} }, cap:{} }
+
+const I = {
+  chev:'<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg>',
+  plus:'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.5v7M2.5 6h7"/></svg>',
+  info:'<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6"/><path d="M6 5.6v2.6M6 3.7v.1"/></svg>',
+  check:'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.4 5 8.9l4.5-5.6"/></svg>',
+  dots:'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h.1M6 6h.1M9.5 6h.1" stroke-width="2"/></svg>',
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]))
+const dot = (tone) => `<i class="dot ${tone}"></i>`
+
+/* ---------- the two setups, one data shape ---------- */
+function setup() {
+  const p = state.problem
+  let s
+  if (state.setup === 'simple') {
+    s = { remote:false, corr:false, defaults:{ analysis:'sf', human:'maia' }, machines:[
+      { id:'local', kind:'local', name:'This computer', cores:10, cap:8, capDefault:'8, the cores minus two', used:1, searching:0, queued:12, running:1, engines:[
+        { id:'sf', name:'Stockfish 17.1', ver:'17.1', kind:'uci', threads:null, hash:null, on:true, path:'~/Library/Application Support/Blunderbase/engines/stockfish', ident:'stockfish' },
+        { id:'maia', name:'Maia', ver:'lc0 0.31', kind:'maia', on:!p, path:'~/Library/Application Support/Blunderbase/engines/lc0 --weights=maia-rapid.pb.gz', ident:'maia' },
+      ] },
+    ] }
+  } else {
+    s = { remote:true, corr:true, defaults:{ analysis:'sfs', human:'maia' }, machines:[
+      // A Docker deployment cannot tell a rack server from the owner's own PC, so the merged
+      // layouts name both; today's pages keep the name they have.
+      { id:'local', kind:'local', name:'This server or PC', todayName:'This server', cores:8, cap:3, capDefault:'the cores minus two', used:2, searching:1, queued:4, running:1, engines:[
+        { id:'sf', name:'Stockfish 17', ver:'17.1', kind:'uci', threads:2, hash:256, on:true, path:'/usr/games/stockfish', ident:'stockfish' },
+        { id:'sfc', name:'Stockfish 17 · correspondence', ver:'17.1', kind:'uci', threads:4, hash:8192, on:true, path:'/usr/games/stockfish', ident:'stockfish-corr' },
+        { id:'maia', name:'Maia', ver:'lc0 0.31', kind:'maia', on:true, path:'/opt/lc0/lc0 --weights=/opt/maia/maia-rapid.pb.gz', ident:'maia' },
+        { id:'lc0', name:'Leela 0.31', ver:'0.31', kind:'uci', threads:null, hash:null, on:false, path:'/opt/lc0/lc0', ident:'lc0' },
+      ] },
+      { id:'browser', kind:'browser', name:'This browser', slots:1, used:0, engines:[
+        { id:'sfb', name:'Stockfish 18', ver:'wasm', kind:'uci', threads:4, hash:128, on:true, path:'wasm:stockfish-18', ident:'stockfish-18-wasm' },
+      ] },
+      { id:'studio', kind:'runner', name:'studio', connected:!p, seen:'3 days ago', slots:2, used:p ? 0 : 1, queued:p ? 0 : 3, engines:[
+        { id:'sfs', name:'Stockfish 17', ver:'17.1', kind:'uci', threads:12, hash:16384, on:true, path:'/opt/sf/stockfish', ident:'studio/stockfish' },
+        { id:'lcs', name:'Leela 0.31', ver:'0.31', kind:'uci', threads:2, hash:null, on:true, path:'/opt/lc0/lc0 --backend=cuda', ident:'studio/lc0' },
+      ] },
+    ] }
+  }
+  s.today = state.layout === 'today'
+  if (s.today) for (const m of s.machines) m.name = m.todayName ?? m.name
+  const over = state.roles[state.setup]
+  s.roles = { analysis:'analysis' in over ? over.analysis : s.defaults.analysis, human:'human' in over ? over.human : s.defaults.human }
+  return s
+}
+const all = (s) => s.machines.flatMap((m) => m.engines.map((e) => ({ e, m })))
+const find = (s, id) => all(s).find((x) => x.e.id === id)
+const ROLE = { analysis:'Analysis', human:'Human moves' }
+const ROLE_DESC = {
+  analysis:'Goes over every imported game, and is what Analyse opens on.',
+  human:'Says what a player at your level would have played.',
+}
+const roleOf = (s, id) => (s.roles.analysis === id ? 'analysis' : s.roles.human === id ? 'human' : null)
+
+/** Whether a job can run, and the sentence when it cannot — the backend's, in the real page. */
+function roleStatus(s, role) {
+  const hit = s.roles[role] ? find(s, s.roles[role]) : null
+  if (!hit) return { tone:'absent', reason: role === 'analysis' ? 'Nothing is chosen, so imported games are not analysed.' : 'Nothing is chosen, so games get no human moves.' }
+  const { e, m } = hit
+  const after = role === 'analysis' ? 'Imported games wait until then.' : 'No human moves are added until then.'
+  if (!e.on) return { tone:'broken', reason:`${e.name} is switched off. ${after}` }
+  if (m.kind === 'runner' && !m.connected) return { tone:'broken', reason:`${m.name} is not connected, last seen ${m.seen}. ${after}` }
+  return { tone:'ok', reason:null }
+}
+const TONE_DOT = { ok:'healthy', broken:'degraded', absent:'away' }
+
+function engineState(e, m) {
+  if (!e.on) return ['Off', 'off']
+  if (m.kind === 'runner' && !m.connected) return ['Host away', 'bad']
+  return ['On', 'on']
+}
+const mTone = (m) => (m.kind === 'runner' && !m.connected ? 'away' : 'healthy')
+/** A machine's name inside a sentence: "this server or PC", never "this server or pc". */
+const lc = (name) => name.charAt(0).toLowerCase() + name.slice(1)
+/** The caption beside a machine's name. Where there are several, the first one says which it is. */
+const mType = (m, s) => (m.kind === 'local' ? (s && s.remote && !s.today ? `Where Blunderbase runs · ${m.cores} cores` : `${m.cores} cores`)
+  : m.kind === 'browser' ? 'Analysis boards in this tab only' : 'Remote runner')
+function mStatus(m) {
+  if (m.kind === 'local') return m.searching ? `${m.used} of ${m.cap} in use · ${m.searching} searching` : `queue ${m.used} of ${m.cap} in use`
+  if (m.kind === 'browser') return `running · ${m.used} of ${m.slots} in use`
+  return m.connected ? `connected · ${m.used} of ${m.slots} in use` : `last seen ${m.seen}`
+}
+
+/* ---------- capacity: processes × threads against the cores ---------- */
+function budgetCalc(s, m) {
+  const procs = state.cap[state.setup] ?? m.cap
+  const uci = m.engines.filter((e) => e.kind === 'uci' && e.on)
+  // With correspondence on any slot may hold the heaviest engine; otherwise the Analysis one.
+  const eng = s.corr ? uci.slice().sort((a, b) => (b.threads || 1) - (a.threads || 1))[0] : (uci.find((e) => e.id === s.roles.analysis) ?? uci[0])
+  const threads = eng ? eng.threads || 1 : 1
+  const total = procs * threads
+  return { procs, threads, total, cores:m.cores, over:total > m.cores, eng }
+}
+function budgetInner(s, m, mode) {
+  const b = budgetCalc(s, m)
+  const fill = b.over ? (b.cores / b.total) * 100 : (b.total / b.cores) * 100
+  const unit = mode === 'today' ? (b.procs === 1 ? 'process' : 'processes') : 'at once'
+  const name = b.eng ? esc(b.eng.name) : 'an engine'
+  const fix = mode === 'today' ? 'Lower the cap, or an engine’s threads on <a data-act="page" data-v="engines">Engines</a>.'
+    : mode === 'pane' ? `Lower the number, or the threads of <a data-act="sel" data-v="e:${b.eng?.id}">${name}</a>.`
+    : `Lower the number, or the threads of <b>${name}</b> in the list below.`
+  return `<p class="mono sum">${b.procs} ${unit} × ${b.threads} ${b.threads === 1 ? 'thread' : 'threads'} = <b class="${b.over ? 'warn' : ''}">${b.total} threads</b> · ${b.cores} cores</p>
+    <div class="meter"><i style="width:${fill}%"></i>${b.over ? `<i class="over" style="width:${100 - fill}%"></i>` : ''}</div>
+    <p class="t-meta dim">${b.over ? `At full load, more threads than cores. ${fix}` : 'At full load, everything fits the cores.'}${s.corr ? ' Every slot is priced at the heaviest engine a search could hold.' : ''}</p>`
+}
+const capValue = (m) => state.cap[state.setup] ?? m.cap
+const capWhat = (s) => (s.corr ? 'analysis passes, boards and searches' : 'analysis passes and boards')
+const capInput = (m) => `<input class="field mono r" data-cap inputmode="numeric" aria-label="Runs at once" value="${capValue(m)}"><button class="btn primary" data-save ${capValue(m) === m.cap ? 'hidden' : ''}>Save</button>`
+
+/* ---------- pieces every layout is built from ---------- */
+function optLabel(s, e, m, style) {
+  const where = style === 'today' ? (m.kind === 'local' ? 'local' : m.name) : s.machines.length === 1 ? null : m.kind === 'runner' ? m.name : lc(m.name)
+  const name = where ? `${e.name} · ${where}` : e.name
+  return e.on ? name : `${name} (off)`
+}
+function roleSelect(s, role, style) {
+  const kind = role === 'human' ? 'maia' : 'uci'
+  // The browser's engine drives boards in its own tab and never takes queue work, so no job is offered it.
+  const opts = all(s).filter((x) => x.e.kind === kind && x.m.kind !== 'browser')
+    .map(({ e, m }) => `<option value="${e.id}"${e.id === s.roles[role] ? ' selected' : ''}>${esc(optLabel(s, e, m, style))}</option>`).join('')
+  return `<select class="field" data-role="${role}" aria-label="${ROLE[role]}"><option value="">Nothing assigned</option>${opts}</select>`
+}
+function roleCard(s, role, { style, desc }) {
+  const st = roleStatus(s, role)
+  return `<div class="role ${st.tone}">
+    <div class="role-k">${dot(TONE_DOT[st.tone])}<span>${ROLE[role]}</span></div>
+    ${desc ? `<p>${ROLE_DESC[role]}</p>` : ''}
+    ${roleSelect(s, role, style)}
+    ${st.reason ? `<p class="why">${esc(st.reason)}</p>` : ''}
+  </div>`
+}
+function rolesSection(s, { style, desc, sub }) {
+  return `<section class="sec"><div><h2>What runs what</h2><p class="sub">${sub}</p></div>
+    <div class="roles">${roleCard(s, 'analysis', { style, desc })}${roleCard(s, 'human', { style, desc })}</div></section>`
+}
+
+const kindBadge = (e) => (e.kind === 'maia' ? '<span class="badge maia">Maia</span>' : '<span class="badge">UCI</span>')
+function thead({ where, pick, today }) {
+  return `<div class="cols thead ${where ? 'w' : pick ? 'p' : ''}"><span>Engine</span><span>Kind</span><span>${today ? 'Assignment' : 'Used for'}</span>${where ? '<span>Where</span>' : ''}<span class="r">Threads</span><span class="r">Hash</span><span class="r">State</span></div>`
+}
+function row(s, e, m, { where, pick, today }) {
+  const key = `e:${e.id}`
+  const open = state.open === key
+  const [label, tone] = engineState(e, m)
+  const role = roleOf(s, e.id)
+  const fits = e.kind === 'maia' ? 'human' : 'analysis'
+  const used = pick
+    ? role
+      ? `<button class="btn xs pressed" data-act="unrole" data-v="${role}" aria-pressed="true" title="Chosen for this job. Press to clear.">${I.check}${ROLE[role]}</button>`
+      : e.on && m.kind !== 'browser' ? `<button class="btn xs ghost" data-act="role" data-role="${fits}" data-v="${e.id}">Use for ${ROLE[fits].toLowerCase()}</button>` : '<span class="faint">—</span>'
+    : role ? `<span class="badge job">${ROLE[role]}</span>` : ''
+  const cost = (v, unit) => (e.kind !== 'uci' ? '<span class="faint">—</span>' : v == null ? '<span class="faint">default</span>' : `${v}${unit}`)
+  return `<div class="rowwrap"><div class="row cols ${where ? 'w' : pick ? 'p' : ''} ${open ? 'sel' : ''}" data-act="open" data-v="${key}" role="button" tabindex="0" aria-expanded="${open}">
+      <span class="nm">${I.chev}${dot(tone === 'on' ? 'healthy' : tone === 'bad' ? 'degraded' : 'away')}<span class="name t-lead ink">${esc(e.name)}</span><span class="mono t-meta faint">${esc(e.ver)}</span></span>
+      <span>${kindBadge(e)}</span><span>${used}</span>${where ? `<span class="t-label dim">${esc(m.name)}</span>` : ''}
+      <span class="r mono t-label">${cost(e.threads, '')}</span><span class="r mono t-label">${cost(e.hash, ' MB')}</span>
+      <span class="r t-label st-${tone}">${label}</span>
+    </div>${open ? editor(e, m, { today }) : ''}</div>`
+}
+function editor(e, m, { today, pane } = {}) {
+  const inBrowser = m.kind === 'browser'
+  const locked = inBrowser || m.kind === 'runner'
+  const cost = !today && e.kind === 'uci'
+  const pathHint = inBrowser ? 'The build ships with Blunderbase and is loaded by the tab itself. There is no file on any machine.'
+    : locked ? `A path on ${esc(m.name)}, not here. It comes from that machine’s runner.yaml.`
+    : 'A file, a command line with arguments, or a name on PATH. Saving a new path re-probes the binary.'
+  return `<div class="editor${pane ? ' pane' : ''}">
+    <div class="ed-top"><span class="t-label dim">${locked ? 'Only the name is editable here' : 'Engine settings'}</span><span class="grow"></span>
+      <span class="sw">Enabled <i class="switch ${e.on ? 'on' : ''}"></i></span></div>
+    <div class="ed-grid${cost ? '' : ' two'}">
+      <div class="f"><label>Name</label><input class="field" value="${esc(e.name)}"><span class="hint mono">${esc(e.ident)}</span></div>
+      <div class="f"><label>${inBrowser ? 'Where it runs' : 'Path'}</label><input class="field mono" value="${esc(e.path)}"${locked ? ' readonly' : ''}><span class="hint">${pathHint}</span></div>
+      ${cost ? `<div class="f"><label>Threads</label><input class="field mono r" value="${e.threads ?? ''}" placeholder="1"${locked ? ' readonly' : ''}><span class="hint">per process</span></div>
+      <div class="f"><label>Hash</label><input class="field mono r" value="${e.hash ?? ''}" placeholder="16"${locked ? ' readonly' : ''}><span class="hint">MB per process</span></div>` : ''}
+    </div>
+    <div class="fold-row">${I.chev}<span>More settings</span><span class="dim">UCI options and test runs</span></div>
+    <div class="ed-foot">${locked ? '' : '<button class="btn danger">Remove</button>'}<span class="grow"></span><button class="btn primary" disabled title="Nothing has changed">Save changes</button></div>
+  </div>`
+}
+const table = (s, items, opts) => `<div class="tbl">${thead(opts)}${items.map(({ e, m }) => row(s, e, m, opts)).join('')}</div>`
+
+function machineMenu(m) {
+  if (m.kind === 'local') return ''
+  const items = m.kind === 'browser' ? '<button>Stop</button><button class="danger">Uninstall…</button>' : '<button>Rename or resize</button><button class="danger">Revoke…</button>'
+  return `<details class="am"><summary class="btn icon" aria-label="Actions for ${esc(m.name)}" title="${m.kind === 'browser' ? 'Stop, Uninstall' : 'Rename or resize, Revoke'}">${I.dots}</summary><div class="menu">${items}</div></details>`
+}
+/** A machine and the engines on it — the unit A and D are made of. */
+function group(s, m, { pick }) {
+  const local = m.kind === 'local'
+  const folded = state.folded.has(m.id)
+  const title = `${dot(mTone(m))}<b class="t-lead ink">${esc(m.name)}</b><span class="t-label dim">${mType(m, s)}</span>`
+  const head = `<div class="g-head">
+    ${local ? `<span class="g-fold">${title}</span>` : `<button class="g-fold" data-act="fold" data-v="${m.id}" aria-expanded="${!folded}">${I.chev}${title}</button>`}
+    <span class="grow"></span><span class="mono t-label soft nowrap">${mStatus(m)}</span>${machineMenu(m)}</div>`
+  const cap = local ? `<div class="g-cap">
+      <div class="cap-f"><label>Runs at once</label><div class="inl">${capInput(m)}</div>
+        <span class="t-meta dim2">Engine processes at the same time: ${capWhat(s)}. Default: ${m.capDefault}.</span></div>
+      <div class="budget" data-budget data-mode="merged">${budgetInner(s, m, 'merged')}</div></div>` : ''
+  // One set of column heads, on the first box: every box shares the tracks, so the rest line up.
+  const rows = folded ? '' : (local ? thead({ pick }) : '') + m.engines.map((e) => row(s, e, m, { pick })).join('')
+  return `<div class="group">${head}${cap}${rows}</div>`
+}
+function runnerFoot() {
+  if (state.adding === 'runner') return runnerForm()
+  return `<div class="more"><span class="t-label dim">Engines can also run on another computer of yours.</span><span class="grow"></span>
+    <button class="btn ghost">${I.info}How remote runners work</button><button class="btn" data-act="add" data-v="runner">${I.plus}Remote runner</button></div>`
+}
+function engineForm(s) {
+  if (state.adding !== 'engine') return ''
+  const here = lc(s.machines[0].name)
+  return `<div class="group"><div class="g-head"><b class="t-lead ink">Add an engine</b></div><div class="formb">
+    <div class="f"><label>Path</label><div class="inl"><input class="field mono" style="flex:1" placeholder="/usr/local/bin/stockfish"><button class="btn">Probe</button></div>
+      <span class="hint">A file on ${here}.${s.remote ? ' A runner’s engines come from its own runner.yaml, and the browser engine is a one-press install.' : ''}</span></div>
+    <div class="two-f"><div class="f"><label>Name</label><input class="field"></div>
+      <div class="f"><label>Kind</label><select class="field"><option>Normal engine</option><option>Human moves (Maia)</option></select></div></div>
+    <div class="ed-foot"><span class="grow"></span><button class="btn" data-act="add" data-v="engine">Cancel</button><button class="btn primary">Add engine</button></div>
+  </div></div>`
+}
+function runnerForm() {
+  return `<div class="group"><div class="g-head"><b class="t-lead ink">Add a remote runner</b></div><div class="formb">
+    <div class="two-f"><div class="f"><label>Name</label><input class="field" placeholder="studio"></div>
+      <div class="f"><label>Slots</label><input class="field mono" value="1"></div></div>
+    <p class="t-meta dim2">A slot is one engine job or one analysis board. The token is minted here and shown once.</p>
+    <div class="ed-foot"><span class="grow"></span><button class="btn" data-act="add" data-v="runner">Cancel</button><button class="btn primary">Register remote runner</button></div>
+  </div></div>`
+}
+/** What a non-local machine shows when opened, where it is a row rather than a group. */
+function machineDetail(m, { engines }) {
+  const acts = m.kind === 'browser' ? '<button class="btn">Stop</button><span class="grow"></span><button class="btn danger">Uninstall…</button>'
+    : '<button class="btn">Rename or resize</button><span class="grow"></span><button class="btn danger">Revoke…</button>'
+  const line = m.kind === 'browser' ? 'The engine lives in this browser tab and only drives analysis boards opened here. It never takes queue work.'
+    : m.connected ? `${m.slots - m.used} free · ${m.queued} queued here. A slot is one engine job or one analysis board.` : `Not connected, last seen ${m.seen}. Its work waits; nothing falls back to another machine.`
+  const list = engines ? `<div><p class="t-label dim" style="margin-bottom:.375rem">${m.kind === 'browser' ? 'Engine' : 'Advertised engines'}</p><div class="elist">${m.engines.map((e) => `<div>${dot(engineState(e, m)[1] === 'on' ? 'healthy' : 'away')}<span class="ink">${esc(e.name)}</span>${kindBadge(e)}</div>`).join('')}</div></div>`
+    : '<p class="t-meta dim2">Its engines are in the list above.</p>'
+  return `<p class="t-label dim">${line}</p>${list}<div class="ed-foot">${acts}</div>`
+}
+
+/* ---------- the layouts ---------- */
+function layToday(s) {
+  if (state.page === 'engines') {
+    return engineForm(s) + rolesSection(s, { style:'today', sub:'Each job runs on the engine chosen for it and on no other — nothing falls back, so a role left empty simply does not run.' })
+      + `<section class="sec"><div><h2>Engines</h2><p class="sub">Every configured engine, where it runs, and what it costs per process.</p></div>
+        ${table(s, all(s), { where:true, today:true })}</section>`
+  }
+  const m = s.machines[0]
+  const server = `<div class="group"><div class="g-head">${dot('healthy')}<b class="t-lead ink">${m.name}</b><span class="t-label dim">${m.cores} cores</span><span class="grow"></span><span class="mono t-label soft">${mStatus(m)}</span></div>
+    <div class="two"><div>
+      <h4>How much at once</h4>
+      <div class="f" style="width:11rem"><label>Queue processes</label><div class="inl">${capInput(m)}</div><span class="hint mono">Passes, boards and searches · default cores − 2</span></div>
+      <p class="t-meta dim2" style="line-height:1.5">Queue processes run ${s.corr ? 'the passes, the tasks, the analysis boards and the correspondence searches — a search holds one for as long as it runs, and the queue waits behind it' : 'the analysis passes and the analysis boards'}. Saving applies the number at once; a lower one lets the runs in flight finish first.</p>
+      <div class="budget box" data-budget data-mode="today">${budgetInner(s, m, 'today')}</div>
+    </div><div>
+      <h4>Engines on this machine</h4>
+      <div class="elist">${m.engines.map((e) => `<div>${dot(e.on ? 'healthy' : 'away')}<span class="ink">${esc(e.name)}</span>${kindBadge(e)}</div>`).join('')}</div>
+      <p class="t-meta dim2" style="line-height:1.6">${m.queued} queued, ${m.running} running here. Add or edit engines on <a data-act="page" data-v="engines">Engines</a>.</p>
+    </div></div></div>`
+  const others = s.machines.slice(1).map((x) => {
+    const key = `m:${x.id}`, open = state.open === key
+    return `<div class="group"><div class="mcard ${open ? 'sel' : ''}" data-act="open" data-v="${key}" role="button" tabindex="0" aria-expanded="${open}">${I.chev}${dot(mTone(x))}
+        <span class="grow"><span class="t-lead ink" style="font-weight:500">${esc(x.name)}</span> <span class="t-label dim">${x.kind === 'browser' ? 'This browser' : 'Remote runner'}</span><br><span class="t-label dim">${x.kind === 'browser' ? 'running' : x.connected ? `connected · ${x.queued} queued here` : `last seen ${x.seen}`}</span></span>
+        <span class="r"><span class="mono t-label soft">${x.used}/${x.slots}</span><br><span class="t-meta faint">${x.engines.length} ${x.engines.length === 1 ? 'engine' : 'engines'}</span></span></div>
+      ${open ? `<div class="mdet">${machineDetail(x, { engines:true })}</div>` : ''}</div>`
+  }).join('')
+  return (state.adding === 'runner' ? runnerForm() : '') + server + others
+}
+
+function layA(s) {
+  const one = s.machines.length === 1
+  return engineForm(s) + rolesSection(s, { desc:true, sub:'One engine per job. Nothing falls back, so a job left empty does not run.' })
+    + `<section class="sec"><div><h2>Engines</h2><p class="sub">${one ? 'Everything installed on this computer, and how much of it runs at once.' : 'Under the machine they run on. Each machine says how much it runs at once.'}</p></div>
+      ${s.machines.map((m) => group(s, m, { pick:false })).join('')}${s.remote ? runnerFoot() : ''}</section>`
+}
+
+function layB(s) {
+  const m = s.machines[0]
+  const card = (role) => {
+    const st = roleStatus(s, role)
+    return `<div class="scard ${st.tone === 'broken' ? 'broken' : ''}"><div class="st"><b>${ROLE[role]}</b><span>${ROLE_DESC[role]}</span></div>
+      <div class="sc">${dot(TONE_DOT[st.tone])}${roleSelect(s, role)}</div>${st.reason ? `<p class="sb why">${esc(st.reason)}</p>` : ''}</div>`
+  }
+  const others = s.machines.slice(1)
+  return engineForm(s) + `<div class="stack">${card('analysis')}${card('human')}
+      <div class="scard"><div class="st"><b>How much at once</b><span>Engine processes ${lc(m.name)} runs at the same time: ${capWhat(s)}. Default: ${m.capDefault}.</span></div>
+        <div class="sc">${capInput(m)}</div><div class="sb budget" data-budget data-mode="merged">${budgetInner(s, m, 'merged')}</div></div></div>
+    <section class="sec"><div><h2>Engines</h2><p class="sub">Every engine${others.length ? ', where it runs,' : ''} and what one process of it costs.</p></div>
+      ${table(s, all(s), { where:others.length > 0 })}</section>`
+    + (s.remote ? `<section class="sec"><div class="sec-h"><div><h2>Other machines</h2><p class="sub">Engines can also run in this browser or on another computer of yours.</p></div><span class="grow"></span>
+        <button class="btn ghost">${I.info}How remote runners work</button><button class="btn" data-act="add" data-v="runner">${I.plus}Remote runner</button></div>
+      ${state.adding === 'runner' ? runnerForm() : ''}
+      <div class="tbl"><div class="mrow thead" style="cursor:default;min-height:1.75rem"><span>Machine</span><span>Kind</span><span class="r">In use</span><span class="r">Engines</span></div>
+      ${others.map((x) => {
+        const key = `m:${x.id}`, open = state.open === key
+        return `<div class="rowwrap"><div class="mrow ${open ? 'sel' : ''}" data-act="open" data-v="${key}" role="button" tabindex="0" aria-expanded="${open}">
+          <span class="nm">${I.chev}${dot(mTone(x))}<span class="name t-lead ink">${esc(x.name)}</span><span class="t-label dim">${x.kind === 'browser' ? 'running' : x.connected ? 'connected' : `last seen ${x.seen}`}</span></span>
+          <span class="t-label dim">${x.kind === 'browser' ? 'This browser' : 'Remote runner'}</span><span class="r mono t-label">${x.used} of ${x.slots}</span><span class="r mono t-label">${x.engines.length}</span></div>
+          ${open ? `<div class="mdet">${machineDetail(x, { engines:false })}</div>` : ''}</div>`
+      }).join('')}</div></section>` : '')
+}
+
+function layC(s) {
+  const tones = ['analysis', 'human'].map((r) => roleStatus(s, r).tone)
+  const rolesTone = tones.includes('broken') ? 'degraded' : tones.includes('absent') ? 'away' : 'healthy'
+  const li = (key, cls, inner) => `<button class="li ${cls} ${state.sel === key ? 'sel' : ''}" data-act="sel" data-v="${key}">${inner}</button>`
+  const list = li('roles', '', `${dot(rolesTone)}<span>What runs what</span>`) + s.machines.map((m) =>
+    li(`m:${m.id}`, 'mh', `${dot(mTone(m))}<span class="nme">${esc(m.name)}</span><span class="grow"></span><span class="mono t-meta dim" style="font-weight:400">${m.kind === 'local' ? `${m.used}/${m.cap}` : `${m.used}/${m.slots}`}</span>`)
+    + m.engines.map((e) => {
+      const [, tone] = engineState(e, m), role = roleOf(s, e.id)
+      return li(`e:${e.id}`, 'en', `${dot(tone === 'on' ? 'healthy' : tone === 'bad' ? 'degraded' : 'away')}<span class="nme">${esc(e.name)}</span><span class="grow"></span>${role ? `<span class="badge job">${ROLE[role]}</span>` : e.on ? '' : '<span class="t-meta faint">off</span>'}`)
+    }).join('')).join('')
+  let det
+  if (state.sel === 'roles') {
+    det = `<h2>What runs what</h2><p class="t-label dim">One engine per job. Nothing falls back, so a job left empty does not run.</p>
+      <div class="roles">${roleCard(s, 'analysis', { desc:true })}${roleCard(s, 'human', { desc:true })}</div>`
+  } else if (state.sel.startsWith('m:')) {
+    const m = s.machines.find((x) => `m:${x.id}` === state.sel)
+    det = `<h2>${dot(mTone(m))}${esc(m.name)}<span class="t-label dim" style="font-weight:400">${mType(m, s)}</span><span class="grow"></span><span class="mono t-label soft" style="font-weight:400">${mStatus(m)}</span></h2>`
+      + (m.kind === 'local' ? `<div class="g-cap" style="padding:0;border:0"><div class="cap-f"><label>Runs at once</label><div class="inl">${capInput(m)}</div>
+            <span class="t-meta dim2">Engine processes at the same time: ${capWhat(s)}. Default: ${m.capDefault}.</span></div>
+          <div class="budget box" data-budget data-mode="pane">${budgetInner(s, m, 'pane')}</div></div>
+          <div><p class="t-label dim" style="margin-bottom:.375rem">Engines here</p><div class="elist">${m.engines.map((e) => `<div>${dot(e.on ? 'healthy' : 'away')}<a data-act="sel" data-v="e:${e.id}">${esc(e.name)}</a><span class="mono t-label dim">${e.kind === 'uci' ? `${e.threads ?? 'default'} threads` : ''}</span></div>`).join('')}</div></div>`
+        : machineDetail(m, { engines:true }))
+  } else {
+    const { e, m } = find(s, state.sel.slice(2))
+    const role = roleOf(s, e.id)
+    det = `<h2>${dot(engineState(e, m)[1] === 'on' ? 'healthy' : 'away')}${esc(e.name)}${kindBadge(e)}${role ? `<span class="badge job">${ROLE[role]}</span>` : ''}</h2>
+      <p class="t-label dim">Runs on <a data-act="sel" data-v="m:${m.id}">${esc(m.name)}</a>.</p>${editor(e, m, { pane:true })}`
+  }
+  return engineForm(s) + (state.adding === 'runner' ? runnerForm() : '') + `<div class="split"><div class="lst">${list}
+      ${s.remote ? `<div class="lst-foot"><button class="btn" data-act="add" data-v="runner">${I.plus}Remote runner</button></div>` : ''}</div>
+    <div class="det">${det}</div></div>`
+}
+
+function layD(s) {
+  const banners = ['analysis', 'human'].map((role) => {
+    const st = roleStatus(s, role)
+    if (st.tone === 'ok') return ''
+    return `<div class="banner ${st.tone}">${dot(TONE_DOT[st.tone])}<span><b>${ROLE[role]} ${st.tone === 'broken' ? 'cannot run' : 'has no engine'}.</b> ${esc(st.reason)} ${st.tone === 'broken' ? 'Or give the job to another engine below.' : `Press “Use for ${ROLE[role].toLowerCase()}” on an engine below.`}</span></div>`
+  }).join('')
+  const one = s.machines.length === 1
+  return engineForm(s) + banners + `<section class="sec"><p class="sub" style="margin:0">${one ? 'Everything installed on this computer, what each engine is used for, and how much runs at once.' : 'Every engine under the machine it runs on. The marked ones do the two jobs.'}</p>
+    ${s.machines.map((m) => group(s, m, { pick:true })).join('')}${s.remote ? runnerFoot() : ''}</section>`
+}
+
+const LAYOUTS = { today:layToday, a:layA, b:layB, c:layC, d:layD }
+
+/* ---------- the reasoning shown under each layout ---------- */
+const NOTES = {
+  today:{ idea:'Two rail rows under Settings. Engines is what is installed and which job each does. Machines is where it runs and how much runs at once.',
+    good:['Roles come first, and the failure names an engine.', 'Capacity is one number per machine with the sum drawn under it.', 'One detail is open at a time.'],
+    cost:['The split has to be understood before the first click.', 'Every engine appears on both pages.', 'The budget warning points to the other page.', 'On one computer, Machines holds a single field.'] },
+  a:{ idea:'One page. The two jobs on top; under them every engine sits in the box of the machine it runs on, and the box\'s header says how much that machine runs at once.',
+    good:['Each engine appears once.', '“Runs at once” sits right above the Threads column it multiplies with, so the warning names a row you can see.', 'On one computer the machine is only the frame around the list.', 'A runner is one more box of the same shape, with its own slots in its own header.'],
+    cost:['No single table to compare engines across machines; the Where column becomes the box.', 'The page grows by a box per runner (each box folds).', 'The assignment is said twice: in the pickers and as a badge on the row.'] },
+  b:{ idea:'Looks like the rest of Settings. The three things most people ever change are setting cards with a sentence each; the engines and the other machines are lists under them.',
+    good:['Title, what it does, control: the same shape as General and Analysis.', 'A newcomer can stop reading after the third card.', 'The flat engine table survives, Where column included.', 'Smallest build: mostly the existing pieces, restacked.'],
+    cost:['Capacity has two homes again: this server\'s number on top, a runner\'s slots in its row.', 'The “at once” number and the threads it multiplies are a screen apart.', 'Three sections of unlike shape (cards, a table, machine rows), which is what the split was made to calm down.'] },
+  c:{ idea:'The Mac\'s Printers and Network pattern: everything is an item on the left, and the selected item is edited on the right.',
+    good:['The engine editor, the largest thing here, gets room and a fixed place.', 'The page does not grow with more engines or runners.', 'One gesture for everything: select it, edit it.'],
+    cost:['A third navigation column beside the rail and its sub-rows.', 'With two engines it is a large empty pane.', 'You arrive on one item, never on the whole setup; “at once” and Threads are on different panes.', 'Needs a second layout for a phone, and is the most new code.'] },
+  d:{ idea:'A without the jobs strip. The job is marked on the engine that does it, the way a default printer is. The whole page is one list.',
+    good:['The fewest things on the page: one computer is one box with two rows.', 'The assignment is said once.', '“Use for analysis” on a row is hard to misread.'],
+    cost:['“What runs what” has no fixed place; with engines on three machines it is found by scanning for the mark.', 'A job with nothing assigned has no row to appear on, so it needs a banner (try the State switch, or press a marked chip to clear it).', 'The backend\'s sentence for a job that cannot run moves from beside its picker into that banner.'] },
+}
+
+/* ---------- render ---------- */
+function rail(s) {
+  const today = state.layout === 'today'
+  const cur = today && state.page === 'machines' ? 'Machines' : 'Engines'
+  const subs = ['General', 'Features', 'Analysis', ...(s.corr ? ['Correspondence'] : []), 'Engines', ...(today ? ['Machines'] : []), ...(s.remote ? ['Account'] : [])]
+  const nv = (label) => `<span class="nv"><i class="gl"></i>${label}</span>`
+  const sub = (label) => today && (label === 'Engines' || label === 'Machines')
+    ? `<button class="nv sub ${label === cur ? 'cur' : ''}" data-act="page" data-v="${label.toLowerCase()}">${label}</button>`
+    : `<span class="nv sub ${label === cur ? 'cur' : ''}">${label}</span>`
+  const on = all(s).filter(({ e, m }) => e.on && !(m.kind === 'runner' && !m.connected)).slice(0, 4)
+  return `<div class="brand"><img src="../brand/favicon.png" alt="">Blunderbase</div>
+    ${['Dashboard', 'Games', 'Explorer', 'Stats', 'Notes', ...(s.corr ? ['Correspondence'] : [])].map(nv).join('')}<hr>
+    ${nv('Library')}${nv('Analysis')}${nv('Settings')}${subs.map(sub).join('')}
+    <div class="foot">${on.map(({ e }) => `<span>${dot('healthy')}${esc(e.name)}</span>`).join('')}</div>`
+}
+function bar(s) {
+  const machines = state.layout === 'today' && state.page === 'machines'
+  const actions = machines
+    ? s.remote ? `<button class="btn icon" title="How remote runners work">${I.info}</button><button class="btn primary" data-act="add" data-v="runner">${I.plus}Remote runner</button>` : ''
+    : `<button class="btn primary" data-act="add" data-v="engine" aria-expanded="${state.adding === 'engine'}">${I.plus}Add an engine</button>`
+  return `<span class="crumb">Settings › <b>${machines ? 'Machines' : 'Engines'}</b></span><span class="grow"></span>${actions}`
+}
+function notes() {
+  const n = NOTES[state.layout]
+  const ul = (items) => `<ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>`
+  return `<div class="note"><h3>The idea</h3><p>${n.idea}</p></div>
+    <div class="note good"><h3>${state.layout === 'today' ? 'Worth keeping' : 'What gets easier'}</h3>${ul(n.good)}</div>
+    <div class="note cost"><h3>${state.layout === 'today' ? 'Where it trips people' : 'What it costs'}</h3>${ul(n.cost)}</div>`
+}
+function applyTheme() {
+  const light = state.theme === 'auto' ? matchMedia('(prefers-color-scheme: light)').matches : state.theme === 'light'
+  document.documentElement.dataset.theme = light ? 'light' : 'dark'
+}
+function render() {
+  const s = setup()
+  if (state.sel !== 'roles' && !(state.sel.startsWith('m:') ? s.machines.some((m) => `m:${m.id}` === state.sel) : find(s, state.sel.slice(2)))) state.sel = 'roles'
+  document.getElementById('rail').innerHTML = rail(s)
+  document.getElementById('bar').innerHTML = bar(s)
+  const body = document.getElementById('body')
+  body.innerHTML = LAYOUTS[state.layout](s)
+  body.style.maxWidth = state.layout === 'c' ? '72rem' : ''
+  document.getElementById('notes').innerHTML = notes()
+  const pressed = { layout:state.layout, setup:state.setup, problem:state.problem ? '1' : '0', theme:state.theme }
+  for (const [seg, value] of Object.entries(pressed)) {
+    document.querySelectorAll(`[data-seg="${seg}"] button`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === value)))
+  }
+  const hash = new URLSearchParams({ layout:state.layout, setup:state.setup, ...(state.problem ? { problem:'1' } : {}), ...(state.page !== 'engines' ? { page:state.page } : {}),
+    ...(state.open ? { open:state.open } : {}), ...(state.sel !== 'roles' ? { sel:state.sel } : {}), ...(state.theme !== 'auto' ? { theme:state.theme } : {}) })
+  history.replaceState(null, '', `#${hash}`)
+}
+
+document.addEventListener('click', (event) => {
+  const t = event.target.closest('[data-act]')
+  if (!t) return
+  const v = t.dataset.v
+  switch (t.dataset.act) {
+    case 'layout': state.layout = v; state.open = null; state.adding = null; break
+    case 'setup': state.setup = v; state.open = null; state.adding = null; state.sel = 'roles'; break
+    case 'problem': state.problem = v === '1'; break
+    case 'theme': state.theme = v; applyTheme(); break
+    case 'page': state.page = v; state.open = null; state.adding = null; break
+    case 'open': state.open = state.open === v ? null : v; break
+    case 'fold': state.folded.has(v) ? state.folded.delete(v) : state.folded.add(v); break
+    case 'sel': state.sel = v; break
+    case 'add': state.adding = state.adding === v ? null : v; break
+    case 'role': state.roles[state.setup][t.dataset.role] = v; break
+    case 'unrole': state.roles[state.setup][v] = null; break
+    default: return
+  }
+  render()
+})
+document.addEventListener('change', (event) => {
+  const role = event.target.dataset.role
+  if (!role) return
+  state.roles[state.setup][role] = event.target.value || null
+  render()
+})
+// The budget follows the box as it is typed, the way the real card's does.
+document.addEventListener('input', (event) => {
+  if (!event.target.matches('[data-cap]')) return
+  const n = parseInt(event.target.value, 10)
+  const s = setup(), m = s.machines[0]
+  state.cap[state.setup] = Number.isFinite(n) && n > 0 ? Math.min(n, 64) : undefined
+  document.querySelectorAll('[data-budget]').forEach((el) => { el.innerHTML = budgetInner(s, m, el.dataset.mode) })
+  document.querySelectorAll('[data-save]').forEach((el) => { el.hidden = capValue(m) === m.cap })
+})
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme)
+
+// State from the hash, so a reload (or a pasted link) lands on the same view.
+for (const [key, value] of new URLSearchParams(location.hash.slice(1))) {
+  if (key === 'problem') state.problem = value === '1'
+  else if (key === 'layout' ? value in LAYOUTS : ['setup', 'page', 'open', 'sel', 'theme'].includes(key)) state[key] = value
+}
+applyTheme()
+render()
+</script>
+</body>
+</html>
