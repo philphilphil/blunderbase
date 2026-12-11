@@ -4,6 +4,16 @@ One line per change, newest first. Written by hand when a release is cut — see
 
 ## Unreleased
 
+## v1.15.0 — 2026-12-11
+
+- Changed Engines and Machines into one Settings page
+- Changed AI / MCP into a Settings page
+- Changed Features and Account into sections of Settings › General
+- Added engine faults shown on the engine itself
+- Added the page's name to the browser tab title (#53, thanks @aacero)
+- Fixed chess.com games with an ECO code but no opening name (#55, thanks @aacero)
+- Changed the image and desktop apps to Python 3.15 and Node 26
+
 ## v1.14.1 — 2026-12-09
 
 - Fixed the desktop app showing the previous version after an update
