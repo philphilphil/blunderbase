@@ -44,7 +44,7 @@ button in the title bar.
 it. When that engine cannot run, the picker turns orange and says so, with **See why on the
 engine**, a link to the engine's pane, where the reason is written out.
 
-Under it the page is split in two. On the left is a list: each machine is a heading row
+Under it, headed *Machines and engines*, the page is split in two. On the left is a list: each machine is a heading row
 with its engines as rows under it — the machine Blunderbase runs on, then, wherever remote
 runners are available (everywhere but the desktop app), this browser and each remote
 runner. A machine's row says how many runs are in progress on it (*2 running*) while there are any,
