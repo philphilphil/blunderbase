@@ -1,41 +1,54 @@
 # Maschinen
 
-**Einstellungen › Maschinen** ist, wo Engines laufen, wie viel gleichzeitig läuft und was
-gerade läuft: eine Karte je Host. [Engines](engines.md) ist, was installiert ist; diese
-Seite ist, worauf es läuft.
+Wo Engines laufen, wie viel gleichzeitig läuft und was gerade läuft. Die Maschinen sind die
+Überschriftszeilen der Liste unter **Einstellungen › Engines**, jede mit ihren Engines
+darunter; das Kapitel [Engines](engines.md) beschreibt, was installiert ist und wie jede
+Engine eingerichtet wird, dieses hier, worauf sie läuft.
 
-## Die Maschinen-Seite { #the-machines-page }
+## Die Bereiche der Maschinen { #the-machine-panes }
 
-**Dieser Server** kommt zuerst und ist immer aufgeklappt: seine Kerne, die zwei Zahlen, die
-sagen, wie viel er gleichzeitig rechnet, die Bilanz, die sich daraus ergibt, und die
-Engines, deren Datei hier liegt, mit dem, was jede gerade tut. Dann **dieser Browser**, der
-in dem Moment eine Maschine wird, in dem du die mitgelieferte Engine installierst, und jeder
-**Remote Runner** mit seinen Slots und den Engines, die er anbietet. Ein Slot ist ein
-Engine-Auftrag oder ein Analysebrett.
+Wählst du in der Liste die Überschriftszeile einer Maschine, öffnet sich rechts ihr
+Bereich – so, wie die Zeile einer Engine deren Editor öffnet.
 
-**Externer Runner** und **Wie externe Runner funktionieren** (das ⓘ) stehen in der
-Titelleiste. Die Karte eines Browsers oder Runners klappt mit einem Druck auf ihre Zeile auf,
-und die offene ist hervorgehoben. Auf der Karte dieses Browsers installiert **Browser-Stockfish
-installieren** die Engine, **Starten** und **Stoppen** verbinden und trennen sie, und
-**Deinstallieren …** fragt nach, bevor der Browser widerrufen und vergessen wird.
+Die Maschine, auf der Blunderbase läuft, steht zuerst und ist beim Öffnen der Seite
+ausgewählt. Sie heißt **Dieser Server oder PC**, mit der Unterzeile *Hier läuft
+Blunderbase* und ihren Kernen, in der Desktop-App schlicht **Dieser Computer**. In ihrem
+Bereich stehen **Gleichzeitig laufend** mit der Bilanzzeile daneben, was gerade belegt ist
+(„3 von 6 belegt · 2 suchen“, solange Fernschachsuchen laufen), und *Engines hier*: die
+Engines, deren Datei auf dieser Maschine liegt, jede mit ihren Threads und jede ein Link zu
+ihrem eigenen Bereich. Wo es Remote Runner gibt, also überall außer in der Desktop-App,
+folgt **Dieser Browser** – er steht in der Liste, ob du die mitgelieferte Engine schon
+installiert hast oder nicht –, und danach jeder **Remote Runner** mit seinen Slots und den
+Engines, die er anbietet. Die Zeile jeder Maschine in der Liste zeigt, wie viele ihrer Slots
+belegt sind (`2/4`). Ein Slot ist ein Engine-Auftrag oder ein Analysebrett.
+
+Im Bereich dieses Browsers installiert **Browser-Stockfish installieren** die Engine,
+**Starten** und **Stoppen** verbinden und trennen sie, und **Deinstallieren …** fragt nach,
+bevor der Browser widerrufen und vergessen wird. Der Bereich eines Runners zeigt, wie viele
+seiner Slots belegt sind, wann er zuletzt gesehen wurde, und die Engines, die er anbietet,
+dazu **Umbenennen oder Slots ändern** und **Widerrufen …**.
+
+**Externer Runner** und die Erklärung **Wie externe Runner funktionieren** stehen am Fuß der
+Liste, wo es Remote Runner gibt. **Externer Runner** öffnet sein Formular im rechten
+Bereich.
 
 ## Wie viel gleichzeitig { #how-much-at-once }
 
-Eine Obergrenze, auf der Karte dieses Servers, und alles, was hier eine Engine laufen
-lässt, zählt gegen sie.
+Eine Obergrenze, im Bereich der Maschine, auf der Blunderbase läuft, und alles, was dort
+eine Engine laufen lässt, zählt gegen sie.
 
 | Einstellung | |
 |---|---|
-| **Warteschlangenprozesse** | Engine-Prozesse, die diese Maschine gleichzeitig laufen lassen darf – Analysedurchläufe, Fernschach-Aufgaben, die Analysebretter und [Fernschachsuchen](../guide/correspondence.md). 1 bis 64; leer heißt die Kerne der Maschine minus zwei |
+| **Gleichzeitig laufend** | Engine-Prozesse, die diese Maschine gleichzeitig laufen lassen darf – Analysedurchläufe, Fernschach-Aufgaben, die Analysebretter und [Fernschachsuchen](../guide/correspondence.md). 1 bis 64; leer heißt die Kerne der Maschine minus zwei |
 
 Eine Fernschachsuche belegt einen davon vom Start bis zur Pause, solange sie läuft, und
 solange hat die Warteschlange einen weniger: Bei vier Prozessen und vier laufenden Suchen
 wartet die Analyse einer importierten Partie, bis du eine pausierst oder stoppst.
 Das ist so gewollt – eine Suche ist auf der Fernschachseite, in ihrer Kapazitätsleiste und
-auf dieser Karte zu sehen, das Warten also nie ein Rätsel –, und deshalb zählt die Karte
+in diesem Bereich zu sehen, das Warten also nie ein Rätsel –, und deshalb zählt der Bereich
 die Suchen zu dem, was belegt ist. Eine eigene Obergrenze für sie gibt es nicht mehr.
 
-**Warteschlangenprozesse** gilt, sobald du speicherst. Mehr davon starten sofort mehr
+**Gleichzeitig laufend** gilt, sobald du speicherst. Mehr davon starten sofort mehr
 Worker; weniger lässt die laufenden Durchläufe zu Ende kommen und nimmt schlicht weniger
 neue an – nichts wird unterbrochen oder neu eingereiht. Laufen also zwei Durchläufe und du
 setzt die Grenze auf eins, ist der zweite fertig, bevor die Warteschlange bei eins ist. Ist
@@ -45,21 +58,25 @@ außen fest; das Feld ist dann nur lesbar und sagt es.
 Installation, die die Warteschlange mit `blunderbase analyze` nach eigenem Zeitplan
 abarbeitet – die Fernschachsuchen gehen mit ab. Siehe [Konfiguration](configuration.md).
 
-Unter dem Feld rechnet die **Bilanzzeile** vor. Ein Prozess kostet die `Threads` seiner
-Engine; in die Kerne passen muss also `Warteschlangenprozesse × Threads`. Die Karte nimmt
-die Threads von den Zeilen unter Engines – die schwerste hier eingeschaltete Engine, denn
-jeder Platz kann gerade sie halten – und sagt in Worten, wann die Obergrenze bei Volllast
-die Maschine übersteigt. Sechs Prozesse eines Stockfish mit vier Threads sind
-vierundzwanzig Threads; auf acht Kernen kommt das ins Schwimmen, und die Zeile sagt es. Senk
-die Obergrenze, oder gib einer Zeile unter Engines weniger Threads. Threads gelten je
-Engine; wie viele Prozesse, gilt je Maschine. Solange der
+Neben dem Feld rechnet die **Bilanzzeile** vor, ausgeschrieben – etwa „3 gleichzeitig × 4
+Threads = 12 Threads · 8 Kerne“ – und mit einer Anzeige daneben. Ein Prozess kostet die
+`Threads` seiner Engine; in die Kerne passen muss also gleichzeitig laufend × Threads. Die
+Zeile nimmt die Threads der schwersten hier eingeschalteten Engine, denn jeder Platz kann
+gerade sie halten, und sagt in Worten, wann die Obergrenze bei Volllast die Maschine
+übersteigt. Sechs Prozesse eines Stockfish mit vier Threads sind vierundzwanzig Threads; auf
+acht Kernen kommt das ins Schwimmen, und die Zeile warnt: bei Volllast mehr Threads als
+Kerne. Sie nennt die Engine, als Link zu deren Bereich, die Abhilfe ist also einen Klick
+entfernt: Senk die Zahl, oder gib dieser Engine weniger Threads. Threads und Hash sind
+Optionen der Engine selbst, in ihrem Bereich; wie viele Prozesse, gehört zur Maschine.
+Solange der
 [Fernschachmodus](../guide/settings.md#features) aus ist, wird nur die Engine mit
 der Rolle Analyse bemessen, weil sonst nichts hier läuft, es sei denn, du wählst in
 **Analysieren …** einer Partie eine andere.
 
-Die Slots eines Remote Runners werden beim Registrieren festgelegt und lassen sich auf
-seiner Karte ändern (**Umbenennen oder Größe ändern**); die Threads jener Maschine stehen in
-ihrer eigenen `runner.yaml`, die Bilanzzeile gilt also nur diesem Server.
+Die Slots eines Remote Runners werden beim Registrieren festgelegt und lassen sich in
+seinem Bereich ändern (**Umbenennen oder Slots ändern**); die Threads jener Maschine stehen
+in ihrer eigenen `runner.yaml`, die Bilanzzeile steht also nur im Bereich der Maschine, auf
+der Blunderbase läuft.
 
 ## Remote Runner { #remote-runners }
 
@@ -97,9 +114,8 @@ engines:
       Threads: 8
 ```
 
-**Externer Runner** in der Titelleiste der Maschinen-Seite tut dasselbe und antwortet mit demselben
-yaml. So
-oder so wird das Token einmal herausgegeben und nie wieder: Gespeichert wird nur sein
+**Externer Runner**, am Fuß der Liste auf der Engines-Seite, tut dasselbe: Sein Formular
+öffnet sich im rechten Bereich und antwortet mit demselben yaml. So oder so wird das Token einmal herausgegeben und nie wieder: Gespeichert wird nur sein
 SHA-256. Ein verlorenes Token heißt widerrufen und einen neuen Runner anlegen, und das kostet
 nichts.
 
@@ -265,8 +281,8 @@ Logzeilen.
 
 - `blunderbase runners list` – eine Zeile je Runner: verbunden oder nicht, seine Slots, die
   Engines, die er anbietet, und wie viel vom Rückstand nur er abarbeiten kann.
-- Die Maschinen-Seite – dieser Host und jeder Runner, jeweils mit den Engines, die er
-  anbietet. Engines nennt die Maschine auch auf jeder Zeile.
+- Die Liste auf der Engines-Seite – diese Maschine und jeder Runner, jeweils mit seinen
+  Engines darunter.
 - Die Analyse-Warteschlange, nach Ziel aufgeteilt. Eine Warteschlange, die stillsteht, weil
   die Maschine mit dieser Engine offline ist, sieht genau wie eine lange Warteschlange aus,
   bis du hier nachschaust.
@@ -300,7 +316,7 @@ zeigt sie wartend auf dieser Maschine, und die Lösung ist das Update.
 $ blunderbase runners revoke gpu-box
 ```
 
-**Widerrufen …** auf der Karte des Runners auf der Maschinen-Seite tut dasselbe, sobald du
+**Widerrufen …** im Bereich des Runners auf der Engines-Seite tut dasselbe, sobald du
 mit **Widerrufen** bestätigst. So oder so
 hört das Token auf zu funktionieren, und die
 Engines, die es angeboten hat, werden gelöscht.

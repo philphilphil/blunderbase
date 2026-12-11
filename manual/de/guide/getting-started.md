@@ -27,8 +27,8 @@ Leiste oben im Fenster und an der obersten Zeile der linken Leiste; ein Doppelkl
 eine der beiden zoomt es.
 
 Der letzte Eintrag der Liste ist **Einstellungen**: Er öffnet die
-[Einstellungsseiten](settings.md) und listet sie unter sich auf, die Engines und die
-Maschinen eingeschlossen. Ist das Fenster niedriger als Full HD, rollt die Liste, solange
+[Einstellungsseiten](settings.md) und listet sie unter sich auf, darunter eine
+Seite für die Engines und die Maschinen, auf denen sie laufen. Ist das Fenster niedriger als Full HD, rollt die Liste, solange
 sie offen sind. Unten in der Leiste stehen deine eingeschalteten Engines, eine pro Zeile,
 jede mit einem grünen Punkt. Ausgeschaltete Engines fehlen hier; sind alle ausgeschaltet,
 steht dort in einer grauen Zeile **Keine Engine eingeschaltet**. Jede dieser Zeilen führt

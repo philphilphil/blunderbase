@@ -389,7 +389,7 @@ describe('BoardPage', () => {
     })
     // The engine picker knows what this deployment can offer.
     expect(
-      screen.getByRole('option', { name: 'stockfish · local' }),
+      screen.getByRole('option', { name: 'stockfish · This server or PC' }),
     ).toBeInTheDocument()
   })
 

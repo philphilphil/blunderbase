@@ -16,18 +16,25 @@ import {
 import { installBrowserRunner } from '@/lib/runner/install'
 
 import { engineLabel, hasEngine, statusLabel } from './browserRunner'
-import { MachineRow } from './MachineRow'
+import { browserDot, browserMachineName } from './machines'
+import { PaneHeader } from './PaneHeader'
 
 /**
- * This browser is its own capacity card because installing it takes one press and no yaml.
+ * This browser's pane on Settings › Engines: installing its engine takes one press and no
+ * yaml, and this is where that press is.
  *
- * It is a row of its own rather than one more entry read off `/runners/status`, because the
- * *installing* is the whole difference. Every other machine was set up by hand — mint a
- * token, copy a yaml over, edit engine paths, start a process — while a browser needs none
- * of it: the engine ships with the app, the token is minted and stored by this component,
- * and the socket is dialled from the page. Once installed it registers exactly like any
- * other runner and would otherwise show up a second time in the plain list below, which is
- * why `MachinesPage` filters this browser's own id back out of it.
+ * It is a machine of its own in the list rather than one more runner read off
+ * `/runners/status`, because the *installing* is the whole difference. Every other machine
+ * was set up by hand — mint a token, copy a yaml over, edit engine paths, start a process —
+ * while a browser needs none of it: the engine ships with the app, the token is minted and
+ * stored by this component, and the socket is dialled from the page. Once installed it
+ * registers exactly like any other runner and would otherwise show up a second time among
+ * the remote runners, which is why `machineList` keeps this browser's own id out of them.
+ * The list shows it before anything is installed, so this pane is where the install is
+ * offered.
+ *
+ * It was a collapsible card on the Machines page; the list beside the pane carries its dot
+ * and slots now, so the pane is everything the card's detail and actions were, open.
  *
  * Two things this component is careful about.
  *
@@ -43,22 +50,15 @@ import { MachineRow } from './MachineRow'
  * same machine would collide; the install retries with a numbered suffix rather than making
  * the owner type a name for something that should be one press.
  *
- * Its controls follow the app's grammar: Install is the card's one primary; Start and Stop
+ * Its controls follow the app's grammar: Install is the pane's one primary; Start and Stop
  * are secondary faces; Uninstall… is the red outline, set apart after them, and only its
  * confirm (after Cancel) is the filled red.
  */
-export function BrowserRunnerSection({
+export function BrowserRunnerPane({
   runner,
-  expanded,
-  onToggleExpand,
-  layout,
 }: {
   /** This browser's own row from `/runners/status`, once installed — for slots and queue. */
   runner?: RunnerResponse
-  expanded: boolean
-  onToggleExpand: () => void
-  /** The one-page screen presents capacity as cards without changing browser-runner behavior. */
-  layout?: 'row' | 'card'
 }) {
   const { t } = useLingui()
   const state = useBrowserRunner()
@@ -110,94 +110,60 @@ export function BrowserRunnerSection({
     : !installed
       ? t`not installed`
       : statusLabel(state).label
-  const tone = !support.supported || !installed ? 'away' : statusLabel(state).tone
   const unsupportedReason = support.reason
-  const slots =
-    installed && runner ? `${runner.busy + runner.streams}/${runner.slots}` : installed ? '1' : '—'
+  const runnerName = installed ? state.runnerName : null
+  const used = runner ? runner.busy + runner.streams : 0
+  const total = runner?.slots ?? 0
 
   return (
-    <MachineRow
-      tone={tone}
-      name={installed ? (state.runnerName ?? t`This browser`) : t`This browser`}
-      caption={caption}
-      type={t`This browser`}
-      slots={slots}
-      engines={hasEngine(state) ? '1' : '0'}
-      expanded={expanded}
-      onToggleExpand={onToggleExpand}
-      ariaLabel={expanded ? t`Collapse this browser` : t`Expand this browser`}
-      layout={layout}
-      actions={
-        !support.supported ? null : !installed ? (
-          <Button type="button" size="sm" disabled={busy} onClick={() => void install()}>
-            {busy ? <Loader2 className="animate-spin" aria-hidden /> : <AppWindow aria-hidden />}
-            <Trans>Install browser Stockfish</Trans>
-          </Button>
-        ) : confirmRemove ? (
+    <section data-testid="browser-pane" className="flex flex-col gap-4">
+      <PaneHeader
+        dot={browserDot(state, support)}
+        title={browserMachineName()}
+        caption={
           <>
-            <Button type="button" size="sm" variant="secondary" onClick={() => setConfirmRemove(false)}>
-              <Trans>Cancel</Trans>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="destructive"
-              disabled={busy}
-              onClick={() => void uninstall()}
-            >
-              {remove.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-              <Trans>Revoke and uninstall</Trans>
-            </Button>
+            {runnerName ? (
+              <>
+                <span className="truncate">{runnerName}</span>
+                <span aria-hidden>·</span>
+              </>
+            ) : null}
+            <span>{caption}</span>
           </>
-        ) : (
-          <>
-            {state.phase === 'off' || state.phase === 'refused' ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() => browserRunner.resume()}
-              >
-                <Play aria-hidden />
-                <Trans>Start</Trans>
-              </Button>
-            ) : (
-              <Button type="button" size="sm" variant="secondary" onClick={() => browserRunner.stop()}>
-                <Square aria-hidden />
-                <Trans>Stop</Trans>
-              </Button>
-            )}
-            <Button
-              type="button"
-              size="sm"
-              variant="destructive-outline"
-              className="ml-2"
-              onClick={() => setConfirmRemove(true)}
-            >
-              <Trash2 aria-hidden />
-              <Trans>Uninstall…</Trans>
-            </Button>
-          </>
-        )
-      }
-      detail={
-        !support.supported ? (
-          <p className="text-label leading-[1.6] text-dim">
+        }
+        status={
+          installed && runner ? (
             <Trans>
-              {unsupportedReason}. Everything else on this page works as it always did — engines
-              on this host, and runners on other machines.
+              {used} of {total} in use
             </Trans>
-          </p>
-        ) : !installed ? (
-          <div className="text-label leading-[1.6] text-dim">
+          ) : null
+        }
+      />
+
+      {!support.supported ? (
+        <p className="text-label leading-[1.6] text-dim">
+          <Trans>
+            {unsupportedReason}. Everything else on this page works as it always did — engines
+            on this host, and runners on other machines.
+          </Trans>
+        </p>
+      ) : !installed ? (
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-label leading-[1.6] text-dim">
             <Trans>
               Nothing is installed here. The engine and its network are about 15 MB and are served
               by Blunderbase itself, so nothing is fetched from anywhere else — and the token this
               creates lives in this browser only.
             </Trans>
-            {failure ? <p className="mt-2 text-blunder">{failure}</p> : null}
-          </div>
-        ) : (
+          </p>
+          <Button type="button" size="sm" disabled={busy} onClick={() => void install()}>
+            {busy ? <Loader2 className="animate-spin" aria-hidden /> : <AppWindow aria-hidden />}
+            <Trans>Install browser Stockfish</Trans>
+          </Button>
+          {failure ? <p className="text-label text-blunder">{failure}</p> : null}
+        </div>
+      ) : (
+        <>
           <div className="flex flex-col gap-3">
             {hasEngine(state) ? (
               // A fact, so no box around it: the dot and the engine it names.
@@ -251,9 +217,71 @@ export function BrowserRunnerSection({
             ) : null}
             {failure ? <p className="text-label text-blunder">{failure}</p> : null}
           </div>
-        )
-      }
-    />
+
+          {/* Start or Stop first, Uninstall… set apart at the other end; its confirm takes
+              the whole row. */}
+          <div className="flex items-center gap-2 border-t border-hairline pt-3 max-md:flex-wrap">
+            {confirmRemove ? (
+              <>
+                <div className="flex-1" />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setConfirmRemove(false)}
+                >
+                  <Trans>Cancel</Trans>
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  disabled={busy}
+                  onClick={() => void uninstall()}
+                >
+                  {remove.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+                  <Trans>Revoke and uninstall</Trans>
+                </Button>
+              </>
+            ) : (
+              <>
+                {state.phase === 'off' || state.phase === 'refused' ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => browserRunner.resume()}
+                  >
+                    <Play aria-hidden />
+                    <Trans>Start</Trans>
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => browserRunner.stop()}
+                  >
+                    <Square aria-hidden />
+                    <Trans>Stop</Trans>
+                  </Button>
+                )}
+                <div className="flex-1" />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive-outline"
+                  onClick={() => setConfirmRemove(true)}
+                >
+                  <Trash2 aria-hidden />
+                  <Trans>Uninstall…</Trans>
+                </Button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </section>
   )
 }
 

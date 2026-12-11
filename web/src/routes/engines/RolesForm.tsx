@@ -27,11 +27,17 @@
  * human-move model has one fewer column, not a fault. A role that *is* assigned and cannot
  * run is the red one, and it always names the engine that was chosen.
  *
+ * It stands above the machines-and-engines split rather than as an item in its list: the two
+ * jobs are a fact about the whole deployment, the first thing to understand on the page, and
+ * a broken role should be seen without anything being clicked. Each role carries one line
+ * saying what the job is, because "Analysis" and "Human moves" alone do not say what an
+ * engine chosen for them will be asked to do.
+ *
  * The pickers are the form's `NativeSelect` (a sunk field, like every select in a form),
- * and the heading is a section heading in sentence case, the same weight as "Engines" under
- * it: it had been spaced caps, which is what a column head looks like.
+ * and the heading is a section heading in sentence case: it had been spaced caps, which is
+ * what a column head looks like.
  */
-import type { I18n } from '@lingui/core'
+import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 
@@ -56,11 +62,13 @@ import { roleName } from './roles'
 type Tone = 'ok' | 'broken' | 'absent'
 
 /**
- * `optionLabel` is not a component, and the `t` macro only rewrites itself inside one —
- * handed `t` as an argument it stays a tagged template and the option renders blank. So the
- * words are descriptors, resolved with the picker's own `i18n`.
+ * What each job is, under its label. `RolePicker` is a component, but the table is read in
+ * a loop over both roles, so the words are descriptors resolved with the picker's `i18n`.
  */
-const LOCAL = msg`local`
+const ROLE_DESCRIPTION: Record<EngineRoleName, MessageDescriptor> = {
+  analysis: msg`Goes over every imported game, and is what Analyse opens on.`,
+  human: msg`Says what a player at your level would have played.`,
+}
 
 /** The kind of engine a role can be served by — `services.engines.ROLE_KINDS`. */
 function kindFor(role: EngineRoleName): EngineResponse['kind'] {
@@ -68,17 +76,25 @@ function kindFor(role: EngineRoleName): EngineResponse['kind'] {
 }
 
 /**
- * How one engine reads in the list. The host is always named, `local` included: two engines
- * of the same name on two machines is the ordinary case, and "which of these is the one on
- * my other machine" is the question this form exists to answer.
+ * How one engine reads in the list. Where engines live on more than one machine the host is
+ * always named, the local one included: two engines of the same name on two machines is the
+ * ordinary case, and "which of these is the one on my other machine" is the question this
+ * form exists to answer. With every engine on one machine there is no such question, and a
+ * suffix naming the only machine there is would be noise.
+ *
+ * Not a component, and the `t` macro only rewrites itself inside one — handed `t` as an
+ * argument it stays a tagged template and the option renders blank — so the "(off)" is a
+ * descriptor resolved with the picker's own `i18n`, and the local name arrives resolved.
  */
 function optionLabel(
   engine: EngineResponse,
   host: EngineHost | undefined,
+  where: { localName: string; oneMachine: boolean },
   i18n: I18n,
 ): string {
-  const where = host ? (host.runnerName ?? i18n._(LOCAL)) : null
-  const name = where === null ? engine.label : `${engine.label} · ${where}`
+  const machine =
+    host && !where.oneMachine ? (host.runnerId === null ? where.localName : host.runnerName) : null
+  const name = machine ? `${engine.label} · ${machine}` : engine.label
   return engine.enabled ? name : i18n._(msg`${name} (off)`)
 }
 
@@ -94,6 +110,7 @@ function RolePicker({
   status,
   engines,
   hosts,
+  where,
   pending,
   error,
   onAssign,
@@ -102,6 +119,7 @@ function RolePicker({
   /** Every engine of a kind this role can use, roster order. */
   engines: EngineResponse[]
   hosts: Map<number, EngineHost>
+  where: { localName: string; oneMachine: boolean }
   pending: boolean
   /** Why the last save of *this* picker was refused; the form owns its own errors. */
   error: Error | null
@@ -132,6 +150,7 @@ function RolePicker({
         />
         <Label htmlFor={id}>{roleName(status.role)}</Label>
       </div>
+      <p className="text-label leading-[1.5] text-dim">{i18n._(ROLE_DESCRIPTION[status.role])}</p>
       <NativeSelect
         id={id}
         value={assigned === null ? '' : String(assigned)}
@@ -145,7 +164,7 @@ function RolePicker({
         ) : null}
         {engines.map((engine) => (
           <option key={engine.id} value={String(engine.id)}>
-            {optionLabel(engine, hosts.get(engine.id), i18n)}
+            {optionLabel(engine, hosts.get(engine.id), where, i18n)}
           </option>
         ))}
       </NativeSelect>
@@ -169,6 +188,7 @@ export function RolesForm({
   roles,
   engines,
   hosts,
+  localName,
   isLoading,
   error,
 }: {
@@ -177,6 +197,8 @@ export function RolesForm({
   engines: EngineResponse[]
   /** Where each engine lives, joined from `/runners/status` on engine id. */
   hosts: Map<number, EngineHost>
+  /** What the options call an engine on the local machine (`machines.ts`). */
+  localName: string
   isLoading: boolean
   error: Error | null
 }) {
@@ -184,6 +206,15 @@ export function RolesForm({
   // which is where the refusal has to be read, beside the select that caused it.
   const assign = useSetEngineRoles()
   const changed = assign.variables ? (Object.keys(assign.variables)[0] as EngineRoleName) : null
+  // Which machines the roster's engines are on; an engine the status read has not placed
+  // yet names nothing, so it does not count as a machine of its own.
+  const machinesInUse = new Set(
+    engines.flatMap((engine) => {
+      const host = hosts.get(engine.id)
+      return host ? [host.runnerId] : []
+    }),
+  )
+  const where = { localName, oneMachine: machinesInUse.size <= 1 }
 
   if (isLoading) {
     return (
@@ -230,6 +261,7 @@ export function RolesForm({
               status={status}
               engines={engines.filter((engine) => engine.kind === kindFor(role))}
               hosts={hosts}
+              where={where}
               pending={assign.isPending && changed === role}
               error={changed === role ? assign.error : null}
               onAssign={(engineId) => assign.mutate({ [role]: engineId })}

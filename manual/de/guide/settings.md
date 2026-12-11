@@ -2,8 +2,8 @@
 
 **Einstellungen** ist der letzte Eintrag in der Seitenleiste, nach Bibliothek und Analyse.
 Er öffnet **Allgemein**, und solange du auf einer seiner Seiten bist, stehen die Seiten
-darunter: **Allgemein**, **Funktionen**, **Analyse**, **Fernschach**, **Engines**,
-**Maschinen** und **Konto**. Fernschach steht nur da, solange der Modus unter
+darunter: **Allgemein**, **Funktionen**, **Analyse**, **Fernschach**, **Engines** und
+**Konto**. Fernschach steht nur da, solange der Modus unter
 [Funktionen](#features) eingeschaltet ist. Konto gibt es nur, wo Blunderbase ein Passwort
 hat; die Desktop-App und die öffentliche Demo haben keins. Das `?` in der Ecke ganz unten in
 der Leiste, neben den Engine-Zeilen, öffnet das [Hilfemenü](#the-help-menu).
@@ -145,9 +145,10 @@ Eine Engine-Einstellung gibt es nicht: Welche Engine sucht oder eine Aufgabe aba
 wählst du an der Stellung, im Dialog, aus allen eingeschalteten Engines – siehe
 [Eine Stellung rechnen lassen](correspondence.md#search-a-position). Vorgeschlagen wird die
 Engine mit der Rolle **Analyse**. Und es gibt hier keine Platzzahl: Wie viele Suchen
-dieser Rechner gleichzeitig laufen lässt, ist eine Eigenschaft der Maschine, eingestellt
-neben der Obergrenze der Warteschlange unter
-[Maschinen](../operate/runners.md#how-much-at-once).
+dieser Rechner gleichzeitig laufen lässt, ist eine Eigenschaft der Maschine: **Gleichzeitig
+laufend**, die eine Obergrenze, gegen die jede Suche, jeder Durchlauf und jedes Brett zählt,
+im Bereich der Maschine unter [Engines](#engines) (siehe
+[Wie viel gleichzeitig](../operate/runners.md#how-much-at-once)).
 
 Ein leeres Feld heißt: die Voreinstellung gilt. Was der Modus selbst tut, steht unter
 [Fernschach](correspondence.md); wie du ihm eine eigene Engine gibst, unter
@@ -155,22 +156,21 @@ Ein leeres Feld heißt: die Voreinstellung gilt. Was der Modus selbst tut, steht
 
 ## Engines { #engines }
 
-**Einstellungen › Engines** zeigt, was installiert ist: welche Engine welche Aufgabe hat,
-**Analyse** und **Menschliche Züge**, und jede Engine mit ihrer Maschine, `Threads`, `Hash`
-und ob sie eingeschaltet ist; ein Klick auf eine Zeile öffnet die Karte der Engine. **Engine
-hinzufügen** in der oberen Leiste richtet eine über ihren Pfad auf diesem Server ein.
-Analysiert wird erst, wenn eine Engine die Rolle **Analyse** hat – deshalb hält die Tour
-hier. Ausführlich beschrieben ist die Seite unter Betrieb, in
-[Engines](../operate/engines.md).
-
-## Maschinen { #machines }
-
-**Einstellungen › Maschinen** zeigt, wo die Engines laufen und wie viel gleichzeitig: eine
-Karte für diesen Server mit den Obergrenzen, gegen die hier alles zählt, eine für die Engine
-dieses Browsers und eine je externem Runner, jede mit dem, was gerade auf ihr läuft.
-**Externer Runner** in der oberen Leiste meldet einen eigenen Rechner an, der Engine-Arbeit
-übernimmt. Die öffentliche Demo hat keine eigenen Maschinen und zeigt stattdessen die
-Engines. Das ganze Kapitel ist [Maschinen](../operate/runners.md).
+**Einstellungen › Engines** zeigt, was installiert ist, wo es läuft und wie viel
+gleichzeitig. Oben sagt *Welche Engine was macht*, welche Engine welche Aufgabe hat,
+**Analyse** und **Menschliche Züge**. Darunter steht links eine Liste mit jeder Maschine und
+ihren Engines darunter – **Dieser Server oder PC** (in der Desktop-App **Dieser
+Computer**), und wo es Remote Runner gibt, dieser Browser und jeder Remote Runner –, und
+rechts steht, was ausgewählt ist. Beim Öffnen ist die Maschine ausgewählt, auf der
+Blunderbase läuft: In ihrem Bereich steht **Gleichzeitig laufend**, wie viele
+Engine-Prozesse sie zusammen laufen lässt, und daneben die Rechnung gegen ihre Kerne. Der
+Bereich einer Engine ist ihr Editor, und im Bereich eines Runners oder dieses Browsers wird
+er eingerichtet oder wieder entfernt. **Engine hinzufügen** in der oberen Leiste richtet eine
+über ihren Pfad dort ein, wo Blunderbase läuft, und **Externer Runner** am Fuß der Liste
+meldet einen eigenen Rechner an, der Engine-Arbeit übernimmt. Analysiert wird erst, wenn
+eine Engine die Rolle **Analyse** hat – deshalb hält die Tour hier. Ausführlich beschrieben
+ist die Seite unter Betrieb, in [Engines](../operate/engines.md) und
+[Maschinen](../operate/runners.md).
 
 ## Konto { #account }
 

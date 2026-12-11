@@ -1,5 +1,11 @@
 # Compute pages — design and plan
 
+> **Merged again, 2026-12-10.** The two pages this document split apart are one page once
+> more: Settings › Engines, laid out as list and detail, with `/settings/machines`
+> redirecting to it and **Queue processes** relabelled **Runs at once**. Why, and what the
+> page is now, is the "Engines and machines on one page" entry in
+> [design/README.md](design/README.md). What follows is the history of the split.
+
 Status: **shipped** (2026-09-12) — the prototype, the setting, the two pages and the manual
 are in. The prototype is `docs/design/prototypes/compute-pages.html`. This is the design for
 splitting the Engines page into two: **Engines** (what is installed and how each is set up)

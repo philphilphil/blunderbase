@@ -9,7 +9,8 @@ import { useLingui } from '@lingui/react/macro'
 import { PickerSelect } from '@/components/ui/native-select'
 import { Switch } from '@/components/ui/switch'
 import type { StreamSessionApi } from '@/lib/analysis'
-import type { EngineHost } from '@/lib/engines/hosts'
+import { localMachineName, type EngineHost } from '@/lib/engines/hosts'
+import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { cn } from '@/lib/utils'
 
 /**
@@ -54,11 +55,12 @@ export function Toggle({
  * listed — the picker is a choice, and a row that cannot be chosen is noise in it. Why an
  * engine is queue-only is the Engines page's business.
  */
-export function engineOptionLabel(host: EngineHost): string {
-  // The host is always named, `local` included: a list that only qualifies the remote ones
-  // reads as though the bare names were somehow the default, and two engines of the same
-  // name on two machines is the ordinary case this picker exists for.
-  return `${host.name} · ${host.runnerName ?? 'local'}`
+export function engineOptionLabel(host: EngineHost, localName: string): string {
+  // The host is always named, the local one included: a list that only qualifies the remote
+  // ones reads as though the bare names were somehow the default, and two engines of the
+  // same name on two machines is the ordinary case this picker exists for. The local one is
+  // named as the Engines page names it (`localMachineName`).
+  return `${host.name} · ${host.runnerName ?? localName}`
 }
 
 /**
@@ -166,11 +168,12 @@ export function LivePickers({ stream, fen, className }: ControlProps) {
   const idle = fen === null || fen === ''
   const defaultLabel = useDefaultEngineLabel(stream)
   const lineOptions = useLineOptions()
+  const localName = localMachineName(useRuntimeCapabilities().remote_runners)
   const engineOptions = [
     { value: '', label: defaultLabel },
     ...stream.engines
       .filter((host) => host.streams)
-      .map((host) => ({ value: String(host.engineId), label: engineOptionLabel(host) })),
+      .map((host) => ({ value: String(host.engineId), label: engineOptionLabel(host, localName) })),
   ]
   const why = idle ? t`Nothing is on the board to analyse` : undefined
 

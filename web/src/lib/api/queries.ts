@@ -225,10 +225,10 @@ export function useSaveAppSettings(
       void client.invalidateQueries({ queryKey: queryKeys.analysis() })
       void client.invalidateQueries({ queryKey: queryKeys.correspondence() })
       // The queue's cap is applied to the running workers on save, and `/runners/status`
-      // is where the Machines card reads the cap in force — so it is asked again.
+      // is where the Engines page's local machine reads the cap in force — so it is asked again.
       void client.invalidateQueries({ queryKey: queryKeys.runners() })
       // `/runners/status` reports the queue's cap and whether the row has moved past it,
-      // so the Machines page says "saved N, running on M" the moment the save lands.
+      // so the Engines page says "saved N, running on M" the moment the save lands.
       void client.invalidateQueries({ queryKey: queryKeys.runnersStatus() })
       options?.onSuccess?.(...args)
     },

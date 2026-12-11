@@ -57,6 +57,8 @@ describe('hostBudget', () => {
     // Any of the three slots may be holding the four-thread search engine; a Maia's threads
     // are never a search's.
     expect(budget).toMatchObject({ processes: 3, threads: 4, total: 12, over: true })
+    // And it names that engine, so the overrun warning can send the owner to its threads.
+    expect(budget.engine?.id).toBe(3)
   })
 
   it('prices the analysis role engine while correspondence mode is off', () => {
@@ -69,6 +71,18 @@ describe('hostBudget', () => {
     })
     // The engine holding the analysis role (3), not the four-thread row the queue seldom runs.
     expect(budget).toMatchObject({ processes: 2, threads: 3, total: 6, over: false })
+    expect(budget.engine?.id).toBe(2)
+  })
+
+  it('names no engine when nothing here can search, and prices one thread', () => {
+    const budget = hostBudget({
+      cores: 8,
+      processes: 2,
+      correspondenceOn: true,
+      engines: [engine({ id: 4, kind: 'maia', options: { Threads: 32 } })],
+      roles,
+    })
+    expect(budget).toMatchObject({ threads: 1, total: 2, engine: null })
   })
 
   it('never claims an overrun when it does not know the cores', () => {

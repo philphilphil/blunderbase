@@ -131,6 +131,17 @@ export function hostByEngineId(status: RunnersStatus | undefined): Map<number, E
   return new Map(engineHosts(status).map((host) => [host.engineId, host]))
 }
 
+/**
+ * The host Blunderbase runs on, by name, wherever the UI names it — the Engines page, an
+ * engine picker, the live search's host chip. Without remote runners there is nothing else
+ * it could be told apart from, so it is the computer in front of the owner; with them it may
+ * be a server in a cupboard or the PC on the desk, and the name says both rather than
+ * guessing. It had been "local", which said where it was not rather than what it was.
+ */
+export function localMachineName(remoteRunners: boolean): string {
+  return remoteRunners ? t`This server or PC` : t`This computer`
+}
+
 /** `host.runnerId !== null` — the row is an advertisement, read-mostly. */
 export function isRemote(host: EngineHost | undefined): boolean {
   return host?.runnerId != null

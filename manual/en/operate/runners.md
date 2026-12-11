@@ -1,39 +1,52 @@
 # Machines
 
-**Settings › Machines** is where engines run, how much runs at once, and what is running
-now: one card per host. [Engines](engines.md) is what is installed; this page is what it
-runs on.
+Where engines run, how much runs at once, and what is running now. Machines are the heading
+rows of the list on **Settings › Engines**, each with its engines under it; the
+[Engines](engines.md) chapter is what is installed and how each engine is set up, and this
+one is what it runs on.
 
-## The Machines page
+## The machine panes
 
-**This server** comes first and is always open: its cores, the two numbers that say how
-much it runs at once, the budget those add up to, and the engines whose binary is here
-with what each is doing. Then **this browser**, which becomes a machine the moment you
-install the engine that ships with the app, and each **remote runner** with its slots and
-the engines it advertised. A slot is one engine job or one analysis board.
+Select a machine's heading row in the list and its pane opens on the right, the way an
+engine's row opens its editor.
 
-**Remote runner** and **How remote runners work** (the ⓘ) are in the title bar. A browser or
-runner card opens with a press on its row, and the open one is highlighted. On this
-browser's card, **Install browser Stockfish** installs the engine, **Start** and **Stop**
-connect and disconnect it, and **Uninstall…** asks before it revokes the browser and forgets
-it.
+The machine Blunderbase runs on comes first, and it is the item selected when you arrive.
+It is **This server or PC**, captioned *Where Blunderbase runs* with its cores, or simply
+**This computer** in the desktop app. Its pane holds **Runs at once** with the budget line
+beside it, how much is in use now ("3 of 6 in use · 2 searching" while correspondence
+searches run), and *Engines here*: the engines whose binary is on this machine, each with
+its threads and each a link to its own pane. Where remote runners are available, which is
+everywhere but the desktop app, **This browser** follows — listed whether or not you have
+installed the engine that ships with the app — and then each **remote runner** with its
+slots and the engines it advertised. Each machine's row in the list shows its slots in use
+(`2/4`). A slot is one engine job or one analysis board.
+
+In this browser's pane, **Install browser Stockfish** installs the engine, **Start** and
+**Stop** connect and disconnect it, and **Uninstall…** asks before it revokes the browser
+and forgets it. A runner's pane shows how many of its slots are in use, when it was last
+seen and the engines it advertised, with **Rename or resize** and **Revoke…**.
+
+**Remote runner** and the **How remote runners work** explainer are at the foot of the
+list, where remote runners are available. **Remote runner** opens its form in the right
+pane.
 
 ## How much at once
 
-One cap, on this server's card, and everything that runs an engine here counts against it.
+One cap, in the pane of the machine Blunderbase runs on, and everything that runs an engine
+there counts against it.
 
 | Setting | |
 |---|---|
-| **Queue processes** | Engine processes this machine may run at once — analysis passes, correspondence tasks, the analysis boards, and [correspondence searches](../guide/correspondence.md). 1 to 64; empty is the machine's cores minus two |
+| **Runs at once** | Engine processes this machine may run at once — analysis passes, correspondence tasks, the analysis boards, and [correspondence searches](../guide/correspondence.md). 1 to 64; empty is the machine's cores minus two |
 
 A correspondence search holds one of these from start to pause, for as long as it runs,
 and while it does the queue has one fewer to work with: with four processes and four
 searches going, an imported game's analysis pass waits until you pause or stop one. That is by
-design — a search is visible on the correspondence page, in its capacity strip and on this
-card, so the wait is never a mystery — and it is why the card counts searches among what is
+design — a search is visible on the correspondence page, in its capacity strip and in this
+pane, so the wait is never a mystery — and it is why the pane counts searches among what is
 in use. There is no separate cap for them any more.
 
-**Queue processes** takes effect when you save. Raising it starts more workers at once;
+**Runs at once** takes effect when you save. Raising it starts more workers at once;
 lowering it lets the runs already in flight finish, and simply admits fewer new ones —
 nothing is interrupted or requeued, so with two runs going and the cap set to one, the
 second finishes before the queue is down to one. If `BLUNDERBASE_ANALYSIS_CONCURRENCY` is
@@ -43,20 +56,23 @@ turns the in-process workers off entirely, for an installation that drains the q
 `blunderbase analyze` on its own schedule — the correspondence searches go with them. See
 [Configuration](configuration.md).
 
-Under the box, the **budget line** does the arithmetic. A process costs its engine's
-`Threads`, so what has to fit the cores is `queue processes × threads`; the card takes the
-threads from the rows on Engines — the heaviest engine switched on here, since any slot may
-be holding it — and says in words when the cap at full load would exceed the machine. Six
-processes of a four-thread Stockfish are twenty-four threads; on eight cores that thrashes,
-and the line says so. Lower the cap, or give a row fewer threads on Engines. Threads are
-per engine; how many processes is per machine. While
+Beside the field, the **budget line** does the arithmetic, written out — "3 at once × 4
+threads = 12 threads · 8 cores" — with a meter beside it. A process costs its engine's
+`Threads`, so what has to fit the cores is runs at once × threads; the line takes the
+threads from the heaviest engine switched on here, since any slot may be holding it, and
+says in words when the cap at full load would exceed the machine. Six processes of a
+four-thread Stockfish are twenty-four threads; on eight cores that thrashes, and the line
+warns: at full load, more threads than cores. It names the engine, as a link to that
+engine's pane, so the fix is one press away: lower the number, or give that engine fewer
+threads. Threads and Hash are the engine's own options, in its pane; how many processes is
+the machine's. While
 [correspondence mode](../guide/settings.md#features) is off only the engine holding
 Analysis is priced, because nothing else runs here unless you pick another in a game's
 **Analyse…**.
 
-A remote runner's slots are set when it is registered and can be changed on its card
+A remote runner's slots are set when it is registered and can be changed in its pane
 (**Rename or resize**); the machine's threads are in its own `runner.yaml`, so the budget
-line is this server's only.
+line is only in the pane of the machine Blunderbase runs on.
 
 ## Remote runners
 
@@ -93,8 +109,8 @@ engines:
       Threads: 8
 ```
 
-**Remote runner** in the title bar of the Machines page does the same thing and answers with the
-same yaml. Either way the token is handed over once and never again: only its SHA-256 is stored.
+**Remote runner**, at the foot of the list on the Engines page, does the same thing: its
+form opens in the right pane and answers with the same yaml. Either way the token is handed over once and never again: only its SHA-256 is stored.
 A lost token is a revoke and a new runner, which costs nothing.
 
 `--server` overrides the URL written into the yaml. Without it the command uses
@@ -251,8 +267,8 @@ working perfectly. Watch the log lines instead.
 
 - `blunderbase runners list` — one line per runner: connected or not, its slots, its
   advertised engines, and how much of the backlog only it can do.
-- The Machines page — this host and every runner, each with the engines it advertises.
-  Engines names the machine on every row too.
+- The list on the Engines page — this machine and every runner, each with its engines
+  under it.
 - The analysis queue, split by destination. A queue that is not moving because the machine
   with that engine is offline looks exactly like a long queue until you look here.
 - An MCP client has a read-only `runners_status` tool, which is the same picture. Minting and
@@ -284,7 +300,7 @@ the queue shows it waiting on that machine, and updating the runner is the fix.
 $ blunderbase runners revoke gpu-box
 ```
 
-**Revoke…** on the runner's card on the Machines page does the same, once you confirm with
+**Revoke…** in the runner's pane on the Engines page does the same, once you confirm with
 **Revoke**. Either way the
 token stops working and the engines it
 advertised are deleted.

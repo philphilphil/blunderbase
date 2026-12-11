@@ -214,14 +214,14 @@ One engine on one node has one search: asking the same engine again while it is 
 running or paused there is refused, and a finished game takes no searches at all — its tree
 is frozen.
 
-Each search on this machine holds one of its engine slots — **Queue processes** under
-**Settings › Machines** on this server's card, the same slots the analysis passes and
-the analysis boards use — and each search on a runner holds one of that runner's slots,
+Each search on this machine holds one of its engine slots — **Runs at once** under
+**Settings › Engines**, in the pane of the machine Blunderbase runs on, the same slots the
+analysis passes and the analysis boards use — and each search on a runner holds one of that runner's slots,
 shared with its queue work and never taken from a run already going. With all of them busy
 a new search is **queued** and starts by itself the moment one comes free. A search that
 runs for three days holds its slot for three days, and while it does the queue has one
 fewer: an imported game's analysis pass waits behind it until you pause or stop it. The
-capacity strip on this page and the Machines card both show the searches among what is in
+capacity strip on this page and that machine's pane both show the searches among what is in
 use, so you always know what the queue is waiting for.
 
 **Stockfish and Leela at the same time** is the point of the stack: two engines on the same

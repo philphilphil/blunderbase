@@ -177,10 +177,10 @@ msgstr "Von {moveName} bis zum Ende der Partie."
 #: src/routes/correspondence/components/SearchDialog.tsx
 #: src/routes/correspondence/components/TaskDialog.tsx
 #: src/routes/engines/AddEngineForm.tsx
-#: src/routes/engines/BrowserRunnerSection.tsx
+#: src/routes/engines/BrowserRunnerPane.tsx
 #: src/routes/engines/CreateRunnerForm.tsx
 #: src/routes/engines/EngineDetail.tsx
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/RunnerPane.tsx
 #: src/routes/game/components/PracticeDialog.tsx
 #: src/routes/games/components/CollectionDialog.tsx
 #: src/routes/games/components/DeleteGamesDialog.tsx
@@ -254,13 +254,6 @@ msgstr "Die Suche wurde wegen Untätigkeit beendet."
 msgid "The search ended."
 msgstr "Die Suche ist beendet."
 
-#. The live search runs on this server, not on a remote runner
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-#: src/routes/engines/HostBadge.tsx
-#: src/routes/engines/RolesForm.tsx
-msgid "local"
-msgstr "lokal"
-
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "Live analysis"
 msgstr "Live-Analyse"
@@ -281,7 +274,7 @@ msgstr "Live-Analyse starten (E)"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 #: src/routes/board/BoardPage.tsx
-#: src/routes/engines/BrowserRunnerSection.tsx
+#: src/routes/engines/BrowserRunnerPane.tsx
 msgid "Start"
 msgstr "Starten"
 
@@ -464,8 +457,8 @@ msgid "Set up browser Stockfish to start this analysis without leaving the page.
 msgstr "Richte Stockfish im Browser ein, um diese Analyse zu starten, ohne die Seite zu verlassen."
 
 #: src/components/analysis/useEngineSetup.tsx
-msgid "Go to Machines"
-msgstr "Zu Maschinen"
+msgid "Go to Engines"
+msgstr "Zu Engines"
 
 #: src/components/analysis/useEngineSetup.tsx
 #: src/routes/engines/DemoEngines.tsx
@@ -996,7 +989,7 @@ msgid "Nothing has changed"
 msgstr "Nichts hat sich geändert"
 
 #: src/components/settings/SettingField.tsx
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/RunnerPane.tsx
 #: src/routes/games/components/CollectionDialog.tsx
 #: src/routes/notes/components/NoteEditor.tsx
 msgid "Save"
@@ -1150,7 +1143,6 @@ msgstr "Abdeckung, Nachträge und was sie kosten"
 #: src/components/shell/SideNav.tsx
 #: src/routes/engines/DemoEngines.tsx
 #: src/routes/engines/EnginesPage.tsx
-#: src/routes/engines/MachinesPage.tsx
 #: src/routes/settings/AccountSettings.tsx
 #: src/routes/settings/AnalysisSettings.tsx
 #: src/routes/settings/CorrespondenceSettings.tsx
@@ -1199,18 +1191,8 @@ msgid "Engines"
 msgstr "Engines"
 
 #: src/components/shell/CommandPalette.tsx
-msgid "what is installed, and what runs what"
-msgstr "was installiert ist, und was was rechnet"
-
-#: src/components/shell/CommandPalette.tsx
-#: src/components/shell/SideNav.tsx
-#: src/routes/engines/MachinesPage.tsx
-msgid "Machines"
-msgstr "Maschinen"
-
-#: src/components/shell/CommandPalette.tsx
-msgid "where engines run, and how much at once"
-msgstr "wo Engines laufen, und wie viel gleichzeitig"
+msgid "what runs what, where, and how much at once"
+msgstr "welche Engine was macht, wo, und wie viel gleichzeitig"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
@@ -1988,6 +1970,14 @@ msgstr "{host} ist nicht verbunden"
 msgid "queue only — {host} is connected over polling"
 msgstr "nur Warteschlange – {host} ist über Polling verbunden"
 
+#: src/lib/engines/hosts.ts
+msgid "This server or PC"
+msgstr "Dieser Server oder PC"
+
+#: src/lib/engines/hosts.ts
+msgid "This computer"
+msgstr "Dieser Computer"
+
 #: src/lib/libraryPlace.ts
 msgid "Games (filtered)"
 msgstr "Partien (gefiltert)"
@@ -2272,8 +2262,7 @@ msgstr "Die Abdeckung konnte nicht gelesen werden."
 #: src/routes/analysis/AnalysisPage.tsx
 #: src/routes/auth/AuthLoading.tsx
 #: src/routes/correspondence/CorrespondencePage.tsx
-#: src/routes/engines/EnginesPage.tsx
-#: src/routes/engines/MachinesPage.tsx
+#: src/routes/engines/MachineList.tsx
 #: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/game/components/PracticeBar.tsx
 #: src/routes/games/components/CollectionDialog.tsx
@@ -3503,7 +3492,7 @@ msgid "Pause"
 msgstr "Pausieren"
 
 #: src/routes/correspondence/components/EnginePane.tsx
-#: src/routes/engines/BrowserRunnerSection.tsx
+#: src/routes/engines/BrowserRunnerPane.tsx
 #: src/routes/game/components/PracticeBar.tsx
 #: src/routes/import/JobProgress.tsx
 msgid "Stop"
@@ -4683,62 +4672,54 @@ msgstr "Ein Maia-Modell ist ein Netz hinter einer Binärdatei im lc0-Stil – gi
 msgid "Add engine"
 msgstr "Hinzufügen"
 
-#: src/routes/engines/BrowserRunnerSection.tsx
+#: src/routes/engines/BrowserRunnerPane.tsx
 msgid "{reason} — the token was kept, so nothing is orphaned"
 msgstr "{reason} – das Token wurde behalten, es bleibt also nichts verwaist"
 
-#: src/routes/engines/BrowserRunnerSection.tsx
+#: src/routes/engines/BrowserRunnerPane.tsx
 msgid "unsupported"
 msgstr "nicht unterstützt"
 
-#: src/routes/engines/BrowserRunnerSection.tsx
+#: src/routes/engines/BrowserRunnerPane.tsx
 msgid "not installed"
 msgstr "nicht installiert"
 
-#: src/routes/engines/BrowserRunnerSection.tsx
-#: src/routes/engines/EngineInventory.tsx
-msgid "This browser"
-msgstr "Dieser Browser"
+#: src/routes/engines/BrowserRunnerPane.tsx
+#: src/routes/engines/RunnerPane.tsx
+msgid "{used} of {total} in use"
+msgstr "{used} von {total} belegt"
 
-#: src/routes/engines/BrowserRunnerSection.tsx
-msgid "Collapse this browser"
-msgstr "Diesen Browser einklappen"
-
-#: src/routes/engines/BrowserRunnerSection.tsx
-msgid "Expand this browser"
-msgstr "Diesen Browser ausklappen"
-
-#: src/routes/engines/BrowserRunnerSection.tsx
-msgid "Install browser Stockfish"
-msgstr "Browser-Stockfish installieren"
-
-#: src/routes/engines/BrowserRunnerSection.tsx
-msgid "Revoke and uninstall"
-msgstr "Widerrufen und deinstallieren"
-
-#: src/routes/engines/BrowserRunnerSection.tsx
-msgid "Uninstall…"
-msgstr "Deinstallieren …"
-
-#: src/routes/engines/BrowserRunnerSection.tsx
+#: src/routes/engines/BrowserRunnerPane.tsx
 msgid "{unsupportedReason}. Everything else on this page works as it always did — engines on this host, and runners on other machines."
 msgstr "{unsupportedReason}. Alles andere auf dieser Seite funktioniert wie immer – Engines auf diesem Host und Runner auf anderen Rechnern."
 
-#: src/routes/engines/BrowserRunnerSection.tsx
+#: src/routes/engines/BrowserRunnerPane.tsx
 msgid "Nothing is installed here. The engine and its network are about 15 MB and are served by Blunderbase itself, so nothing is fetched from anywhere else — and the token this creates lives in this browser only."
 msgstr "Hier ist nichts installiert. Die Engine und ihr Netz sind etwa 15 MB groß und werden von Blunderbase selbst ausgeliefert, es wird also nichts von woanders geholt – und das Token, das dabei entsteht, lebt nur in diesem Browser."
 
-#: src/routes/engines/BrowserRunnerSection.tsx
+#: src/routes/engines/BrowserRunnerPane.tsx
+msgid "Install browser Stockfish"
+msgstr "Browser-Stockfish installieren"
+
+#: src/routes/engines/BrowserRunnerPane.tsx
 msgid "The engine has not started yet. It lives in this browser rather than at a path — there is nothing on a filesystem to point at."
 msgstr "Die Engine ist noch nicht gestartet. Sie lebt in diesem Browser und nicht an einem Pfad – es gibt nichts im Dateisystem, worauf man zeigen könnte."
 
-#: src/routes/engines/BrowserRunnerSection.tsx
+#: src/routes/engines/BrowserRunnerPane.tsx
 msgid "This page is not cross-origin isolated, so the engine gets one thread instead of several. Blunderbase sends the headers that ask for isolation; a reverse proxy in front of it is the usual reason they do not arrive."
 msgstr "Diese Seite ist nicht cross-origin-isoliert, die Engine bekommt deshalb einen Thread statt mehrerer. Blunderbase sendet die Header, die diese Isolierung anfordern; der übliche Grund, dass sie nicht ankommen, ist ein Reverse Proxy davor."
 
-#: src/routes/engines/BrowserRunnerSection.tsx
+#: src/routes/engines/BrowserRunnerPane.tsx
 msgid "The server refused {refusedName}: {refusedReason}"
 msgstr "Der Server hat {refusedName} abgelehnt: {refusedReason}"
+
+#: src/routes/engines/BrowserRunnerPane.tsx
+msgid "Revoke and uninstall"
+msgstr "Widerrufen und deinstallieren"
+
+#: src/routes/engines/BrowserRunnerPane.tsx
+msgid "Uninstall…"
+msgstr "Deinstallieren …"
 
 #: src/routes/engines/CreateRunnerForm.tsx
 msgid "a runner needs a name"
@@ -4854,16 +4835,9 @@ msgid "In {runnerName}"
 msgstr "Auf {runnerName}"
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "the default, one"
-msgstr "die Voreinstellung, einen"
-
-#: src/routes/engines/EngineDetail.tsx
-msgid "the default"
-msgstr "die Voreinstellung"
-
-#: src/routes/engines/EngineDetail.tsx
-msgid "{hashMb} MB"
-msgstr "{hashMb} MB"
+#: src/routes/engines/machines.ts
+msgid "This browser"
+msgstr "Dieser Browser"
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Only the name is editable here"
@@ -4934,8 +4908,36 @@ msgid "A file, a command line with arguments, or a name on PATH. Saving a new pa
 msgstr "Eine Datei, eine Kommandozeile mit Argumenten oder ein Name in PATH. Beim Speichern eines neuen Pfads wird die Binärdatei erneut abgefragt."
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "One process of this engine costs <0>{threads}</0> {threadCount, plural, one {thread} other {threads}} and <1>{hash}</1> of hash. Both are UCI options under More settings; how many processes run at once is set on <2>Machines</2>."
-msgstr "Ein Prozess dieser Engine kostet <0>{threads}</0> {threadCount, plural, one {Thread} other {Threads}} und <1>{hash}</1> Hash. Beides sind UCI-Optionen unter Mehr Einstellungen; wie viele Prozesse gleichzeitig laufen, stellst du unter <2>Maschinen</2> ein."
+msgid "Threads"
+msgstr "Threads"
+
+#: src/routes/engines/EngineDetail.tsx
+msgid "Hash"
+msgstr "Hash"
+
+#: src/routes/engines/EngineDetail.tsx
+msgid "Probing the binary"
+msgstr "Die Programmdatei wird abgefragt"
+
+#: src/routes/engines/EngineDetail.tsx
+msgid "The binary could not be probed."
+msgstr "Die Binärdatei konnte nicht abgefragt werden."
+
+#: src/routes/engines/EngineDetail.tsx
+msgid "This binary does not declare it"
+msgstr "Die Binärdatei bietet diese Option nicht an"
+
+#: src/routes/engines/EngineDetail.tsx
+msgid "Per process"
+msgstr "Pro Prozess"
+
+#: src/routes/engines/EngineDetail.tsx
+msgid "MB per process"
+msgstr "MB pro Prozess"
+
+#: src/routes/engines/EngineDetail.tsx
+msgid "They are what one process of this engine costs. How many processes run at once is set on <0>{localName}</0>."
+msgstr "So viel kostet ein Prozess dieser Engine. Wie viele Prozesse gleichzeitig laufen, stellst du unter <0>{localName}</0> ein."
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "More settings"
@@ -4958,16 +4960,8 @@ msgid "unnamed"
 msgstr "ohne Namen"
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "Probing the binary"
-msgstr "Die Programmdatei wird abgefragt"
-
-#: src/routes/engines/EngineDetail.tsx
 msgid "Options come from the runner’s own probe."
 msgstr "Die Optionen stammen aus der Abfrage des Runners selbst."
-
-#: src/routes/engines/EngineDetail.tsx
-msgid "The binary could not be probed."
-msgstr "Die Binärdatei konnte nicht abgefragt werden."
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Probing a Maia model loads its network first, which takes a while — press Probe when you want to edit its options."
@@ -5006,12 +5000,12 @@ msgid "The engine did not answer."
 msgstr "Die Engine hat nicht geantwortet."
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "The name is the one thing editable here. This row belongs to a browser tab — uninstall it under <0>This browser</0> on <1>Machines</1>, or revoke the runner there."
-msgstr "Hier lässt sich nur der Name ändern. Diese Zeile gehört einem Browser-Tab – deinstallier sie unter <0>Dieser Browser</0> auf <1>Maschinen</1>, oder widerruf dort den Runner."
+msgid "The name is the one thing editable here. This row belongs to a browser tab — uninstall it, or revoke the runner, under <0>{hostName}</0>."
+msgstr "Hier lässt sich nur der Name ändern. Diese Zeile gehört einem Browser-Tab – deinstallier sie oder widerruf den Runner unter <0>{hostName}</0>."
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "The name is the one thing editable here. Change everything else in <0>runner.yaml</0> on {runnerName}, or open {runnerName} on <1>Machines</1> to revoke it."
-msgstr "Hier lässt sich nur der Name ändern. Alles andere änderst du in <0>runner.yaml</0> auf {runnerName}, oder öffne {runnerName} auf <1>Maschinen</1>, um ihn zu widerrufen."
+msgid "The name is the one thing editable here. Change everything else in <0>runner.yaml</0> on {runnerName}, or open <1>{runnerName}</1> to revoke it."
+msgstr "Hier lässt sich nur der Name ändern. Alles andere änderst du in <0>runner.yaml</0> auf {runnerName}, oder öffne <1>{runnerName}</1>, um ihn zu widerrufen."
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Save changes"
@@ -5036,128 +5030,30 @@ msgstr "Engine entfernen …"
 msgid "Fix the options above first"
 msgstr "Korrigiere zuerst die Optionen oben"
 
-#: src/routes/engines/EngineInventory.tsx
+#: src/routes/engines/EnginePane.tsx
+msgid "Runs on <0>{machineName}</0>."
+msgstr "Läuft auf <0>{machineName}</0>."
+
 #: src/routes/engines/EnginesPage.tsx
-#: src/routes/engines/ServerCard.tsx
-msgid "This server"
-msgstr "Dieser Server"
+msgid "Nothing to show here until the machines can be read."
+msgstr "Hier gibt es nichts zu zeigen, solange sich die Maschinen nicht lesen lassen."
 
-#: src/routes/engines/EngineInventory.tsx
-msgctxt "inventory column"
-msgid "Engine"
-msgstr "Engine"
-
-#: src/routes/engines/EngineInventory.tsx
-msgctxt "inventory column"
-msgid "Kind"
-msgstr "Art"
-
-#: src/routes/engines/EngineInventory.tsx
-msgctxt "inventory column"
-msgid "Assignment"
-msgstr "Zuweisung"
-
-#: src/routes/engines/EngineInventory.tsx
-msgctxt "inventory column"
-msgid "Where"
-msgstr "Wo"
-
-#: src/routes/engines/EngineInventory.tsx
-msgctxt "inventory column"
-msgid "Threads"
-msgstr "Threads"
-
-#: src/routes/engines/EngineInventory.tsx
-msgctxt "inventory column"
-msgid "Hash"
-msgstr "Hash"
-
-#: src/routes/engines/EngineInventory.tsx
-msgctxt "inventory column"
-msgid "State"
-msgstr "Status"
-
-#: src/routes/engines/EngineInventory.tsx
-msgid "Collapse {engineName}"
-msgstr "{engineName} einklappen"
-
-#: src/routes/engines/EngineInventory.tsx
-msgid "Edit {engineName}"
-msgstr "{engineName} bearbeiten"
-
-#: src/routes/engines/EngineInventory.tsx
-msgid "Not set: the engine's own default, one thread"
-msgstr "Nicht gesetzt: die Voreinstellung der Engine, ein Thread"
-
-#: src/routes/engines/EngineInventory.tsx
-msgid "Not set: the engine's own default"
-msgstr "Nicht gesetzt: die Voreinstellung der Engine"
-
-#: src/routes/engines/EngineInventory.tsx
-msgid "{value} MB"
-msgstr "{value} MB"
-
-#: src/routes/engines/EngineInventory.tsx
-#: src/routes/engines/OptionsEditor.tsx
-msgid "default"
-msgstr "Standard"
-
-#: src/routes/engines/EngineInventory.tsx
-msgid "Checking…"
-msgstr "Wird geprüft …"
-
-#: src/routes/engines/EngineInventory.tsx
-msgctxt "engine state"
-msgid "Off"
-msgstr "Aus"
-
-#: src/routes/engines/EngineInventory.tsx
-msgid "Host away"
-msgstr "Host offline"
-
-#: src/routes/engines/EngineInventory.tsx
-msgid "Queue only"
-msgstr "Nur Warteschlange"
-
-#: src/routes/engines/EngineInventory.tsx
-msgctxt "engine state"
-msgid "On"
-msgstr "An"
-
-#: src/routes/engines/EngineInventory.tsx
-#: src/routes/engines/MachinesPage.tsx
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/EnginesPage.tsx
+#: src/routes/engines/RunnerPane.tsx
 msgid "Remote runner"
 msgstr "Externer Runner"
 
 #: src/routes/engines/EnginesPage.tsx
-msgid "Every configured engine, where it runs, and what it costs per process."
-msgstr "Jede eingerichtete Engine, wo sie läuft, und was sie pro Prozess kostet."
+msgid "How remote runners work"
+msgstr "Wie externe Runner funktionieren"
 
 #: src/routes/engines/EnginesPage.tsx
-msgid "The engine list could not be read."
-msgstr "Die Engine-Liste konnte nicht gelesen werden."
+msgid "A runner is a small process on another machine that connects outward to this Blunderbase deployment. Registering one mints a token shown once and a paste-ready <0>runner.yaml</0>. Copy both to that machine, set its engine paths in the yaml, and start the runner. It then appears in the list with the engines it advertises under it; their paths and options remain read-only here because the yaml on that machine is the source of truth."
+msgstr "Ein Runner ist ein kleiner Prozess auf einer anderen Maschine, der sich von sich aus bei dieser Blunderbase-Installation meldet. Beim Registrieren entstehen ein einmal gezeigtes Token und eine fertige <0>runner.yaml</0>. Kopier beides auf die Maschine, trag im yaml die Pfade der Engines ein und starte den Runner. Dann erscheint er in der Liste, die Engines, die er anbietet, darunter; Pfade und Optionen bleiben hier nur lesbar, weil das yaml auf jener Maschine maßgeblich ist."
 
 #: src/routes/engines/EnginesPage.tsx
-msgid "No engines are registered."
-msgstr "Es sind keine Engines registriert."
-
-#: src/routes/engines/EnginesPage.tsx
-msgid "Add a path-based engine above, or install browser Stockfish and connect remote runners on <0>Machines</0>."
-msgstr "Füge oben eine Engine über ihren Pfad hinzu, oder installier Browser-Stockfish und verbinde externe Runner unter <0>Maschinen</0>."
-
-#: src/routes/engines/EnginesPage.tsx
-msgid "Add a path-based engine on this computer above."
-msgstr "Füge oben eine Engine über ihren Pfad auf diesem Computer hinzu."
-
-#: src/routes/engines/EnginesPage.tsx
-#: src/routes/engines/ServerCard.tsx
-msgid "This computer"
-msgstr "Dieser Computer"
-
-#: src/routes/engines/EnginesPage.tsx
-msgid "Threads and hash belong to one process of one engine. How many processes a machine runs at once — passes, boards and correspondence searches together — is set per machine on <0>Machines</0>."
-msgstr "Threads und Hash gehören zu einem Prozess einer Engine. Wie viele Prozesse eine Maschine gleichzeitig laufen lässt – Durchläufe, Bretter und Fernschachsuchen zusammen –, wird je Maschine unter <0>Maschinen</0> festgelegt."
+msgid "The manual chapter behind Manual, at the foot of the rail, has the setup and the troubleshooting."
+msgstr "Das Kapitel hinter „Handbuch“ unten in der Navigationsleiste beschreibt die Einrichtung und die Fehlersuche."
 
 #: src/routes/engines/HostBadge.tsx
 msgid "{runnerName} is not connected"
@@ -5168,6 +5064,114 @@ msgstr "{runnerName} ist nicht verbunden"
 msgid "queue only"
 msgstr "nur Warteschlange"
 
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "Passes, boards and searches · default {configured}"
+msgstr "Durchläufe, Bretter und Suchen · Vorgabe {configured}"
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "Passes, boards and searches · default cores − 2"
+msgstr "Durchläufe, Bretter und Suchen · Vorgabe Kerne − 2"
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "Runs at once"
+msgstr "Gleichzeitig laufend"
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "{cores} cores"
+msgstr "{cores} Kerne"
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "cores unknown"
+msgstr "Kerne unbekannt"
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "Where Blunderbase runs"
+msgstr "Hier läuft Blunderbase"
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "{cores, plural, one {# core} other {# cores}}"
+msgstr "{cores, plural, one {# Kern} other {# Kerne}}"
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "Runs wait until a worker picks them up."
+msgstr "Durchläufe warten, bis ein Worker sie übernimmt."
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "{searching} held by correspondence searches; the queue works with the rest."
+msgstr "{searching} von Fernschachsuchen belegt; die Warteschlange arbeitet mit dem Rest."
+
+#. placeholder {0}: inForce ?? '?'
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "{used} of {0} in use · {searching} searching"
+msgstr "{used} von {0} belegt · {searching} suchen"
+
+#. placeholder {0}: inForce ?? '?'
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "queue {used} of {0} in use"
+msgstr "Warteschlange {used} von {0} belegt"
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "not draining the queue"
+msgstr "arbeitet die Warteschlange nicht ab"
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "Set by BLUNDERBASE_ANALYSIS_CONCURRENCY"
+msgstr "Gesetzt durch BLUNDERBASE_ANALYSIS_CONCURRENCY"
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "The passes, the tasks, the analysis boards and the correspondence searches share this number — a search holds one for as long as it runs, and the queue waits behind it. Saving applies the number at once; a lower one lets the runs in flight finish first."
+msgstr "Die Durchläufe, die Aufgaben, die Analysebretter und die Fernschachsuchen teilen sich diese Zahl – eine Suche belegt einen Platz, solange sie läuft, und die Warteschlange wartet hinter ihr. Speichern übernimmt die Zahl sofort; eine kleinere lässt die laufenden Durchläufe erst zu Ende kommen."
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "The analysis passes and the analysis boards share this number. Saving applies the number at once; a lower one lets the runs in flight finish first."
+msgstr "Die Analysedurchläufe und die Analysebretter teilen sich diese Zahl. Speichern übernimmt die Zahl sofort; eine kleinere lässt die laufenden Durchläufe erst zu Ende kommen."
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "{processes} at once × {threads} threads = <0>{total} threads</0> · {coresLabel}"
+msgstr "{processes} gleichzeitig × {threads} Threads = <0>{total} Threads</0> · {coresLabel}"
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "At full load, more threads than cores. Lower the number, or the threads of <0>{heavyName}</0>."
+msgstr "Bei Volllast mehr Threads als Kerne. Senk die Zahl oder die Threads von <0>{heavyName}</0>."
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "At full load, more threads than cores. Lower the number."
+msgstr "Bei Volllast mehr Threads als Kerne. Senk die Zahl."
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "At full load, everything fits the cores."
+msgstr "Bei Volllast passt alles in die Kerne."
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "Threads × runs at once is what has to fit the cores."
+msgstr "Threads × gleichzeitige Prozesse ist, was in die Kerne passen muss."
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "Every slot is priced at the heaviest engine a search could hold."
+msgstr "Jeder Platz ist mit der schwersten Engine bemessen, die eine Suche halten könnte."
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "Engines here"
+msgstr "Engines hier"
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "No engines are registered."
+msgstr "Es sind keine Engines registriert."
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "Add a path-based engine with Add an engine, at the top of the page."
+msgstr "Füge oben auf der Seite mit Engine hinzufügen eine Engine über ihren Pfad hinzu."
+
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "{count, plural, one {# thread} other {# threads}}"
+msgstr "{count, plural, one {# Thread} other {# Threads}}"
+
+#. placeholder {0}: local.queued
+#. placeholder {1}: local.running
+#: src/routes/engines/LocalMachinePane.tsx
+msgid "{0} queued, {1} running here."
+msgstr "{0} eingereiht, {1} laufend hier."
+
 #: src/routes/engines/MachineEngineList.tsx
 msgid "Nothing has been advertised."
 msgstr "Es wurde nichts gemeldet."
@@ -5176,30 +5180,22 @@ msgstr "Es wurde nichts gemeldet."
 msgid "this link takes queue work but cannot open an analysis board"
 msgstr "diese Verbindung nimmt Arbeit aus der Warteschlange an, kann aber kein Analysebrett öffnen"
 
-#. placeholder {0}: Number(engines)
-#: src/routes/engines/MachineRow.tsx
-msgid "{0, plural, one {# engine} other {# engines}}"
-msgstr "{0, plural, one {# Engine} other {# Engines}}"
+#: src/routes/engines/MachineList.tsx
+msgctxt "engine state"
+msgid "off"
+msgstr "aus"
 
-#: src/routes/engines/MachinesPage.tsx
-msgid "How remote runners work"
-msgstr "Wie externe Runner funktionieren"
+#: src/routes/engines/MachineList.tsx
+msgid "Machines and engines"
+msgstr "Maschinen und Engines"
 
-#: src/routes/engines/MachinesPage.tsx
-msgid "Compute capacity could not be read."
-msgstr "Die Rechenkapazität konnte nicht gelesen werden."
+#: src/routes/engines/MachineList.tsx
+msgid "The engine list could not be read."
+msgstr "Die Engine-Liste konnte nicht gelesen werden."
 
-#: src/routes/engines/MachinesPage.tsx
-msgid "No remote runners are registered. This server and browser still work independently."
-msgstr "Es sind keine externen Runner registriert. Dieser Server und dieser Browser arbeiten trotzdem unabhängig weiter."
-
-#: src/routes/engines/MachinesPage.tsx
-msgid "A runner is a small process on another machine that connects outward to this Blunderbase deployment. Registering one mints a token shown once and a paste-ready <0>runner.yaml</0>. Copy both to that machine, set its engine paths in the yaml, and start the runner. Its advertised engines then appear on Engines; their paths and options remain read-only here because the yaml on that machine is the source of truth."
-msgstr "Ein Runner ist ein kleiner Prozess auf einer anderen Maschine, der sich von sich aus bei dieser Blunderbase-Installation meldet. Beim Registrieren entstehen ein einmal gezeigtes Token und eine fertige <0>runner.yaml</0>. Kopier beides auf die Maschine, trag im yaml die Pfade der Engines ein und starte den Runner. Seine Engines erscheinen dann unter Engines; Pfade und Optionen bleiben hier nur lesbar, weil das yaml auf jener Maschine maßgeblich ist."
-
-#: src/routes/engines/MachinesPage.tsx
-msgid "The manual chapter behind Manual, at the foot of the rail, has the setup and the troubleshooting."
-msgstr "Das Kapitel hinter „Handbuch“ unten in der Navigationsleiste beschreibt die Einrichtung und die Fehlersuche."
+#: src/routes/engines/MachineList.tsx
+msgid "Which machine runs what could not be read."
+msgstr "Welche Maschine was ausführt, konnte nicht gelesen werden."
 
 #: src/routes/engines/OptionsEditor.tsx
 msgid "set per analysis"
@@ -5212,6 +5208,10 @@ msgstr "Aktion"
 #: src/routes/engines/OptionsEditor.tsx
 msgid "default ({fallback})"
 msgstr "Standard ({fallback})"
+
+#: src/routes/engines/OptionsEditor.tsx
+msgid "default"
+msgstr "Standard"
 
 #: src/routes/engines/OptionsEditor.tsx
 msgid "Filter options"
@@ -5255,6 +5255,14 @@ msgid "Already the engine's default"
 msgstr "Schon der Standardwert der Engine"
 
 #: src/routes/engines/RolesForm.tsx
+msgid "Goes over every imported game, and is what Analyse opens on."
+msgstr "Geht jede importierte Partie durch, und mit ihr öffnet Analysieren."
+
+#: src/routes/engines/RolesForm.tsx
+msgid "Says what a player at your level would have played."
+msgstr "Sagt, was jemand auf deinem Niveau gespielt hätte."
+
+#: src/routes/engines/RolesForm.tsx
 msgid "{name} (off)"
 msgstr "{name} (aus)"
 
@@ -5290,61 +5298,53 @@ msgstr "Welche Engine was macht"
 msgid "Each job runs on the engine chosen for it and on no other — nothing falls back, so a role left empty simply does not run."
 msgstr "Jede Aufgabe läuft auf der Engine, die dafür gewählt ist, und auf keiner anderen – es gibt keinen Ersatz, eine leer gelassene Rolle läuft also einfach nicht."
 
-#: src/routes/engines/RunnerCard.tsx
-msgid "Collapse {runnerName}"
-msgstr "{runnerName} einklappen"
-
-#: src/routes/engines/RunnerCard.tsx
-msgid "Expand {runnerName}"
-msgstr "{runnerName} ausklappen"
-
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/RunnerPane.tsx
 msgid "Name of {runnerName}"
 msgstr "Name von {runnerName}"
 
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/RunnerPane.tsx
 msgid "Slots on {runnerName}"
 msgstr "Slots auf {runnerName}"
 
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/RunnerPane.tsx
 msgid "A runner needs a name"
 msgstr "Ein Runner braucht einen Namen"
 
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/RunnerPane.tsx
 msgid "Edit {runnerName}"
 msgstr "{runnerName} bearbeiten"
 
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/RunnerPane.tsx
 msgid "Rename or resize"
 msgstr "Umbenennen oder Slots ändern"
 
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/RunnerPane.tsx
 msgid "last seen {seen}"
 msgstr "zuletzt gesehen {seen}"
 
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/RunnerPane.tsx
 msgid "{free} free · {queued} queued here"
 msgstr "{free} frei · {queued} hier in der Warteschlange"
 
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/RunnerPane.tsx
 msgid "{busy, plural, one {# queue run} other {# queue runs}} and {streams, plural, one {# analysis board} other {# analysis boards}} are holding slots."
 msgstr "{busy, plural, one {# Durchlauf aus der Warteschlange} other {# Durchläufe aus der Warteschlange}} und {streams, plural, one {# Analysebrett} other {# Analysebretter}} belegen Slots."
 
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/RunnerPane.tsx
 msgid "Advertised engines"
 msgstr "Gemeldete Engines"
 
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/RunnerPane.tsx
 msgid "Revoking closes the link, deletes the engines it advertised and hands its running work back to the queue with the attempt refunded. The token stops working; a new one means a new runner."
 msgstr "Ein Widerruf schließt die Verbindung, löscht die Engines, die der Runner gemeldet hat, und gibt seine laufende Arbeit an die Warteschlange zurück, wobei der Versuch nicht angerechnet wird. Das Token funktioniert dann nicht mehr; ein neues bedeutet einen neuen Runner."
 
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/RunnerPane.tsx
 #: src/routes/mcp/McpKeys.tsx
 msgctxt "button"
 msgid "Revoke"
 msgstr "Widerrufen"
 
-#: src/routes/engines/RunnerCard.tsx
+#: src/routes/engines/RunnerPane.tsx
 #: src/routes/mcp/McpKeys.tsx
 msgctxt "button"
 msgid "Revoke…"
@@ -5369,102 +5369,6 @@ msgstr "Wertung {level}"
 #: src/routes/engines/SampleResult.tsx
 msgid "{depth} · {nodes} nodes"
 msgstr "{depth} · {nodes} Knoten"
-
-#: src/routes/engines/ServerCard.tsx
-msgid "Passes, boards and searches · default {configured}"
-msgstr "Durchläufe, Bretter und Suchen · Vorgabe {configured}"
-
-#: src/routes/engines/ServerCard.tsx
-msgid "Passes, boards and searches · default cores − 2"
-msgstr "Durchläufe, Bretter und Suchen · Vorgabe Kerne − 2"
-
-#: src/routes/engines/ServerCard.tsx
-msgid "Queue processes"
-msgstr "Warteschlangenprozesse"
-
-#: src/routes/engines/ServerCard.tsx
-msgid "{cores} cores"
-msgstr "{cores} Kerne"
-
-#: src/routes/engines/ServerCard.tsx
-msgid "cores unknown"
-msgstr "Kerne unbekannt"
-
-#: src/routes/engines/ServerCard.tsx
-msgid "{cores, plural, one {# core} other {# cores}}"
-msgstr "{cores, plural, one {# Kern} other {# Kerne}}"
-
-#: src/routes/engines/ServerCard.tsx
-msgid "Runs wait until a worker picks them up."
-msgstr "Durchläufe warten, bis ein Worker sie übernimmt."
-
-#: src/routes/engines/ServerCard.tsx
-msgid "{searching} held by correspondence searches; the queue works with the rest."
-msgstr "{searching} von Fernschachsuchen belegt; die Warteschlange arbeitet mit dem Rest."
-
-#. placeholder {0}: inForce ?? '?'
-#: src/routes/engines/ServerCard.tsx
-msgid "{used} of {0} in use · {searching} searching"
-msgstr "{used} von {0} belegt · {searching} suchen"
-
-#. placeholder {0}: inForce ?? '?'
-#: src/routes/engines/ServerCard.tsx
-msgid "queue {used} of {0} in use"
-msgstr "Warteschlange {used} von {0} belegt"
-
-#: src/routes/engines/ServerCard.tsx
-msgid "not draining the queue"
-msgstr "arbeitet die Warteschlange nicht ab"
-
-#: src/routes/engines/ServerCard.tsx
-msgid "How much at once"
-msgstr "Wie viel gleichzeitig"
-
-#: src/routes/engines/ServerCard.tsx
-msgid "Set by BLUNDERBASE_ANALYSIS_CONCURRENCY"
-msgstr "Gesetzt durch BLUNDERBASE_ANALYSIS_CONCURRENCY"
-
-#: src/routes/engines/ServerCard.tsx
-msgid "Queue processes run the passes, the tasks, the analysis boards and the correspondence searches — a search holds one for as long as it runs, and the queue waits behind it. Saving applies the number at once; a lower one lets the runs in flight finish first."
-msgstr "Warteschlangenprozesse führen die Durchläufe, die Aufgaben, die Analysebretter und die Fernschachsuchen aus – eine Suche belegt einen, solange sie läuft, und die Warteschlange wartet hinter ihr. Speichern übernimmt die Zahl sofort; eine kleinere lässt die laufenden Durchläufe erst zu Ende kommen."
-
-#: src/routes/engines/ServerCard.tsx
-msgid "Queue processes run the analysis passes and the analysis boards. Saving applies the number at once; a lower one lets the runs in flight finish first."
-msgstr "Warteschlangenprozesse führen die Analysedurchläufe und die Analysebretter aus. Speichern übernimmt die Zahl sofort; eine kleinere lässt die laufenden Durchläufe erst zu Ende kommen."
-
-#: src/routes/engines/ServerCard.tsx
-msgid "{processes} processes × {threads} threads = <0>{total} threads</0> · {coresLabel}"
-msgstr "{processes} Prozesse × {threads} Threads = <0>{total} Threads</0> · {coresLabel}"
-
-#: src/routes/engines/ServerCard.tsx
-msgid "At full load, more threads than cores. Lower the cap, or an engine’s threads on Engines."
-msgstr "Bei Volllast mehr Threads als Kerne. Senk die Obergrenze oder die Threads einer Engine unter Engines."
-
-#: src/routes/engines/ServerCard.tsx
-msgid "At full load, everything fits the cores."
-msgstr "Bei Volllast passt alles in die Kerne."
-
-#: src/routes/engines/ServerCard.tsx
-msgid "Threads × processes is what has to fit the cores."
-msgstr "Threads × Prozesse ist, was in die Kerne passen muss."
-
-#: src/routes/engines/ServerCard.tsx
-msgid "Every slot is priced at the heaviest engine a search could hold."
-msgstr "Jeder Platz ist mit der schwersten Engine bemessen, die eine Suche halten könnte."
-
-#: src/routes/engines/ServerCard.tsx
-msgid "Engines on this machine"
-msgstr "Engines auf dieser Maschine"
-
-#. placeholder {0}: local.queued
-#. placeholder {1}: local.running
-#: src/routes/engines/ServerCard.tsx
-msgid "{0} queued, {1} running here. Add or edit engines on <0>Engines</0>."
-msgstr "{0} eingereiht, {1} laufend hier. Engines hinzufügen oder ändern: unter <0>Engines</0>."
-
-#: src/routes/engines/ServerCard.tsx
-msgid "Add or edit engines on <0>Engines</0>."
-msgstr "Engines hinzufügen oder ändern: unter <0>Engines</0>."
 
 #: src/routes/engines/browserRunner.ts
 msgid "not running"
@@ -5503,6 +5407,28 @@ msgstr "{name} · Browser · {threads}"
 #: src/routes/engines/browserRunner.ts
 msgid "{name} · browser · {threads} (not isolated)"
 msgstr "{name} · Browser · {threads} (nicht isoliert)"
+
+#: src/routes/engines/machines.ts
+msgid "Checking…"
+msgstr "Wird geprüft …"
+
+#: src/routes/engines/machines.ts
+msgctxt "engine state"
+msgid "Off"
+msgstr "Aus"
+
+#: src/routes/engines/machines.ts
+msgid "Host away"
+msgstr "Host offline"
+
+#: src/routes/engines/machines.ts
+msgid "Queue only"
+msgstr "Nur Warteschlange"
+
+#: src/routes/engines/machines.ts
+msgctxt "engine state"
+msgid "On"
+msgstr "An"
 
 #: src/routes/engines/options.ts
 msgid "set per analysis — it cannot be stored"
@@ -8940,8 +8866,8 @@ msgid "A search is one engine on one position for as long as you let it. It hold
 msgstr "Eine Suche ist eine Engine auf einer Stellung, solange du sie lässt. Sie belegt die ganze Zeit einen der Engine-Plätze der Maschine; solange sie läuft, hat die Warteschlange also einen weniger."
 
 #: src/routes/settings/CorrespondenceSettings.tsx
-msgid "How many engine processes this machine runs at once — searches, passes and boards together — is <0>Queue processes</0> on Settings › <1>Machines</1>, and it takes effect when saved."
-msgstr "Wie viele Engine-Prozesse diese Maschine gleichzeitig laufen lässt – Suchen, Durchläufe und Bretter zusammen –, sind die <0>Warteschlangenprozesse</0> unter Einstellungen › <1>Maschinen</1>; die Zahl gilt, sobald sie gespeichert ist."
+msgid "How many engine processes this machine runs at once — searches, passes and boards together — is <0>Runs at once</0> on Settings › <1>Engines</1>, and it takes effect when saved."
+msgstr "Wie viele Engine-Prozesse diese Maschine gleichzeitig laufen lässt – Suchen, Durchläufe und Bretter zusammen –, steht unter <0>Gleichzeitig laufend</0> in Einstellungen › <1>Engines</1>; die Zahl gilt, sobald sie gespeichert ist."
 
 #: src/routes/settings/CorrespondenceSettings.tsx
 msgid "Which engine searches is chosen on the position: Search with… offers every engine that is switched on, with the one holding the analysis role suggested."

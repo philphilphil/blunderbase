@@ -2,7 +2,7 @@
 
 **Settings** is the last entry in the sidebar, after Library and Analysis. It opens
 **General**, and while you are on one of its pages they are listed under it: **General**,
-**Features**, **Analysis**, **Correspondence**, **Engines**, **Machines** and **Account**.
+**Features**, **Analysis**, **Correspondence**, **Engines** and **Account**.
 Correspondence is only there while the mode is switched on under [Features](#features).
 Account is only there where Blunderbase has a password; the desktop app and the public demo
 have none. The `?` in the corner of the rail's foot, beside the engine lines, opens the
@@ -134,8 +134,9 @@ There is no engine setting: which engine searches or works a task is chosen on t
 position, in the dialog, from every engine that is switched on — see
 [Search a position](correspondence.md#search-a-position). The engine holding the **Analysis**
 role is the one suggested. And there is no slot count here: how many searches this machine
-runs at once is a fact about the machine, set beside the queue's own cap on
-[Machines](../operate/runners.md#how-much-at-once).
+runs at once is a fact about the machine: **Runs at once**, the one cap every search, pass
+and board counts against, in the machine's pane on [Engines](#engines) (see
+[How much at once](../operate/runners.md#how-much-at-once)).
 
 An empty box means the default is in force. What the mode itself does is
 [Correspondence](correspondence.md), and how to give it an engine of its own is
@@ -143,20 +144,19 @@ An empty box means the default is in force. What the mode itself does is
 
 ## Engines
 
-**Settings › Engines** is what is installed: which engine does each job, **Analysis** and
-**Human moves**, and every engine with its machine, `Threads`, `Hash` and whether it is on,
-each row opening the engine's card. **Add an engine** in the title bar registers one by its
-path on this server. Nothing is analysed until an engine holds the **Analysis** role, which
-is why the tour stops here. The page is written up in full under Operate, in
-[Engines](../operate/engines.md).
-
-## Machines
-
-**Settings › Machines** is where the engines run and how much runs at once: a card for this
-server with the caps everything here counts against, one for this browser's engine, and one
-per remote runner, each with what it is running now. **Remote runner** in the title bar
-registers a machine of your own to take engine work. The public demo has no machines of its
-own, so it shows Engines instead. The full chapter is [Machines](../operate/runners.md).
+**Settings › Engines** is what is installed, where it runs and how much runs at once. At
+the top, *What runs what* says which engine does each job, **Analysis** and **Human
+moves**. Under it, a list on the left holds each machine with its engines under it — **This
+server or PC** (**This computer** in the desktop app), and where remote runners are
+available this browser and each remote runner — and the right side shows whatever is
+selected. The machine Blunderbase runs on is selected when you arrive: its pane has **Runs
+at once**, how many engine processes it runs together, with the arithmetic against its
+cores beside it. An engine's pane is its editor, and a runner's or this browser's pane is
+where it is set up or taken away. **Add an engine** in the title bar registers one by its
+path where Blunderbase runs, and **Remote runner** at the foot of the list registers a
+machine of your own to take engine work. Nothing is analysed until an engine holds the
+**Analysis** role, which is why the tour stops here. The page is written up in full under
+Operate, in [Engines](../operate/engines.md) and [Machines](../operate/runners.md).
 
 ## Account
 

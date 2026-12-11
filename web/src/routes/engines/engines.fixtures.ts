@@ -1,10 +1,10 @@
 /**
- * What the Engines and Machines page tests stand on: a fetch stub keyed by path, and the
- * rows the two pages read — engines, roles, runners and this host.
+ * What the Engines page tests stand on: a fetch stub keyed by path, and the rows the page
+ * reads — engines, roles, runners and this host.
  *
- * Shared because the two pages read the same four endpoints and a fixture that drifted
- * between their test files would be a runner described two ways. Not a test file itself:
- * vitest only collects `*.test.*`.
+ * Kept apart from the test file because the page's panes are tested on their own too, and
+ * a fixture copied between files would drift into a runner described two ways. Not a test
+ * file itself: vitest only collects `*.test.*`.
  */
 import { vi } from 'vitest'
 

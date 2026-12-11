@@ -298,7 +298,7 @@ describe('InfiniteAnalysisPanel', () => {
     // identity/actions and runtime stats on two deliberate rows, without repeating turn.
     expect(screen.queryByText('black to move')).not.toBeInTheDocument()
     expect(screen.getByTestId('infinite-analysis-engine')).toHaveTextContent('stockfish')
-    expect(screen.getByText('local')).toBeInTheDocument()
+    expect(screen.getByTestId('infinite-analysis-host')).toHaveTextContent('This server or PC')
     const meta = screen.getByTestId('infinite-analysis-meta')
     expect(within(meta).getByText('d24')).toBeInTheDocument()
     expect(within(meta).getByText('18.4M nodes')).toBeInTheDocument()
@@ -487,7 +487,7 @@ describe('InfiniteAnalysisPanel', () => {
     const picker = screen.getByRole('combobox', { name: 'Engine' })
     // The queue-only engine is not offered at all — the picker is a choice, not a roster.
     expect(within(picker).queryByRole('option', { name: /sf-remote/ })).not.toBeInTheDocument()
-    expect(within(picker).getByRole('option', { name: 'stockfish · local' })).toBeEnabled()
+    expect(within(picker).getByRole('option', { name: 'stockfish · This server or PC' })).toBeEnabled()
     // The default is the analysis role's engine, resolved by the server.
     expect(picker).toHaveValue('')
     expect(within(picker).getByRole('option', { name: 'analysis engine' })).toBeInTheDocument()

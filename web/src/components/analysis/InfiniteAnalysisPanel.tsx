@@ -21,6 +21,8 @@ import type { HoveredLine } from '@/lib/board/useLinePreview'
 import { formatNodes, formatScore } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { WHEEL_STEP } from '@/lib/board/wheelStep'
+import { localMachineName } from '@/lib/engines/hosts'
+import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { cn } from '@/lib/utils'
 
 import { AnalysisControls, engineOptionLabel, useDefaultEngineLabel } from './AnalysisControls'
@@ -172,15 +174,16 @@ function reasonSentence(reason: StreamEndReason, where: string): MessageDescript
 
 /**
  * Where the search runs: a readout, so a borderless tint at most (a border would make it a
- * chip, and a chip is something to press).
+ * chip, and a chip is something to press). The local host is named as the Engines page
+ * names it, not "local".
  */
-function HostChip({ runner }: { runner: string | null }) {
+function HostChip({ runner, localName }: { runner: string | null; localName: string }) {
   return runner === null ? (
     <span
       data-testid="infinite-analysis-host"
       className="flex-none rounded-sm bg-chip-neutral px-1.5 py-px text-meta text-dim"
     >
-      <Trans comment="The live search runs on this server, not on a remote runner">local</Trans>
+      {localName}
     </span>
   ) : (
     <span
@@ -258,6 +261,7 @@ export function LiveSearchStatus({
     </span>
   )
   const defaultLabel = useDefaultEngineLabel(stream)
+  const localName = localMachineName(useRuntimeCapabilities().remote_runners)
   return (
     <>
       {dot ? (
@@ -289,7 +293,10 @@ export function LiveSearchStatus({
             { value: '', label: defaultLabel },
             ...stream.engines
               .filter((host) => host.streams)
-              .map((host) => ({ value: String(host.engineId), label: engineOptionLabel(host) })),
+              .map((host) => ({
+                value: String(host.engineId),
+                label: engineOptionLabel(host, localName),
+              })),
           ]}
           onChange={(next) => stream.setEngineId(next === '' ? null : Number(next))}
           className="min-w-0 shrink"
@@ -297,7 +304,7 @@ export function LiveSearchStatus({
       ) : (
         name
       )}
-      {session ? <HostChip runner={session.runner ?? null} /> : null}
+      {session ? <HostChip runner={session.runner ?? null} localName={localName} /> : null}
     </>
   )
 }

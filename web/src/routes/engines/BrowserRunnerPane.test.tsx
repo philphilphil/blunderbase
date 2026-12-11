@@ -6,21 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Providers } from '@/app/Providers'
 import type { BrowserRunnerState, RunnerCredential, RunnerSupport } from '@/lib/runner'
 
-import { BrowserRunnerSection } from './BrowserRunnerSection'
+import { BrowserRunnerPane } from './BrowserRunnerPane'
 
 /**
- * The section is tested against a stand-in for the runner singleton.
+ * The pane is tested against a stand-in for the runner singleton.
  *
  * Not because the singleton is hard to reach — it is a module export — but because reaching
  * it means `startEngine`, and that means a dynamic `import()` of an emscripten module and 15
  * MB of weights inside jsdom. What this file is about is the part above the engine: that
  * installing mints a runner and hands the token to the client, that uninstalling revokes
- * *before* it forgets, and that the row says which of the two thread stories the tab got.
- *
- * `expanded` is this test file's own concern, not the component under test's: a real page
- * opens at most one detail at a time (`EnginesPage` owns that state), so most cases here
- * render collapsed — the row's name, status and actions are never gated by it — and only
- * open the detail where a case is actually about what the detail says.
+ * *before* it forgets, and that the pane says which of the two thread stories the tab got.
  */
 const fake = vi.hoisted(() => {
   const initial: BrowserRunnerState = {
@@ -129,12 +124,11 @@ function created(id: number, name: string, token: string) {
   }
 }
 
-/** `expanded` defaults to closed — the row's name, status and actions never depend on it. */
-function renderSection(expanded = false) {
+function renderSection() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <Providers client={client}>
-      <BrowserRunnerSection expanded={expanded} onToggleExpand={() => {}} />
+      <BrowserRunnerPane />
     </Providers>,
   )
 }
@@ -201,9 +195,9 @@ describe('installing', () => {
     fake.support = { supported: false, reason: 'this browser has no WebAssembly' }
     renderSection()
     expect(screen.queryByRole('button', { name: /install browser stockfish/i })).toBeNull()
-    // The reason rides on the row itself — the caption beside its name — so it reads
-    // without opening anything.
-    expect(screen.getByText(/has no WebAssembly/)).toBeInTheDocument()
+    // The reason is the caption beside the pane's name, and the sentence under it.
+    expect(screen.getByText('this browser has no WebAssembly')).toBeInTheDocument()
+    expect(screen.getByText(/has no WebAssembly\. Everything else/)).toBeInTheDocument()
   })
 })
 
@@ -227,7 +221,7 @@ describe('uninstalling', () => {
   it('keeps the token when the revoke fails, so nothing is orphaned', async () => {
     fake.set({ phase: 'connected', runnerId: 9, runnerName: 'Chrome on macOS' })
     stubFetch(() => ({ status: 500, body: { error: 'internal', detail: 'the database is locked' } }))
-    renderSection(true)
+    renderSection()
 
     await userEvent.click(screen.getByRole('button', { name: /uninstall/i }))
     await userEvent.click(screen.getByRole('button', { name: /revoke and uninstall/i }))
@@ -258,7 +252,7 @@ describe('the engine row', () => {
       threads: 8,
       isolated: true,
     })
-    renderSection(true)
+    renderSection()
     expect(screen.getByText('Stockfish 18 · browser · 8 threads')).toBeInTheDocument()
     expect(screen.queryByText(/wasm:/)).toBeNull()
     expect(screen.queryByText(/not cross-origin isolated/)).toBeNull()
@@ -273,7 +267,7 @@ describe('the engine row', () => {
       threads: 1,
       isolated: false,
     })
-    renderSection(true)
+    renderSection()
     expect(screen.getByText('Stockfish 18 · browser · 1 thread (not isolated)')).toBeInTheDocument()
     // Silently running an eighth as fast is the failure this line exists to prevent.
     expect(screen.getByText(/reverse proxy/)).toBeInTheDocument()
@@ -289,11 +283,11 @@ describe('the engine row', () => {
       isolated: true,
       refused: [{ name: 'Stockfish (Chrome on macOS)', reason: 'an engine of that name exists' }],
     })
-    renderSection(true)
+    renderSection()
     expect(screen.getByText(/an engine of that name exists/)).toBeInTheDocument()
   })
 
-  it('is not shown at all while the row is collapsed', () => {
+  it('heads the pane with this browser, the name it registered under and its slots', () => {
     fake.set({
       phase: 'connected',
       runnerId: 9,
@@ -302,10 +296,22 @@ describe('the engine row', () => {
       threads: 8,
       isolated: true,
     })
-    renderSection(false)
-    expect(screen.queryByText(/Stockfish 18 · browser/)).toBeNull()
-    // The row itself is still there — name, status, and the actions that do not need it open.
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <Providers client={client}>
+        <BrowserRunnerPane
+          runner={{
+            ...created(9, 'Chrome on macOS', 'x').runner,
+            connected: true,
+            transport: 'websocket',
+            busy: 1,
+          }}
+        />
+      </Providers>,
+    )
+    expect(screen.getByRole('heading', { name: 'This browser' })).toBeInTheDocument()
     expect(screen.getByText('Chrome on macOS')).toBeInTheDocument()
+    expect(screen.getByText('1 of 1 in use')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /uninstall/i })).toBeInTheDocument()
   })
 })

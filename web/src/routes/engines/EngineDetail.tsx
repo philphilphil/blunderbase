@@ -1,4 +1,4 @@
-import { Plural, Trans, useLingui } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, Loader2, Play, RefreshCw, Trash2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -19,15 +19,29 @@ import {
 import type { EngineResponse, EngineUpdate, SampleRequest } from '@/lib/api/types'
 import { isRemote, type EngineHost } from '@/lib/engines/hosts'
 import { readCredential } from '@/lib/runner'
+import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { cn } from '@/lib/utils'
 
 import { KindBadge, RoleBadge } from './EngineBadges'
 import { HostBadge } from './HostBadge'
 import { OptionsEditor } from './OptionsEditor'
 import { SampleResult } from './SampleResult'
-import { engineHashMb, engineThreads } from './capacity'
-import { declaredOptions, draftFrom, resolveDraft, type OptionDraft } from './options'
+import { localMachineName, machineHref } from './machines'
+import {
+  declaredOptions,
+  draftFrom,
+  findDeclared,
+  resolveDraft,
+  type OptionDraft,
+} from './options'
 import { NO_ROLES, roleLabel, type EngineRoles } from './roles'
+
+/**
+ * The two options every capacity question is about — what one process of the engine costs,
+ * which the local machine multiplies by how many run at once — offered as fields at the
+ * top of a local search engine's editor rather than only in the list under More settings.
+ */
+const COST_OPTIONS = ['Threads', 'Hash'] as const
 
 const DEFAULT_NODES = 200_000
 const DEFAULT_MULTIPV = 3
@@ -91,6 +105,14 @@ function Section({
  * flight or after it failed. Nothing that touches the binary happens in it: "not known to be
  * remote" is not the same claim as "local", and the probe is the difference between the two.
  *
+ * **Threads and Hash** are fields beside Name and Path for a local search engine, because
+ * they are what the local machine's budget multiplies and the budget's warning sends the
+ * owner here to lower them. They are not a second copy: both write the same options draft
+ * the UCI options list under More settings edits (`options.ts`), so a value typed in one
+ * shows in the other, one validation covers both and one Save sends it. Like that list they
+ * wait for the probe — until the binary has said what it declares, they show what is stored
+ * and take nothing.
+ *
  * Its controls follow the app's grammar: enabled is a `Switch` (a setting that holds), the
  * fields are sunk inputs, Probe and Test run are secondary faces, and the footer's one
  * primary is Save changes, last. Remove engine… is the red outline at the other end of the
@@ -111,11 +133,12 @@ export function EngineDetail({
   hostKnown: boolean
   /** What this engine is assigned to, from `/engines/roles` (`roles.ts`). */
   roles?: EngineRoles
-  /** Full-width under its inventory row; the summary above already names and locates it. */
+  /** Under the engine pane's own header, which already names and locates it. */
   embedded?: boolean
   onDeleted: () => void
 }) {
   const { t } = useLingui()
+  const localName = localMachineName(useRuntimeCapabilities().remote_runners)
   const remote = isRemote(host)
   /** Known to be somebody else's, or not yet known to be ours. */
   const locked = remote || !hostKnown
@@ -138,13 +161,16 @@ export function EngineDetail({
   const here = installedHere(host)
   const whereItRuns = here ? t`in this browser` : t`in ${runnerName}`
   const whereItRunsLeading = here ? t`In this browser` : t`In ${runnerName}`
+  // The machine this row belongs to, on the same page: where it is revoked or uninstalled.
+  const hostHref = machineHref(host?.runnerId ?? 'local')
+  const hostName = here ? t`This browser` : runnerName
   const [name, setName] = useState(engine.display_name ?? '')
   const [path, setPath] = useState(engine.path)
   const [draft, setDraft] = useState<OptionDraft>(() => draftFrom(engine.options))
   const [probeAsked, setProbeAsked] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  // The inventory row is already one disclosure level. Advanced controls belong to this
-  // engine rather than to a global mode, and close when another detail replaces this one.
+  // Advanced controls belong to this engine rather than to a global mode, and close when
+  // another engine replaces this one in the pane.
   const [moreSettings, setMoreSettings] = useState(false)
 
   const [fen, setFen] = useState('')
@@ -182,10 +208,27 @@ export function EngineDetail({
   const testRun = useTestRunEngine()
 
   const assignment = roleLabel(roles)
-  const threadCount = engineThreads(engine)
-  const threads = engine.options?.Threads === undefined ? t`the default, one` : String(threadCount)
-  const hashMb = engineHashMb(engine)
-  const hash = hashMb === null ? t`the default` : t`${hashMb} MB`
+  // Threads and Hash as draft entries: keyed by whatever spelling is already stored, else
+  // the binary's own, so the field and the options list write the same key.
+  const costFields =
+    engine.kind === 'uci' && !locked
+      ? COST_OPTIONS.map((key) => {
+          const option = findDeclared(declared, key)
+          const name =
+            Object.keys(draft.values).find((stored) => stored.toLowerCase() === key.toLowerCase()) ??
+            option?.name ??
+            key
+          return { key, option, name, value: draft.values[name] ?? '' }
+        })
+      : []
+
+  function setOption(name: string, next: string) {
+    const values = { ...draft.values }
+    if (next === '') delete values[name]
+    else values[name] = next
+    setDraft({ values })
+  }
+
   // Blank is no display name at all: the engine reads as its ID again.
   const renamed = (name.trim() || null) !== (engine.display_name ?? null)
   // A locked row offers its name and nothing else, so nothing else can make it dirty.
@@ -225,9 +268,7 @@ export function EngineDetail({
     <div
       className={cn(
         'flex flex-1 flex-col',
-        embedded
-          ? 'border-t border-hairline bg-elevated/35'
-          : 'rounded-xl border border-line bg-panel',
+        embedded ? 'rounded-lg border border-line bg-panel' : 'rounded-xl border border-line bg-panel',
       )}
     >
       <div className="flex items-center gap-2.5 border-b border-hairline px-3.5 py-3">
@@ -372,22 +413,52 @@ export function EngineDetail({
                 : t`A file, a command line with arguments, or a name on PATH. Saving a new path re-probes the binary.`}
           </p>
         </div>
-        {engine.kind === 'uci' && !remote ? (
-          // The two options the Machines page multiplies: said here, where the whole engine
-          // is, and edited under More settings with the rest of what the binary declares.
-          <p className="text-label leading-[1.5] text-dim">
-            <Trans>
-              One process of this engine costs{' '}
-              <span className="font-medium text-soft">{threads}</span>{' '}
-              <Plural value={threadCount} one="thread" other="threads" /> and{' '}
-              <span className="font-medium text-soft">{hash}</span> of hash. Both are UCI options
-              under More settings; how many processes run at once is set on{' '}
-              <TextLink to="/settings/machines" placement="inline">
-                Machines
-              </TextLink>
-              .
-            </Trans>
-          </p>
+        {costFields.length > 0 ? (
+          <div className="flex flex-col gap-1.5">
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {costFields.map(({ key, option, name: optionName, value }) => {
+                const id = `engine-${engine.id}-cost-${key.toLowerCase()}`
+                const problem = resolved.errors[optionName]
+                return (
+                  <div key={key} className="flex flex-col gap-1.5">
+                    <Label htmlFor={id}>{key === 'Threads' ? t`Threads` : t`Hash`}</Label>
+                    <Input
+                      id={id}
+                      value={value}
+                      inputMode="numeric"
+                      className="font-mono tabular"
+                      aria-invalid={problem !== undefined}
+                      placeholder={option?.default || undefined}
+                      disabled={!option}
+                      title={
+                        option
+                          ? undefined
+                          : probe.isFetching
+                            ? t`Probing the binary`
+                            : probe.isError
+                              ? t`The binary could not be probed.`
+                              : t`This binary does not declare it`
+                      }
+                      onChange={(event) => setOption(optionName, event.target.value)}
+                    />
+                    <p className={cn('text-label', problem ? 'text-blunder' : 'text-dim')}>
+                      {problem ?? (key === 'Threads' ? t`Per process` : t`MB per process`)}
+                    </p>
+                  </div>
+                )
+              })}
+            </div>
+            <p className="text-label leading-[1.5] text-dim">
+              <Trans>
+                They are what one process of this engine costs. How many processes run at once
+                is set on{' '}
+                <TextLink to={machineHref('local')} placement="inline">
+                  {localName}
+                </TextLink>
+                .
+              </Trans>
+            </p>
+          </div>
         ) : null}
       </Section>
 
@@ -607,20 +678,19 @@ export function EngineDetail({
               ) : inBrowser ? (
                 <Trans>
                   The name is the one thing editable here. This row belongs to a browser tab —
-                  uninstall it under <span className="font-medium text-soft">This browser</span>{' '}
-                  on{' '}
-                  <TextLink to="/settings/machines" placement="inline">
-                    Machines
+                  uninstall it, or revoke the runner, under{' '}
+                  <TextLink to={hostHref} placement="inline">
+                    {hostName}
                   </TextLink>
-                  , or revoke the runner there.
+                  .
                 </Trans>
               ) : (
                 <Trans>
                   The name is the one thing editable here. Change everything else in{' '}
                   <span className="font-mono text-soft">runner.yaml</span> on {runnerName}, or
-                  open {runnerName} on{' '}
-                  <TextLink to="/settings/machines" placement="inline">
-                    Machines
+                  open{' '}
+                  <TextLink to={hostHref} placement="inline">
+                    {runnerName}
                   </TextLink>{' '}
                   to revoke it.
                 </Trans>

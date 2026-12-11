@@ -2,11 +2,13 @@ import { Trans, useLingui } from '@lingui/react/macro'
 
 import { StatusDot } from '@/components/badges/StatusDot'
 import { Badge, Readout } from '@/components/ui/badge'
-import type { EngineHost } from '@/lib/engines/hosts'
+import { localMachineName, type EngineHost } from '@/lib/engines/hosts'
+import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { cn } from '@/lib/utils'
 
 /**
- * Where one engine's binary actually is: `local`, or the runner advertising it.
+ * Where one engine's binary actually is: the local machine, by its name, or the runner
+ * advertising it.
  *
  * The `queue only` chip is the transport speaking — a poll-mode link takes queue work and
  * refuses an analysis board, and a row that does not say so looks broken when the board's
@@ -18,6 +20,7 @@ import { cn } from '@/lib/utils'
  */
 export function HostBadge({ host, className }: { host?: EngineHost; className?: string }) {
   const { t } = useLingui()
+  const localName = localMachineName(useRuntimeCapabilities().remote_runners)
   if (!host) return null
 
   // Only the transport earns this chip. A Maia is already labelled by its kind, and a
@@ -29,9 +32,7 @@ export function HostBadge({ host, className }: { host?: EngineHost; className?: 
   return (
     <span className={cn('inline-flex flex-none items-center gap-1.5', className)}>
       {host.runnerId === null ? (
-        <Readout num>
-          <Trans>local</Trans>
-        </Readout>
+        <Readout>{localName}</Readout>
       ) : (
         <span
           className="inline-flex items-center gap-1.5 text-meta text-soft"

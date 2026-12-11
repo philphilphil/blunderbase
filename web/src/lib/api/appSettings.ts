@@ -82,7 +82,7 @@ export function completeUpdate(settings: AppSettings): AppSettingsUpdate {
     assistant_enabled: settings.assistant_enabled ?? null,
     repertoire_enabled: settings.repertoire_enabled ?? null,
     correspondence_multipv: settings.correspondence_multipv ?? null,
-    // The machine's engine cap lives on the Machines page, and is a full member of the
+    // The machine's engine cap lives on the Engines page's local machine, and is a full member of the
     // registry like the rest.
     analysis_concurrency: settings.analysis_concurrency ?? null,
     correspondence_task_nodes: settings.correspondence_task_nodes ?? null,
