@@ -18,10 +18,13 @@
  * would answer the best move rather than the likely one — the backend refuses both, and a
  * dropdown that offered them would be offering a refusal.
  *
- * The sentence under a broken picker is the backend's own (`services.engines.role_status`),
- * printed verbatim. It is the same sentence a run fails with, which is the point: an owner
- * who has read it here recognises it there, and rewording it would make the two look like
- * two different problems.
+ * A broken picker says only that its engine cannot run, and links to that engine. The
+ * backend's own sentence (`services.engines.role_status`, the one a run fails with) is
+ * printed verbatim on the engine's pane, beside the path or the switch that fixes it: it
+ * used to be printed here, a file path wrapping over three lines in a card half the
+ * page wide, while the engine it was about showed nothing wrong. Where there is no engine
+ * to link to — it was removed from under the setting — the sentence still stands here,
+ * because here is the only place left to read it.
  *
  * Unassigned is drawn calmly — dashed and dim, not red. A deployment that has not chosen a
  * human-move model has one fewer column, not a fault. A role that *is* assigned and cannot
@@ -45,6 +48,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { StatusDot } from '@/components/badges/StatusDot'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
+import { TextLink } from '@/components/ui/text-link'
 import { useSetEngineRoles } from '@/lib/api/queries'
 import {
   ENGINE_ROLES,
@@ -56,6 +60,7 @@ import {
 import type { EngineHost } from '@/lib/engines/hosts'
 import { cn } from '@/lib/utils'
 
+import { engineHref } from './machines'
 import { roleName } from './roles'
 
 /** How a picker is doing: assigned and working, assigned and broken, or not assigned at all. */
@@ -133,6 +138,8 @@ function RolePicker({
   // is away, or deleted out from under the setting — is not in the list above. It is still
   // what is stored, and a select showing something else would be lying about that.
   const missing = assigned !== null && !engines.some((engine) => engine.id === assigned)
+  const engineName =
+    engines.find((engine) => engine.id === assigned)?.label ?? status.engine_name ?? ''
 
   return (
     <div
@@ -170,7 +177,16 @@ function RolePicker({
       </NativeSelect>
       {error ? (
         <p className="text-label leading-[1.5] text-blunder">{error.message}</p>
-      ) : status.available ? null : status.reason ? (
+      ) : status.available ? null : tone === 'broken' && assigned !== null && !missing ? (
+        <p className="text-label leading-[1.5] text-mistake">
+          <Trans>
+            {engineName} cannot run.{' '}
+            <TextLink to={engineHref(assigned)} placement="inline">
+              See why on the engine
+            </TextLink>
+          </Trans>
+        </p>
+      ) : status.reason ? (
         <p
           className={cn(
             'text-label leading-[1.5]',

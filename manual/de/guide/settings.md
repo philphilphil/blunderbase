@@ -2,14 +2,14 @@
 
 **Einstellungen** ist der letzte Eintrag in der Seitenleiste, nach Bibliothek und Analyse.
 Er öffnet **Allgemein**, und solange du auf einer seiner Seiten bist, stehen die Seiten
-darunter: **Allgemein**, **Funktionen**, **Analyse**, **Fernschach**, **Engines** und
-**Konto**. Fernschach steht nur da, solange der Modus unter
-[Funktionen](#features) eingeschaltet ist. Konto gibt es nur, wo Blunderbase ein Passwort
+darunter: **Allgemein**, **Funktionen**, **Analyse**, **Fernschach**, **KI / MCP**,
+**Engines** und **Konto**. Fernschach steht nur da, solange der Modus unter
+[Funktionen](#features) eingeschaltet ist, KI / MCP nur, solange es der KI-Assistent ist.
+Konto gibt es nur, wo Blunderbase ein Passwort
 hat; die Desktop-App und die öffentliche Demo haben keins. Das `?` in der Ecke ganz unten in
 der Leiste, neben den Engine-Zeilen, öffnet das [Hilfemenü](#the-help-menu).
 
-Die Konten, aus denen deine Partien kommen, stellst du unter [Bibliothek](library.md) ein,
-den KI-Assistenten auf seiner eigenen Seite, siehe [Dein KI-Assistent](coach.md). Am Ende
+Die Konten, aus denen deine Partien kommen, stellst du unter [Bibliothek](library.md) ein. Am Ende
 dieses Kapitels steht, was du dort einstellst, wo du es brauchst: der Schalter **Engine
 ausblenden**, das Brett, die Tour, die Befehlspalette und die Tastenkürzel.
 
@@ -64,12 +64,11 @@ gibt es nichts.
 | Funktion | Was du bekommst |
 |---|---|
 | **Fernschach** | Den [Fernschachmodus](correspondence.md): Partien über Tage oder Wochen, jede mit einem Baum von Kandidatenzügen, den deine Engines durchsuchen. Bringt **Fernschach** in die Seitenleiste, mit den Partien, in denen du am Zug bist, und seine Seite mit Zahlen unter Einstellungen |
-| **KI-Assistent** | Lässt Claude oder jeden MCP-Client diese Datenbank so lesen wie die App, siehe [Dein KI-Assistent](coach.md). Bringt die Felder des Assistenten auf das [Brett](board.md), das dein Assistent dann steuern kann, während ihr redet – er zeigt Partien und Stellungen, spielt Züge und zeichnet darauf. Ist er aus, weist `/mcp` jeden Client ab, und es lässt sich kein Schlüssel erzeugen; vorhandene Schlüssel bleiben und gelten wieder, sobald er an ist |
+| **KI-Assistent** | Lässt Claude oder jeden MCP-Client diese Datenbank so lesen wie die App, siehe [Dein KI-Assistent](coach.md). Bringt **KI / MCP** unter die Einstellungen, wo du seine Schlüssel erzeugst, und die Felder des Assistenten auf das [Brett](board.md), das dein Assistent dann steuern kann, während ihr redet – er zeigt Partien und Stellungen, spielt Züge und zeichnet darauf. Ist er aus, weist `/mcp` jeden Client ab, und es lässt sich kein Schlüssel erzeugen; vorhandene Schlüssel bleiben und gelten wieder, sobald er an ist |
 | **Repertoire** | [Das Repertoire](repertoire.md): ein Baum der Eröffnungen, die du mit Weiß spielen willst, und einer für Schwarz, aufgebaut, indem du die Züge spielst, mit einem Kommentar zu jedem. Bringt **Repertoire** in die Seitenleiste unter **Explorer** und seinen Abschnitt in das Stellungsfeld auf dem [Brett](board.md#what-you-know-here). Abfragen oder Training gibt es dort nicht |
 
 Schaltest du eine Funktion aus, verschwindet sie aus der Seitenleiste und der
-Befehlspalette, und ihre Seiten schicken dich hierher. Die Seite des Assistenten ist die
-Ausnahme: Sie bleibt in der Befehlspalette und bietet an, den Assistenten einzuschalten.
+Befehlspalette, und ihre Seiten schicken dich hierher.
 Gelöscht wird nichts:
 Fernschachpartien, ihre Bäume, dein Repertoire und deine Notizen sind alle wieder da, wenn
 du sie einschaltest. Die öffentliche Demo hat keine Zeile **KI-Assistent**, denn sie bedient gar
@@ -154,6 +153,17 @@ Ein leeres Feld heißt: die Voreinstellung gilt. Was der Modus selbst tut, steht
 [Fernschach](correspondence.md); wie du ihm eine eigene Engine gibst, unter
 [Engines](../operate/engines.md).
 
+## KI / MCP { #ai-mcp }
+
+Unter **Einstellungen › KI / MCP** bindest du den KI-Assistenten an, den du ohnehin
+benutzt: die Schlüssel, mit denen sich ein Client anmeldet, und der Befehl oder die
+Konfiguration für jede Art von Client. Die Seite gibt es nur, solange der KI-Assistent
+unter [Funktionen](#features) eingeschaltet ist und diese Installation überhaupt MCP
+bedient; ist er aus – die Voreinstellung –, steht **KI / MCP** weder unter Einstellungen
+noch in der Befehlspalette, und ihre Adresse schickt dich zu den Funktionen. Was auf der
+Seite steht und was ein Assistent damit anfangen kann, erklärt
+[Dein KI-Assistent](coach.md).
+
 ## Engines { #engines }
 
 **Einstellungen › Engines** zeigt, was installiert ist, wo es läuft und wie viel
@@ -226,8 +236,7 @@ Seite, auf der du ihn geschlossen hast.
 
 Das `?` in der Ecke ganz unten in der linken Leiste, neben den Engine-Zeilen, öffnet ein
 Menü für das, wonach man mitten in der Arbeit greift: **Erscheinungsbild**, das Farbschema zum schnellen
-Umschalten; **Tastenkürzel**; **Assistent**, die Seite, über die du einen KI-Assistenten
-anbindest oder ihn einschaltest, solange er aus ist (wo diese Installation einen bedient);
+Umschalten; **Tastenkürzel**;
 **Handbuch zu dieser Seite**, das dieses
 Handbuch beim Kapitel über den Bildschirm öffnet, auf dem du gerade bist; **Tour erneut
 anzeigen**; und klein darunter die Version mit einem Link zu den Änderungen und zum

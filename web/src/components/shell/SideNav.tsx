@@ -189,11 +189,15 @@ interface SubPage {
  * that were Compute — and last the account, which is about the person signed in rather
  * than the app.
  *
- * Two rows depend on the installation. Account: without a password (the desktop app, the
+ * Three rows depend on the installation. Account: without a password (the desktop app, the
  * public demo) there is nothing to change and no session to end. Correspondence: its page
  * holds only that mode's numbers, so it is listed while the mode is switched on — the
  * switch itself is on Features, second, because that is where a new owner goes looking
- * for what else the app can do.
+ * for what else the app can do. AI / MCP, the keys and client setup of the MCP server, the
+ * same way: listed while the assistant is switched on, where the installation serves MCP
+ * at all. It was a row of the Help menu, but minting a key is setting something up, not
+ * help, and a row that is there while the feature is off pointed at a page with nothing
+ * on it.
  */
 const SUBPAGES: Record<string, SubPage[]> = {
   '/library': [
@@ -208,6 +212,11 @@ const SUBPAGES: Record<string, SubPage[]> = {
       to: '/settings/correspondence',
       label: msg`Correspondence`,
       shown: (_capabilities, features) => features.correspondence,
+    },
+    {
+      to: '/settings/ai',
+      label: msg`AI / MCP`,
+      shown: (capabilities, features) => capabilities.mcp && features.assistant,
     },
     { to: '/settings/engines', label: msg`Engines` },
     {
@@ -541,7 +550,8 @@ function SearchSlots() {
 }
 
 /**
- * The engines, at the head of the foot: one line per enabled engine, a green dot and its
+ * The engines, at the head of the foot: one line per enabled engine, its dot (green, or
+ * orange when its binary is no longer where its row says) and its
  * name, each a way to that engine on Settings › Engines (the page's `?engine=` selection,
  * so the line lands on the editor it names); in correspondence mode a line for the searches
  * under them (`SearchSlots`). One line per engine rather than the names run together, which
@@ -561,11 +571,15 @@ function EnginesLine({ correspondence }: { correspondence: boolean }) {
   const none = engines.data !== undefined && list.length === 0
   const allDisabled = list.length > 0 && enabled.length === 0
   const names = enabled.map((engine) => engine.label).join(', ')
+  // Enabled is not the same as able to run: an engine whose binary is gone says so
+  // (`EngineResponse.problem`), and a green dot over it here contradicted the orange one
+  // on its own page. Folded, one such engine turns the chip's dot.
+  const broken = enabled.some((engine) => engine.problem)
   const dot =
     list.length === 0 ? (
       <span aria-hidden className="size-1.5 flex-none rounded-full border border-faint" />
     ) : (
-      <StatusDot tone={enabled.length > 0 ? 'healthy' : 'away'} />
+      <StatusDot tone={enabled.length === 0 ? 'away' : broken ? 'degraded' : 'healthy'} />
     )
   const title = none
     ? t`Settings › Engines: set one up`
@@ -611,10 +625,14 @@ function EnginesLine({ correspondence }: { correspondence: boolean }) {
             <Link
               key={engine.id}
               to={`/settings/engines?engine=${engine.id}`}
-              title={t`${name}, enabled — Settings › Engines`}
+              title={
+                engine.problem
+                  ? t`${name}, not found — Settings › Engines`
+                  : t`${name}, enabled — Settings › Engines`
+              }
               className={row}
             >
-              <StatusDot tone="healthy" />
+              <StatusDot tone={engine.problem ? 'degraded' : 'healthy'} />
               <span className="min-w-0 truncate underline-offset-2 group-hover:underline">
                 {name}
               </span>

@@ -913,7 +913,7 @@ the UI knows which screen to show. The check is a database read, so it goes out 
 worker thread rather than blocking the loop, the same place a `def` handler's queries run.
 
 **MCP accepts dedicated keys, never the owner's password.** Create a key per client on
-Assistant. Keys (`services/mcp_keys.py`, the `mcp_keys` table) follow the runner-token
+Settings › AI / MCP. Keys (`services/mcp_keys.py`, the `mcp_keys` table) follow the runner-token
 design: SHA-256 stored, shown once, and individually revocable. Password changes leave
 these keys valid. `services.auth.verify_bearer` checks only minted keys, without password
 derivation or spending browser login attempts. A minted key is the only thing `/mcp`
@@ -925,4 +925,4 @@ password" is a row rather than a setting, and a row can change while the server 
 The route is added in the lifespan (after the migration) rather than in `create_app`, since
 the lifespan is the only place that can open the task group the transport's sessions live
 in and it runs exactly once. Without a minted key the bearer guard answers 401. A key created on
-Assistant works immediately, with no restart.
+AI / MCP works immediately, with no restart.

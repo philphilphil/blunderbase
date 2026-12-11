@@ -1,18 +1,19 @@
 # Dein KI-Assistent
 
-## Was ist die Seite „Assistent“? { #what-is-the-assistant-page }
+## Was ist die Seite „KI / MCP“? { #what-is-the-assistant-page }
 
-Blunderbase enthält keine eigene KI. Unter **Assistent** verbindest du die, die du ohnehin
-benutzt: jeden Client, der MCP spricht. Blunderbase stellt unter `/mcp` streamable HTTP
-bereit, unter derselben Adresse wie die Web-App. Der Assistent liest also dieselbe Datenbank
-wie die App: deine Partien, keine Allgemeinplätze. **Assistent** findest du im Hilfemenü,
-dem `?` unten in der linken Leiste, und in der Befehlspalette.
+Blunderbase enthält keine eigene KI. Unter **Einstellungen › KI / MCP** verbindest du die,
+die du ohnehin benutzt: jeden Client, der MCP spricht. Blunderbase stellt unter `/mcp`
+streamable HTTP bereit, unter derselben Adresse wie die Web-App. Der Assistent liest also
+dieselbe Datenbank wie die App: deine Partien, keine Allgemeinplätze. **KI / MCP** steht in
+der Seitenleiste unter **Einstellungen** und in der Befehlspalette, sobald der Assistent
+eingeschaltet ist.
 
 Auf einer neuen Installation ist der Assistent aus. Solange er aus ist, weist `/mcp` jeden
-Client ab, es lässt sich kein Schlüssel erzeugen, und **Assistent** erklärt, was der
-Assistent ist, mit einem Knopf **Assistenten einschalten**; denselben Schalter gibt es
-unter **Einstellungen › Funktionen**, siehe [Funktionen](settings.md#features). Er wirkt
-sofort, ohne Neustart. Schaltest du ihn wieder aus, bleiben deine Schlüssel erhalten und
+Client ab, es lässt sich kein Schlüssel erzeugen, und die Seite **KI / MCP** gibt es nicht.
+Schalte **KI-Assistent** unter **Einstellungen › Funktionen** ein, siehe
+[Funktionen](settings.md#features), und die Seite erscheint unter Einstellungen. Der
+Schalter wirkt sofort, ohne Neustart. Schaltest du ihn wieder aus, bleiben deine Schlüssel erhalten und
 gelten wieder, sobald er an ist.
 
 ## Einen Schlüssel erzeugen { #mint-a-key }
@@ -32,7 +33,7 @@ diesen Block.
 
 ## In der Desktop-App { #in-the-desktop-app }
 
-Die Desktop-Anwendung hat dieselbe Seite **Assistent**, und ihre Schnipsel tragen die
+Die Desktop-Anwendung hat dieselbe Seite **KI / MCP**, und ihre Schnipsel tragen die
 Adresse, unter der die App läuft: `http://127.0.0.1:<port>/mcp`. Zwei Dinge sind anders als
 bei einer Server-Installation, und die Seite sagt beide:
 
@@ -43,7 +44,7 @@ bei einer Server-Installation, und die Seite sagt beide:
 
 Die App behält ihren Port von einem Start zum nächsten, ein einmal eingerichteter Client
 funktioniert also weiter. Hat ein anderes Programm diesen Port belegt, wenn Blunderbase
-startet, nimmt die App einen neuen. **Assistent** zeigt dann die neue Adresse, und jeder
+startet, nimmt die App einen neuen. **KI / MCP** zeigt dann die neue Adresse, und jeder
 Client braucht sie anstelle der alten; der Schlüssel bleibt gültig.
 
 Welche Clients sie nutzen können:
@@ -84,7 +85,7 @@ Welche Clients sie nutzen können:
   }
   ```
 
-  Setz den Port von **Assistent** und einen dort erzeugten Schlüssel ein, dann beende
+  Setz den Port von **KI / MCP** und einen dort erzeugten Schlüssel ein, dann beende
   Claude und starte es neu. Der Schlüssel steht unter `env` statt in den Argumenten, weil
   Claude unter Windows Leerzeichen innerhalb eines Arguments nicht unversehrt weitergibt.
 

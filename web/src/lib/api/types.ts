@@ -1617,6 +1617,12 @@ export interface EngineResponse {
    * client parses the path for itself.
    */
   path_scheme?: string | null
+  /**
+   * Why this engine cannot start, in the backend's sentence — its binary or model is no
+   * longer at `path` — or null. Only ever set for an engine on the host itself. The same
+   * sentence `/engines/roles` gives for the role it holds; here it is the engine's own.
+   */
+  problem?: string | null
 }
 
 export interface EngineCreate {

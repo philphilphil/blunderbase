@@ -135,7 +135,7 @@ visitor: turn on nginx's `real_ip` module (`set_real_ip_from` for that proxy's a
 ## Check it
 
 The MCP endpoint through the proxy is `https://<your host>/mcp`, and the header is
-`Authorization: Bearer <a key from Assistant>`. Two curls say whether the
+`Authorization: Bearer <a key from Settings › AI / MCP>`. Two curls say whether the
 proxy got out of the way.
 
 ```console
@@ -163,7 +163,7 @@ What the failures mean:
 |---|---|
 | `301` or `307` to `/mcp/` | rule 3: a rewrite or a trailing-slash redirect in the proxy |
 | `200` with HTML | the request reached the web app's fallback, not `/mcp` — the location is not matching |
-| `401` with a key you know is right | rule 1: the header is not arriving — or the key was revoked on Assistant |
+| `401` with a key you know is right | rule 1: the header is not arriving — or the key was revoked on AI / MCP |
 | `403` with `assistant_disabled` | the proxy is fine: the AI assistant is switched off under **Settings › Features** |
 | the second curl hangs with no output | rule 2: the response is being buffered |
 | `502` after exactly 60s | a read timeout shorter than the longest MCP tool call |
@@ -172,7 +172,7 @@ Then add it to a client:
 
 ```bash
 claude mcp add --transport http blunderbase https://blunderbase.example.com/mcp \
-  --header "Authorization: Bearer <a key from Assistant>"
+  --header "Authorization: Bearer <a key from Settings › AI / MCP>"
 ```
 
 ## Settings worth knowing

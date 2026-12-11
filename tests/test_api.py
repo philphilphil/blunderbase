@@ -1480,6 +1480,24 @@ def test_an_engine_is_probed_before_it_is_registered(
     assert len(api.get("/engines").json()) == 2
 
 
+def test_an_engine_says_itself_that_its_binary_has_gone(
+    api: TestClient, settings: Settings, seeded: dict[str, int], tmp_path: Path
+) -> None:
+    """The sentence the role gives is on the engine's own row, where the path is edited."""
+    url = f"/engines/{seeded['engine_id']}"
+    assert api.get(url).json()["problem"] is None
+
+    with get_sessionmaker(settings)() as session:
+        session.get(Engine, seeded["engine_id"]).path = str(tmp_path / "moved-away")
+        session.commit()
+
+    problem = api.get(url).json()["problem"]
+    assert "no longer at" in problem
+    assert [row["problem"] for row in api.get("/engines").json()] == [problem]
+    roles = {row["role"]: row for row in api.get("/engines/roles").json()["roles"]}
+    assert roles["analysis"]["reason"] == problem
+
+
 def test_a_binary_that_is_not_an_engine_is_refused_at_setup_time(api: TestClient) -> None:
     response = api.post("/engines", json={"name": "Broken", "path": "/no/such/engine"})
 

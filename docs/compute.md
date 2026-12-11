@@ -61,7 +61,8 @@ with" needs a page to link to.
 **Engines** — what you have.
 
 - *What runs what* stays at the top, unchanged in behaviour: three pickers, the backend's
-  own sentence under a role that cannot run. It stays here rather than getting a page of
+  own sentence under a role that cannot run (since moved to the engine's pane, with a
+  link from the role). It stays here rather than getting a page of
   its own because it is three dropdowns, and the failure it reports names an engine.
 - *Engines*: the flat list across machines, one row per engine — name, kind, machine,
   `Threads`, `Hash`, jobs, state — with the editor under the row as now. `Threads` and

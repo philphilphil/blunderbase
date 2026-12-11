@@ -123,7 +123,7 @@ chosen the app shows the setup screen instead of the login one, and every API ca
 password.
 
 The password must be at least eight characters. For MCP access, switch the AI assistant on
-under **Settings › Features** and create a separate key on the **Assistant** page.
+under **Settings › Features** and create a separate key under **Settings › AI / MCP**.
 
 A fresh installation starts with correspondence and the AI assistant switched off; each is
 one switch under **Settings › Features** ([Features](../guide/settings.md#features)).
@@ -181,10 +181,10 @@ A password change signs every other browser out. MCP keys keep working.
 ## How an MCP client authenticates
 
 `/mcp`, served by `serve` beside the web app, is the only way in, and it accepts one thing:
-a key you minted on the **Assistant** page. There is no key in the environment and no
+a key you minted under **Settings › AI / MCP**. There is no key in the environment and no
 separate MCP process.
 
-The owner’s password is not accepted. Mint a key per client on **Assistant**; it works
+The owner’s password is not accepted. Mint a key per client on **AI / MCP**; it works
 immediately, with no restart. Keys look like
 `bb_mcp_…`, are stored as a SHA-256 hash, are shown exactly once, and are revoked
 individually — deleting one signs out that client and nothing else. The list shows when
@@ -194,7 +194,7 @@ MCP checks only keys, so failed MCP authentication never spends browser login at
 
 A key is accepted only while the AI assistant is switched on under **Settings ›
 Features**. Switched off, a right key gets `403 assistant_disabled` and a wrong one the
-usual `401`, and the **Assistant** page mints no keys. The switch is read on every request,
+usual `401`, and the **AI / MCP** page, where keys are minted, is gone. The switch is read on every request,
 so it needs no restart.
 
 Connecting a client is [Your AI assistant](../guide/coach.md).

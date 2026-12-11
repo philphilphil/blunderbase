@@ -1,6 +1,6 @@
-import { Trans, useLingui } from '@lingui/react/macro'
-import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, Loader2, Play, RefreshCw, Trash2 } from 'lucide-react'
+import { Plural, Trans, useLingui } from '@lingui/react/macro'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check, ChevronRight, Loader2, Play, Search, Trash2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { TextLink } from '@/components/ui/text-link'
 import { probeEngine } from '@/lib/api/endpoints'
+import { queryKeys } from '@/lib/api/keys'
 import {
   useDeleteEngine,
   useTestRunEngine,
@@ -113,6 +114,11 @@ function Section({
  * wait for the probe — until the binary has said what it declares, they show what is stored
  * and take nothing.
  *
+ * **Probe** stands beside the path and starts what is typed there, saved or not: checking
+ * that a path was entered correctly is the first thing anyone does with this form, so it
+ * is not under More settings, where it used to be the options list's refresh. It still is
+ * that — an answer about the stored path is what the list and Threads/Hash read.
+ *
  * Its controls follow the app's grammar: enabled is a `Switch` (a setting that holds), the
  * fields are sunk inputs, Probe and Test run are secondary faces, and the footer's one
  * primary is Save changes, last. Remove engine… is the red outline at the other end of the
@@ -167,7 +173,6 @@ export function EngineDetail({
   const [name, setName] = useState(engine.display_name ?? '')
   const [path, setPath] = useState(engine.path)
   const [draft, setDraft] = useState<OptionDraft>(() => draftFrom(engine.options))
-  const [probeAsked, setProbeAsked] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   // Advanced controls belong to this engine rather than to a global mode, and close when
   // another engine replaces this one in the pane.
@@ -186,9 +191,25 @@ export function EngineDetail({
     // Never for a runner-bound engine — nor for one that has not been shown to be local:
     // `path` may be a path on the other machine, and probing it here would start whatever
     // this host happens to have at that path.
-    enabled: (autoProbe(engine) || probeAsked) && !locked,
+    enabled: autoProbe(engine) && !locked,
     staleTime: 5 * 60_000,
     retry: false,
+  })
+
+  // Probe, beside the path: start whatever is typed there and say what answered. It is
+  // the check that a path was entered correctly, so it takes the field's text and not the
+  // stored path — the whole point is to find out before saving. When the two are the same
+  // the answer is also what the options list and Threads/Hash read (the query above), and
+  // the engine's own "not found" is asked for again, since a probe that started the binary
+  // has just shown it is there.
+  const client = useQueryClient()
+  const check = useMutation({
+    mutationFn: (typed: string) => probeEngine({ path: typed, kind: engine.kind }),
+    onSuccess: (answer, typed) => {
+      if (typed !== engine.path) return
+      client.setQueryData(['engine-probe', engine.path, engine.kind], answer)
+      void client.invalidateQueries({ queryKey: queryKeys.engines() })
+    },
   })
 
   const declared = useMemo(() => declaredOptions(probe.data), [probe.data])
@@ -397,20 +418,80 @@ export function EngineDetail({
           <Label htmlFor={`engine-${engine.id}-path`}>
             {inBrowser ? t`Where it runs` : t`Path`}
           </Label>
-          <Input
-            id={`engine-${engine.id}-path`}
-            value={inBrowser ? whereItRunsLeading : remote ? engine.path : path}
-            spellCheck={false}
-            readOnly={locked}
-            className={inBrowser ? undefined : 'font-mono'}
-            onChange={(event) => setPath(event.target.value)}
-          />
+          <div className="flex gap-2">
+            <Input
+              id={`engine-${engine.id}-path`}
+              value={inBrowser ? whereItRunsLeading : remote ? engine.path : path}
+              spellCheck={false}
+              readOnly={locked}
+              className={inBrowser ? undefined : 'font-mono'}
+              onChange={(event) => {
+                setPath(event.target.value)
+                // An answer about the old text says nothing about the new one.
+                check.reset()
+              }}
+            />
+            {/*
+              Beside the field it checks, as on Add an engine. It stood on the UCI options
+              heading under More settings, a closed fold, where nobody who had just typed
+              a path would look. Not offered for a runner's or a browser's engine: there is
+              nothing on this host to start.
+            */}
+            {remote || inBrowser ? null : (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={locked || !path.trim() || check.isPending}
+                title={check.isPending ? t`Probing the binary` : undefined}
+                onClick={() => check.mutate(path.trim())}
+              >
+                {check.isPending ? (
+                  <Loader2 className="animate-spin" aria-hidden />
+                ) : (
+                  <Search aria-hidden />
+                )}
+                <Trans>Probe</Trans>
+              </Button>
+            )}
+          </div>
+          {check.isError ? (
+            <div
+              role="alert"
+              className="rounded-md border border-blunder/28 bg-blunder/5 px-3 py-2.5"
+            >
+              <p className="text-data text-blunder">
+                <Trans>That binary could not be started.</Trans>
+              </p>
+              <p className="mt-1 font-mono text-label leading-[1.5] break-words text-blunder/80">
+                {check.error.message}
+              </p>
+            </div>
+          ) : check.isSuccess ? (
+            <div
+              role="status"
+              className="flex items-center gap-2.5 rounded-md border border-good/30 bg-good/8 px-3 py-2"
+            >
+              <Check className="size-3.5 flex-none text-good" aria-hidden />
+              <span className="min-w-0 flex-1 truncate font-mono text-data text-good">
+                {check.data.name ?? t`unnamed engine`}
+              </span>
+              <span className="font-mono text-label text-good/70 tabular">
+                <Plural
+                  value={check.data.options?.length ?? 0}
+                  one="# option"
+                  other="# options"
+                />
+              </span>
+            </div>
+          ) : null}
           <p className="text-label text-dim">
             {inBrowser
               ? t`The build ships with Blunderbase and is loaded by the tab itself. There is no file on any machine.`
               : remote
                 ? t`A path on ${runnerName}, not here.`
-                : t`A file, a command line with arguments, or a name on PATH. Saving a new path re-probes the binary.`}
+                : engine.kind === 'maia'
+                  ? t`A file, a command line with arguments, or a name on PATH. Probe starts it to check the path; a Maia model loads its network first, which takes a while.`
+                  : t`A file, a command line with arguments, or a name on PATH. Probe starts it to check the path.`}
           </p>
         </div>
         {costFields.length > 0 ? (
@@ -496,20 +577,6 @@ export function EngineDetail({
                       {probe.data.author ? ` · ${probe.data.author.split('(')[0]!.trim()}` : ''}
                     </span>
                   ) : null}
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={probe.isFetching || locked}
-                    title={probe.isFetching ? t`Probing the binary` : undefined}
-                    onClick={() => {
-                      setProbeAsked(true)
-                      void probe.refetch()
-                    }}
-                  >
-                    <RefreshCw aria-hidden />
-                    <Trans>Probe</Trans>
-                  </Button>
                 </div>
               )
             }
@@ -536,8 +603,8 @@ export function EngineDetail({
             ) : !probe.data ? (
               <p className="rounded-md border border-dashed border-edge-strong px-3 py-4 text-center text-data text-dim">
                 {engine.kind === 'maia'
-                  ? t`Probing a Maia model loads its network first, which takes a while — press Probe when you want to edit its options.`
-                  : t`Press Probe to read what this binary declares.`}
+                  ? t`Probing a Maia model loads its network first, which takes a while — press Probe beside the path when you want to edit its options.`
+                  : t`Press Probe beside the path to read what this binary declares.`}
               </p>
             ) : (
               <OptionsEditor

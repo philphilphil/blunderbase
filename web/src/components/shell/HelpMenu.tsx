@@ -1,5 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import { BookOpen, Bot, CircleHelp, Compass, Keyboard, Palette } from 'lucide-react'
+import { BookOpen, CircleHelp, Compass, Keyboard, Palette } from 'lucide-react'
 import {
   useEffect,
   useLayoutEffect,
@@ -10,13 +10,11 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { useLocale } from '@/lib/i18n/I18nProvider'
 import { REPO_URL } from '@/lib/links'
 import { manualUrl } from '@/lib/manual'
-import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { useTour } from '@/lib/tour/TourProvider'
 import { VERSION_LABEL } from '@/lib/version'
 
@@ -91,15 +89,14 @@ function placeAbove(trigger: HTMLElement | null): CSSProperties {
  *
  * In the order it is reached for: Appearance, the one setting kept here as a shortcut as
  * well as on Settings › General, because a dark room or a bright one asks for it at any
- * moment; the keyboard shortcuts; the MCP setup, which has no rail entry of its own; help
- * (this page's chapter of the manual, the tour); and last, as small print, the build's
- * version with what changed and the source.
+ * moment; the keyboard shortcuts; help (this page's chapter of the manual, the tour); and
+ * last, as small print, the build's version with what changed and the source. The MCP
+ * setup stood here while it had no rail entry; it is Settings › AI / MCP now.
  *
  * The menu is portalled and fixed rather than hung off the trigger: the rail clips what
  * overflows it (its fold animates its width), and the menu is wider than the rail.
  */
 export function HelpMenu() {
-  const capabilities = useRuntimeCapabilities()
   const { manual } = usePageChrome()
   const tour = useTour()
   const shortcuts = useShortcutsOverlay()
@@ -223,19 +220,6 @@ export function HelpMenu() {
                   ?
                 </kbd>
               </button>
-              {/*
-                The MCP setup has no row in the rail, so this is its one way in by pointer
-                (the palette and the tour are the others).
-              */}
-              {capabilities.mcp ? (
-                <>
-                  <div className="my-0.5 h-px bg-hairline" />
-                  <Link to="/assistant" role="menuitem" className={ITEM} onClick={close}>
-                    <Bot className="size-3.5" aria-hidden />
-                    <Trans>Assistant</Trans>
-                  </Link>
-                </>
-              ) : null}
               <div className="my-0.5 h-px bg-hairline" />
 
               {/*

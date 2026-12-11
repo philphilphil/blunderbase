@@ -41,14 +41,17 @@ sie laufen: was installiert ist, welche Engine was macht und wie viel gleichzeit
 **Engine hinzufügen** ist der Knopf in der Titelleiste.
 
 *Welche Engine was macht* steht oben und bleibt immer sichtbar: je eine Auswahl für
-**Analyse** und **Menschliche Züge**, jede mit einer Zeile dazu, was die Aufgabe ist, mit
-der Engine, die sie hält, und, wenn sie nicht laufen kann, dem Grund in Worten.
+**Analyse** und **Menschliche Züge**, jede mit einer Zeile dazu, was die Aufgabe ist, und
+mit der Engine, die sie hält. Kann diese Engine nicht laufen, wird die Auswahl orange und
+sagt das, mit **Den Grund zeigt die Engine**, einem Link zum Bereich der Engine, wo der
+Grund ausgeschrieben steht.
 
 Darunter ist die Seite zweigeteilt. Links steht eine Liste: Jede Maschine ist eine
 Überschriftszeile, und ihre Engines stehen als Zeilen darunter – zuerst die Maschine, auf
 der Blunderbase läuft, dann, wo es Remote Runner gibt (überall außer in der Desktop-App),
-dieser Browser und jeder Remote Runner. Die Zeile einer Maschine zeigt, wie viel von ihr
-belegt ist (`3/6`); die Zeile einer Engine zeigt die Aufgabe, die sie hält, **Analyse** oder
+dieser Browser und jeder Remote Runner. Die Zeile einer Maschine sagt, wie viele
+Durchläufe gerade auf ihr laufen (*2 laufen*), solange es welche gibt, und sonst nichts; die
+Zeile einer Engine zeigt die Aufgabe, die sie hält, **Analyse** oder
 **Menschliche Züge**, oder *aus*, wenn sie abgeschaltet ist. Rechts steht, was in der Liste
 ausgewählt ist. Beim
 Öffnen ist die Maschine ausgewählt, auf der Blunderbase läuft; was in ihrem Bereich steht und
@@ -56,7 +59,11 @@ in denen des Browsers und eines Runners, steht unter
 [Maschinen](runners.md#the-machine-panes).
 
 Die Zeile einer Engine öffnet ihren Bereich, den Editor der Engine; oben steht, auf welcher
-Maschine sie läuft, als Link zu deren Bereich. Der Schalter **Aktiviert** schaltet die
+Maschine sie läuft, als Link zu deren Bereich. Eine Engine, die nicht laufen kann, nennt den
+Grund in einer orangen Zeile über dem Editor: Ihr Programm oder Modell liegt nicht mehr
+unter ihrem Pfad (im Kopf steht dann *Nicht gefunden* statt *An*, ob die Engine eine Aufgabe
+hält oder nicht), sie ist abgeschaltet, obwohl ihr eine Aufgabe zugewiesen ist, oder ihr
+Runner ist nicht verbunden. Der Schalter **Aktiviert** schaltet die
 Engine ein und aus; **Änderungen speichern** übernimmt einen geänderten Namen, Pfad oder
 eine Option; **Engine entfernen …**, rot umrandet, fragt nach, bevor die Zeile gelöscht
 wird, und erst **Entfernen** an ihrer Stelle löscht sie. `Threads` und `Hash` sind Optionen
@@ -124,11 +131,17 @@ Was jede Rolle kostet und wann sie läuft, steht unter [Analyse](../guide/analys
 
 ## Eine Engine testen { #testing-an-engine }
 
-Öffne im Bereich einer Engine **Mehr Einstellungen**.
+**Abfragen**, neben **Pfad** im Bereich einer Engine, startet, was im Feld steht, und sagt,
+was geantwortet hat: den Namen der Engine und wie viele Optionen sie meldet – oder warum sie
+nicht gestartet ist. Geprüft wird der Pfad, wie er im Feld steht; du kannst also einen neuen
+ausprobieren, bevor du **Änderungen speichern** drückst. Nimm es auch, nachdem die Engine
+aktualisiert wurde: Es liest die gemeldeten Optionen neu ein. Ein Maia-Modell lädt zuerst
+sein Netz, die Abfrage dauert dort einen Moment.
 
-- **Abfragen** liest die gemeldeten Optionen der Datei neu ein. Nimm das, nachdem die Engine
-  aktualisiert wurde. Das Suchfeld über der Liste filtert nach Namen, und **Nur gesetzte**
-  zeigt nur die Optionen, die für diese Engine gespeichert sind.
+Der Rest steht im Bereich unter **Mehr Einstellungen**.
+
+- **UCI-Optionen** listet, was die Datei meldet. Das Suchfeld über der Liste filtert nach
+  Namen, und **Nur gesetzte** zeigt nur die Optionen, die für diese Engine gespeichert sind.
 - **Testlauf** lässt diese Engine eine Stellung rechnen und zeigt, was zurückkam. Stell
   **Stellung**, **Knoten** und **Varianten** ein; eine Maia-Engine bietet stattdessen
   **Wertungen**.

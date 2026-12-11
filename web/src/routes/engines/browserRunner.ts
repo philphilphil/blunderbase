@@ -13,7 +13,6 @@
  */
 import { plural, t } from '@lingui/core/macro'
 
-import type { RunnerResponse } from '@/lib/api/types'
 import type { BrowserRunnerState, RunnerSupport } from '@/lib/runner'
 
 export type BrowserTone = 'connected' | 'working' | 'degraded' | 'away' | 'bad'
@@ -80,12 +79,3 @@ export function browserTone(state: BrowserRunnerState, support: RunnerSupport): 
   return statusLabel(state).tone
 }
 
-/**
- * `used/slots` from this browser's own row in `/runners/status` once it is there; an
- * install the server has not reported yet is its one slot, and no install is a dash.
- */
-export function browserInUse(state: BrowserRunnerState, runner: RunnerResponse | undefined): string {
-  if (state.runnerId === null) return '—'
-  if (!runner) return '1'
-  return `${runner.busy + runner.streams}/${runner.slots}`
-}

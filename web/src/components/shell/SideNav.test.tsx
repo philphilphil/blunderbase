@@ -68,7 +68,7 @@ function Shell({
   desktop?: boolean
 }) {
   const capabilities = demo
-    ? { ...SERVER_CAPABILITIES, read_only: true, password_auth: false }
+    ? { ...SERVER_CAPABILITIES, read_only: true, password_auth: false, mcp: false }
     : desktop
       ? { ...SERVER_CAPABILITIES, password_auth: false }
       : SERVER_CAPABILITIES
@@ -338,6 +338,37 @@ describe('the engines line', () => {
     expect(lit()[0]).toHaveTextContent('Engines')
   })
 
+  it('marks an enabled engine whose binary is gone in orange, not green', () => {
+    stub('open', 0)
+    useEngines.mockReturnValue({
+      data: [
+        { id: 1, name: 'Stockfish 17', label: 'Stockfish 17', enabled: true },
+        {
+          id: 2,
+          name: 'maia3',
+          label: 'Maia',
+          enabled: true,
+          problem: "the model for 'Maia' is no longer at /opt/maia3",
+        },
+      ],
+      isPending: false,
+    })
+    render(
+      <Shell>
+        <MemoryRouter initialEntries={['/']}>
+          <SideNav />
+        </MemoryRouter>
+      </Shell>,
+    )
+
+    const fine = screen.getByRole('link', { name: 'Stockfish 17' })
+    const gone = screen.getByRole('link', { name: 'Maia' })
+    expect(fine.querySelector('span')).toHaveClass('bg-good')
+    expect(gone.querySelector('span')).not.toHaveClass('bg-good')
+    expect(gone).toHaveAttribute('title', 'Maia, not found — Settings › Engines')
+    expect(gone).toHaveAttribute('href', '/settings/engines?engine=2')
+  })
+
   it('keeps one line, and the way in, when every engine is disabled', () => {
     stub('open', 0)
     useEngines.mockReturnValue({
@@ -507,6 +538,34 @@ describe('the settings navigation', () => {
       '/settings/engines',
       '/settings/account',
     ])
+  })
+
+  it('lists AI / MCP only while the assistant is on, before Engines', () => {
+    draw({ path: '/settings/general' })
+    expect(screen.queryByRole('link', { name: 'AI / MCP' })).not.toBeInTheDocument()
+    cleanup()
+
+    draw({ path: '/settings/ai', settings: { assistant_enabled: 1 } })
+    const rows = within(screen.getByRole('navigation', { name: 'Sections' }))
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'))
+      .filter((href) => href?.startsWith('/settings/'))
+    expect(rows).toEqual([
+      '/settings/general',
+      '/settings/features',
+      '/settings/analysis',
+      '/settings/ai',
+      '/settings/engines',
+      '/settings/account',
+    ])
+    expect(lit()).toHaveLength(1)
+    expect(lit()[0]).toHaveTextContent('AI / MCP')
+  })
+
+  it('has no AI / MCP row where the installation serves no MCP', () => {
+    // The public demo: no MCP server, whatever its settings say.
+    draw({ path: '/settings/general', demo: true, settings: { assistant_enabled: 1 } })
+    expect(screen.queryByRole('link', { name: 'AI / MCP' })).not.toBeInTheDocument()
   })
 
   it('has no Account row where there is no password', () => {
@@ -889,16 +948,17 @@ describe('the fit at 1920×1080', () => {
 
   /**
    * The worst case since Settings became a list entry: Settings open on one of its pages
-   * with all six rows (correspondence on, a password to change), Board, Repertoire and
+   * with all seven rows (correspondence and the assistant on, a password to change), Board, Repertoire and
    * Correspondence in the list, the two pinned collections, the saved filters the old worst
    * case had, and a foot of two engines and a busy correspondence line. It is the longest
    * fold the rail has: the Explorer's (a label and four lines) and the capped ones are
    * shorter.
    *
-   * Measured: 1016px, one Settings row fewer since Machines folded into Engines. Full HD fits
-   * it, with 64px to spare; a 900px window scrolls the middle by 116px, about three rows.
+   * Measured: 1049px — a Settings row fewer since Machines folded into Engines, and one
+   * more since AI / MCP came over from the Help menu. Full HD fits it, with 31px to spare;
+   * a 900px window scrolls the middle by 149px, about four rows.
    */
-  it('fits the worst case, Settings open with all six pages, without scrolling', () => {
+  it('fits the worst case, Settings open with all seven pages, without scrolling', () => {
     resetSavedFilters()
     for (const [label, outcome] of [
       ['Wins', 'win'],
@@ -941,13 +1001,13 @@ describe('the fit at 1920×1080', () => {
       const pages = within(nav)
         .getAllByRole('link')
         .filter((link) => link.closest('.ml-3') && link.getAttribute('href')?.startsWith('/settings/'))
-      expect(pages).toHaveLength(6)
+      expect(pages).toHaveLength(7)
       expect(within(nav).getAllByRole('link', { name: /League|Club/ })).toHaveLength(2)
       expect(screen.getByText('1/2')).toBeInTheDocument()
       const height = railHeight(nav)
       expect(height).toBeLessThanOrEqual(1080)
       // What the comment above reports, so the two cannot drift apart unnoticed.
-      expect(height).toBe(1016)
+      expect(height).toBe(1049)
     } finally {
       resetSavedFilters()
     }

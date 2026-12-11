@@ -86,7 +86,8 @@ function draw({ demo = false, mcp = true, notes = ['notes'] }: Options = {}) {
               <Route path="/library/import" element={<Screen anchors={['sources']} />} />
               <Route path="/settings/engines" element={<Screen anchors={['engines']} />} />
               <Route path="/notes" element={<Screen anchors={notes} />} />
-              <Route path="/assistant" element={<Screen anchors={['assistant']} />} />
+              <Route path="/settings/ai" element={<Screen anchors={['assistant']} />} />
+              <Route path="/settings/features" element={<Screen anchors={['assistant']} />} />
               <Route path="/games/:id" element={<Screen anchors={['board-settings']} />} />
             </Routes>
           </TourProvider>
@@ -105,6 +106,7 @@ beforeEach(() => {
     'GET /api/settings/tour': () => json(200, { seen: false }),
     'PUT /api/settings/tour': () => json(200, { seen: true }),
     'GET /api/games': () => json(200, { games: [{ id: 42 }], total: 1 }),
+    'GET /api/settings': () => json(200, { assistant_enabled: 1 }),
   }
   vi.stubGlobal('localStorage', memoryStorage())
   vi.stubGlobal(
@@ -181,6 +183,22 @@ describe('the tour', () => {
     // name, say. The step is given up on rather than left pointing at nothing, and the tour
     // carries on to the last one.
     await waitFor(() => expect(step()).toBe('assistant'), { timeout: ANCHOR_WAIT_MS + 2000 })
+  })
+
+  it.each([
+    [1, '/settings/ai'],
+    // Off, which a fresh installation is: the step points at the switch on Features.
+    [0, '/settings/features'],
+  ])('shows the assistant step where the assistant is (enabled: %s)', async (enabled, path) => {
+    routes['GET /api/settings'] = () => json(200, { assistant_enabled: enabled })
+    draw()
+    await waitFor(() => expect(step()).toBe('library'))
+    for (const expected of ['engines', 'board-settings', 'notes', 'assistant']) {
+      await press('next')
+      await waitFor(() => expect(step()).toBe(expected))
+    }
+    expect(screen.getByTestId('path')).toHaveTextContent(path)
+    await waitFor(() => expect(screen.getByTestId('anchor')).toHaveTextContent('found'))
   })
 
   it('leaves the assistant out of a deployment that does not serve it', async () => {

@@ -172,6 +172,14 @@ export function EnginesPage() {
         host={hosts.get(pane.engine.id)}
         hostKnown={hostKnown}
         roles={byRole.get(pane.engine.id)}
+        // Its own fault first (a binary that is gone); else whatever its role is refused
+        // with — switched off, its runner away — which the role card links here for.
+        problem={
+          pane.engine.problem ??
+          roles.data?.roles.find(
+            (role) => role.engine_id === pane.engine.id && role.configured && !role.available,
+          )?.reason
+        }
         machine={machine}
         onDeleted={() => select({ kind: 'machine', machine: machine?.key ?? 'local' })}
       />

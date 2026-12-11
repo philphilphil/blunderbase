@@ -19,7 +19,7 @@ import { canStream, slotShares, statusLabel } from './runners'
  *
  * It was a collapsible card on a Machines page of its own, collapsed to connection and slot
  * health so several hosts stayed scannable. The list beside the pane does that scanning now
- * — each runner a heading row with its dot and `used/slots`, its engines under it — so the
+ * — each runner a heading row with its dot and what is running, its engines under it — so the
  * pane is simply all of it, open, with each advertised engine a link to its editor.
  *
  * Revoke keeps its inline, two-click confirmation rather than a dialog — this codebase

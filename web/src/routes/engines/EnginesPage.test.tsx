@@ -277,10 +277,35 @@ describe('EnginesPage — what runs what', () => {
     })
     renderPage()
 
-    expect(
-      await screen.findByText("'maia3' is assigned to human moves and is switched off"),
-    ).toBeInTheDocument()
+    // The card says only that the engine cannot run; the sentence is on the engine.
+    const why = await screen.findByRole('link', { name: 'See why on the engine' })
+    expect(why).toHaveAttribute('href', '/settings/engines?engine=2')
+    expect(why.closest('p')).toHaveTextContent(/^maia3 cannot run\./)
+    expect(screen.queryByText(/is switched off/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText('not set up')).not.toBeInTheDocument()
+
+    await userEvent.click(why)
+    expect(await screen.findByTestId('engine-problem')).toHaveTextContent(
+      "'maia3' is assigned to human moves and is switched off",
+    )
+  })
+
+  it('shows a missing binary on the engine itself, assigned to a role or not', async () => {
+    const problem = "the model for 'maia3' is no longer at /opt/maia3/bin/maia3-5m"
+    stubFetch({
+      // Assigned to nothing: the fault is the engine's own, with no role to report it.
+      '/api/engines': [STOCKFISH, { ...MAIA, problem }],
+      '/api/engines/roles': ROLES,
+      '/api/engines/probe': PROBE,
+      '/api/runners/status': runnersStatus(),
+    })
+    renderPage(<EnginesPage />, '/settings/engines?engine=2')
+
+    expect(await screen.findByTestId('engine-problem')).toHaveTextContent(problem)
+    // The pane's state is no longer a green "On" over an engine that cannot start.
+    const pane = await screen.findByTestId('engine-pane')
+    await waitFor(() => expect(within(pane).getByText('Not found')).toBeInTheDocument())
+    expect(within(pane).queryByText('On')).not.toBeInTheDocument()
   })
 })
 
@@ -302,10 +327,11 @@ describe('EnginesPage — the list', () => {
       .map((button) => button.textContent ?? '')
     // `sf-remote` holds the analysis role, and says so on its row.
     expect(names).toEqual([
-      'This server or PC0/6',
+      // At rest a machine is its name; one that is working says how much.
+      'This server or PC',
       'stockfish',
-      'This browser—',
-      'gpu-box2/4',
+      'This browser',
+      'gpu-box2 running',
       'sf-remoteAnalysis',
     ])
   })
@@ -473,10 +499,10 @@ describe('EnginesPage — the local machine', () => {
     })
     renderPage()
     expect(await screen.findByText('3 of 6 in use · 2 searching')).toBeInTheDocument()
-    expect(within(await list()).getByRole('button', { name: /^This server or PC3\/6/ })).toBeInTheDocument()
+    expect(within(await list()).getByRole('button', { name: 'This server or PC3 running' })).toBeInTheDocument()
   })
 
-  it('says the cap applies on save, and never asks for a restart over it', async () => {
+  it('never asks for a restart over the cap', async () => {
     stubFetch({
       ...ROUTES,
       '/api/settings': { ...SETTINGS, analysis_concurrency: 3 },
@@ -487,7 +513,7 @@ describe('EnginesPage — the local machine', () => {
       }),
     })
     renderPage()
-    expect(await screen.findByText(/Saving applies the number at once/)).toBeInTheDocument()
+    expect(await screen.findByLabelText('Runs at once')).toBeInTheDocument()
     expect(screen.queryByText(/until the server restarts/)).not.toBeInTheDocument()
   })
 
@@ -507,11 +533,9 @@ describe('EnginesPage — the local machine', () => {
     stubFetch({ ...ROUTES, '/api/settings': { ...SETTINGS, correspondence_enabled: 0 } })
     renderPage()
     const budget = await screen.findByTestId('core-budget')
-    // Wait for the settings to have answered, or the mode-off wording would be trivially absent.
     await waitFor(() =>
-      expect(screen.getByText(/analysis passes and the analysis boards share/)).toBeInTheDocument(),
+      expect(budget).toHaveTextContent('6 at once × 4 threads = 24 threads · 8 cores'),
     )
-    expect(budget).toHaveTextContent('6 at once × 4 threads = 24 threads · 8 cores')
     expect(budget).not.toHaveTextContent(/search could hold/)
   })
 
@@ -682,6 +706,61 @@ describe('EnginesPage — an engine', () => {
     ).toBeInTheDocument()
     // Nothing to validate against, so the cost fields take nothing either.
     expect(screen.getAllByLabelText('Threads')[0]).toBeDisabled()
+  })
+
+  it('probes the path as typed, beside the field, without opening More settings', async () => {
+    const fetchMock = stubFetch({
+      '/api/engines': [MAIA],
+      '/api/engines/roles': ROLES,
+      '/api/runners/status': runnersStatus(),
+      '/api/engines/probe': PROBE,
+    })
+    renderPage()
+    await pick('maia3')
+
+    // A Maia model is not probed by itself, so nothing has been asked yet.
+    const probe = await screen.findByRole('button', { name: 'Probe' })
+    await waitFor(() => expect(probe).toBeEnabled())
+    expect(requestedPaths(fetchMock)).not.toContain('/api/engines/probe')
+
+    const path = screen.getByLabelText('Path')
+    await userEvent.clear(path)
+    await userEvent.type(path, '/opt/maia3/bin/maia3-5m')
+    await userEvent.click(probe)
+
+    const answer = await screen.findByRole('status')
+    expect(answer).toHaveTextContent(PROBE.name)
+    const sent = fetchMock.mock.calls.find(([input]) => String(input).endsWith('/engines/probe'))!
+    // What is in the field, not what is stored: the check comes before the save.
+    expect(JSON.parse(String(sent[1]?.body))).toEqual({
+      path: '/opt/maia3/bin/maia3-5m',
+      kind: 'maia',
+    })
+
+    // Typing again drops an answer that was about the old text.
+    await userEvent.type(path, 'x')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('says why beside the path when what is typed there does not start', async () => {
+    stubFetch({
+      '/api/engines': [MAIA],
+      '/api/engines/roles': ROLES,
+      '/api/runners/status': runnersStatus(),
+      '/api/engines/probe': {
+        status: 422,
+        body: { error: 'engine_probe_failed', detail: '/models/maia-1500.pb.gz: no such file' },
+      },
+    })
+    renderPage()
+    await pick('maia3')
+
+    const probe = await screen.findByRole('button', { name: 'Probe' })
+    await waitFor(() => expect(probe).toBeEnabled())
+    await userEvent.click(probe)
+
+    expect(await screen.findByText('That binary could not be started.')).toBeInTheDocument()
+    expect(screen.getByText('/models/maia-1500.pb.gz: no such file')).toBeInTheDocument()
   })
 
   it('runs the engine on one position and shows what it said', async () => {

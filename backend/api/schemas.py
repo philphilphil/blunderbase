@@ -15,7 +15,14 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ModelWrapValidatorHandler,
+    computed_field,
+    model_validator,
+)
 
 from backend.db.enums import (
     Classification,
@@ -1392,6 +1399,12 @@ class EngineResponse(Row):
     # `wasm:stockfish-18` as though it were a file. Derived here so no client has to parse
     # the path to find out, which would be one more copy of the vocabulary.
     path_scheme: str | None = None
+    # Why this engine cannot start here, in a sentence — its binary or model is no longer
+    # at `path` — or None. Only for an engine on this host with a real path: a runner's
+    # path is on another filesystem, and a `wasm:` one is not a path. The same sentence
+    # `GET /engines/roles` gives for the role the engine holds, so the page can show it on
+    # the engine, where the path is edited, whether or not it is assigned to anything.
+    problem: str | None = None
 
     @model_validator(mode="after")
     def _scheme(self) -> EngineResponse:
@@ -1399,6 +1412,18 @@ class EngineResponse(Row):
 
         self.path_scheme = path_scheme(self.path)
         return self
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def _problem(cls, data: Any, handler: ModelWrapValidatorHandler[EngineResponse]) -> Any:
+        """Read off the row itself, because where the engine runs is not a response field."""
+        from backend.services.engines import missing_binary_reason, path_scheme
+
+        response = handler(data)
+        local = getattr(data, "runner_id", "unknown") is None
+        if local and path_scheme(response.path) is None:
+            response.problem = missing_binary_reason(response.label, response.kind, response.path)
+        return response
 
 
 class EngineCreate(Input):

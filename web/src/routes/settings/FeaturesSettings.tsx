@@ -102,8 +102,8 @@ export function FeaturesSettingsPage() {
             description: (
               <Trans>
                 Lets Claude or any MCP client read this database the way the app does, with
-                keys you mint on the Assistant page under Help; adds its panels to the Board,
-                which it can drive while you talk.
+                keys you mint under Settings › AI / MCP, which this adds; adds its panels to
+                the Board, which it can drive while you talk.
               </Trans>
             ),
           },
@@ -134,17 +134,24 @@ export function FeaturesSettingsPage() {
       {chrome}
       <div className="flex max-w-3xl flex-col gap-3">
         {features.map((feature) => (
-          <SettingCard key={feature.key} title={feature.title} description={feature.description}>
-            <Switch
-              checked={on(feature.key)}
-              disabled={save.isPending}
-              onCheckedChange={(next) =>
-                save.mutate({ ...completeUpdate(stored), [feature.key]: next ? 1 : 0 })
-              }
-              label={feature.label}
-              hideLabel
-            />
-          </SettingCard>
+          // The assistant's row is what the tour's last step points at while the assistant
+          // is off: its own page (Settings › AI / MCP) is only there once this is thrown.
+          <div
+            key={feature.key}
+            data-tour={feature.key === 'assistant_enabled' ? 'assistant' : undefined}
+          >
+            <SettingCard title={feature.title} description={feature.description}>
+              <Switch
+                checked={on(feature.key)}
+                disabled={save.isPending}
+                onCheckedChange={(next) =>
+                  save.mutate({ ...completeUpdate(stored), [feature.key]: next ? 1 : 0 })
+                }
+                label={feature.label}
+                hideLabel
+              />
+            </SettingCard>
+          </div>
         ))}
         {save.isError ? (
           <p role="alert" className="text-label text-blunder">

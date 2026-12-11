@@ -20,7 +20,7 @@ import type { EngineResponse, RunnerResponse, RunnersStatus } from '@/lib/api/ty
 import { localMachineName, type EngineHost } from '@/lib/engines/hosts'
 import type { BrowserRunnerState, RunnerSupport } from '@/lib/runner'
 
-import { browserInUse, browserTone, type BrowserTone } from './browserRunner'
+import { browserTone, type BrowserTone } from './browserRunner'
 import { statusLabel, type RunnerTone } from './runners'
 
 /** The page's own address; every selection is a search on it. */
@@ -129,11 +129,12 @@ export interface EngineState {
 }
 
 /**
- * Whether an engine is doing its work, as a dot and a word. "On" is deliberately narrower
- * than "available": the roster knows the enabled flag and the runner's connection, but a
- * missing local binary is reported authoritatively by "What runs what" when that engine is
- * assigned, so calling every enabled row "Ready" would overclaim. Until `/runners/status`
- * has answered, nothing is claimed at all.
+ * Whether an engine is doing its work, as a dot and a word: the enabled flag, the runner's
+ * connection, and whether a local engine's binary is still where its row says
+ * (`EngineResponse.problem`). That last one used to be said only by "What runs what", and
+ * only for an assigned engine — so the row and the pane of an engine that could not start
+ * were green under an orange role. Until `/runners/status` has answered, nothing is
+ * claimed at all.
  */
 export function engineState(
   engine: EngineResponse,
@@ -143,6 +144,7 @@ export function engineState(
   if (!hostKnown) return { label: t`Checking…`, dot: 'away' }
   if (!engine.enabled) return { label: t({ message: 'Off', context: 'engine state' }), dot: 'away' }
   if (host?.runnerId != null && !host.connected) return { label: t`Host away`, dot: 'degraded' }
+  if (engine.problem) return { label: t`Not found`, dot: 'degraded' }
   if (host?.transport === 'poll' && engine.kind === 'uci') {
     return { label: t`Queue only`, dot: 'degraded' }
   }
@@ -153,8 +155,14 @@ export interface Machine {
   key: MachineKey
   name: string
   dot: StatusDotTone
-  /** `used/slots`, the list's one number per machine. */
-  inUse: string
+  /**
+   * How many runs are in progress on it right now — passes, board streams and, on the
+   * host, correspondence searches. The list says it in words while it is above zero and
+   * says nothing at rest. It used to print `used/slots` always, and `0/2` over a machine
+   * with three engines read as a count of engines that did not add up; how many it can
+   * run at once is the machine pane's business.
+   */
+  running: number
   /** The `/engines` rows whose binary is on this machine, roster order. */
   engines: EngineResponse[]
   /** The runner row behind it — a remote runner's, or this browser's once installed. */
@@ -193,7 +201,7 @@ export function machineList({
       key: 'local',
       name: localMachineName(remoteRunners),
       dot: local.workers ? 'healthy' : 'degraded',
-      inUse: `${used}/${local.slots ?? '?'}`,
+      running: used,
       engines: engines.filter((engine) => (hosts.get(engine.id)?.runnerId ?? null) === null),
     },
   ]
@@ -204,7 +212,7 @@ export function machineList({
     key: 'browser',
     name: browserMachineName(),
     dot: browserDot(browser, support),
-    inUse: browserInUse(browser, browserRow),
+    running: browserRow ? browserRow.busy + browserRow.streams : 0,
     engines: browser.runnerId === null ? [] : onRunner(browser.runnerId),
     runner: browserRow,
   })
@@ -214,7 +222,7 @@ export function machineList({
       key: runner.id,
       name: runner.name,
       dot: runnerDot(runner),
-      inUse: `${runner.busy + runner.streams}/${runner.slots}`,
+      running: runner.busy + runner.streams,
       engines: onRunner(runner.id),
       runner,
     })

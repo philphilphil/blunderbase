@@ -90,7 +90,6 @@ const CHUNKS: Record<string, () => Promise<unknown>> = {
   import: () => import('@/routes/import'),
   analysis: () => import('@/routes/analysis'),
   settings: () => import('@/routes/settings'),
-  assistant: () => import('@/routes/mcp'),
   board: () => import('@/routes/board'),
   live: () => import('@/routes/board'),
   correspondence: () => import('@/routes/correspondence'),
@@ -101,13 +100,16 @@ export function preloadRoute(path: string): void {
   const [first, second] = path.replace(/^\//, '').split(/[/?#]/)
   // `/games` is the library and `/games/7` is a game — two screens, two chunks. Settings'
   // Engines page is its own chunk too (`routes/engines`), apart from the pages that are
-  // forms; the old Machines address redirects there, so it warms the same chunk.
+  // forms; the old Machines address redirects there, so it warms the same chunk. AI / MCP
+  // is a third (`routes/mcp`).
   const load =
     first === 'games' && second
       ? () => import('@/routes/game')
       : first === 'settings' && (second === 'engines' || second === 'machines')
         ? () => import('@/routes/engines')
-        : CHUNKS[first ?? '']
+        : first === 'settings' && second === 'ai'
+          ? () => import('@/routes/mcp')
+          : CHUNKS[first ?? '']
   // A chunk that fails to fetch fails again, and says so, when the route is actually opened.
   load?.().catch(() => {})
 }

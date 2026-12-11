@@ -8,7 +8,7 @@
  * of machines with their engines under them draws the one thing both pages were describing,
  * and gives the editor a fixed place beside it instead of a disclosure under a table row.
  *
- * Each item is a button — the machine's heading row (dot, name, `used/slots`) and one row
+ * Each item is a button — the machine's heading row (dot, name, "2 running" while it is working) and one row
  * per engine (dot, label, then the role badge if it holds a role, or a quiet "off") — and
  * pressing one selects it, which the page keeps in the address. The selected row is the
  * app's row grammar (`ui/row.ts`, the blue fill and the accent bar) and says so to
@@ -123,9 +123,15 @@ export function MachineList({
                   className="font-semibold text-ink"
                 >
                   <span className="min-w-0 flex-1 truncate">{machine.name}</span>
-                  <span className="flex-none font-mono text-meta font-normal text-dim tabular">
-                    {machine.inUse}
-                  </span>
+                  {/*
+                    Only while the machine is working, and in words: at rest the row is its
+                    name and its dot. Sans, since it is a phrase and not a bare figure.
+                  */}
+                  {machine.running > 0 ? (
+                    <span className="flex-none text-meta font-normal text-dim tabular">
+                      <Trans>{machine.running} running</Trans>
+                    </span>
+                  ) : null}
                 </Item>
                 {machine.engines.map((engine) => engineRow(engine, true))}
               </div>

@@ -157,9 +157,22 @@ describe('the routes behind Settings › Features', () => {
     expect(screen.queryByRole('heading')).not.toBeInTheDocument()
   })
 
-  it('keeps the Assistant page with the assistant off: it is where it is turned on', () => {
-    go('/assistant', SERVER_CAPABILITIES, {})
+  // The page was `/assistant`, reached from the Help menu, before it was a settings page.
+  it.each(['/settings/ai', '/assistant'])('opens AI / MCP at %s while the assistant is on', (path) => {
+    go(path)
+    expect(screen.getByTestId('where')).toHaveTextContent('/settings/ai')
     expect(screen.getByRole('heading', { name: 'McpPage' })).toBeInTheDocument()
+  })
+
+  it.each(['/settings/ai', '/assistant'])('sends %s to Features while the assistant is off', (path) => {
+    go(path, SERVER_CAPABILITIES, {})
+    expect(screen.getByTestId('where')).toHaveTextContent('/settings/features')
+    expect(screen.getByRole('heading', { name: 'FeaturesSettingsPage' })).toBeInTheDocument()
+  })
+
+  it('has no AI / MCP page where the installation serves no MCP', () => {
+    go('/settings/ai', { ...SERVER_CAPABILITIES, mcp: false })
+    expect(screen.queryByRole('heading', { name: 'McpPage' })).not.toBeInTheDocument()
   })
 })
 

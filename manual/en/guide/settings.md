@@ -2,14 +2,14 @@
 
 **Settings** is the last entry in the sidebar, after Library and Analysis. It opens
 **General**, and while you are on one of its pages they are listed under it: **General**,
-**Features**, **Analysis**, **Correspondence**, **Engines** and **Account**.
-Correspondence is only there while the mode is switched on under [Features](#features).
+**Features**, **Analysis**, **Correspondence**, **AI / MCP**, **Engines** and **Account**.
+Correspondence is only there while the mode is switched on under [Features](#features),
+and AI / MCP only while the AI assistant is.
 Account is only there where Blunderbase has a password; the desktop app and the public demo
 have none. The `?` in the corner of the rail's foot, beside the engine lines, opens the
 [Help menu](#the-help-menu).
 
-The accounts your games come from are set under [Library](library.md), and the AI assistant
-on its own page, see [AI assistant](coach.md). The end of this chapter covers what is set
+The accounts your games come from are set under [Library](library.md). The end of this chapter covers what is set
 where you use it: the **Hide engine** switch, the board, the tour, the command palette and
 the keyboard shortcuts.
 
@@ -61,12 +61,11 @@ throw it: there is nothing to save and nothing to restart.
 | Feature | What you get |
 |---|---|
 | **Correspondence** | [Correspondence mode](correspondence.md): games played over days or weeks, each with a tree of candidate lines your engines search. Adds **Correspondence** to the sidebar, with the games waiting on your move, and its page of numbers under Settings |
-| **AI assistant** | Lets Claude or any MCP client read this database the way the app does, see [AI assistant](coach.md). Adds the assistant's panels to the [Board](board.md), which your assistant can then drive while you talk, showing games and positions, playing moves and drawing on it. Off, `/mcp` turns every client away and no key can be made; the keys you already made are kept and work again once it is back on |
+| **AI assistant** | Lets Claude or any MCP client read this database the way the app does, see [AI assistant](coach.md). Adds **AI / MCP** under Settings, where you mint its keys, and the assistant's panels to the [Board](board.md), which your assistant can then drive while you talk, showing games and positions, playing moves and drawing on it. Off, `/mcp` turns every client away and no key can be made; the keys you already made are kept and work again once it is back on |
 | **Repertoire** | [The repertoire](repertoire.md): one tree of the openings you mean to play as White and one as Black, built by playing the moves, with a comment on each. Adds **Repertoire** to the sidebar under **Explorer**, and its section to the position panel on the [Board](board.md#what-you-know-here). It has no drills |
 
 Switched off, a feature leaves the sidebar and the command palette, and its pages send you
-here. The assistant's page is the exception: it stays in the command palette and offers to
-switch the assistant on. Nothing stored is deleted: correspondence games, their trees, your repertoire and your
+here. Nothing stored is deleted: correspondence games, their trees, your repertoire and your
 notes are all still there when you switch it back on. The public demo has no **AI assistant** row, since
 it serves no MCP at all.
 
@@ -142,6 +141,15 @@ An empty box means the default is in force. What the mode itself does is
 [Correspondence](correspondence.md), and how to give it an engine of its own is
 [Engines](../operate/engines.md).
 
+## AI / MCP
+
+**Settings › AI / MCP** is where you connect the AI assistant you already use: the keys a
+client signs in with, and the command or config each kind of client needs. It is only
+there while the AI assistant is switched on under [Features](#features), and where this
+installation serves MCP at all; off — the default — there is no **AI / MCP** under
+Settings or in the command palette, and its address sends you to Features. What the page
+holds and what an assistant can do with it is [Your AI assistant](coach.md).
+
 ## Engines
 
 **Settings › Engines** is what is installed, where it runs and how much runs at once. At
@@ -206,9 +214,7 @@ side (across the top on a phone); it opens again on the page you closed it on.
 ## The Help menu
 
 The `?` in the corner of the rail's foot, beside the engine lines, opens a menu of things
-reached for mid-task: **Appearance**, the theme as a quick switch; **Keyboard shortcuts**; **Assistant**,
-the page that connects an AI assistant, or switches it on while it is off (where this
-installation serves one); **Manual for
+reached for mid-task: **Appearance**, the theme as a quick switch; **Keyboard shortcuts**; **Manual for
 this page**, which opens this manual at the chapter about the screen you are on; **Show the
 tour again**; and, as small print, the version with a link to what changed and to the
 source.

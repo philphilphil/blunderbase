@@ -7,6 +7,11 @@
  * other half of every capacity question: its threads are multiplied there. The editor is
  * `EngineDetail`, unchanged in what it allows; a runner's or a browser's engine stays
  * read-mostly exactly as it was, since its truth is the other machine's.
+ *
+ * An engine that cannot run says why here, in full. The sentence used to stand only in
+ * "What runs what", under the role — a path three lines long above a pane that showed a
+ * green dot and nothing wrong. The fault is the engine's and so is the fix, so the
+ * sentence is here and the role card links to it.
  */
 import { Trans } from '@lingui/react/macro'
 
@@ -25,6 +30,7 @@ export function EnginePane({
   host,
   hostKnown,
   roles = NO_ROLES,
+  problem,
   machine,
   onDeleted,
 }: {
@@ -32,6 +38,13 @@ export function EnginePane({
   host?: EngineHost
   hostKnown: boolean
   roles?: EngineRoles
+  /**
+   * Why this engine cannot do its work, in the backend's sentence: its own
+   * (`engine.problem`, a binary that is gone) or the one its role is refused with
+   * (switched off, its runner away). "What runs what" says only that the role is down
+   * and links here.
+   */
+  problem?: string | null
   /** The machine the list puts it under; unknown until `/runners/status` has answered. */
   machine?: Machine
   onDeleted: () => void
@@ -68,6 +81,20 @@ export function EnginePane({
           </p>
         ) : null}
       </div>
+      {/*
+        The whole sentence, path and all, above the editor that fixes it: the path is the
+        field a missing binary is repaired in, and the switch the one for an engine that is
+        off. The colours are the broken role card's, so the two read as one fault.
+      */}
+      {problem ? (
+        <p
+          role="alert"
+          data-testid="engine-problem"
+          className="rounded-lg border border-mistake/28 bg-mistake/5 px-3 py-2.5 text-label leading-[1.5] break-words text-mistake"
+        >
+          {problem}
+        </p>
+      ) : null}
       <EngineDetail
         key={engine.id}
         engine={engine}

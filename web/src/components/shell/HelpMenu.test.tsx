@@ -189,14 +189,12 @@ describe('HelpMenu', () => {
     expect(keys.querySelector('kbd')).toHaveTextContent('?')
   })
 
-  it('carries the assistant and help, and nothing about the session or the accounts', async () => {
+  it('carries help, and nothing about the session, the accounts or the assistant', async () => {
     draw()
     await openMenu()
 
-    expect(screen.getByRole('menuitem', { name: /^assistant$/i })).toHaveAttribute(
-      'href',
-      '/assistant',
-    )
+    // The MCP setup is Settings › AI / MCP, a row of the rail.
+    expect(screen.queryByRole('menuitem', { name: /assistant|mcp/i })).not.toBeInTheDocument()
     const manual = screen.getByRole('menuitem', { name: /^manual$/i })
     expect(manual).toHaveAttribute('href', '/manual/')
     expect(manual).toHaveAttribute('target', '_blank')
@@ -209,17 +207,4 @@ describe('HelpMenu', () => {
     expect(screen.queryByRole('menuitem', { name: /settings/i })).not.toBeInTheDocument()
   })
 
-  it('leaves the assistant out where the installation serves no MCP', async () => {
-    routes['GET /api/auth/status'] = () =>
-      json(200, {
-        setup_required: false,
-        authenticated: true,
-        capabilities: { password_auth: false, mcp: false, remote_runners: true, read_only: true },
-      })
-    draw()
-    await openMenu()
-
-    expect(screen.queryByRole('menuitem', { name: /^assistant$/i })).not.toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: /show the tour again/i })).toBeInTheDocument()
-  })
 })

@@ -224,13 +224,14 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
     like Library's, and Compute is gone, its two pages folded in; Machines was a seventh
     until 2026-12-10, when it merged into Engines. The foot is one block: the
     engine lines, each a link to Settings › Engines, with a `?` square opening the **Help**
-    menu (Appearance as a shortcut, Keyboard shortcuts, Assistant, the manual, the tour and
-    the version) and the connection dot after it in the bottom-right corner, the last engine
+    menu (Appearance as a shortcut, Keyboard shortcuts, the manual, the tour and
+    the version; the MCP setup it once held is Settings › AI / MCP, listed while the
+    assistant is on) and the connection dot after it in the bottom-right corner, the last engine
     line level with the square. Settings first went in the foot because a fifth row under
     Data & compute overflowed the 900px fit; the owner then moved the no-scroll target to
     full HD.) Only the middle scrolls, and at 1920×1080 with any one fold open it does not;
     the worst case, Settings open with all seven pages (six since the merge, so a row
-    less), was about 1007px, so a 900px window scrolled it by about three rows. On a phone the bar spans
+    less, then seven again with AI / MCP), is 1049px, so a 900px window scrolls it by about four rows. On a phone the bar spans
     the window with ☰ (or a `‹ Parent` back link on a detail page, `SetPageChrome`'s
     `back`), the title, the switch without its word, and search as an icon; the page's
     actions stand in a row under it (`PhoneActions`); the drawer is the rail in the same

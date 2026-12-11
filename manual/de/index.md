@@ -48,8 +48,8 @@ Reihenfolge.
   auf denen sie laufen, ausführlich unter Betrieb beschrieben; das Passwort; dazu der
   Schalter Engine ausblenden, Bretteinstellungen, das Hilfemenü, die Tour und die
   Tastenkürzel.
-- [Dein KI-Assistent](guide/coach.md) – einen MCP-Client verbinden und was er kann. Er wird
-  über das Hilfemenü erreicht, nicht über die Seitenleiste, und steht deshalb am Schluss.
+- [Dein KI-Assistent](guide/coach.md) – einen MCP-Client verbinden und was er kann. Seine
+  Seite ist Einstellungen › KI / MCP; es gibt sie, sobald der Assistent eingeschaltet ist.
 
 ## Betrieb { #operate }
 

@@ -78,7 +78,7 @@ export function SetupPage() {
       <p className="rounded-md border border-line bg-elevated px-3 py-2.5 text-label leading-[1.6] text-dim">
         <Trans>
           This password signs you into Blunderbase. To connect an assistant, create a
-          separate MCP key on the Assistant page after setup.
+          separate MCP key under Settings › AI / MCP after setup.
         </Trans>
       </p>
     </AuthScreen>

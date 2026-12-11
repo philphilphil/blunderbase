@@ -1,17 +1,17 @@
 # Your AI assistant
 
-## What is the assistant page?
+## What is the AI / MCP page? { #what-is-the-assistant-page }
 
-Blunderbase includes no AI of its own. **Assistant** is where you connect the one you
-already use: any client that speaks MCP. Blunderbase serves streamable HTTP at `/mcp` on
-the same address your browser is on, so the assistant reads the database the app reads —
-your games, not generalities. **Assistant** is in the Help menu, the `?` at the foot of the
-rail, and in the command palette.
+Blunderbase includes no AI of its own. **Settings › AI / MCP** is where you connect the
+one you already use: any client that speaks MCP. Blunderbase serves streamable HTTP at
+`/mcp` on the same address your browser is on, so the assistant reads the database the app
+reads — your games, not generalities. **AI / MCP** is listed under **Settings** in the
+sidebar, and in the command palette, once the assistant is switched on.
 
 The assistant is off on a new installation. While it is off, `/mcp` turns every client
-away, no key can be minted, and **Assistant** says what the assistant is and has a
-**Turn on the assistant** button; the same switch is under **Settings › Features**, see
-[Features](settings.md#features). It takes effect at once, without a restart. Switching it
+away, no key can be minted, and there is no **AI / MCP** page. Switch **AI assistant** on
+under **Settings › Features**, see [Features](settings.md#features), and the page appears
+under Settings. It takes effect at once, without a restart. Switching it
 off again keeps the keys you minted; they work again once it is back on.
 
 ## Mint a key
@@ -30,7 +30,7 @@ block.
 
 ## In the desktop app
 
-The desktop application has the same **Assistant** page, and its snippets carry the
+The desktop application has the same **AI / MCP** page, and its snippets carry the
 address the app runs on, `http://127.0.0.1:<port>/mcp`. Two things are different from a
 server installation, and the page says both:
 
@@ -41,7 +41,7 @@ server installation, and the page says both:
 
 The app keeps its port from one launch to the next, so a client you set up once keeps
 working. If another program has taken that port by the time Blunderbase starts, the app
-picks a new one. **Assistant** then shows the new address, and every client needs it in
+picks a new one. **AI / MCP** then shows the new address, and every client needs it in
 place of the old one; the key stays valid.
 
 Which clients can use it:
@@ -80,7 +80,7 @@ Which clients can use it:
   }
   ```
 
-  Put in the port from **Assistant** and a key you minted there, then quit and restart
+  Put in the port from **AI / MCP** and a key you minted there, then quit and restart
   Claude. The key sits in `env` rather than in the arguments because Claude on Windows
   does not pass spaces inside an argument through intact.
 

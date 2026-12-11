@@ -217,16 +217,6 @@ describe('McpPage', () => {
     )
   })
 
-  it('points at the import page for a database with nothing in it yet', async () => {
-    stubFetch({ 'GET /mcp-keys': [] })
-    renderPage(<McpPage />)
-
-    expect(await screen.findByRole('link', { name: 'Import some games' })).toHaveAttribute(
-      'href',
-      '/library/import',
-    )
-  })
-
   it('says the password cannot connect a client on a server, and nothing about an open app', async () => {
     stubFetch({ 'GET /mcp-keys': [] })
     renderPage(<McpPage />)
@@ -271,44 +261,3 @@ describe('McpPage', () => {
   })
 })
 
-describe('McpPage with the assistant switched off', () => {
-  const OFF = { maia_target_elo: 2000, maia_elos: [2000], analysis_nodes: 123_000 }
-
-  it('says what the assistant is and offers to turn it on, with no keys or snippets', async () => {
-    const fetchMock = stubFetch({ 'GET /settings': OFF, 'GET /mcp-keys': [LAPTOP] })
-    renderPage(<McpPage />)
-
-    expect(
-      await screen.findByRole('heading', { name: 'The AI assistant is off' }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Turn on the assistant' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Settings › Features' })).toHaveAttribute(
-      'href',
-      '/settings/features',
-    )
-    // The tour's assistant step still finds its anchor.
-    expect(document.querySelector('[data-tour="assistant"]')).not.toBeNull()
-    expect(screen.queryByRole('button', { name: /Copy config/ })).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('New key name')).not.toBeInTheDocument()
-    expect(requested(fetchMock)).not.toContain('GET /mcp-keys')
-  })
-
-  it('turns it on in place, sending the whole settings record', async () => {
-    const fetchMock = stubFetch({
-      'GET /settings': OFF,
-      'PUT /settings': { ...OFF, assistant_enabled: 1 },
-      'GET /mcp-keys': [],
-    })
-    renderPage(<McpPage />)
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Turn on the assistant' }))
-
-    await waitFor(() => expect(requested(fetchMock)).toContain('PUT /settings'))
-    const put = fetchMock.mock.calls.find(([input, init]) => routeKey(input, init) === 'PUT /settings')
-    const body = JSON.parse(String(put![1]!.body))
-    // A PUT is a replace: the analysis budget rides along rather than being cleared.
-    expect(body).toMatchObject({ assistant_enabled: 1, analysis_nodes: 123_000 })
-    // The answer lands in the settings cache, and the page becomes the keys page.
-    expect(await screen.findByLabelText('New key name')).toBeInTheDocument()
-  })
-})

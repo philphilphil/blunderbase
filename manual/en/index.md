@@ -49,7 +49,7 @@ One chapter per entry in the app's sidebar, in the sidebar's order.
   in full under Operate; the password; and the Hide engine switch, board preferences, the
   Help menu, the tour and the keyboard shortcuts.
 - [Your AI assistant](guide/coach.md) — connecting an MCP client and what it can ask.
-  Reached from the Help menu rather than the sidebar, so it comes last.
+  Its page is Settings › AI / MCP, there once the assistant is switched on.
 
 ## Operate
 

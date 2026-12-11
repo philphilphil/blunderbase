@@ -6,7 +6,7 @@
  * element to appear, and if it has not within `ANCHOR_WAIT_MS` the step is dropped and the
  * tour moves on in whichever direction it was already going. That is what makes the tour
  * safe on an install where half of it does not apply yet: an empty library has no game to
- * open, a deployment with the assistant switched off has no page to point at, and neither
+ * open, a deployment that serves no MCP has no page to point at, and neither
  * is an error — the counter is over the steps that can actually be shown.
  *
  * Whether the tour has been seen is a row on the deployment (`GET /settings/tour`), so it
@@ -29,7 +29,8 @@ import {
 } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-import { useGames, useSetTourSeen, useTourState } from '@/lib/api/queries'
+import { featureOn } from '@/lib/api/appSettings'
+import { useAppSettings, useGames, useSetTourSeen, useTourState } from '@/lib/api/queries'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 
 import { readDemoTourSeen, writeDemoTourSeen } from './demoSeen'
@@ -94,10 +95,19 @@ export function TourProvider({ children }: { children: ReactNode }) {
   // MCP switched off has no assistant page, and the demo has no engines page worth the
   // name: each is a step skipped rather than a route that redirects out from under the
   // coachmark.
-  const context = useMemo(() => ({ latestGameId, mcp, demo }), [latestGameId, mcp, demo])
+  // The assistant's step lives on its own page once it is switched on and on the switch
+  // (Settings › Features) until then. The rail reads the same settings on every screen, so
+  // this is the cache answering, not a request of the tour's own.
+  const settings = useAppSettings()
+  const assistant = featureOn(settings.data, 'assistant_enabled')
+  const context = useMemo(
+    () => ({ latestGameId, mcp, assistant, demo }),
+    [latestGameId, mcp, assistant, demo],
+  )
   // A step is only resolved once the library has answered; otherwise the board step would
-  // be skipped for an empty library before the first page of games had landed.
-  const contextReady = !running || !games.isPending
+  // be skipped for an empty library before the first page of games had landed. The same
+  // for the settings: a guess of "off" would send the last step to the wrong page.
+  const contextReady = !running || (!games.isPending && !settings.isPending)
 
   const stored = useTourState({ enabled: !demo })
   // The mutation's `mutate` rather than the mutation: the object is new on every render,

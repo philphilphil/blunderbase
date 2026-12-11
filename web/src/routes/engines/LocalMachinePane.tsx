@@ -229,21 +229,6 @@ export function LocalMachinePane({
               )}
             </div>
           </div>
-          <p className="text-meta leading-[1.5] text-dim-2">
-            {correspondenceOn ? (
-              <Trans>
-                The passes, the tasks, the analysis boards and the correspondence searches
-                share this number — a search holds one for as long as it runs, and the queue
-                waits behind it. Saving applies the number at once; a lower one lets the runs
-                in flight finish first.
-              </Trans>
-            ) : (
-              <Trans>
-                The analysis passes and the analysis boards share this number. Saving applies
-                the number at once; a lower one lets the runs in flight finish first.
-              </Trans>
-            )}
-          </p>
           {save.isError ? (
             <p role="alert" className="text-label text-blunder">
               {save.error.message}

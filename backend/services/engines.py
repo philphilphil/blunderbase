@@ -794,10 +794,24 @@ def role_status(session: Session, role: EngineRole) -> RoleStatus:
                 status, reason=f"{engine.label!r} runs on {where}, which is not connected"
             )
         return replace(status, available=True)
-    if not binary_present(engine.path):
-        what = "the model" if engine.kind is EngineKind.MAIA else "the binary"
-        return replace(status, reason=f"{what} for {engine.label!r} is no longer at {engine.path}")
+    missing = missing_binary_reason(engine.label, engine.kind, engine.path)
+    if missing is not None:
+        return replace(status, reason=missing)
     return replace(status, available=True)
+
+
+def missing_binary_reason(label: str, kind: EngineKind, path: str) -> str | None:
+    """Why a local engine cannot start, or None when its binary is where the row says.
+
+    A fact about the engine, whatever it is assigned to: `role_status` says it for the role
+    that engine holds, and `GET /engines` says it on the engine's own row
+    (`EngineResponse.problem`), so the page can show the sentence where the path is edited.
+    Only meaningful for an engine on this host: a runner's path is on another filesystem.
+    """
+    if binary_present(path):
+        return None
+    what = "the model" if kind is EngineKind.MAIA else "the binary"
+    return f"{what} for {label!r} is no longer at {path}"
 
 
 def set_role_engine(session: Session, role: EngineRole, engine_id: int | None) -> Engine | None:

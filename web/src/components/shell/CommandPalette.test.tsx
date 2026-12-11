@@ -312,18 +312,25 @@ describe('the ⌘K palette', () => {
     )
   })
 
-  it('keeps the Assistant page while the assistant is off, where there is MCP at all', async () => {
+  it('offers AI / MCP only while the assistant is on, where there is MCP at all', async () => {
     const user = userEvent.setup()
-    const server = draw()
+    const off = draw()
     await user.keyboard('{Meta>}k{/Meta}')
-    await user.keyboard('assistant')
-    expect(screen.getByRole('option', { name: /^Assistant/ })).toBeInTheDocument()
-    server.unmount()
+    await user.keyboard('mcp')
+    expect(screen.queryByRole('option', { name: /^AI \/ MCP/ })).not.toBeInTheDocument()
+    off.unmount()
 
-    draw(EMPTY, [], '/games', { ...SERVER_CAPABILITIES, mcp: false })
+    const on = draw(EMPTY, [], '/games', SERVER_CAPABILITIES, { assistant_enabled: 1 })
     await user.keyboard('{Meta>}k{/Meta}')
+    // What the page was called still finds it.
     await user.keyboard('assistant')
-    expect(screen.queryByRole('option', { name: /^Assistant/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /^AI \/ MCP/ })).toBeInTheDocument()
+    on.unmount()
+
+    draw(EMPTY, [], '/games', { ...SERVER_CAPABILITIES, mcp: false }, { assistant_enabled: 1 })
+    await user.keyboard('{Meta>}k{/Meta}')
+    await user.keyboard('mcp')
+    expect(screen.queryByRole('option', { name: /^AI \/ MCP/ })).not.toBeInTheDocument()
   })
 
   it('keeps the library’s sort when it opens a saved filter from the library', async () => {

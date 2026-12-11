@@ -30,7 +30,8 @@ Der letzte Eintrag der Liste ist **Einstellungen**: Er öffnet die
 [Einstellungsseiten](settings.md) und listet sie unter sich auf, darunter eine
 Seite für die Engines und die Maschinen, auf denen sie laufen. Ist das Fenster niedriger als Full HD, rollt die Liste, solange
 sie offen sind. Unten in der Leiste stehen deine eingeschalteten Engines, eine pro Zeile,
-jede mit einem grünen Punkt. Ausgeschaltete Engines fehlen hier; sind alle ausgeschaltet,
+jede mit einem grünen Punkt – orange, wenn ihr Programm oder Modell nicht mehr unter ihrem
+Pfad liegt. Ausgeschaltete Engines fehlen hier; sind alle ausgeschaltet,
 steht dort in einer grauen Zeile **Keine Engine eingeschaltet**. Jede dieser Zeilen führt
 zu **Einstellungen › Engines**. Ist [Fernschach](correspondence.md) eingeschaltet und läuft
 eine Suche, zeigt eine Zeile **Fernschach** darunter die belegten Plätze (`1/2`), und

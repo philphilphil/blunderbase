@@ -142,7 +142,7 @@ Proxy und nicht der Besucher. Dann gehört das `real_ip`-Modul von nginx dazu
 ## Nachprüfen { #check-it }
 
 Der MCP-Endpunkt durch den Proxy ist `https://<dein Host>/mcp`, und der Header lautet
-`Authorization: Bearer <ein Schlüssel von der Seite Assistent>`. Zwei
+`Authorization: Bearer <ein Schlüssel aus Einstellungen › KI / MCP>`. Zwei
 curl-Aufrufe sagen dir, ob der Proxy aus dem Weg gegangen ist.
 
 ```console
@@ -170,7 +170,7 @@ Was die Fehler bedeuten:
 |---|---|
 | `301` oder `307` auf `/mcp/` | Regel 3: ein Rewrite oder eine Umleitung auf den abschließenden Schrägstrich im Proxy |
 | `200` mit HTML | Die Anfrage ist beim Fallback der Web-App gelandet, nicht bei `/mcp` – die location trifft nicht |
-| `401` mit einem Schlüssel, von dem du weißt, dass er stimmt | Regel 1: Der Header kommt nicht an – oder der Schlüssel wurde unter Assistent widerrufen |
+| `401` mit einem Schlüssel, von dem du weißt, dass er stimmt | Regel 1: Der Header kommt nicht an – oder der Schlüssel wurde unter KI / MCP widerrufen |
 | `403` mit `assistant_disabled` | Der Proxy ist in Ordnung: Der KI-Assistent ist unter **Einstellungen › Funktionen** ausgeschaltet |
 | Der zweite curl-Aufruf hängt ohne Ausgabe | Regel 2: Die Antwort wird gepuffert |
 | `502` nach genau 60s | Ein Read-Timeout kürzer als der längste MCP-Tool-Aufruf |
@@ -179,7 +179,7 @@ Dann trag ihn in einem Client ein:
 
 ```bash
 claude mcp add --transport http blunderbase https://blunderbase.example.com/mcp \
-  --header "Authorization: Bearer <a key from Assistant>"
+  --header "Authorization: Bearer <ein Schlüssel aus Einstellungen › KI / MCP>"
 ```
 
 ## Einstellungen, die hier zählen { #settings-worth-knowing }

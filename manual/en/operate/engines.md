@@ -40,20 +40,25 @@ installed, which engine does which job, and how much runs at once. **Add an engi
 button in the title bar.
 
 *What runs what* is at the top and always in view: a picker each for **Analysis** and
-**Human moves**, each with a line saying what the job is, naming the engine assigned to it
-and, when it cannot run, saying why in words.
+**Human moves**, each with a line saying what the job is and naming the engine assigned to
+it. When that engine cannot run, the picker turns orange and says so, with **See why on the
+engine**, a link to the engine's pane, where the reason is written out.
 
 Under it the page is split in two. On the left is a list: each machine is a heading row
 with its engines as rows under it — the machine Blunderbase runs on, then, wherever remote
 runners are available (everywhere but the desktop app), this browser and each remote
-runner. A machine's row shows how much of it is in use (`3/6`); an engine's row shows the
+runner. A machine's row says how many runs are in progress on it (*2 running*) while there are any,
+and nothing at rest; an engine's row shows the
 job it holds, **Analysis** or **Human moves**, or *off* when it is switched off. On the
 right is whatever is selected in the list. The machine Blunderbase runs on
 is selected when you arrive; what its pane holds, and the panes of this browser and of a
 runner, is in [Machines](runners.md#the-machine-panes).
 
 An engine's row opens its pane, the engine's editor, headed with the machine it runs on as
-a link to that machine's pane. The **Enabled** switch turns the engine on and off; **Save
+a link to that machine's pane. An engine that cannot run says why in an orange line above
+the editor: its binary or model is no longer at its path (the header then reads *Not found*
+in place of *On*, whether or not the engine holds a job), it is switched off while a job is
+assigned to it, or its runner is not connected. The **Enabled** switch turns the engine on and off; **Save
 changes** keeps an edited name, path or option; **Remove engine…**, in red, asks before it
 deletes the row, and only **Remove** in its place does. `Threads` and `Hash` are the
 engine's own options, in its pane: they are what one *process* of the engine costs. On an
@@ -115,11 +120,16 @@ What each role costs and when it runs is [Analysis](../guide/analysis.md).
 
 ## Testing an engine
 
-In an engine's pane, open **More settings**.
+**Probe**, beside **Path** in an engine's pane, starts whatever is in the field and says
+what answered: the engine's name and how many options it declares, or why it did not start.
+It checks the path as typed, so you can try a new one before **Save changes**. Use it also
+after the engine is upgraded: it re-reads the options the binary declares. A Maia model
+loads its network first, so its probe takes a while.
 
-- **Probe** re-reads the binary's declared options. Use it after the engine is upgraded.
-  The search field above the list narrows it by name, and **Only set** shows only the
-  options this engine stores.
+The rest is under **More settings** in the pane.
+
+- **UCI options** lists what the binary declares. The search field above the list narrows
+  it by name, and **Only set** shows only the options this engine stores.
 - **Test run** searches one position with this engine and shows what came back. Set the
   **Position**, **Nodes** and **Lines**; a Maia engine offers **Ratings** instead.
 

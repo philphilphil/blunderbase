@@ -70,8 +70,8 @@ function PasswordRoute({ children }: { children: ReactNode }) {
  * An optional feature's screens exist only while the owner has it switched on under
  * Settings › Features — the same shape as `McpRoute` above, with the deployment's own
  * setting in place of a runtime capability. Correspondence (its screens and its settings
- * page) is behind one, and so is the repertoire's page; the Assistant page is not, because it is where the owner learns what
- * the assistant is and turns it on, and neither is the Board, which is an analysis board
+ * page) is behind one, and so are the repertoire's page and the assistant's keys and
+ * client setup (Settings › AI / MCP); the Board is not, because it is an analysis board
  * first and only shows the assistant's panels while it is on.
  *
  * Off lands on Features rather than on the dashboard: whoever followed a bookmark to
@@ -86,7 +86,7 @@ function FeatureRoute({
   feature,
   children,
 }: {
-  feature: 'correspondence' | 'repertoire'
+  feature: 'correspondence' | 'repertoire' | 'assistant'
   children: ReactNode
 }) {
   const features = useFeatures()
@@ -172,15 +172,20 @@ export const routes: RouteObject[] = [
           </PasswordRoute>
         ),
       },
-      // `/mcp` is the server itself, so the human-facing setup page uses `/assistant`.
+      // `/mcp` is the server itself, so the human-facing setup page is Settings › AI / MCP.
+      // It was `/assistant` while the Help menu held it; bookmarks and the manual's old
+      // links keep landing on it.
       {
-        path: 'assistant',
+        path: 'settings/ai',
         element: (
           <McpRoute>
-            <McpPage />
+            <FeatureRoute feature="assistant">
+              <McpPage />
+            </FeatureRoute>
           </McpRoute>
         ),
       },
+      { path: 'assistant', element: <Navigate to="/settings/ai" replace /> },
       // The shared analysis board. It was `/live` while it was only the assistant's; the
       // old address keeps working for bookmarks and the manual's old links.
       { path: 'board', element: <BoardPage /> },

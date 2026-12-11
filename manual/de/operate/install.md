@@ -128,8 +128,8 @@ antwortet `401 setup_required`. Es gibt keine Registrierung und kein zweites Kon
 Besitzer, ein Passwort.
 
 Das Passwort muss mindestens acht Zeichen haben. Für MCP schaltest du unter **Einstellungen
-› Funktionen** den KI-Assistenten ein und erzeugst einen eigenen Schlüssel auf der Seite
-**Assistent**.
+› Funktionen** den KI-Assistenten ein und erzeugst einen eigenen Schlüssel unter
+**Einstellungen › KI / MCP**.
 
 Eine frische Installation startet mit Fernschach und KI-Assistent ausgeschaltet; beides ist
 je ein Schalter unter **Einstellungen › Funktionen**
@@ -192,10 +192,10 @@ Eine Passwortänderung meldet jeden anderen Browser ab. MCP-Schlüssel funktioni
 ## Wie sich ein MCP-Client authentifiziert { #how-an-mcp-client-authenticates }
 
 `/mcp`, das `serve` neben der Web-App ausliefert, ist der einzige Weg hinein, und es nimmt
-genau eines an: einen Schlüssel, den du auf der Seite **Assistent** erzeugt hast. Einen
+genau eines an: einen Schlüssel, den du unter **Einstellungen › KI / MCP** erzeugt hast. Einen
 Schlüssel aus der Umgebung gibt es nicht, einen eigenen MCP-Prozess auch nicht.
 
-Das Passwort des Besitzers wird nicht akzeptiert. Erzeuge unter **Assistent** je Client
+Das Passwort des Besitzers wird nicht akzeptiert. Erzeuge unter **KI / MCP** je Client
 einen Schlüssel; er funktioniert sofort, ohne Neustart. Schlüssel sehen aus wie `bb_mcp_…`, werden als SHA-256-Hash gespeichert, genau
 einmal angezeigt und einzeln widerrufen – einen zu löschen meldet diesen Client ab und
 sonst nichts. Die Liste zeigt, wann jeder Schlüssel zuletzt benutzt wurde.
@@ -205,7 +205,7 @@ Anmeldeversuche im Browser.
 
 Ein Schlüssel gilt nur, solange der KI-Assistent unter **Einstellungen › Funktionen**
 eingeschaltet ist. Ist er aus, bekommt ein richtiger Schlüssel `403 assistant_disabled` und
-ein falscher das übliche `401`, und die Seite **Assistent** erzeugt keine Schlüssel. Der
+ein falscher das übliche `401`, und die Seite **KI / MCP**, auf der Schlüssel entstehen, ist weg. Der
 Schalter wird bei jeder Anfrage gelesen, ein Neustart ist also nicht nötig.
 
 Einen Client anzuschließen steht unter [Dein KI-Assistent](../guide/coach.md).

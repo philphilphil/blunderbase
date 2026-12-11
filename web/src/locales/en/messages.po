@@ -14,6 +14,7 @@ msgstr ""
 "Plural-Forms: \n"
 
 #: src/app/router.tsx
+#: src/routes/engines/machines.ts
 msgid "Not found"
 msgstr "Not found"
 
@@ -1143,6 +1144,7 @@ msgstr "coverage, backfills and what they cost"
 #: src/components/shell/SideNav.tsx
 #: src/routes/engines/DemoEngines.tsx
 #: src/routes/engines/EnginesPage.tsx
+#: src/routes/mcp/McpPage.tsx
 #: src/routes/settings/AccountSettings.tsx
 #: src/routes/settings/AnalysisSettings.tsx
 #: src/routes/settings/CorrespondenceSettings.tsx
@@ -1180,6 +1182,16 @@ msgstr "Correspondence settings"
 #: src/components/shell/CommandPalette.tsx
 msgid "what searches and tasks start from"
 msgstr "what searches and tasks start from"
+
+#: src/components/shell/CommandPalette.tsx
+#: src/components/shell/SideNav.tsx
+#: src/routes/mcp/McpPage.tsx
+msgid "AI / MCP"
+msgstr "AI / MCP"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "the assistant's MCP keys and client setup"
+msgstr "the assistant's MCP keys and client setup"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
@@ -1223,17 +1235,6 @@ msgstr "Manage Library"
 #: src/components/shell/CommandPalette.tsx
 msgid "export or reset"
 msgstr "export or reset"
-
-#: src/components/shell/CommandPalette.tsx
-#: src/components/shell/HelpMenu.tsx
-#: src/routes/mcp/McpPage.tsx
-#: src/routes/notes/filters.ts
-msgid "Assistant"
-msgstr "Assistant"
-
-#: src/components/shell/CommandPalette.tsx
-msgid "MCP keys and client setup"
-msgstr "MCP keys and client setup"
 
 #: src/components/shell/CommandPalette.tsx
 msgid "stats report"
@@ -1521,6 +1522,10 @@ msgstr "No engines"
 #: src/components/shell/SideNav.tsx
 msgid "No engine enabled"
 msgstr "No engine enabled"
+
+#: src/components/shell/SideNav.tsx
+msgid "{name}, not found — Settings › Engines"
+msgstr "{name}, not found — Settings › Engines"
 
 #: src/components/shell/SideNav.tsx
 msgid "{name}, enabled — Settings › Engines"
@@ -2552,8 +2557,8 @@ msgid "Set the password and sign in"
 msgstr "Set the password and sign in"
 
 #: src/routes/auth/SetupPage.tsx
-msgid "This password signs you into Blunderbase. To connect an assistant, create a separate MCP key on the Assistant page after setup."
-msgstr "This password signs you into Blunderbase. To connect an assistant, create a separate MCP key on the Assistant page after setup."
+msgid "This password signs you into Blunderbase. To connect an assistant, create a separate MCP key under Settings › AI / MCP after setup."
+msgstr "This password signs you into Blunderbase. To connect an assistant, create a separate MCP key under Settings › AI / MCP after setup."
 
 #: src/routes/auth/password.ts
 msgid "a password has to be at least {minimum} characters"
@@ -4641,10 +4646,12 @@ msgid "Probe"
 msgstr "Probe"
 
 #: src/routes/engines/AddEngineForm.tsx
+#: src/routes/engines/EngineDetail.tsx
 msgid "That binary could not be started."
 msgstr "That binary could not be started."
 
 #: src/routes/engines/AddEngineForm.tsx
+#: src/routes/engines/EngineDetail.tsx
 msgid "unnamed engine"
 msgstr "unnamed engine"
 
@@ -4896,6 +4903,15 @@ msgid "Where it runs"
 msgstr "Where it runs"
 
 #: src/routes/engines/EngineDetail.tsx
+msgid "Probing the binary"
+msgstr "Probing the binary"
+
+#. placeholder {0}: check.data.options?.length ?? 0
+#: src/routes/engines/EngineDetail.tsx
+msgid "{0, plural, one {# option} other {# options}}"
+msgstr "{0, plural, one {# option} other {# options}}"
+
+#: src/routes/engines/EngineDetail.tsx
 msgid "The build ships with Blunderbase and is loaded by the tab itself. There is no file on any machine."
 msgstr "The build ships with Blunderbase and is loaded by the tab itself. There is no file on any machine."
 
@@ -4904,8 +4920,12 @@ msgid "A path on {runnerName}, not here."
 msgstr "A path on {runnerName}, not here."
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "A file, a command line with arguments, or a name on PATH. Saving a new path re-probes the binary."
-msgstr "A file, a command line with arguments, or a name on PATH. Saving a new path re-probes the binary."
+msgid "A file, a command line with arguments, or a name on PATH. Probe starts it to check the path; a Maia model loads its network first, which takes a while."
+msgstr "A file, a command line with arguments, or a name on PATH. Probe starts it to check the path; a Maia model loads its network first, which takes a while."
+
+#: src/routes/engines/EngineDetail.tsx
+msgid "A file, a command line with arguments, or a name on PATH. Probe starts it to check the path."
+msgstr "A file, a command line with arguments, or a name on PATH. Probe starts it to check the path."
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Threads"
@@ -4914,10 +4934,6 @@ msgstr "Threads"
 #: src/routes/engines/EngineDetail.tsx
 msgid "Hash"
 msgstr "Hash"
-
-#: src/routes/engines/EngineDetail.tsx
-msgid "Probing the binary"
-msgstr "Probing the binary"
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "The binary could not be probed."
@@ -4964,12 +4980,12 @@ msgid "Options come from the runner’s own probe."
 msgstr "Options come from the runner’s own probe."
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "Probing a Maia model loads its network first, which takes a while — press Probe when you want to edit its options."
-msgstr "Probing a Maia model loads its network first, which takes a while — press Probe when you want to edit its options."
+msgid "Probing a Maia model loads its network first, which takes a while — press Probe beside the path when you want to edit its options."
+msgstr "Probing a Maia model loads its network first, which takes a while — press Probe beside the path when you want to edit its options."
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "Press Probe to read what this binary declares."
-msgstr "Press Probe to read what this binary declares."
+msgid "Press Probe beside the path to read what this binary declares."
+msgstr "Press Probe beside the path to read what this binary declares."
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Test run"
@@ -5119,14 +5135,6 @@ msgid "Set by BLUNDERBASE_ANALYSIS_CONCURRENCY"
 msgstr "Set by BLUNDERBASE_ANALYSIS_CONCURRENCY"
 
 #: src/routes/engines/LocalMachinePane.tsx
-msgid "The passes, the tasks, the analysis boards and the correspondence searches share this number — a search holds one for as long as it runs, and the queue waits behind it. Saving applies the number at once; a lower one lets the runs in flight finish first."
-msgstr "The passes, the tasks, the analysis boards and the correspondence searches share this number — a search holds one for as long as it runs, and the queue waits behind it. Saving applies the number at once; a lower one lets the runs in flight finish first."
-
-#: src/routes/engines/LocalMachinePane.tsx
-msgid "The analysis passes and the analysis boards share this number. Saving applies the number at once; a lower one lets the runs in flight finish first."
-msgstr "The analysis passes and the analysis boards share this number. Saving applies the number at once; a lower one lets the runs in flight finish first."
-
-#: src/routes/engines/LocalMachinePane.tsx
 msgid "{processes} at once × {threads} threads = <0>{total} threads</0> · {coresLabel}"
 msgstr "{processes} at once × {threads} threads = <0>{total} threads</0> · {coresLabel}"
 
@@ -5196,6 +5204,11 @@ msgstr "The engine list could not be read."
 #: src/routes/engines/MachineList.tsx
 msgid "Which machine runs what could not be read."
 msgstr "Which machine runs what could not be read."
+
+#. placeholder {0}: machine.running
+#: src/routes/engines/MachineList.tsx
+msgid "{0} running"
+msgstr "{0} running"
 
 #: src/routes/engines/OptionsEditor.tsx
 msgid "set per analysis"
@@ -5285,6 +5298,10 @@ msgstr "Nothing assigned"
 #: src/routes/engines/RolesForm.tsx
 msgid "engine {assigned}"
 msgstr "engine {assigned}"
+
+#: src/routes/engines/RolesForm.tsx
+msgid "{engineName} cannot run. <0>See why on the engine</0>"
+msgstr "{engineName} cannot run. <0>See why on the engine</0>"
 
 #: src/routes/engines/RolesForm.tsx
 msgid "What runs what could not be read — {reason}"
@@ -7867,22 +7884,6 @@ msgid "Create"
 msgstr "Create"
 
 #: src/routes/mcp/McpPage.tsx
-msgid "The AI assistant is off"
-msgstr "The AI assistant is off"
-
-#: src/routes/mcp/McpPage.tsx
-msgid "Blunderbase has no AI of its own. Switch this on and the assistant you already use — Claude, or any client that speaks MCP — reads this database the way the app does: your games, the engine’s verdicts, your notes — and writes notes back."
-msgstr "Blunderbase has no AI of its own. Switch this on and the assistant you already use — Claude, or any client that speaks MCP — reads this database the way the app does: your games, the engine’s verdicts, your notes — and writes notes back."
-
-#: src/routes/mcp/McpPage.tsx
-msgid "Turn on the assistant"
-msgstr "Turn on the assistant"
-
-#: src/routes/mcp/McpPage.tsx
-msgid "or see every optional part under <0>Settings › Features</0>"
-msgstr "or see every optional part under <0>Settings › Features</0>"
-
-#: src/routes/mcp/McpPage.tsx
 msgid "Connect a client"
 msgstr "Connect a client"
 
@@ -7933,10 +7934,6 @@ msgstr "The server answers only while the Blunderbase app is open. Its address i
 #: src/routes/mcp/McpPage.tsx
 msgid "Only a key minted here connects an MCP client; your password cannot be used."
 msgstr "Only a key minted here connects an MCP client; your password cannot be used."
-
-#: src/routes/mcp/McpPage.tsx
-msgid "Nothing to query yet? <0>Import some games</0> first — the coach only knows what the database holds."
-msgstr "Nothing to query yet? <0>Import some games</0> first — the coach only knows what the database holds."
 
 #: src/routes/notes/NotesPage.tsx
 msgid "How to show the notes"
@@ -8234,6 +8231,10 @@ msgstr "Drawn"
 #: src/routes/notes/filters.ts
 msgid "In the app"
 msgstr "In the app"
+
+#: src/routes/notes/filters.ts
+msgid "Assistant"
+msgstr "Assistant"
 
 #: src/routes/notes/filters.ts
 msgid "games won"
@@ -8898,8 +8899,8 @@ msgid "AI assistant"
 msgstr "AI assistant"
 
 #: src/routes/settings/FeaturesSettings.tsx
-msgid "Lets Claude or any MCP client read this database the way the app does, with keys you mint on the Assistant page under Help; adds its panels to the Board, which it can drive while you talk."
-msgstr "Lets Claude or any MCP client read this database the way the app does, with keys you mint on the Assistant page under Help; adds its panels to the Board, which it can drive while you talk."
+msgid "Lets Claude or any MCP client read this database the way the app does, with keys you mint under Settings › AI / MCP, which this adds; adds its panels to the Board, which it can drive while you talk."
+msgstr "Lets Claude or any MCP client read this database the way the app does, with keys you mint under Settings › AI / MCP, which this adds; adds its panels to the Board, which it can drive while you talk."
 
 #: src/routes/settings/FeaturesSettings.tsx
 msgid "One tree of the openings you mean to play as White and one as Black, built by playing the moves, with a comment on each; adds Repertoire to the sidebar and to the Board's position panel. It has no drills."

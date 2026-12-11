@@ -7,7 +7,7 @@ import { useAppSettings } from '@/lib/api/queries'
  * Which optional features the owner has switched on under Settings › Features.
  *
  * One reading of the deployment's settings for every place that hides something behind a
- * switch — the rail, the palette, the routes, the Assistant page — so they cannot disagree
+ * switch — the rail, the palette, the routes, the Board — so they cannot disagree
  * about what "on" means. It is the same `GET /settings` the settings pages edit, not a
  * second channel: a save there lands in this query's cache and every one of them follows.
  *
