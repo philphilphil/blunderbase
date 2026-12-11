@@ -82,7 +82,7 @@ are running. How the code is built is in [docs/ARCHITECTURE.md](docs/ARCHITECTUR
 
 ## Tech Stack
 
-- **Backend** Python 3.12, FastAPI, SQLAlchemy + Alembic, SQLite in WAL mode — one file.
+- **Backend** Python 3.15, FastAPI, SQLAlchemy + Alembic, SQLite in WAL mode — one file.
 - **Frontend** React 19 + TypeScript + Vite, shadcn/Radix, Tailwind CSS 4, chessground.
 - **Chess and MCP** Stockfish (any UCI engine) and Maia via lc0; MCP is built into the
   backend, streamable HTTP at `/mcp` inside the serve process.
