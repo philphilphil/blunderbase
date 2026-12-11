@@ -48,7 +48,7 @@ jobs:
           version: 10.33.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       # Audit reads the lockfile; installing packages or running lifecycle scripts is unnecessary.
       - run: pnpm audit
 

@@ -8,7 +8,7 @@ built (see "Where things are").
 
 ## Stack
 
-- **Backend** `backend/` — Python 3.12, FastAPI, SQLAlchemy 2 (sync), Alembic, SQLite in
+- **Backend** `backend/` — Python 3.15, FastAPI, SQLAlchemy 2 (sync), Alembic, SQLite in
   WAL mode. Package manager is **uv**; `pyproject.toml` + `uv.lock` are the manifests.
 - **Frontend** `web/` — React 19 + TypeScript, Vite, Tailwind CSS 4, shadcn/Radix,
   chessground + chessops. Package manager is **pnpm** (10.33.0, pinned in `Dockerfile`
