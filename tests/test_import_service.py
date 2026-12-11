@@ -770,6 +770,33 @@ def test_a_game_its_source_did_not_name_is_named_from_the_book(session: Session)
     assert named.game is not None
     assert (named.game.eco, named.game.opening_name) == ("X99", "As the file says")
 
+    # When a source sends only an ECO code without an opening name (such as a thematic
+    # game or a stripped PGN), fill the missing name from the vendored book while keeping
+    # the source's ECO code.
+    halloween_fen = "r1bqkb1r/pppp1ppp/2n2n2/4N3/4P3/2N5/PPPP1PPP/R1BQKB1R b KQkq - 0 4"
+    eco_only = import_service.ingest_game(
+        session,
+        job,
+        ParsedGame(
+            source=Source.PGN,
+            white_name="e",
+            black_name="f",
+            result=Result.UNKNOWN,
+            pgn=f'[SetUp "1"]\n[FEN "{halloween_fen}"]\n',
+            initial_fen=halloween_fen,
+            moves_uci=["c6e5", "d2d4"],
+            moves_san=["Nxe5", "d4"],
+            eco="C47",
+            opening_name=None,
+        ),
+        analyze=False,
+    )
+    assert eco_only.game is not None
+    assert (eco_only.game.eco, eco_only.game.opening_name) == (
+        "C47",
+        "Four Knights Game: Halloween Gambit",
+    )
+
 
 # --- stopping a run --------------------------------------------------------
 

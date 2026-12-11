@@ -49,6 +49,7 @@ SPEED_BOUNDS: tuple[tuple[int, Speed], ...] = (
 CLOCK_PATTERN = re.compile(r"^(\d+)\+(\d+)$")
 LICHESS_ID = re.compile(r"lichess\.org/(\w{8})")
 CHESSCOM_ID = re.compile(r"chess\.com/game/(?:live|daily)/(\d+)")
+OPENING_NAME_LENGTH = 128
 
 # How a PGN's bytes become text. A PGN is often not UTF-8: the standard's own charset is
 # Latin-1, and ChessBase and most older exports write Windows-1252. Read as UTF-8 with
@@ -273,7 +274,7 @@ def parse_game(
         initial_clock=initial_clock,
         increment=increment,
         eco=headers.get("ECO"),
-        opening_name=headers.get("Opening"),
+        opening_name=headers.get("Opening") or opening_name_from_url(headers.get("ECOUrl")),
         played_at=_played_at(headers),
         pgn=game.accept(exporter),
         moves_uci=moves_uci,
@@ -282,6 +283,20 @@ def parse_game(
         initial_fen=headers.get("FEN"),
         ref=ref,
     )
+
+
+def opening_name_from_url(value: str | None) -> str | None:
+    """Turn a chess.com opening URL (`…/openings/Four-Knights-Game-Halloween-Gambit`) into a name.
+
+    chess.com writes the opening's name in `ECOUrl` (and sometimes omits the matching `eco`
+    URL on the archive JSON, especially on daily and thematic tournament games) rather than
+    in a standard `[Opening "…"]` header.
+    """
+    text = (value or "").strip()
+    if "/openings/" not in text:
+        return None
+    slug = text.rsplit("/", 1)[-1].split("?")[0]
+    return slug.replace("-", " ").strip()[:OPENING_NAME_LENGTH] or None
 
 
 def reference(headers: chess.pgn.Headers, index: int) -> str:

@@ -226,3 +226,27 @@ def test_decode_pgn_reads_strict_utf8_and_falls_back_to_windows_1252() -> None:
     # Windows-1252 beyond Latin-1 (the euro sign), and a byte it leaves undefined, which
     # decodes to its own code point the way the browser's decoder reads it.
     assert pgn_import.decode_pgn(b"\x80 \x81 \xfc") == "€ \x81 ü"
+
+
+def test_ecourl_names_the_opening_when_opening_header_is_absent() -> None:
+    thematic = """\
+[Event "40th Thematic Quick Knockouts: Halloween Gambit"]
+[Site "Chess.com"]
+[Date "2026.10.26"]
+[White "alice"]
+[Black "bob"]
+[Result "1-0"]
+[SetUp "1"]
+[FEN "r1bqkb1r/pppp1ppp/2n2n2/4N3/4P3/2N5/PPPP1PPP/R1BQKB1R b KQkq - 0 4"]
+[ECO "C47"]
+[ECOUrl "https://www.chess.com/openings/Four-Knights-Game-Halloween-Gambit"]
+
+4... Nxe5 5. d4 Ng6 1-0
+"""
+    items = list(pgn_import.parse_stream(io.StringIO(thematic)))
+    assert len(items) == 1
+    game = items[0]
+    assert isinstance(game, ParsedGame)
+    assert game.eco == "C47"
+    assert game.opening_name == "Four Knights Game Halloween Gambit"
+    assert game.initial_fen == "r1bqkb1r/pppp1ppp/2n2n2/4N3/4P3/2N5/PPPP1PPP/R1BQKB1R b KQkq - 0 4"
