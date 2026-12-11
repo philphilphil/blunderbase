@@ -46,7 +46,7 @@ mit der Engine, die sie hält. Kann diese Engine nicht laufen, wird die Auswahl 
 sagt das, mit **Den Grund zeigt die Engine**, einem Link zum Bereich der Engine, wo der
 Grund ausgeschrieben steht.
 
-Darunter ist die Seite zweigeteilt. Links steht eine Liste: Jede Maschine ist eine
+Darunter, unter *Maschinen und Engines*, ist die Seite zweigeteilt. Links steht eine Liste: Jede Maschine ist eine
 Überschriftszeile, und ihre Engines stehen als Zeilen darunter – zuerst die Maschine, auf
 der Blunderbase läuft, dann, wo es Remote Runner gibt (überall außer in der Desktop-App),
 dieser Browser und jeder Remote Runner. Die Zeile einer Maschine sagt, wie viele

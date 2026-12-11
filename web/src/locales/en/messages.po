@@ -5051,6 +5051,15 @@ msgid "Nothing to show here until the machines can be read."
 msgstr "Nothing to show here until the machines can be read."
 
 #: src/routes/engines/EnginesPage.tsx
+#: src/routes/engines/MachineList.tsx
+msgid "Machines and engines"
+msgstr "Machines and engines"
+
+#: src/routes/engines/EnginesPage.tsx
+msgid "Every machine with the engines that run on it. Select one to see and change its settings beside the list."
+msgstr "Every machine with the engines that run on it. Select one to see and change its settings beside the list."
+
+#: src/routes/engines/EnginesPage.tsx
 #: src/routes/engines/RunnerPane.tsx
 msgid "Remote runner"
 msgstr "Remote runner"
@@ -5188,10 +5197,6 @@ msgstr "this link takes queue work but cannot open an analysis board"
 msgctxt "engine state"
 msgid "off"
 msgstr "off"
-
-#: src/routes/engines/MachineList.tsx
-msgid "Machines and engines"
-msgstr "Machines and engines"
 
 #: src/routes/engines/MachineList.tsx
 msgid "The engine list could not be read."

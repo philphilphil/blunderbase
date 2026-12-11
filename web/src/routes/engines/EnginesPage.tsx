@@ -249,10 +249,24 @@ export function EnginesPage() {
           error={roles.error}
         />
 
+        {/*
+          Headed the way "What runs what" is, so the page reads as two named sections and the
+          panel does not start without saying what its list is or that its rows are pressable.
+        */}
+        <section className="flex flex-col gap-1.5">
+          <h2 className="text-data font-semibold text-ink">
+            <Trans>Machines and engines</Trans>
+          </h2>
+          <p className="text-label leading-[1.5] text-dim">
+            <Trans>
+              Every machine with the engines that run on it. Select one to see and change its
+              settings beside the list.
+            </Trans>
+          </p>
         {/* One panel, two panes; below `md` the list stacks above the pane. */}
         <div
           data-tour="engines"
-          className="grid overflow-hidden rounded-lg border border-line bg-panel md:min-h-[30rem] md:grid-cols-[17rem_minmax(0,1fr)]"
+          className="mt-1 grid overflow-hidden rounded-lg border border-line bg-panel md:min-h-[30rem] md:grid-cols-[17rem_minmax(0,1fr)]"
         >
           <MachineList
             machines={machines}
@@ -296,6 +310,7 @@ export function EnginesPage() {
           />
           <div className="flex min-w-0 flex-col gap-4 bg-surface px-4 py-4">{detail}</div>
         </div>
+        </section>
       </div>
     </PageBody>
   )

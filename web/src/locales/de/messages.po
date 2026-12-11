@@ -5051,6 +5051,15 @@ msgid "Nothing to show here until the machines can be read."
 msgstr "Hier gibt es nichts zu zeigen, solange sich die Maschinen nicht lesen lassen."
 
 #: src/routes/engines/EnginesPage.tsx
+#: src/routes/engines/MachineList.tsx
+msgid "Machines and engines"
+msgstr "Maschinen und Engines"
+
+#: src/routes/engines/EnginesPage.tsx
+msgid "Every machine with the engines that run on it. Select one to see and change its settings beside the list."
+msgstr "Jede Maschine mit den Engines, die auf ihr laufen. Ein Klick auf eine Zeile zeigt ihre Einstellungen neben der Liste."
+
+#: src/routes/engines/EnginesPage.tsx
 #: src/routes/engines/RunnerPane.tsx
 msgid "Remote runner"
 msgstr "Externer Runner"
@@ -5188,10 +5197,6 @@ msgstr "diese Verbindung nimmt Arbeit aus der Warteschlange an, kann aber kein A
 msgctxt "engine state"
 msgid "off"
 msgstr "aus"
-
-#: src/routes/engines/MachineList.tsx
-msgid "Machines and engines"
-msgstr "Maschinen und Engines"
 
 #: src/routes/engines/MachineList.tsx
 msgid "The engine list could not be read."
