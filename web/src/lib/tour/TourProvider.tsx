@@ -96,7 +96,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   // name: each is a step skipped rather than a route that redirects out from under the
   // coachmark.
   // The assistant's step lives on its own page once it is switched on and on the switch
-  // (Settings › Features) until then. The rail reads the same settings on every screen, so
+  // (Settings › General › Features) until then. The rail reads the same settings on every screen, so
   // this is the cache answering, not a request of the tour's own.
   const settings = useAppSettings()
   const assistant = featureOn(settings.data, 'assistant_enabled')

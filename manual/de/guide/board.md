@@ -91,12 +91,12 @@ sie entstanden ist – eine andere Zugfolge findet also dieselben Notizen und Pa
 | **Repertoire** | Ob die Stellung in deinem Weiß- oder Schwarz-[Repertoire](repertoire.md) steht, und wenn ja, die Züge, die du von hier vorbereitet hast, und dein Kommentar zu dem Zug, der hierher führte |
 
 Ein Abschnitt ohne Inhalt sagt das in einer Zeile. Den Abschnitt **Repertoire** gibt es
-nur, solange das Repertoire unter **Einstellungen › Funktionen** eingeschaltet ist (siehe
+nur, solange das Repertoire unter **Einstellungen › Allgemein › Funktionen** eingeschaltet ist (siehe
 [Funktionen](settings.md#features)).
 
 ## Mit dem KI-Assistenten { #with-the-ai-assistant }
 
-Ist der **KI-Assistent** unter **Einstellungen › Funktionen** eingeschaltet (siehe
+Ist der **KI-Assistent** unter **Einstellungen › Allgemein › Funktionen** eingeschaltet (siehe
 [Funktionen](settings.md#features)), zeigt das Brett auch, was dein Assistent darauf tut.
 Wie du überhaupt einen Client verbindest, steht unter [Dein KI-Assistent](coach.md).
 

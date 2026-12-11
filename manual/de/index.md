@@ -44,8 +44,9 @@ Reihenfolge.
 - [Analyse](guide/analysis.md) – Importanalyse und eigene Analysen, Maia, Abdeckung, Budgets,
   was als grober Patzer gilt.
 - [Einstellungen](guide/settings.md) – Sprache, Datumsformat und Erscheinungsbild; die
-  Schalter für Fernschach, den KI-Assistenten und das Repertoire; die Engine-Durchläufe und Maia-Stufen; der Fernschachmodus; die Engines und die Maschinen,
-  auf denen sie laufen, ausführlich unter Betrieb beschrieben; das Passwort; dazu der
+  Schalter für Fernschach, den KI-Assistenten und das Repertoire; die Engines und die Maschinen,
+  auf denen sie laufen, ausführlich unter Betrieb beschrieben; die Engine-Durchläufe und
+  Maia-Stufen; der Fernschachmodus; die Schlüssel des Assistenten; das Passwort; dazu der
   Schalter Engine ausblenden, Bretteinstellungen, das Hilfemenü, die Tour und die
   Tastenkürzel.
 - [Dein KI-Assistent](guide/coach.md) – einen MCP-Client verbinden und was er kann. Seine

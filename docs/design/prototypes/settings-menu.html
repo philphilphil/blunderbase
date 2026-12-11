@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings menu — where Analysis and Engines sit</title>
+<!--
+  Prototype, not app code: four ways to put Analysis and Engines together under Settings
+  while they stay two screens. Colours are copied from web/src/index.css (dark theme) so the
+  rails read like the app's. Every rail shows the worst case: correspondence and the
+  assistant on, a password to change.
+-->
+<style>
+  :root {
+    --void: #1d1e1f; --panel: #2c2d2e; --surface: #232424; --elevated: #303131;
+    --raised: #363738; --nav-current: #3a3b3c; --hairline: #3a3c3b; --line: #3e4040;
+    --edge-strong: #555756; --text: #eeeeea; --body: #d8d8d3; --dim: #a3a29c;
+    --faint: #8b8a82; --accent: #83b7e3; --good: #78b98c; --mistake: #dda05a;
+    --control: #3c3d3e; --control-edge: #5d5f5e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--void); color: var(--body);
+    font: 14px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1500px; margin: 0 auto; padding: 28px 24px 60px; }
+  h1 { font-size: 20px; margin: 0 0 6px; color: var(--text); font-weight: 600; }
+  .lede { max-width: 78ch; color: var(--dim); margin: 0 0 24px; }
+  .grid { display: grid; grid-template-columns: repeat(5, minmax(230px, 1fr)); gap: 16px; align-items: start; }
+  @media (max-width: 1300px) { .grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); } }
+  .opt { display: flex; flex-direction: column; gap: 10px; }
+  .opt h2 { font-size: 14px; margin: 0; color: var(--text); font-weight: 600; }
+  .tag { font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 4px; margin-left: 6px; vertical-align: 1px; }
+  .tag.pick { background: rgb(120 185 140 / .16); color: var(--good); }
+  .tag.now { background: var(--elevated); color: var(--dim); }
+  .tag.no { background: rgb(221 160 90 / .14); color: var(--mistake); }
+
+  /* the rail, as the app draws it */
+  .rail { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+  .row { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 6px; color: var(--body); font-size: 13.5px; }
+  .row .ico { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid var(--faint); flex: none; }
+  .row.dim { color: var(--dim); }
+  .sub { margin-left: 15px; padding-left: 9px; border-left: 1px solid var(--hairline); display: flex; flex-direction: column; }
+  .sub .row { height: 26px; font-size: 13px; color: var(--dim); }
+  .sub .row.here { background: var(--nav-current); color: var(--accent); }
+  .sub .row.pair { color: var(--text); }
+  .sub .row .cond { margin-left: auto; font-size: 10.5px; color: var(--faint); }
+  .gap { height: 9px; }
+  .glabel { font-size: 10.5px; font-weight: 600; color: var(--faint); padding: 7px 8px 2px; }
+  .more { color: var(--faint); font-size: 12px; padding: 2px 8px; }
+
+  /* a page header with tabs, for the one-row option */
+  .page { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .crumb { padding: 9px 12px 0; font-size: 12px; color: var(--dim); }
+  .tabs { display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--hairline); }
+  .tab { padding: 6px 10px; font-size: 13px; color: var(--dim); border-bottom: 2px solid transparent; }
+  .tab.on { color: var(--text); border-bottom-color: var(--accent); }
+  .page .body { padding: 12px; font-size: 12px; color: var(--faint); }
+
+  .fit { font: 12px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--dim); }
+  .fit b { color: var(--good); font-weight: 600; }
+  .fit b.over { color: var(--mistake); }
+  ul.notes { margin: 0; padding-left: 16px; color: var(--dim); font-size: 13px; }
+  ul.notes li { margin: 3px 0; }
+  ul.notes li.pro::marker { color: var(--good); }
+  ul.notes li.con::marker { color: var(--mistake); }
+  .foot { margin-top: 28px; max-width: 86ch; color: var(--dim); }
+  .foot strong { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Settings menu — where Analysis and Engines sit</h1>
+  <p class="lede">
+    Analysis (the engine passes and Maia levels) and Engines (what runs them, and where) are
+    two halves of one subject, and today Correspondence and AI / MCP stand between them.
+    Four ways to put them together while they stay two screens. Brighter rows are the pair;
+    <em>if on</em> marks a row that is only listed while its feature is on. "Fit" is the
+    rail's measured worst case against the 1080px target (today: 1049px).
+  </p>
+
+  <div class="grid">
+
+    <!-- today -->
+    <section class="opt">
+      <h2>Today <span class="tag now">current</span></h2>
+      <div class="rail">
+        <div class="row dim"><span class="ico"></span>Library</div>
+        <div class="row dim"><span class="ico"></span>Analysis</div>
+        <div class="row"><span class="ico"></span>Settings</div>
+        <div class="sub">
+          <div class="row">General</div>
+          <div class="row">Features</div>
+          <div class="row pair">Analysis</div>
+          <div class="row">Correspondence<span class="cond">if on</span></div>
+          <div class="row">AI / MCP<span class="cond">if on</span></div>
+          <div class="row pair">Engines</div>
+          <div class="row">Account</div>
+        </div>
+      </div>
+      <div class="fit">Fit: <b>1049px</b> · 31px spare</div>
+      <ul class="notes">
+        <li class="con">The pair is split by two optional pages.</li>
+        <li class="con">Seven rows read as one flat list with no order to learn.</li>
+      </ul>
+    </section>
+
+    <!-- A -->
+    <section class="opt">
+      <h2>A · Reorder, three quiet groups <span class="tag pick">recommended</span></h2>
+      <div class="rail">
+        <div class="row dim"><span class="ico"></span>Library</div>
+        <div class="row dim"><span class="ico"></span>Analysis</div>
+        <div class="row"><span class="ico"></span>Settings</div>
+        <div class="sub">
+          <div class="row">General</div>
+          <div class="row">Features</div>
+          <div class="gap"></div>
+          <div class="row pair">Engines</div>
+          <div class="row pair">Analysis</div>
+          <div class="row">Correspondence<span class="cond">if on</span></div>
+          <div class="gap"></div>
+          <div class="row">AI / MCP<span class="cond">if on</span></div>
+          <div class="row">Account</div>
+        </div>
+      </div>
+      <div class="fit">Fit: <b>1065px</b> · 15px spare</div>
+      <ul class="notes">
+        <li class="pro">Reads as the app · what computes · who gets in, with no labels to pay for.</li>
+        <li class="pro">Engines first: nothing is analysed until one is set up.</li>
+        <li class="pro">Correspondence joins the pair; its page is search numbers for the same engines.</li>
+        <li class="pro">No address, page or name changes; only the order and two gaps.</li>
+        <li class="con">The grouping is implied by space alone.</li>
+      </ul>
+    </section>
+
+    <!-- B -->
+    <section class="opt">
+      <h2>B · Labelled groups <span class="tag no">does not fit</span></h2>
+      <div class="rail">
+        <div class="row dim"><span class="ico"></span>Library</div>
+        <div class="row dim"><span class="ico"></span>Analysis</div>
+        <div class="row"><span class="ico"></span>Settings</div>
+        <div class="sub">
+          <div class="glabel">App</div>
+          <div class="row">General</div>
+          <div class="row">Features</div>
+          <div class="glabel">Engines &amp; analysis</div>
+          <div class="row pair">Engines</div>
+          <div class="row pair">Analysis</div>
+          <div class="row">Correspondence<span class="cond">if on</span></div>
+          <div class="glabel">Access</div>
+          <div class="row">AI / MCP<span class="cond">if on</span></div>
+          <div class="row">Account</div>
+        </div>
+      </div>
+      <div class="fit">Fit: <b class="over">1115px</b> · 35px over</div>
+      <ul class="notes">
+        <li class="pro">The grouping is said out loud.</li>
+        <li class="con">Three label rows push the rail past full HD; the middle would scroll.</li>
+        <li class="con">A third level of heading under Settings, for seven rows.</li>
+        <li class="con">On the desktop app "Access" can be empty (no password, assistant off).</li>
+      </ul>
+    </section>
+
+    <!-- C -->
+    <section class="opt">
+      <h2>C · One row, two tabs</h2>
+      <div class="rail">
+        <div class="row dim"><span class="ico"></span>Library</div>
+        <div class="row dim"><span class="ico"></span>Analysis</div>
+        <div class="row"><span class="ico"></span>Settings</div>
+        <div class="sub">
+          <div class="row">General</div>
+          <div class="row">Features</div>
+          <div class="row pair here">Engines &amp; analysis</div>
+          <div class="row">Correspondence<span class="cond">if on</span></div>
+          <div class="row">AI / MCP<span class="cond">if on</span></div>
+          <div class="row">Account</div>
+        </div>
+      </div>
+      <div class="page">
+        <div class="crumb">Settings › Engines &amp; analysis</div>
+        <div class="tabs"><span class="tab on">Engines</span><span class="tab">Passes &amp; Maia</span></div>
+        <div class="body">Each tab is its own screen with its own address.</div>
+      </div>
+      <div class="fit">Fit: <b>1016px</b> · 64px spare</div>
+      <ul class="notes">
+        <li class="pro">Together by construction, and a row shorter.</li>
+        <li class="con">Engines is already a list-and-detail page with a strip above it; tabs add a third layer of navigation on it.</li>
+        <li class="con">The rail's engine lines, the tour and the manual all say "Settings › Engines"; every one changes.</li>
+        <li class="con">"Analysis" as a tab needs a new name, or it reads like the rail's Analysis page.</li>
+      </ul>
+    </section>
+
+    <!-- D -->
+    <section class="opt">
+      <h2>D · Both move under the Analysis entry</h2>
+      <div class="rail">
+        <div class="row dim"><span class="ico"></span>Library</div>
+        <div class="row"><span class="ico"></span>Analysis</div>
+        <div class="sub">
+          <div class="row">Coverage</div>
+          <div class="row pair">Passes &amp; Maia</div>
+          <div class="row pair">Engines</div>
+        </div>
+        <div class="row dim"><span class="ico"></span>Settings</div>
+        <div class="more">General · Features · Correspondence · AI / MCP · Account</div>
+      </div>
+      <div class="fit">Fit: <b>983px</b> · 97px spare</div>
+      <ul class="notes">
+        <li class="pro">The subject has one home: what was analysed, how, and with what.</li>
+        <li class="pro">Settings drops to five rows.</li>
+        <li class="con">Undoes two earlier moves: the engine passes left <code>/analysis/engine</code> for Settings, and Compute folded into Settings so that "everything you set up" is one place.</li>
+        <li class="con">Analysis stops being one page you land on and becomes a heading again.</li>
+      </ul>
+    </section>
+
+  </div>
+
+  <p class="foot">
+    <strong>Recommendation: A.</strong> It fixes what is wrong (the pair is split, the list has
+    no order) by moving three rows and adding two gaps, keeps every address and name, and
+    still fits full HD. C is the one to pick if a shorter Settings list matters more than
+    keeping the Engines page at two levels of navigation. One naming question is left open
+    in every option: the Settings page called "Analysis" shares its word with the rail entry
+    "Analysis"; "Passes &amp; Maia" (as in C and D) would end that, and can be decided separately.
+  </p>
+</main>
+</body>
+</html>

@@ -2,11 +2,10 @@
 
 **Settings** is the last entry in the sidebar, after Library and Analysis. It opens
 **General**, and while you are on one of its pages they are listed under it: **General**,
-**Features**, **Analysis**, **Correspondence**, **AI / MCP**, **Engines** and **Account**.
+the app itself; **Engines**, **Analysis** and **Correspondence**, what computes and how;
+and **AI / MCP**, the keys that let your assistant in.
 Correspondence is only there while the mode is switched on under [Features](#features),
-and AI / MCP only while the AI assistant is.
-Account is only there where Blunderbase has a password; the desktop app and the public demo
-have none. The `?` in the corner of the rail's foot, beside the engine lines, opens the
+and AI / MCP only while the AI assistant is. The `?` in the corner of the rail's foot, beside the engine lines, opens the
 [Help menu](#the-help-menu).
 
 The accounts your games come from are set under [Library](library.md). The end of this chapter covers what is set
@@ -15,8 +14,9 @@ the keyboard shortcuts.
 
 ## General
 
-How Blunderbase reads in this browser. Each choice takes effect as you make it; there is
-nothing to save.
+The app itself, on one page in three sections: **Display**, how Blunderbase reads in this
+browser; **Features**, the optional parts and their switches; and **Account**, the password
+and the session. Everything here takes effect as you use it; there is nothing to save.
 
 ### Change the language
 
@@ -50,11 +50,11 @@ in this browser.
 changes with it. Dark is the default. The same choice is the first row of the Help menu, so
 you can switch without leaving the page you are on.
 
-## Features
+### Features
 
-**Settings › Features** switches on the parts of Blunderbase you do not need to import and
+The **Features** section switches on the parts of Blunderbase you do not need to import and
 read your games. On a new installation all three are off, so a first look shows what
-everyone uses and nothing else; an installation that was already in use when this page
+everyone uses and nothing else; an installation that was already in use when these switches
 arrived kept the AI assistant on, and one that already held a repertoire kept that. Each switch takes effect as you
 throw it: there is nothing to save and nothing to restart.
 
@@ -68,6 +68,29 @@ Switched off, a feature leaves the sidebar and the command palette, and its page
 here. Nothing stored is deleted: correspondence games, their trees, your repertoire and your
 notes are all still there when you switch it back on. The public demo has no **AI assistant** row, since
 it serves no MCP at all.
+
+### Account
+
+Only where Blunderbase has a password — not in the desktop app, which unlocks its own
+window, and not on the public demo. **Change password** asks for the current password and
+the new one twice; every other browser is signed out, and this one stays signed in. **Sign
+out** ends the session in this browser and leaves the library as it is.
+
+## Engines
+
+**Settings › Engines** is what is installed, where it runs and how much runs at once. At
+the top, *What runs what* says which engine does each job, **Analysis** and **Human
+moves**. Under it, a list on the left holds each machine with its engines under it — **This
+server or PC** (**This computer** in the desktop app), and where remote runners are
+available this browser and each remote runner — and the right side shows whatever is
+selected. The machine Blunderbase runs on is selected when you arrive: its pane has **Runs
+at once**, how many engine processes it runs together, with the arithmetic against its
+cores beside it. An engine's pane is its editor, and a runner's or this browser's pane is
+where it is set up or taken away. **Add an engine** in the title bar registers one by its
+path where Blunderbase runs, and **Remote runner** at the foot of the list registers a
+machine of your own to take engine work. Nothing is analysed until an engine holds the
+**Analysis** role, which is why the tour stops here. The page is written up in full under
+Operate, in [Engines](../operate/engines.md) and [Machines](../operate/runners.md).
 
 ## Analysis
 
@@ -149,29 +172,6 @@ there while the AI assistant is switched on under [Features](#features), and whe
 installation serves MCP at all; off — the default — there is no **AI / MCP** under
 Settings or in the command palette, and its address sends you to Features. What the page
 holds and what an assistant can do with it is [Your AI assistant](coach.md).
-
-## Engines
-
-**Settings › Engines** is what is installed, where it runs and how much runs at once. At
-the top, *What runs what* says which engine does each job, **Analysis** and **Human
-moves**. Under it, a list on the left holds each machine with its engines under it — **This
-server or PC** (**This computer** in the desktop app), and where remote runners are
-available this browser and each remote runner — and the right side shows whatever is
-selected. The machine Blunderbase runs on is selected when you arrive: its pane has **Runs
-at once**, how many engine processes it runs together, with the arithmetic against its
-cores beside it. An engine's pane is its editor, and a runner's or this browser's pane is
-where it is set up or taken away. **Add an engine** in the title bar registers one by its
-path where Blunderbase runs, and **Remote runner** at the foot of the list registers a
-machine of your own to take engine work. Nothing is analysed until an engine holds the
-**Analysis** role, which is why the tour stops here. The page is written up in full under
-Operate, in [Engines](../operate/engines.md) and [Machines](../operate/runners.md).
-
-## Account
-
-Only where Blunderbase has a password — not in the desktop app, which unlocks its own
-window, and not on the public demo. **Change password** asks for the current password and
-the new one twice; every other browser is signed out, and this one stays signed in. **Sign
-out** ends the session in this browser and leaves the library as it is.
 
 ## Hide the engine
 

@@ -230,8 +230,14 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
     line level with the square. Settings first went in the foot because a fifth row under
     Data & compute overflowed the 900px fit; the owner then moved the no-scroll target to
     full HD.) Only the middle scrolls, and at 1920×1080 with any one fold open it does not;
-    the worst case, Settings open with all seven pages (six since the merge, so a row
-    less, then seven again with AI / MCP), is 1049px, so a 900px window scrolls it by about four rows. On a phone the bar spans
+    the worst case, Settings open with all five pages, is 983px, so a 900px window scrolls it
+    by about two rows. Settings was seven rows at its longest; since 2026-12-11 Features and
+    Account are sections of General (one page: Display, Features, Account — three, three
+    and two cards never filled a screen each), their old addresses landing on
+    `/settings/general#features` and `#account`. The rows read General, then what computes
+    (Engines, Analysis, Correspondence, so Engines and Analysis sit together), then
+    AI / MCP; seven rows had wanted grouping (`prototypes/settings-menu.html`), five in
+    that order do not. On a phone the bar spans
     the window with ☰ (or a `‹ Parent` back link on a detail page, `SetPageChrome`'s
     `back`), the title, the switch without its word, and search as an icon; the page's
     actions stand in a row under it (`PhoneActions`); the drawer is the rail in the same

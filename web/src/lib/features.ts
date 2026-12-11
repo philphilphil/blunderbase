@@ -4,7 +4,7 @@ import { featureOn } from '@/lib/api/appSettings'
 import { useAppSettings } from '@/lib/api/queries'
 
 /**
- * Which optional features the owner has switched on under Settings › Features.
+ * Which optional features the owner has switched on under Settings › General › Features.
  *
  * One reading of the deployment's settings for every place that hides something behind a
  * switch — the rail, the palette, the routes, the Board — so they cannot disagree

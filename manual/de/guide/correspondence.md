@@ -5,7 +5,7 @@ die, die gerade gespielt wird: ein Zug alle paar Tage, über Monate, auf dem ICC
 überall sonst, wo man so viel Zeit bekommt. Die Arbeit steckt nicht in der Zugliste, sondern
 im Baum der Kandidatenzüge dahinter – und den hält dieser Bildschirm fest.
 
-Der Modus ist aus, bis du ihn unter **Einstellungen › Funktionen** einschaltest, siehe
+Der Modus ist aus, bis du ihn unter **Einstellungen › Allgemein › Funktionen** einschaltest, siehe
 [Funktionen](settings.md#features). Ist er an, steht **Fernschach** in der Seitenleiste unter
 **Brett**, und seine Zahlen findest du unter
 [Einstellungen › Fernschach](settings.md#correspondence); ist er aus, gibt es den Eintrag

@@ -84,7 +84,7 @@ Engine von Hand ein, nutz den WebAssembly-Build des Browsers oder häng einen
 [Remote Runner](runners.md) an. Siehe [Engines](engines.md).
 
 MCP stellt sie ebenfalls bereit, unter `http://127.0.0.1:<port>/mcp`, sobald der
-KI-Assistent unter **Einstellungen › Funktionen** eingeschaltet ist: nur solange die App
+KI-Assistent unter **Einstellungen › Allgemein › Funktionen** eingeschaltet ist: nur solange die App
 geöffnet ist, und nur für Clients auf demselben Computer. Der Port bleibt normalerweise von
 einem Start zum nächsten gleich und ändert sich nur, wenn ein anderes Programm ihn belegt
 hat. Welche Assistenten sie erreichen und was zu tun ist, wenn sich der Port ändert, steht
@@ -132,7 +132,7 @@ Das Passwort muss mindestens acht Zeichen haben. Für MCP schaltest du unter **E
 **Einstellungen › KI / MCP**.
 
 Eine frische Installation startet mit Fernschach und KI-Assistent ausgeschaltet; beides ist
-je ein Schalter unter **Einstellungen › Funktionen**
+je ein Schalter unter **Einstellungen › Allgemein › Funktionen**
 ([Funktionen](../guide/settings.md#features)). Aktualisierst du eine Installation, die
 schon Partien, Konten oder MCP-Schlüssel hat, wird der Assistent für sie eingeschaltet,
 damit nichts verschwindet, was sie schon hatte.
@@ -184,7 +184,7 @@ fragt nie nach einem Passwort.
 
 ## Das Passwort ändern { #changing-the-password }
 
-Einstellungen › Konto › **Passwort ändern**. Gefragt wird nach dem aktuellen und zweimal nach dem
+Einstellungen › Allgemein › Konto › **Passwort ändern**. Gefragt wird nach dem aktuellen und zweimal nach dem
 neuen.
 
 Eine Passwortänderung meldet jeden anderen Browser ab. MCP-Schlüssel funktionieren weiter.
@@ -203,7 +203,7 @@ sonst nichts. Die Liste zeigt, wann jeder Schlüssel zuletzt benutzt wurde.
 MCP prüft ausschließlich Schlüssel. Fehlgeschlagene MCP-Anmeldungen verbrauchen keine
 Anmeldeversuche im Browser.
 
-Ein Schlüssel gilt nur, solange der KI-Assistent unter **Einstellungen › Funktionen**
+Ein Schlüssel gilt nur, solange der KI-Assistent unter **Einstellungen › Allgemein › Funktionen**
 eingeschaltet ist. Ist er aus, bekommt ein richtiger Schlüssel `403 assistant_disabled` und
 ein falscher das übliche `401`, und die Seite **KI / MCP**, auf der Schlüssel entstehen, ist weg. Der
 Schalter wird bei jeder Anfrage gelesen, ein Neustart ist also nicht nötig.

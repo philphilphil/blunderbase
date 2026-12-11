@@ -1,10 +1,12 @@
 import { QueryClient } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Providers } from '@/app/Providers'
+import { SERVER_CAPABILITIES } from '@/lib/api/types'
+import { RuntimeCapabilitiesProvider } from '@/lib/runtime/RuntimeCapabilitiesProvider'
 import { getDateFormat, resetDateFormat, writeDate } from '@/lib/i18n/dateFormat'
 
 import { GeneralSettingsPage } from './GeneralSettings'
@@ -21,13 +23,18 @@ class FakeSocket {
   close() {}
 }
 
-function draw() {
+/** A server with a password unless a test says otherwise, opened at `path`. */
+function draw({ path = '/settings/general', password = true } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <Providers client={client}>
-      <MemoryRouter>
-        <GeneralSettingsPage />
-      </MemoryRouter>
+      <RuntimeCapabilitiesProvider
+        capabilities={{ ...SERVER_CAPABILITIES, password_auth: password }}
+      >
+        <MemoryRouter initialEntries={[path]}>
+          <GeneralSettingsPage />
+        </MemoryRouter>
+      </RuntimeCapabilitiesProvider>
     </Providers>,
   )
 }
@@ -61,6 +68,41 @@ describe('Settings › General', () => {
     ).toEqual(['Dark', 'Light', 'System'])
     // Each takes effect as it is chosen: no form, no Save.
     expect(screen.queryByRole('button', { name: /^save$/i })).not.toBeInTheDocument()
+  })
+
+  // Features and Account were pages of their own; three, three and two cards are one page.
+  it('is three sections: Display, Features and Account', async () => {
+    draw()
+    expect(
+      screen.getAllByRole('region').map((section) => section.getAttribute('aria-labelledby')),
+    ).toEqual(['display-heading', 'features-heading', 'account-heading'])
+    const features = screen.getByRole('region', { name: 'Features' })
+    expect(features).toHaveAttribute('id', 'features')
+    expect(await within(features).findByRole('switch', { name: /repertoire/i })).toBeInTheDocument()
+    const account = screen.getByRole('region', { name: 'Account' })
+    expect(account).toHaveAttribute('id', 'account')
+    expect(within(account).getByRole('button', { name: 'Change password' })).toBeInTheDocument()
+    expect(within(account).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+
+  it('has no Account section where there is no password', () => {
+    draw({ password: false })
+    expect(screen.getByRole('region', { name: 'Features' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Account' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
+  })
+
+  // Where the old pages' addresses, and a switched-off feature's screens, send the reader.
+  it('scrolls to the section its address names', () => {
+    const scrolled: string[] = []
+    const scroll = vi
+      .spyOn(Element.prototype, 'scrollIntoView')
+      .mockImplementation(function (this: Element) {
+        scrolled.push(this.id)
+      })
+    draw({ path: '/settings/general#features' })
+    expect(scrolled).toEqual(['features'])
+    scroll.mockRestore()
   })
 
   it('picks the date format from today written each way, kept in this browser', async () => {

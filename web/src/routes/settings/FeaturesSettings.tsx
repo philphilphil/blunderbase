@@ -1,8 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
 
-import { SetPageChrome } from '@/components/shell/PageChrome'
-import { PageBody } from '@/components/shell/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
@@ -21,12 +19,14 @@ interface Feature {
 }
 
 /**
- * **Settings › Features**: the parts of Blunderbase that are not needed to import and read
- * games, each off until the owner turns it on.
+ * The **Features** section of Settings › General: the parts of Blunderbase that are not
+ * needed to import and read games, each off until the owner turns it on. It was a page of
+ * its own (`/settings/features`, which now lands on this section); three switches did not
+ * need one, and the rail a row less.
  *
  * A first run that showed everything at once was a first run where nothing stood out, so
  * correspondence mode, the AI assistant and the repertoire start off on a fresh installation
- * and this page is the one place they are turned on — a row each, with one sentence on what
+ * and this is the one place they are turned on — a row each, with one sentence on what
  * it gives you. An installation from before the page existed was in use with the assistant,
  * and kept it on when it upgraded; one that held a repertoire kept that too.
  *
@@ -38,45 +38,33 @@ interface Feature {
  * The assistant's row is there only where this installation serves MCP at all; the public
  * demo does not, and a switch for a door that does not exist would be a lie.
  */
-export function FeaturesSettingsPage() {
+export function FeaturesSettings() {
   const { t } = useLingui()
   const settings = useAppSettings()
   const save = useSaveAppSettings()
   const capabilities = useRuntimeCapabilities()
 
-  const chrome = (
-    <SetPageChrome
-      breadcrumb={[{ label: t`Settings`, to: '/settings' }, { label: t`Features` }]}
-      manual="guide/settings#features"
-    />
-  )
-
   if (!settings.data) {
     return (
-      <PageBody>
-        {chrome}
-        {settings.isPending ? (
-          <Skeleton className="h-28 w-full max-w-3xl" data-testid="settings-loading" />
-        ) : (
-          <div className="max-w-2xl rounded-md border border-blunder/28 bg-blunder/5 px-3 py-2.5">
-            <p className="text-data text-blunder">
-              <Trans>The settings could not be read.</Trans>
-            </p>
-            <p className="mt-1 font-mono text-label text-blunder/80">
-              {settings.error?.message}
-            </p>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="mt-2.5"
-              onClick={() => void settings.refetch()}
-            >
-              <Trans>Try again</Trans>
-            </Button>
-          </div>
-        )}
-      </PageBody>
+      settings.isPending ? (
+        <Skeleton className="h-28 w-full" data-testid="settings-loading" />
+      ) : (
+        <div className="rounded-md border border-blunder/28 bg-blunder/5 px-3 py-2.5">
+          <p className="text-data text-blunder">
+            <Trans>The settings could not be read.</Trans>
+          </p>
+          <p className="mt-1 font-mono text-label text-blunder/80">{settings.error?.message}</p>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="mt-2.5"
+            onClick={() => void settings.refetch()}
+          >
+            <Trans>Try again</Trans>
+          </Button>
+        </div>
+      )
     )
   }
 
@@ -130,35 +118,32 @@ export function FeaturesSettingsPage() {
     pending && pending[key] !== undefined ? pending[key] === 1 : featureOn(stored, key)
 
   return (
-    <PageBody>
-      {chrome}
-      <div className="flex max-w-3xl flex-col gap-3">
-        {features.map((feature) => (
-          // The assistant's row is what the tour's last step points at while the assistant
-          // is off: its own page (Settings › AI / MCP) is only there once this is thrown.
-          <div
-            key={feature.key}
-            data-tour={feature.key === 'assistant_enabled' ? 'assistant' : undefined}
-          >
-            <SettingCard title={feature.title} description={feature.description}>
-              <Switch
-                checked={on(feature.key)}
-                disabled={save.isPending}
-                onCheckedChange={(next) =>
-                  save.mutate({ ...completeUpdate(stored), [feature.key]: next ? 1 : 0 })
-                }
-                label={feature.label}
-                hideLabel
-              />
-            </SettingCard>
-          </div>
-        ))}
-        {save.isError ? (
-          <p role="alert" className="text-label text-blunder">
-            {save.error.message}
-          </p>
-        ) : null}
-      </div>
-    </PageBody>
+    <>
+      {features.map((feature) => (
+        // The assistant's row is what the tour's last step points at while the assistant
+        // is off: its own page (Settings › AI / MCP) is only there once this is thrown.
+        <div
+          key={feature.key}
+          data-tour={feature.key === 'assistant_enabled' ? 'assistant' : undefined}
+        >
+          <SettingCard title={feature.title} description={feature.description}>
+            <Switch
+              checked={on(feature.key)}
+              disabled={save.isPending}
+              onCheckedChange={(next) =>
+                save.mutate({ ...completeUpdate(stored), [feature.key]: next ? 1 : 0 })
+              }
+              label={feature.label}
+              hideLabel
+            />
+          </SettingCard>
+        </div>
+      ))}
+      {save.isError ? (
+        <p role="alert" className="text-label text-blunder">
+          {save.error.message}
+        </p>
+      ) : null}
+    </>
   )
 }

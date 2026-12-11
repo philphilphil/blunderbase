@@ -2,11 +2,11 @@
 
 **Einstellungen** ist der letzte Eintrag in der Seitenleiste, nach Bibliothek und Analyse.
 Er öffnet **Allgemein**, und solange du auf einer seiner Seiten bist, stehen die Seiten
-darunter: **Allgemein**, **Funktionen**, **Analyse**, **Fernschach**, **KI / MCP**,
-**Engines** und **Konto**. Fernschach steht nur da, solange der Modus unter
+darunter: **Allgemein**, die App selbst; **Engines**, **Analyse** und **Fernschach**, was
+rechnet und wie; und **KI / MCP**, die Schlüssel, mit denen dein Assistent hineinkommt.
+Fernschach steht nur da, solange der Modus unter
 [Funktionen](#features) eingeschaltet ist, KI / MCP nur, solange es der KI-Assistent ist.
-Konto gibt es nur, wo Blunderbase ein Passwort
-hat; die Desktop-App und die öffentliche Demo haben keins. Das `?` in der Ecke ganz unten in
+Das `?` in der Ecke ganz unten in
 der Leiste, neben den Engine-Zeilen, öffnet das [Hilfemenü](#the-help-menu).
 
 Die Konten, aus denen deine Partien kommen, stellst du unter [Bibliothek](library.md) ein. Am Ende
@@ -15,8 +15,10 @@ ausblenden**, das Brett, die Tour, die Befehlspalette und die Tastenkürzel.
 
 ## Allgemein { #general }
 
-Wie Blunderbase in diesem Browser aussieht und spricht. Jede Wahl gilt sofort; zu
-speichern gibt es nichts.
+Die App selbst, auf einer Seite in drei Abschnitten: **Anzeige**, wie Blunderbase in diesem
+Browser aussieht und spricht; **Funktionen**, die zuschaltbaren Teile und ihre Schalter; und
+**Konto**, das Passwort und die Sitzung. Alles hier gilt sofort; zu speichern gibt es
+nichts.
 
 ### Sprache wechseln { #change-the-language }
 
@@ -52,12 +54,12 @@ Einstellung deines Rechners und wechselt mit ihr. Dunkel ist die Voreinstellung.
 Wahl ist auch die erste Zeile im Hilfemenü, damit du umschalten kannst, ohne die Seite zu
 verlassen, auf der du gerade bist.
 
-## Funktionen { #features }
+### Funktionen { #features }
 
-**Einstellungen › Funktionen** schaltet die Teile von Blunderbase ein, die du zum
+Der Abschnitt **Funktionen** schaltet die Teile von Blunderbase ein, die du zum
 Importieren und Nachlesen deiner Partien nicht brauchst. Auf einer neuen Installation sind
 alle drei aus, damit der erste Blick nur zeigt, was alle benutzen; eine Installation, die
-schon in Gebrauch war, als es diese Seite noch nicht gab, hat den KI-Assistenten
+schon in Gebrauch war, als es diese Schalter noch nicht gab, hat den KI-Assistenten
 behalten, und wer schon ein Repertoire angelegt hatte, behält auch das. Jeder Schalter wirkt, sobald du ihn umlegst – zu speichern oder neu zu starten
 gibt es nichts.
 
@@ -73,6 +75,32 @@ Gelöscht wird nichts:
 Fernschachpartien, ihre Bäume, dein Repertoire und deine Notizen sind alle wieder da, wenn
 du sie einschaltest. Die öffentliche Demo hat keine Zeile **KI-Assistent**, denn sie bedient gar
 kein MCP.
+
+### Konto { #account }
+
+Nur wo Blunderbase ein Passwort hat – nicht in der Desktop-App, die ihr Fenster selbst
+entsperrt, und nicht in der öffentlichen Demo. **Passwort ändern** fragt nach dem
+derzeitigen Passwort und zweimal nach dem neuen; jeder andere Browser wird abgemeldet,
+dieser bleibt angemeldet. **Abmelden** beendet die Sitzung in diesem Browser und lässt die
+Bibliothek, wie sie ist.
+
+## Engines { #engines }
+
+**Einstellungen › Engines** zeigt, was installiert ist, wo es läuft und wie viel
+gleichzeitig. Oben sagt *Welche Engine was macht*, welche Engine welche Aufgabe hat,
+**Analyse** und **Menschliche Züge**. Darunter steht links eine Liste mit jeder Maschine und
+ihren Engines darunter – **Dieser Server oder PC** (in der Desktop-App **Dieser
+Computer**), und wo es Remote Runner gibt, dieser Browser und jeder Remote Runner –, und
+rechts steht, was ausgewählt ist. Beim Öffnen ist die Maschine ausgewählt, auf der
+Blunderbase läuft: In ihrem Bereich steht **Gleichzeitig laufend**, wie viele
+Engine-Prozesse sie zusammen laufen lässt, und daneben die Rechnung gegen ihre Kerne. Der
+Bereich einer Engine ist ihr Editor, und im Bereich eines Runners oder dieses Browsers wird
+er eingerichtet oder wieder entfernt. **Engine hinzufügen** in der oberen Leiste richtet eine
+über ihren Pfad dort ein, wo Blunderbase läuft, und **Externer Runner** am Fuß der Liste
+meldet einen eigenen Rechner an, der Engine-Arbeit übernimmt. Analysiert wird erst, wenn
+eine Engine die Rolle **Analyse** hat – deshalb hält die Tour hier. Ausführlich beschrieben
+ist die Seite unter Betrieb, in [Engines](../operate/engines.md) und
+[Maschinen](../operate/runners.md).
 
 ## Analyse { #analysis }
 
@@ -163,32 +191,6 @@ bedient; ist er aus – die Voreinstellung –, steht **KI / MCP** weder unter E
 noch in der Befehlspalette, und ihre Adresse schickt dich zu den Funktionen. Was auf der
 Seite steht und was ein Assistent damit anfangen kann, erklärt
 [Dein KI-Assistent](coach.md).
-
-## Engines { #engines }
-
-**Einstellungen › Engines** zeigt, was installiert ist, wo es läuft und wie viel
-gleichzeitig. Oben sagt *Welche Engine was macht*, welche Engine welche Aufgabe hat,
-**Analyse** und **Menschliche Züge**. Darunter steht links eine Liste mit jeder Maschine und
-ihren Engines darunter – **Dieser Server oder PC** (in der Desktop-App **Dieser
-Computer**), und wo es Remote Runner gibt, dieser Browser und jeder Remote Runner –, und
-rechts steht, was ausgewählt ist. Beim Öffnen ist die Maschine ausgewählt, auf der
-Blunderbase läuft: In ihrem Bereich steht **Gleichzeitig laufend**, wie viele
-Engine-Prozesse sie zusammen laufen lässt, und daneben die Rechnung gegen ihre Kerne. Der
-Bereich einer Engine ist ihr Editor, und im Bereich eines Runners oder dieses Browsers wird
-er eingerichtet oder wieder entfernt. **Engine hinzufügen** in der oberen Leiste richtet eine
-über ihren Pfad dort ein, wo Blunderbase läuft, und **Externer Runner** am Fuß der Liste
-meldet einen eigenen Rechner an, der Engine-Arbeit übernimmt. Analysiert wird erst, wenn
-eine Engine die Rolle **Analyse** hat – deshalb hält die Tour hier. Ausführlich beschrieben
-ist die Seite unter Betrieb, in [Engines](../operate/engines.md) und
-[Maschinen](../operate/runners.md).
-
-## Konto { #account }
-
-Nur wo Blunderbase ein Passwort hat – nicht in der Desktop-App, die ihr Fenster selbst
-entsperrt, und nicht in der öffentlichen Demo. **Passwort ändern** fragt nach dem
-derzeitigen Passwort und zweimal nach dem neuen; jeder andere Browser wird abgemeldet,
-dieser bleibt angemeldet. **Abmelden** beendet die Sitzung in diesem Browser und lässt die
-Bibliothek, wie sie ist.
 
 ## Die Engine ausblenden { #hide-the-engine }
 

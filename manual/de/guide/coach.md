@@ -11,7 +11,7 @@ eingeschaltet ist.
 
 Auf einer neuen Installation ist der Assistent aus. Solange er aus ist, weist `/mcp` jeden
 Client ab, es lässt sich kein Schlüssel erzeugen, und die Seite **KI / MCP** gibt es nicht.
-Schalte **KI-Assistent** unter **Einstellungen › Funktionen** ein, siehe
+Schalte **KI-Assistent** unter **Einstellungen › Allgemein › Funktionen** ein, siehe
 [Funktionen](settings.md#features), und die Seite erscheint unter Einstellungen. Der
 Schalter wirkt sofort, ohne Neustart. Schaltest du ihn wieder aus, bleiben deine Schlüssel erhalten und
 gelten wieder, sobald er an ist.
@@ -98,7 +98,7 @@ eine Stellung auf das [Brett](board.md) legen, damit ihr beide dasselbe seht, un
 zurück, was du dort selbst gespielt hast.
 
 Angeboten bekommt dein Assistent nur die Werkzeuge der Funktionen, die du unter
-[Einstellungen › Funktionen](settings.md#features) eingeschaltet hast. Solange eine
+[Einstellungen › Allgemein › Funktionen](settings.md#features) eingeschaltet hast. Solange eine
 Funktion aus ist, fehlen ihre Werkzeuge in der Liste, die dein Assistent liest, die
 Anleitung, die er beim Verbinden bekommt, lässt die Funktion weg, und fragt ein Client
 trotzdem nach einem davon, weil er die Liste von früher kennt, erfährt er, welcher

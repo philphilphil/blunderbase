@@ -43,7 +43,7 @@ export interface TourContext {
   latestGameId: number | null
   /** Whether this installation serves MCP at all; without it there is no page to visit. */
   mcp: boolean
-  /** Whether the owner has the assistant switched on under Settings › Features. */
+  /** Whether the owner has the assistant switched on under Settings › General › Features. */
   assistant: boolean
   /** The read-only demo, which has no engines of its own and nothing to register. */
   demo: boolean
@@ -104,9 +104,11 @@ export const TOUR_STEPS: TourStep[] = [
     body: msg`Point Claude or any MCP client at this database and it reads what the app reads.`,
     anchor: 'assistant',
     // On: the keys and the snippets. Off, which a fresh installation is: the switch that
-    // turns it on, on Features — the page itself is not there until it is thrown.
+    // turns it on, under Features on General — the page itself is not there until it is
+    // thrown. No `#features`: the runner compares the route to the pathname, and the
+    // coachmark scrolls its anchor into view by itself.
     route: ({ mcp, assistant }) =>
-      mcp ? (assistant ? '/settings/ai' : '/settings/features') : null,
+      mcp ? (assistant ? '/settings/ai' : '/settings/general') : null,
     side: 'left',
   },
 ]

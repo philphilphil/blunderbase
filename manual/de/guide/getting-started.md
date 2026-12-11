@@ -87,7 +87,7 @@ Bewertungen füllen sich also nach einer Synchronisierung von selbst. Die
 Eine neue Installation zeigt, was alle benutzen, und lässt drei Teile aus:
 [Fernschach](correspondence.md), den [KI-Assistenten](coach.md), der seine Felder auf
 das [Brett](board.md) bringt – das Analysebrett selbst ist immer da –, und das
-[Repertoire](repertoire.md), einen Ort für die Eröffnungen, die du spielen willst. Jeder ist ein Schalter unter **Einstellungen › Funktionen**, mit
+[Repertoire](repertoire.md), einen Ort für die Eröffnungen, die du spielen willst. Jeder ist ein Schalter unter **Einstellungen › Allgemein › Funktionen**, mit
 einem Satz dazu, was er dir bringt; siehe [Funktionen](settings.md#features). Sie wirken
 sofort, und wer einen wieder ausschaltet, verliert nichts.
 

@@ -81,7 +81,7 @@ by hand, use the browser's WebAssembly build, or attach a
 [remote runner](runners.md). See [Engines](engines.md).
 
 It serves MCP too, at `http://127.0.0.1:<port>/mcp`, once the AI assistant is switched on
-under **Settings › Features**: only while the app is open, and only to clients on the same
+under **Settings › General › Features**: only while the app is open, and only to clients on the same
 computer. The port normally stays the same from one launch to the
 next and changes only if another program has taken it. Which assistants can reach it, and
 what to do when the port changes, is
@@ -123,10 +123,10 @@ chosen the app shows the setup screen instead of the login one, and every API ca
 password.
 
 The password must be at least eight characters. For MCP access, switch the AI assistant on
-under **Settings › Features** and create a separate key under **Settings › AI / MCP**.
+under **Settings › General › Features** and create a separate key under **Settings › AI / MCP**.
 
 A fresh installation starts with correspondence and the AI assistant switched off; each is
-one switch under **Settings › Features** ([Features](../guide/settings.md#features)).
+one switch under **Settings › General › Features** ([Features](../guide/settings.md#features)).
 Upgrading an installation that already holds games, accounts or MCP keys switches the
 assistant on for it, so nothing it had goes away.
 
@@ -174,7 +174,7 @@ for a password.
 
 ## Changing the password
 
-Settings › Account › **Change password**. It asks for the current one and the new one twice.
+Settings › General › Account › **Change password**. It asks for the current one and the new one twice.
 
 A password change signs every other browser out. MCP keys keep working.
 

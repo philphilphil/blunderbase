@@ -6,7 +6,7 @@ moves on a board, with a comment on each move saying why. The [explorer](explore
 the games you have played; the repertoire is what you mean to play, and the two are kept
 apart. It has no drills and no training: it is a record you keep, not a course you take.
 
-The repertoire is off until you switch it on under **Settings › Features**, see
+The repertoire is off until you switch it on under **Settings › General › Features**, see
 [Features](settings.md#features). With it on, **Repertoire** sits in the sidebar right under
 **Explorer**, the command palette offers it, and the position panel on the
 [Board](board.md#what-you-know-here) gains a **Repertoire** section; with it off there is no

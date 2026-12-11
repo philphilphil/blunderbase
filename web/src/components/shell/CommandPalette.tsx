@@ -174,8 +174,11 @@ const PAGES: PageRoute[] = [
     icon: AnalysisIcon,
     to: '/analysis',
   },
-  // A row per Settings page, as the rail has. The hints name what each page holds, so the
-  // words the pages used to be called — "engine passes", "Maia" — still find them.
+  // A row per Settings page, as the rail has, and one each for the Features and Account
+  // sections of General: they were pages, they are what people type, and each row lands on
+  // its section. The hints name what each page holds, so the words the pages used to be
+  // called — "engine passes", "Maia" — still find them. They stand where the rail's
+  // order puts General's sections: Features with General, Account last.
   {
     label: msg`Settings`,
     hint: msg`language, date format and theme`,
@@ -186,7 +189,16 @@ const PAGES: PageRoute[] = [
     label: msg`Features`,
     hint: msg`switch on correspondence, the AI assistant and the repertoire`,
     icon: SettingsIcon,
-    to: '/settings/features',
+    to: '/settings/general#features',
+  },
+  // Engines keeps the engine glyph rather than the settings one: among the settings rows it
+  // is what tells the page about engines from the forms. It holds the machines as well, so
+  // the hint names both halves.
+  {
+    label: msg`Engines`,
+    hint: msg`what runs what, where, and how much at once`,
+    icon: ComputeIcon,
+    to: '/settings/engines',
   },
   {
     label: msg`Analysis settings`,
@@ -200,7 +212,7 @@ const PAGES: PageRoute[] = [
     icon: SettingsIcon,
     to: '/settings/correspondence',
   },
-  // The bot rather than the settings glyph, for the reason Engines keeps its own below.
+  // The bot rather than the settings glyph, for the reason Engines keeps its own above.
   // "assistant" in the hint: it is what the page was called, and what someone still types.
   {
     label: msg`AI / MCP`,
@@ -208,20 +220,11 @@ const PAGES: PageRoute[] = [
     icon: Bot,
     to: '/settings/ai',
   },
-  // Engines keeps the engine glyph rather than the settings one: among the settings rows it
-  // is what tells the page about engines from the forms. It holds the machines as well, so
-  // the hint names both halves.
-  {
-    label: msg`Engines`,
-    hint: msg`what runs what, where, and how much at once`,
-    icon: ComputeIcon,
-    to: '/settings/engines',
-  },
   {
     label: msg`Account`,
     hint: msg`change the password or sign out`,
     icon: SettingsIcon,
-    to: '/settings/account',
+    to: '/settings/general#account',
   },
   {
     label: msg`Import`,
@@ -263,7 +266,7 @@ function matches(query: string, ...fields: (string | undefined)[]): boolean {
  * "Eröffnungen", not "Openings".
  *
  * A page is offered only where the rail has it: what this installation can do
- * (`capabilities`) and what the owner has switched on under Settings › Features
+ * (`capabilities`) and what the owner has switched on under Settings › General › Features
  * (`features`).
  */
 function pageItems(
@@ -280,7 +283,7 @@ function pageItems(
 
   for (const page of PAGES) {
     if (!(capabilities.mcp && features.assistant) && page.to === '/settings/ai') continue
-    if (!capabilities.password_auth && page.to === '/settings/account') continue
+    if (!capabilities.password_auth && page.to === '/settings/general#account') continue
     if (!features.correspondence && page.to === '/settings/correspondence') continue
     if (!features.repertoire && page.to === '/repertoire') continue
     const label = i18n._(page.label)

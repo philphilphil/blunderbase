@@ -183,17 +183,20 @@ interface SubPage {
  * and a destination made a word mean two different things depending on whether you
  * clicked it or the row under it. Analysis has no rows: it is one page, so the entry is it.
  *
- * Settings reads from the app down to what it runs on: the app itself (General, Features),
- * the analysis it runs and the correspondence mode's numbers, then the engines with the
- * machines they run on — one page since Machines folded into it, where there had been two
- * that were Compute — and last the account, which is about the person signed in rather
- * than the app.
+ * Settings is five rows at most, read top to bottom: General, the app itself — display,
+ * the switches of the optional features, the account, which were three pages of two or
+ * three cards each and are one page of three sections now; then what computes — Engines,
+ * with the machines they run on, Analysis, and the correspondence mode's numbers; and last
+ * AI / MCP, the keys that let an assistant in. Engines and Analysis are two halves of one
+ * subject and had two optional pages standing between them; Engines is first of the two
+ * because nothing is analysed until one is set up, and Correspondence follows because its
+ * page is numbers for the same engines. Seven rows wanted grouping (prototype:
+ * `docs/design/prototypes/settings-menu.html`); five in this order do not.
  *
- * Three rows depend on the installation. Account: without a password (the desktop app, the
- * public demo) there is nothing to change and no session to end. Correspondence: its page
+ * Two rows depend on the installation. Correspondence: its page
  * holds only that mode's numbers, so it is listed while the mode is switched on — the
- * switch itself is on Features, second, because that is where a new owner goes looking
- * for what else the app can do. AI / MCP, the keys and client setup of the MCP server, the
+ * switch itself is under Features on General, the first page, because that is where a new
+ * owner goes looking for what else the app can do. AI / MCP, the keys and client setup of the MCP server, the
  * same way: listed while the assistant is switched on, where the installation serves MCP
  * at all. It was a row of the Help menu, but minting a key is setting something up, not
  * help, and a row that is there while the feature is off pointed at a page with nothing
@@ -206,7 +209,7 @@ const SUBPAGES: Record<string, SubPage[]> = {
   ],
   '/settings': [
     { to: '/settings/general', label: msg`General` },
-    { to: '/settings/features', label: msg`Features` },
+    { to: '/settings/engines', label: msg`Engines` },
     { to: '/settings/analysis', label: msg`Analysis` },
     {
       to: '/settings/correspondence',
@@ -217,12 +220,6 @@ const SUBPAGES: Record<string, SubPage[]> = {
       to: '/settings/ai',
       label: msg`AI / MCP`,
       shown: (capabilities, features) => capabilities.mcp && features.assistant,
-    },
-    { to: '/settings/engines', label: msg`Engines` },
-    {
-      to: '/settings/account',
-      label: msg`Account`,
-      shown: (capabilities) => capabilities.password_auth,
     },
   ],
 }
@@ -885,7 +882,7 @@ function ConnectionDot() {
  * spent on two marks, and a lone `?` that reads as a stray. So they moved up beside the
  * engines, into the corner where a help mark is looked for: the engine lines keep their
  * full width for the names, and the foot is a row shorter, which the list above needs now
- * that Settings unfolds there with seven pages. The dot stays in the right-hand column,
+ * that Settings unfolds there with its pages. The dot stays in the right-hand column,
  * apart from the engines' own green dots, so the two kinds of green never read as one list.
  * The last engine line sits level with the square (`pb-[0.1875rem]` is half the difference
  * between their heights), so with one engine the block reads as a single row.

@@ -120,7 +120,7 @@ function draw({
   demo?: boolean
   desktop?: boolean
   collections?: typeof COLLECTIONS
-  /** The deployment's settings, for a test about what Settings › Features switches on. */
+  /** The deployment's settings, for a test about what Settings › General › Features switches on. */
   settings?: Record<string, number | null>
 } = {}) {
   stub(status, reconnects)
@@ -477,7 +477,7 @@ describe('the settings navigation', () => {
   it('unfolds a row per page under it on one of its pages, the page lit, Settings plain', () => {
     draw({ path: '/settings/analysis' })
 
-    const rows = ['General', 'Features', 'Analysis', 'Engines', 'Account'].map(
+    const rows = ['General', 'Engines', 'Analysis'].map(
       (name) =>
         // "Analysis" is also the list's entry; the settings row is the later link of the two.
         screen.getAllByRole('link', { name }).at(-1),
@@ -488,11 +488,19 @@ describe('the settings navigation', () => {
     }
     expect(rows.map((row) => row?.getAttribute('href'))).toEqual([
       '/settings/general',
-      '/settings/features',
-      '/settings/analysis',
       '/settings/engines',
-      '/settings/account',
+      '/settings/analysis',
     ])
+    // Features and Account are sections of General, not rows of their own.
+    const rail = screen.getByRole('navigation', { name: 'Sections' })
+    expect(within(rail).queryByRole('link', { name: 'Features' })).not.toBeInTheDocument()
+    expect(within(rail).queryByRole('link', { name: 'Account' })).not.toBeInTheDocument()
+    // In that order down the rail, Engines before the Analysis it runs.
+    for (let i = 1; i < rows.length; i++) {
+      expect(
+        rows[i - 1]!.compareDocumentPosition(rows[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    }
     expect(lit()).toHaveLength(1)
     expect(lit()[0]).toBe(rows[2])
     expect(settings).not.toHaveAttribute('aria-current')
@@ -518,7 +526,7 @@ describe('the settings navigation', () => {
     expect(lit()[0]).toHaveAccessibleName('Settings')
   })
 
-  it('lists Correspondence only while the mode is on, after Analysis', () => {
+  it('lists Correspondence only while the mode is on, after Engines and Analysis', () => {
     // Off — the settings are still loading, which reads as off — so there is no
     // Correspondence link at all: the switch is on Features, not on its page.
     draw({ path: '/settings/general' })
@@ -532,15 +540,13 @@ describe('the settings navigation', () => {
       .filter((href) => href?.startsWith('/settings/'))
     expect(rows).toEqual([
       '/settings/general',
-      '/settings/features',
+      '/settings/engines',
       '/settings/analysis',
       '/settings/correspondence',
-      '/settings/engines',
-      '/settings/account',
     ])
   })
 
-  it('lists AI / MCP only while the assistant is on, before Engines', () => {
+  it('lists AI / MCP only while the assistant is on, last', () => {
     draw({ path: '/settings/general' })
     expect(screen.queryByRole('link', { name: 'AI / MCP' })).not.toBeInTheDocument()
     cleanup()
@@ -552,11 +558,9 @@ describe('the settings navigation', () => {
       .filter((href) => href?.startsWith('/settings/'))
     expect(rows).toEqual([
       '/settings/general',
-      '/settings/features',
+      '/settings/engines',
       '/settings/analysis',
       '/settings/ai',
-      '/settings/engines',
-      '/settings/account',
     ])
     expect(lit()).toHaveLength(1)
     expect(lit()[0]).toHaveTextContent('AI / MCP')
@@ -568,11 +572,6 @@ describe('the settings navigation', () => {
     expect(screen.queryByRole('link', { name: 'AI / MCP' })).not.toBeInTheDocument()
   })
 
-  it('has no Account row where there is no password', () => {
-    draw({ path: '/settings/general', desktop: true })
-    expect(screen.getByRole('link', { name: 'General' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument()
-  })
 })
 
 describe('the board entry', () => {
@@ -948,17 +947,17 @@ describe('the fit at 1920×1080', () => {
 
   /**
    * The worst case since Settings became a list entry: Settings open on one of its pages
-   * with all seven rows (correspondence and the assistant on, a password to change), Board, Repertoire and
+   * with all five rows (correspondence and the assistant on), Board, Repertoire and
    * Correspondence in the list, the two pinned collections, the saved filters the old worst
    * case had, and a foot of two engines and a busy correspondence line. It is the longest
    * fold the rail has: the Explorer's (a label and four lines) and the capped ones are
    * shorter.
    *
-   * Measured: 1049px — a Settings row fewer since Machines folded into Engines, and one
-   * more since AI / MCP came over from the Help menu. Full HD fits it, with 31px to spare;
-   * a 900px window scrolls the middle by 149px, about four rows.
+   * Measured: 983px. Settings was seven rows at its longest (1049px); Features and Account
+   * became sections of General, which took two of them away. Full HD fits it, with 97px
+   * to spare; a 900px window scrolls the middle by 83px, about two rows.
    */
-  it('fits the worst case, Settings open with all seven pages, without scrolling', () => {
+  it('fits the worst case, Settings open with all five pages, without scrolling', () => {
     resetSavedFilters()
     for (const [label, outcome] of [
       ['Wins', 'win'],
@@ -1001,13 +1000,13 @@ describe('the fit at 1920×1080', () => {
       const pages = within(nav)
         .getAllByRole('link')
         .filter((link) => link.closest('.ml-3') && link.getAttribute('href')?.startsWith('/settings/'))
-      expect(pages).toHaveLength(7)
+      expect(pages).toHaveLength(5)
       expect(within(nav).getAllByRole('link', { name: /League|Club/ })).toHaveLength(2)
       expect(screen.getByText('1/2')).toBeInTheDocument()
       const height = railHeight(nav)
       expect(height).toBeLessThanOrEqual(1080)
       // What the comment above reports, so the two cannot drift apart unnoticed.
-      expect(height).toBe(1049)
+      expect(height).toBe(983)
     } finally {
       resetSavedFilters()
     }

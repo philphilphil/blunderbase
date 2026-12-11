@@ -9,7 +9,7 @@ import { Providers } from '@/app/Providers'
 import { SERVER_CAPABILITIES, type AppSettings, type AppSettingsUpdate } from '@/lib/api/types'
 import { RuntimeCapabilitiesProvider } from '@/lib/runtime/RuntimeCapabilitiesProvider'
 
-import { FeaturesSettingsPage } from './FeaturesSettings'
+import { FeaturesSettings } from './FeaturesSettings'
 
 class FakeSocket {
   onopen: (() => void) | null = null
@@ -51,7 +51,7 @@ function draw(wrap: (page: ReactNode) => ReactNode = (page) => page) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <Providers client={client}>
-      <MemoryRouter>{wrap(<FeaturesSettingsPage />)}</MemoryRouter>
+      <MemoryRouter>{wrap(<FeaturesSettings />)}</MemoryRouter>
     </Providers>,
   )
 }
@@ -78,7 +78,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('Settings › Features', () => {
+describe('the Features section of Settings › General', () => {
   it('lists correspondence, the assistant and the repertoire, each off on a fresh install', async () => {
     draw()
     const switches = await screen.findAllByRole('switch')

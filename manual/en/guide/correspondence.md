@@ -5,7 +5,7 @@ is the one being played: a move every few days, for months, on the ICCF server o
 else that gives you that much time. The work is not the move list — it is the tree of
 candidate moves behind it, which is what this screen keeps.
 
-The mode is off until you switch it on under **Settings › Features**, see
+The mode is off until you switch it on under **Settings › General › Features**, see
 [Features](settings.md#features). With it on, **Correspondence** sits in the sidebar under
 **Board**, and its numbers are under
 [Settings › Correspondence](settings.md#correspondence); with it off there is no entry and

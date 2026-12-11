@@ -10,7 +10,6 @@ import { useFeatures } from '@/lib/features'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 
 import {
-  AccountSettingsPage,
   AnalysisPage,
   AnalysisSettingsPage,
   BoardPage,
@@ -21,7 +20,6 @@ import {
   DashboardPage,
   EnginesPage,
   ExplorerPage,
-  FeaturesSettingsPage,
   GamePage,
   GamesPage,
   GeneralSettingsPage,
@@ -54,21 +52,14 @@ function McpRoute({ children }: { children: ReactNode }) {
 }
 
 /**
- * Settings › Account exists only where there is a password to change and a session to end.
- * The desktop app and the public demo have neither, so a bookmark to it lands on the
- * settings that do exist rather than on the dashboard — the reader was after a setting.
+ * Where an optional feature is switched on: the Features section of Settings › General.
+ * It was a page of its own, and its old address lands here too.
  */
-function PasswordRoute({ children }: { children: ReactNode }) {
-  return useRuntimeCapabilities().password_auth ? (
-    <>{children}</>
-  ) : (
-    <Navigate to="/settings/general" replace />
-  )
-}
+const FEATURES = '/settings/general#features'
 
 /**
  * An optional feature's screens exist only while the owner has it switched on under
- * Settings › Features — the same shape as `McpRoute` above, with the deployment's own
+ * Features, on Settings › General — the same shape as `McpRoute` above, with the deployment's own
  * setting in place of a runtime capability. Correspondence (its screens and its settings
  * page) is behind one, and so are the repertoire's page and the assistant's keys and
  * client setup (Settings › AI / MCP); the Board is not, because it is an analysis board
@@ -91,7 +82,7 @@ function FeatureRoute({
 }) {
   const features = useFeatures()
   if (!features.loaded) return null
-  return features[feature] ? <>{children}</> : <Navigate to="/settings/features" replace />
+  return features[feature] ? <>{children}</> : <Navigate to={FEATURES} replace />
 }
 
 /**
@@ -141,7 +132,8 @@ export const routes: RouteObject[] = [
         element: <Navigate to="/settings/correspondence" replace />,
       },
       // Settings is a heading like Library: every setting the owner can change in the app,
-      // a page per kind. Features holds the switches of the optional parts; Correspondence
+      // a page per kind. General holds the app's own — display, the switches of the optional
+      // parts, the account; Correspondence
       // holds only that mode's numbers, so it exists while the mode does. Engines is what is
       // installed, where it runs and how much runs at once — it took in Machines, which was a
       // page of its own, and before that both were a heading of their own, Compute. Every
@@ -152,7 +144,11 @@ export const routes: RouteObject[] = [
       { path: 'engines', element: <Navigate to="/settings/engines" replace /> },
       { path: 'settings', element: <Navigate to="/settings/general" replace /> },
       { path: 'settings/general', element: <GeneralSettingsPage /> },
-      { path: 'settings/features', element: <FeaturesSettingsPage /> },
+      // Features and Account were pages; they are sections of General now, and the old
+      // addresses land on them. Where there is no password there is no Account section,
+      // and the address is simply the top of the page.
+      { path: 'settings/features', element: <Navigate to={FEATURES} replace /> },
+      { path: 'settings/account', element: <Navigate to="/settings/general#account" replace /> },
       { path: 'settings/analysis', element: <AnalysisSettingsPage /> },
       {
         path: 'settings/correspondence',
@@ -164,14 +160,6 @@ export const routes: RouteObject[] = [
       },
       { path: 'settings/engines', element: <EnginesPage /> },
       { path: 'settings/machines', element: <Navigate to="/settings/engines" replace /> },
-      {
-        path: 'settings/account',
-        element: (
-          <PasswordRoute>
-            <AccountSettingsPage />
-          </PasswordRoute>
-        ),
-      },
       // `/mcp` is the server itself, so the human-facing setup page is Settings › AI / MCP.
       // It was `/assistant` while the Help menu held it; bookmarks and the manual's old
       // links keep landing on it.

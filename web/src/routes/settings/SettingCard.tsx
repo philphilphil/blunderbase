@@ -8,7 +8,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
  * takes effect the moment it is used — a choice made, a dialog opened, a session ended —
  * so there is no form, no draft and no Save, and nothing needs a body to hold it.
  *
- * Shared by Settings › General and Settings › Account, the two pages of that shape; the
+ * Shared by the three sections of Settings › General, every card of which has that shape; the
  * pages that edit stored numbers (Analysis, Correspondence) are forms with a Save and keep
  * the card-with-content shape instead.
  */

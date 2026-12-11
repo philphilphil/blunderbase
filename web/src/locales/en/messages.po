@@ -1145,10 +1145,8 @@ msgstr "coverage, backfills and what they cost"
 #: src/routes/engines/DemoEngines.tsx
 #: src/routes/engines/EnginesPage.tsx
 #: src/routes/mcp/McpPage.tsx
-#: src/routes/settings/AccountSettings.tsx
 #: src/routes/settings/AnalysisSettings.tsx
 #: src/routes/settings/CorrespondenceSettings.tsx
-#: src/routes/settings/FeaturesSettings.tsx
 #: src/routes/settings/GeneralSettings.tsx
 msgid "Settings"
 msgstr "Settings"
@@ -1158,14 +1156,26 @@ msgid "language, date format and theme"
 msgstr "language, date format and theme"
 
 #: src/components/shell/CommandPalette.tsx
-#: src/components/shell/SideNav.tsx
-#: src/routes/settings/FeaturesSettings.tsx
+#: src/routes/settings/GeneralSettings.tsx
 msgid "Features"
 msgstr "Features"
 
 #: src/components/shell/CommandPalette.tsx
 msgid "switch on correspondence, the AI assistant and the repertoire"
 msgstr "switch on correspondence, the AI assistant and the repertoire"
+
+#: src/components/shell/CommandPalette.tsx
+#: src/components/shell/SideNav.tsx
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+#: src/routes/correspondence/CorrespondencePage.tsx
+#: src/routes/engines/DemoEngines.tsx
+#: src/routes/engines/EnginesPage.tsx
+msgid "Engines"
+msgstr "Engines"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "what runs what, where, and how much at once"
+msgstr "what runs what, where, and how much at once"
 
 #: src/components/shell/CommandPalette.tsx
 msgid "Analysis settings"
@@ -1194,21 +1204,7 @@ msgid "the assistant's MCP keys and client setup"
 msgstr "the assistant's MCP keys and client setup"
 
 #: src/components/shell/CommandPalette.tsx
-#: src/components/shell/SideNav.tsx
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-#: src/routes/correspondence/CorrespondencePage.tsx
-#: src/routes/engines/DemoEngines.tsx
-#: src/routes/engines/EnginesPage.tsx
-msgid "Engines"
-msgstr "Engines"
-
-#: src/components/shell/CommandPalette.tsx
-msgid "what runs what, where, and how much at once"
-msgstr "what runs what, where, and how much at once"
-
-#: src/components/shell/CommandPalette.tsx
-#: src/components/shell/SideNav.tsx
-#: src/routes/settings/AccountSettings.tsx
+#: src/routes/settings/GeneralSettings.tsx
 msgid "Account"
 msgstr "Account"
 
@@ -8905,6 +8901,10 @@ msgstr "Lets Claude or any MCP client read this database the way the app does, w
 #: src/routes/settings/FeaturesSettings.tsx
 msgid "One tree of the openings you mean to play as White and one as Black, built by playing the moves, with a comment on each; adds Repertoire to the sidebar and to the Board's position panel. It has no drills."
 msgstr "One tree of the openings you mean to play as White and one as Black, built by playing the moves, with a comment on each; adds Repertoire to the sidebar and to the Board's position panel. It has no drills."
+
+#: src/routes/settings/GeneralSettings.tsx
+msgid "Display"
+msgstr "Display"
 
 #: src/routes/settings/GeneralSettings.tsx
 msgid "Kept in this browser. The page reloads in the new language, so save an open note first."

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthGate } from '@/app/AuthGate'
 import { Providers } from '@/app/Providers'
 
-import { AccountSettingsPage } from './AccountSettings'
+import { AccountSettings } from './AccountSettings'
 
 class FakeSocket {
   onopen: (() => void) | null = null
@@ -38,7 +38,7 @@ function draw() {
     <Providers client={client}>
       <AuthGate>
         <MemoryRouter>
-          <AccountSettingsPage />
+          <AccountSettings />
         </MemoryRouter>
       </AuthGate>
     </Providers>,
@@ -63,7 +63,7 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('Settings › Account', () => {
+describe('the Account section of Settings › General', () => {
   it('signs out to the login screen and forgets what the session cached', async () => {
     routes['POST /api/auth/logout'] = () => new Response(null, { status: 204 })
     const client = draw()

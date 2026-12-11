@@ -35,7 +35,7 @@ export const SETTING_DEFAULTS = {
   correspondence_stale_depth: 30,
 } as const
 
-/** The switches of Settings › Features, each 0 or 1 and off by default. */
+/** The switches of Settings › General › Features, each 0 or 1 and off by default. */
 export type FeatureKey = 'correspondence_enabled' | 'assistant_enabled' | 'repertoire_enabled'
 
 /**
@@ -78,7 +78,7 @@ export function completeUpdate(settings: AppSettings): AppSettingsUpdate {
     // Correspondence mode's five, and the machine's cap. A settings form that left them out would switch the
     // mode off on its next save — the PUT is a replace, and an absent key is a cleared one.
     correspondence_enabled: settings.correspondence_enabled ?? null,
-    // The other switches of Settings › Features, for the same reason.
+    // The other switches of Settings › General › Features, for the same reason.
     assistant_enabled: settings.assistant_enabled ?? null,
     repertoire_enabled: settings.repertoire_enabled ?? null,
     correspondence_multipv: settings.correspondence_multipv ?? null,

@@ -87,7 +87,7 @@ function draw({ demo = false, mcp = true, notes = ['notes'] }: Options = {}) {
               <Route path="/settings/engines" element={<Screen anchors={['engines']} />} />
               <Route path="/notes" element={<Screen anchors={notes} />} />
               <Route path="/settings/ai" element={<Screen anchors={['assistant']} />} />
-              <Route path="/settings/features" element={<Screen anchors={['assistant']} />} />
+              <Route path="/settings/general" element={<Screen anchors={['assistant']} />} />
               <Route path="/games/:id" element={<Screen anchors={['board-settings']} />} />
             </Routes>
           </TourProvider>
@@ -187,8 +187,9 @@ describe('the tour', () => {
 
   it.each([
     [1, '/settings/ai'],
-    // Off, which a fresh installation is: the step points at the switch on Features.
-    [0, '/settings/features'],
+    // Off, which a fresh installation is: the step points at the switch, under Features
+    // on Settings › General.
+    [0, '/settings/general'],
   ])('shows the assistant step where the assistant is (enabled: %s)', async (enabled, path) => {
     routes['GET /api/settings'] = () => json(200, { assistant_enabled: enabled })
     draw()

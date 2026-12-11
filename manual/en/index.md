@@ -44,9 +44,9 @@ One chapter per entry in the app's sidebar, in the sidebar's order.
 - [Analysis](guide/analysis.md) — coverage, the import pass and asking for more, Maia levels,
   what counts as a blunder.
 - [Settings](guide/settings.md) — language, date format and theme; the switches
-  for correspondence, the AI assistant and the repertoire; the engine passes and
-  Maia levels; correspondence mode; the engines and the machines they run on, written up
-  in full under Operate; the password; and the Hide engine switch, board preferences, the
+  for correspondence, the AI assistant and the repertoire; the engines and the
+  machines they run on, written up in full under Operate; the engine passes and Maia
+  levels; correspondence mode; the assistant's keys; the password; and the Hide engine switch, board preferences, the
   Help menu, the tour and the keyboard shortcuts.
 - [Your AI assistant](guide/coach.md) — connecting an MCP client and what it can ask.
   Its page is Settings › AI / MCP, there once the assistant is switched on.

@@ -10,7 +10,7 @@ sidebar, and in the command palette, once the assistant is switched on.
 
 The assistant is off on a new installation. While it is off, `/mcp` turns every client
 away, no key can be minted, and there is no **AI / MCP** page. Switch **AI assistant** on
-under **Settings › Features**, see [Features](settings.md#features), and the page appears
+under **Settings › General › Features**, see [Features](settings.md#features), and the page appears
 under Settings. It takes effect at once, without a restart. Switching it
 off again keeps the keys you minted; they work again once it is back on.
 
@@ -93,7 +93,7 @@ analysis and reports on the queue. It can also put a game or a position on the
 there yourself.
 
 Your assistant is only offered the tools of the features you have switched on under
-[Settings › Features](settings.md#features). While a feature is off, its tools are not on
+[Settings › General › Features](settings.md#features). While a feature is off, its tools are not on
 the list your assistant reads, the instructions it gets on connecting leave that feature
 out, and a client that still asks for one of them, from a list it read earlier, is told
 which switch brings it back. Throwing a switch takes effect on your assistant's next

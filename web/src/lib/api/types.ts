@@ -180,14 +180,14 @@ export interface AppSettings {
   correspondence_enabled?: number | null
   correspondence_multipv?: number | null
   /**
-   * The other switch of Settings › Features, 0 or 1 and off on a fresh installation: the
+   * The other switch of Settings › General › Features, 0 or 1 and off on a fresh installation: the
    * AI assistant (`/mcp` answers and keys can be minted only while it is on), and with it
    * the assistant's panels on the Board (`/board`), which is always there itself.
    * Optional and carried by `completeUpdate` for the reason `correspondence_enabled` is.
    */
   assistant_enabled?: number | null
   /**
-   * The third switch of Settings › Features, 0 or 1 and off on a fresh installation: the
+   * The third switch of Settings › General › Features, 0 or 1 and off on a fresh installation: the
    * repertoire — its rail entry and page, and its section of the Board's position panel.
    * An installation that already held a repertoire move was switched on by its upgrade.
    * Optional and carried by `completeUpdate` for the reason `correspondence_enabled` is.

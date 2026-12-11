@@ -37,7 +37,7 @@ vi.mock('@/lib/api/queries', () => ({
   useChangePassword,
   useQueueStatus,
   useCollections,
-  // What the owner has switched on under Settings › Features, which the palette follows.
+  // What the owner has switched on under Settings › General › Features, which the palette follows.
   useAppSettings,
   // The titlebar's latest game; `LatestGame.test.tsx` is where it is exercised.
   useGames: () => ({ data: undefined }),
@@ -240,12 +240,14 @@ describe('the ⌘K palette', () => {
     draw(EMPTY, [], '/games', SERVER_CAPABILITIES, { correspondence_enabled: 1 })
     await user.keyboard('{Meta>}k{/Meta}')
 
-    // Compute's pages are Settings' now, and Machines folded into Engines: after the
-    // correspondence settings, before Account, as the rail unfolds them.
+    // Compute's pages are Settings' now, and Machines folded into Engines: after Features,
+    // with the analysis and correspondence settings behind it, as the rail unfolds them.
     const names = screen.getAllByRole('option').map((option) => option.textContent ?? '')
     const at = (label: string) => names.findIndex((name) => name.startsWith(label))
-    expect(at('Engines')).toBe(at('Correspondence settings') + 1)
-    expect(at('Account')).toBe(at('Engines') + 1)
+    expect(at('Engines')).toBe(at('Features') + 1)
+    expect(at('Analysis settings')).toBe(at('Engines') + 1)
+    expect(at('Correspondence settings')).toBe(at('Analysis settings') + 1)
+    expect(at('Account')).toBe(at('Correspondence settings') + 1)
     expect(names.some((name) => name.startsWith('Machines'))).toBe(false)
     expect(names.some((name) => name.startsWith('Compute'))).toBe(false)
   })

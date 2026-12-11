@@ -4,7 +4,7 @@
  *
  * It is a small page on purpose, and only there while the mode is. Correspondence mode is
  * off by default — most owners never play it and should never see the rail entry — and the
- * switch that brings it into existence is on Settings › Features with the other optional
+ * switch that brings it into existence is on Settings › General › Features with the other optional
  * parts. This page used to hold that switch, which is why it had to be listed with the mode
  * off; now its row, its route and its palette entry exist only while the mode does.
  *

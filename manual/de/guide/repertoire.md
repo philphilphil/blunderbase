@@ -8,7 +8,7 @@ das Repertoire ist, was du vorhast, und beides bleibt getrennt. Abfragen oder Tr
 es hier nicht: Das Repertoire ist eine Aufzeichnung, die du führst, kein Kurs, den du
 durcharbeitest.
 
-Das Repertoire ist aus, bis du es unter **Einstellungen › Funktionen** einschaltest, siehe
+Das Repertoire ist aus, bis du es unter **Einstellungen › Allgemein › Funktionen** einschaltest, siehe
 [Funktionen](settings.md#features). Ist es an, steht **Repertoire** in der Seitenleiste
 direkt unter **Explorer**, die Befehlspalette bietet es an, und das Stellungsfeld auf dem
 [Brett](board.md#what-you-know-here) bekommt einen Abschnitt **Repertoire**. Ist es aus,

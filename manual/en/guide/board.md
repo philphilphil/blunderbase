@@ -86,12 +86,12 @@ was reached, so a different move order finds the same notes and games.
 | **Repertoire** | Whether the position is in your White or Black [repertoire](repertoire.md), and if so the moves you prepared from here and your comment on the move that led to it |
 
 A section with nothing to show says so in one line. The **Repertoire** section is there
-only while the repertoire is switched on under **Settings › Features** (see
+only while the repertoire is switched on under **Settings › General › Features** (see
 [Features](settings.md#features)).
 
 ## With the AI assistant
 
-With the **AI assistant** switched on under **Settings › Features** (see
+With the **AI assistant** switched on under **Settings › General › Features** (see
 [Features](settings.md#features)), the Board also shows what your assistant is doing on
 it. Connecting a client in the first place is [AI assistant](coach.md).
 

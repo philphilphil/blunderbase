@@ -6,17 +6,11 @@ export const AnalysisPage = lazy(() =>
 export const GeneralSettingsPage = lazy(() =>
   import('@/routes/settings').then((route) => ({ default: route.GeneralSettingsPage })),
 )
-export const FeaturesSettingsPage = lazy(() =>
-  import('@/routes/settings').then((route) => ({ default: route.FeaturesSettingsPage })),
-)
 export const AnalysisSettingsPage = lazy(() =>
   import('@/routes/settings').then((route) => ({ default: route.AnalysisSettingsPage })),
 )
 export const CorrespondenceSettingsPage = lazy(() =>
   import('@/routes/settings').then((route) => ({ default: route.CorrespondenceSettingsPage })),
-)
-export const AccountSettingsPage = lazy(() =>
-  import('@/routes/settings').then((route) => ({ default: route.AccountSettingsPage })),
 )
 export const BoardPage = lazy(() =>
   import('@/routes/board').then((route) => ({ default: route.BoardPage })),

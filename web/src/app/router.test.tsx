@@ -13,14 +13,17 @@ vi.mock('@/components/shell/AppShell', () => ({
     const location = useLocation()
     return (
       <>
-        <span data-testid="where">{location.pathname}</span>
+        <span data-testid="where">
+          {location.pathname}
+          {location.hash}
+        </span>
         <Outlet />
       </>
     )
   },
 }))
 
-/** What the owner has switched on under Settings › Features; the routes follow it. */
+/** What the owner has switched on under Settings › General › Features; the routes follow it. */
 const { useAppSettings } = vi.hoisted(() => ({ useAppSettings: vi.fn() }))
 vi.mock('@/lib/api/queries', () => ({ useAppSettings }))
 
@@ -28,7 +31,6 @@ vi.mock('@/lib/api/queries', () => ({ useAppSettings }))
 vi.mock('./lazyRoutes', () => {
   const page = (name: string) => () => <h1>{name}</h1>
   return {
-    AccountSettingsPage: page('AccountSettingsPage'),
     AnalysisPage: page('AnalysisPage'),
     BoardPage: page('BoardPage'),
     AnalysisSettingsPage: page('AnalysisSettingsPage'),
@@ -39,7 +41,6 @@ vi.mock('./lazyRoutes', () => {
     DashboardPage: page('DashboardPage'),
     EnginesPage: page('EnginesPage'),
     ExplorerPage: page('ExplorerPage'),
-    FeaturesSettingsPage: page('FeaturesSettingsPage'),
     GamePage: page('GamePage'),
     GamesPage: page('GamesPage'),
     GeneralSettingsPage: page('GeneralSettingsPage'),
@@ -75,21 +76,16 @@ describe('the settings routes', () => {
   it.each([
     ['/settings', '/settings/general', 'GeneralSettingsPage'],
     ['/settings/general', '/settings/general', 'GeneralSettingsPage'],
-    ['/settings/features', '/settings/features', 'FeaturesSettingsPage'],
     ['/settings/analysis', '/settings/analysis', 'AnalysisSettingsPage'],
     ['/settings/correspondence', '/settings/correspondence', 'CorrespondenceSettingsPage'],
     ['/settings/engines', '/settings/engines', 'EnginesPage'],
-    ['/settings/account', '/settings/account', 'AccountSettingsPage'],
+    // Features and Account were pages of their own; each is a section of General now.
+    ['/settings/features', '/settings/general#features', 'GeneralSettingsPage'],
+    ['/settings/account', '/settings/general#account', 'GeneralSettingsPage'],
   ])('%s opens %s', (from, to, page) => {
     go(from)
-    expect(screen.getByTestId('where')).toHaveTextContent(to)
+    expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${to}$`))
     expect(screen.getByRole('heading', { name: page })).toBeInTheDocument()
-  })
-
-  it('sends Account to General where there is no password to change', () => {
-    go('/settings/account', { ...SERVER_CAPABILITIES, password_auth: false })
-    expect(screen.getByTestId('where')).toHaveTextContent('/settings/general')
-    expect(screen.getByRole('heading', { name: 'GeneralSettingsPage' })).toBeInTheDocument()
   })
 
   // Engines and Machines were Compute's, and then Machines folded into Engines; the old
@@ -126,7 +122,7 @@ describe('the board', () => {
   })
 })
 
-describe('the routes behind Settings › Features', () => {
+describe('the routes behind Settings › General › Features', () => {
   it.each([
     ['/correspondence', 'CorrespondencePage'],
     ['/correspondence/7', 'CorrespondenceGamePage'],
@@ -147,8 +143,8 @@ describe('the routes behind Settings › Features', () => {
     ['/repertoire', {}],
   ])('sends %s to Features while it is off', (path, settings) => {
     go(path, SERVER_CAPABILITIES, settings)
-    expect(screen.getByTestId('where')).toHaveTextContent('/settings/features')
-    expect(screen.getByRole('heading', { name: 'FeaturesSettingsPage' })).toBeInTheDocument()
+    expect(screen.getByTestId('where')).toHaveTextContent('/settings/general#features')
+    expect(screen.getByRole('heading', { name: 'GeneralSettingsPage' })).toBeInTheDocument()
   })
 
   it('waits for the settings rather than bouncing a bookmark on a guess', () => {
@@ -166,8 +162,8 @@ describe('the routes behind Settings › Features', () => {
 
   it.each(['/settings/ai', '/assistant'])('sends %s to Features while the assistant is off', (path) => {
     go(path, SERVER_CAPABILITIES, {})
-    expect(screen.getByTestId('where')).toHaveTextContent('/settings/features')
-    expect(screen.getByRole('heading', { name: 'FeaturesSettingsPage' })).toBeInTheDocument()
+    expect(screen.getByTestId('where')).toHaveTextContent('/settings/general#features')
+    expect(screen.getByRole('heading', { name: 'GeneralSettingsPage' })).toBeInTheDocument()
   })
 
   it('has no AI / MCP page where the installation serves no MCP', () => {

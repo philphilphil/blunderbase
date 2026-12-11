@@ -199,7 +199,7 @@ describe('HelpMenu', () => {
     expect(manual).toHaveAttribute('href', '/manual/')
     expect(manual).toHaveAttribute('target', '_blank')
     expect(screen.getByRole('menuitem', { name: /show the tour again/i })).toBeInTheDocument()
-    // The password and the session are Settings › Account's; the accounts are Library's.
+    // The password and the session are Settings › General › Account's; the accounts are Library's.
     expect(screen.queryByRole('menuitem', { name: /change password/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: /sign out/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: /connected accounts/i })).not.toBeInTheDocument()
