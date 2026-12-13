@@ -129,13 +129,13 @@ export function parseLastMove(
  * the app's own ground for the letter and the ring — so the contrast holds either way up.
  */
 const PLAYED_MARK =
-  // 0.6 is not a taste number: it is the opacity chessground's own stylesheet puts on
-  // `.cg-shapes`, the layer every arrow and circle is drawn in. Custom SVGs live in
-  // `.cg-custom-svgs`, which has no such rule — so without this the chip rendered at full
-  // strength beside arrows at 0.57, and read as a badge stuck on top of the board rather
-  // than as part of the arrow it belongs to. Applied to the group, so the disc, its ring
-  // and the letter fade together and their contrast with each other is untouched.
-  '<g opacity="0.6">' +
+  // The opacity is the arrow layer's own (`--bb-arrow-layer`, on `.cg-shapes-below`). A
+  // custom SVG lives in a layer of its own with no such rule — so without this the chip
+  // rendered at full strength beside a fainter arrow, and read as a badge stuck on top of
+  // the board rather than as part of the arrow it belongs to. Applied to the group, so the
+  // disc, its ring and the letter fade together and their contrast with each other is
+  // untouched.
+  '<g style="opacity:var(--bb-arrow-layer)">' +
   '<circle cx="50" cy="50" r="13" fill="var(--bb-arrow-played)"' +
   ' stroke="var(--bb-void)" stroke-width="2" stroke-opacity="0.6" />' +
   '<text x="50" y="56.5" text-anchor="middle" font-size="18" font-weight="600"' +
@@ -150,7 +150,10 @@ function toShapes(
   for (const arrow of arrows ?? []) {
     if (!isSquare(arrow.from) || !isSquare(arrow.to)) continue
     const brush = arrow.color ?? 'accent'
-    const shape: DrawShape = { orig: arrow.from, dest: arrow.to, brush }
+    // Under the pieces: an arrow says where a piece goes, and drawn over the board it
+    // crossed out the piece it starts on and every piece it passes. The price is a
+    // capture, whose head lies under the piece being taken — the shaft still points at it.
+    const shape: DrawShape = { orig: arrow.from, dest: arrow.to, brush, below: true }
     if (arrow.played) shape.customSvg = { html: PLAYED_MARK, center: 'label' }
     shapes.push(shape)
   }

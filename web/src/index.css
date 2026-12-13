@@ -148,24 +148,34 @@
   --bb-way-back: #efb48c;
   /* board arrows — their own family, quieter than the UI colours they are drawn from.
 
-     An arrow lies on a slate board, over a piece, under a 0.6 layer opacity, and there are
-     up to three of them at once; a saturation that reads as "accent" in a button reads as
-     poster paint there. So these are the panel colours' hues at roughly two thirds of their
-     saturation, defined once here rather than tuned per brush — the whole board's arrow
-     palette moves together. They stay separate from `--bb-accent` and `--bb-brilliant`
-     because those two are the app's own accent and the brilliant-move colour, and neither
-     has any business changing because the board wanted calmer arrows.
+     An arrow lies on a slate board, under a layer opacity, and there are up to three of
+     them at once; a saturation that reads as "accent" in a button reads as poster paint
+     there. So these are the panel colours' hues at reduced saturation, defined once here
+     rather than tuned per brush — the whole board's arrow palette moves together. They
+     stay separate from `--bb-accent` and `--bb-brilliant` because those two are the app's
+     own accent and the brilliant-move colour, and neither has any business changing
+     because the board wanted calmer arrows.
+
+     They are *deep*, darker than both squares, in this theme as in the light one. The
+     first set was pale (`#99b9d1`), which is the light square's own brightness: on half
+     the board the arrow was not there. A dark edge round a pale arrow was tried and
+     showed through the half-transparent sideline arrows as grey. Darker than both squares
+     is the only place a calm colour is visible on both.
 
      `played` is the exception and has no hue at all: the played move is a statement of
      fact, so it is outside both engine hues (a third blue beside the engine's would be the
      one thing it must not read as) and outside the classification ramp (a red or a green
      would make it a verdict). */
-  --bb-arrow-engine: #99b9d1;
-  --bb-arrow-maia: #b7a5cf;
+  --bb-arrow-engine: #3f6f9c;
+  --bb-arrow-maia: #6f5a9a;
   --bb-arrow-played: #f1f1f1;
   /* The line preview's black-side arrows — lavender, and deliberately not Maia's: a
      preview is the engine talking, and must never read as a claim about a human. */
-  --bb-arrow-deep: #b6aac9;
+  --bb-arrow-deep: #5f5a8a;
+  /* The opacity of the layer the standing arrows are drawn in, under the pieces
+     (`.cg-wrap .cg-shapes-below`). Higher than the 0.6 chessground gives the layer above
+     them: an arrow that no longer covers a piece can afford to be seen. */
+  --bb-arrow-layer: 0.8;
 
   /* board */
   --bb-board-light: #a9b2b8;
@@ -340,6 +350,7 @@
   --bb-arrow-maia: #79639c;
   --bb-arrow-played: #2f2f2f;
   --bb-arrow-deep: #6b5c8c;
+  --bb-arrow-layer: 0.6;
 
   --bb-board-light: #d8dde0;
   --bb-board-dark: #8f9da5;
@@ -953,6 +964,15 @@ cg-board square.bb-inaccuracy {
  */
 .bb-preview-dim cg-board piece {
   opacity: 0.35;
+}
+
+/*
+ * The standing arrows are drawn under the pieces (`below` in `Board`'s `toShapes`), in a
+ * layer chessground's stylesheet gives no opacity at all — its 0.6 is on `.cg-shapes`, the
+ * layer above. Without this they would be drawn at full strength.
+ */
+.cg-wrap .cg-shapes-below {
+  opacity: var(--bb-arrow-layer);
 }
 
 .cg-wrap coords {

@@ -83,7 +83,8 @@ describe('Board', () => {
       />,
     )
     expect(api.current?.state.drawable.autoShapes).toEqual([
-      { orig: 'e2', dest: 'e4', brush: 'accent' },
+      // An arrow is drawn under the pieces; a marked square is not an arrow.
+      { orig: 'e2', dest: 'e4', brush: 'accent', below: true },
       { orig: 'd5', brush: 'red' },
     ])
   })
@@ -98,7 +99,7 @@ describe('Board', () => {
       />,
     )
     expect(api.current?.state.drawable.autoShapes).toEqual([
-      { orig: 'g1', dest: 'f3', brush: 'accent' },
+      { orig: 'g1', dest: 'f3', brush: 'accent', below: true },
     ])
   })
 
@@ -163,7 +164,7 @@ describe('Board', () => {
     )
     expect(api.current?.state.drawable.enabled).toBe(true)
     expect(api.current?.state.drawable.autoShapes).toEqual([
-      { orig: 'e2', dest: 'e4', brush: 'accent' },
+      { orig: 'e2', dest: 'e4', brush: 'accent', below: true },
     ])
   })
 

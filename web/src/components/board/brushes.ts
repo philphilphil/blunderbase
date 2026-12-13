@@ -23,9 +23,10 @@ export const BOARD_BRUSHES: DrawBrushes = {
   // The three standing board arrows, and the one rule about them: identical geometry,
   // different colour. Engine truth is blue, Maia/human is purple, and what the game actually
   // played is chalk — no hue at all, because it is a fact rather than a verdict. All three
-  // come from the `--bb-arrow-*` family, which is the panel hues at about two thirds of
-  // their saturation: an arrow lies on a slate board over a piece, and what reads as an
-  // accent in a button reads as poster paint there. They are the same weight and the same
+  // come from the `--bb-arrow-*` family, which is the panel hues deepened and calmed: an
+  // arrow lies on a slate board, and what reads as an accent in a button reads as poster
+  // paint there (`index.css` says why they are darker than both squares). They are drawn
+  // under the pieces (`Board`'s `toShapes`). They are the same weight and the same
   // opacity on purpose: a thinner or fainter arrow reads as a weaker claim, and none of the
   // three is a weaker claim than the others.
   accent: { key: 'a', color: 'var(--bb-arrow-engine)', opacity: 0.95, lineWidth: 8 },
