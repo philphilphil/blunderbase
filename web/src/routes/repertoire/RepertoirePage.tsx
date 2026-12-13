@@ -65,6 +65,7 @@ import { SetPageChrome } from '@/components/shell/PageChrome'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
 import { Segmented } from '@/components/ui/segmented'
+import { TextLink } from '@/components/ui/text-link'
 import { Textarea } from '@/components/ui/textarea'
 import { ViewToggle, type ViewOption } from '@/components/ui/view-toggle'
 import {
@@ -77,6 +78,7 @@ import type { Color, RepertoireNode } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { isTyping } from '@/lib/ui/shortcuts'
 import { LineBreadcrumb } from '@/routes/explorer/components/LineBreadcrumb'
+import { OwnFilters } from '@/routes/explorer/components/OwnFilters'
 import {
   buildLine,
   formatLineParam,
@@ -84,6 +86,7 @@ import {
   truncateTo,
   withMove,
 } from '@/routes/explorer/line'
+import { OWN_LENS_PARAMS, useOwnLens } from '@/routes/explorer/useOwnLens'
 
 import { FromHere } from './FromHere'
 import { LinesTree } from './LinesTree'
@@ -178,6 +181,32 @@ export function RepertoirePage() {
     },
     [params, setParams],
   )
+
+  // Which of the owner's games the pane counts: the explorer's own lens, in the explorer's
+  // own params, so a link between the two screens carries it. A lens, so `replace`.
+  const setLenses = useCallback(
+    (changes: Record<string, string | null>) => {
+      const updated = new URLSearchParams(params)
+      for (const [key, value] of Object.entries(changes)) {
+        if (value) updated.set(key, value)
+        else updated.delete(key)
+      }
+      setParams(updated, { replace: true })
+    },
+    [params, setParams],
+  )
+  const lens = useOwnLens(params, setLenses)
+
+  // The same position in the explorer, counted over the same games and for this colour.
+  const explorerHref = useMemo(() => {
+    const query = new URLSearchParams({ color })
+    if (ucis.length > 0) query.set('line', formatLineParam(ucis))
+    for (const key of OWN_LENS_PARAMS) {
+      const value = params.get(key)
+      if (value) query.set(key, value)
+    }
+    return `/explorer?${query.toString()}`
+  }, [color, ucis, params])
 
   // chessground has no prop for the legal destinations — `Board` publishes its `Api` for
   // exactly this, and `configure` deep-merges, so what is written here survives the
@@ -323,6 +352,10 @@ export function RepertoirePage() {
               steps={line.steps}
               onTruncate={(ply) => setLine(truncateTo(line, ply), { remember: false })}
             />
+            {/* The door back: the explorer shows "In your repertoire" in this same place. */}
+            <TextLink to={explorerHref} tone="quiet" className="self-start text-label">
+              <Trans>Open in Explorer</Trans>
+            </TextLink>
           </div>
 
           <Board
@@ -514,6 +547,16 @@ export function RepertoirePage() {
               continuations={continuations}
               onBook={onBook}
               onPlay={(move) => setLine([...ucis, move.uci])}
+              // A row of the unprepared list is the move played by other means: the line
+              // goes there and the whole path is stored, exactly as a drag does it.
+              onAdd={(uci) => {
+                const next = [...ucis, uci]
+                setLine(next)
+                store(next)
+              }}
+              filter={lens.filter}
+              narrowed={lens.narrowed}
+              filters={<OwnFilters {...lens.controls} align="start" />}
               fork={fork !== null}
               onFork={() => (fork ? setLine(fork) : undefined)}
             />

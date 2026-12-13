@@ -12,6 +12,19 @@ Above the board, the name of the opening and the **Line**: every move played so 
 the board, the arrow buttons (or `←` and `→`) step back and forward along the line,
 **Flip** turns the board, and **Reset** goes back to the start.
 
+Leave the page and come back through the sidebar, and it opens on the line and the filters
+you left, for as long as the tab stays open. Click **Explorer** in the sidebar while you are
+on the page to go back to the start.
+
+With the [repertoire](repertoire.md) switched on, the explorer shows where the two meet. A
+move that is in your repertoire carries a small bookmark in the table, on your own games
+and on the reference databases alike. Under the line, **In your white repertoire** or **In
+your black repertoire** opens the repertoire at this position, however you reached it.
+Once the line has gone past what you prepared, it says **Left your … repertoire at** the
+move that did it, and the link opens the last position you had prepared, where that move is
+listed among the ones you have no answer for. The speed, date and collection you picked go
+along.
+
 Above the table, two switches decide which book you are reading. **Games from** picks your
 own games, **masters** or **lichess** (see [below](#the-lichess-reference-databases)), and
 **Colour** counts both of your colours, only the games you had white, or only those you had

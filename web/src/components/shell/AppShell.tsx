@@ -13,6 +13,7 @@ import { PgnDropOverlay } from '@/lib/desktop/PgnDropOverlay'
 import { useShellTheme } from '@/lib/desktop/theme'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { TourProvider } from '@/lib/tour/TourProvider'
+import { placeFor, rememberPlace } from '@/lib/ui/lastPlace'
 import { useIsMobile } from '@/lib/ui/media'
 import { useCorrespondenceSearchToasts } from '@/routes/correspondence/useSearchToasts'
 
@@ -160,6 +161,13 @@ export function AppShell() {
     return () => cancelAnimationFrame(frame)
   }, [location.pathname])
 
+  // Where the owner stands on a walked screen, for the next bare link back to it
+  // (`lib/ui/lastPlace`).
+  useEffect(() => {
+    rememberPlace(location.pathname, location.search)
+  }, [location.pathname, location.search])
+
+  const here = location.pathname
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.altKey) return
@@ -170,11 +178,11 @@ export function AppShell() {
         event.shiftKey && event.key.toLowerCase() === 'i' ? '/library/import' : pageForKey(event.key)
       if (!route) return
       event.preventDefault()
-      navigate(route)
+      navigate(placeFor(route, here))
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [navigate])
+  }, [navigate, here])
 
   return (
     <TourProvider>

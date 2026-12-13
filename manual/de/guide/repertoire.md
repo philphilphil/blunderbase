@@ -33,7 +33,13 @@ darauf: der Hauptzug kräftig, die übrigen blass.
 **Variante** über dem Brett ist der Weg, auf dem du gerade bist; ein Klick auf einen Zug
 darin bringt dich dorthin zurück. Die Pfeilknöpfe unter dem Brett oder `←` und `→` gehen
 einen Zug zurück und vor, **Zurücksetzen** springt an den Anfang. Jede Stellung ist ein
-Link, Adressleiste und Zurück-Taste verhalten sich also wie im Explorer.
+Link, Adressleiste und Zurück-Taste verhalten sich also wie im Explorer. **Im Explorer
+öffnen** unter der Variante zeigt dieselbe Stellung im [Explorer](explorer.md), für dieselbe
+Farbe und dieselben Partien.
+
+Verlässt du die Seite und kommst über die Seitenleiste zurück, öffnet sie mit der Farbe und
+der Variante, bei denen du warst – solange der Tab offen bleibt. Ein Klick auf
+**Repertoire** in der Seitenleiste, während du auf der Seite bist, führt zurück zum Anfang.
 
 Bist du bei einer Variante gelandet, die der Baum nicht enthält – über einen Link oder weil
 das Speichern fehlschlug –, sagt das ein Hinweis über dem Kommentarfeld und bietet
@@ -78,9 +84,24 @@ Zeile zeigt:
 - **Partien** und **Bilanz**: deine eigenen Partien mit dieser Farbe, die über den Zug
   gingen, und wie sie ausgegangen sind. Ein Strich heißt, dass du ihn noch nie gespielt hast.
 
+Bei einer Antwort, auf die du vorbereitet bist, aber noch nichts erwiderst, steht in der
+Zeile **Noch ohne Antwort**.
+
 Ein Klick auf eine Zeile spielt den Zug. **Nächste Verzweigung** geht weiter, solange nur
 ein Zug folgt; eine Folge erzwungener Züge kostet so einen Klick. Halt ist dort, wo sich das
 Repertoire verzweigt oder die Variante endet.
+
+Darunter steht, was in deinen Partien in dieser Stellung vorkam und im Repertoire fehlt:
+**Gegen dich gespielt, nicht vorbereitet**, wenn der Gegner am Zug ist, und **Hier hast du
+auch gespielt**, wenn du es bist – jeweils mit Partien und Bilanz. Ein Klick auf eine Zeile
+spielt den Zug, und damit steht er im Repertoire, genau wie beim Ziehen auf dem Brett. Einen
+versehentlich aufgenommenen Zug entfernst du mit [Zweig löschen](#shape-the-tree).
+
+**Deine Partien** ganz oben in der Ansicht legt fest, welche Partien diese Zahlen zählen:
+**Bedenkzeit**, **Datum** und, sobald du eine Sammlung hast, **Sammlung**. Es sind die
+[Auswahlfelder des Explorers](explorer.md#your-own-openings), und sie arbeiten genauso – du
+kannst dir also nur ansehen, was dieses Jahr im Blitz gegen dich gespielt wurde. Die Auswahl
+steht in der Adresse der Seite und geht mit, wenn du von hier aus den Explorer öffnest.
 
 ## Alle Varianten { #all-lines }
 

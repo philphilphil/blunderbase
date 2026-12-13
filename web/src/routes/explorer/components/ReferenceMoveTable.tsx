@@ -38,6 +38,7 @@ import { cn } from '@/lib/utils'
 
 import { plyLabel } from '../line'
 import { formatCount, sharePercent } from '../reference'
+import { RepertoireMark, useMarkLabel, type RepertoireMarks } from './RepertoireLinks'
 import { SPLIT_WIDTH, SidesBar } from './ScoreBar'
 
 const COLUMNS: {
@@ -89,6 +90,7 @@ export function ReferenceMoveTable({
   loading,
   onPlay,
   onPreview,
+  marks,
 }: {
   data: ReferenceExplorerResponse | undefined
   /** The ply the continuations occupy, for the `5…Nb6` labels. */
@@ -97,7 +99,10 @@ export function ReferenceMoveTable({
   onPlay: (move: ReferenceMove) => void
   /** Play a continuation on the board without selecting it — see `MoveTreeTable`. */
   onPreview?: (continuation: string[] | null) => void
+  /** The moves the owner's repertoires hold here — see `MoveTreeTable`. */
+  marks?: RepertoireMarks
 }) {
+  const markLabel = useMarkLabel()
   const moves = data?.moves ?? []
   const total = data?.totals.games ?? 0
   const { i18n, t } = useLingui()
@@ -178,6 +183,10 @@ export function ReferenceMoveTable({
             // The exact count, unrounded and ungrouped — the cell beside it is the rounded
             // one, so a thousands separator here would read as a second, different figure.
             const count = move.games
+            const prepared = marks?.get(move.uci)
+            const words = [move.name, prepared ? markLabel(prepared) : null]
+              .filter(Boolean)
+              .join(' — ')
             return (
               <button
                 key={move.uci}
@@ -188,12 +197,13 @@ export function ReferenceMoveTable({
                 onFocus={() => onPreview?.([move.uci])}
                 onBlur={() => onPreview?.(null)}
                 role="row"
-                title={move.name ?? undefined}
+                title={words || undefined}
                 className={cn(
                   ROW,
-                  'flex h-[1.5rem] flex-none items-center gap-2 rounded-sm px-3 text-left',
+                  'relative flex h-[1.5rem] flex-none items-center gap-2 rounded-sm px-3 text-left',
                 )}
               >
+                {prepared ? <RepertoireMark colors={prepared} /> : null}
                 <span style={style(64)} className="truncate text-lead text-body">
                   {plyLabel(ply)}
                   {notate(move.san)}

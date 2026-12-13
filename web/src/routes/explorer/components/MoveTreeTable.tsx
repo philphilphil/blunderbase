@@ -81,6 +81,7 @@ import { cn } from '@/lib/utils'
 import { plyLabel } from '../line'
 import { sharePercent } from '../reference'
 import { dropTone, formatAvgDrop, scorePercent, scoreTone, splitOf } from '../stats'
+import { RepertoireMark, useMarkLabel, type RepertoireMarks } from './RepertoireLinks'
 import { SPLIT_WIDTH, ScoreBar } from './ScoreBar'
 
 const COLUMNS: {
@@ -145,6 +146,7 @@ export function MoveTreeTable({
   loading,
   onPlay,
   onPreview,
+  marks,
 }: {
   tree: ExplorerResponse | undefined
   /** The ply the continuations occupy, for the `5…Nb6` labels. */
@@ -159,7 +161,14 @@ export function MoveTreeTable({
    * the same preview as a hover.
    */
   onPreview?: (continuation: string[] | null) => void
+  /**
+   * The moves the owner's repertoires hold here. A marked row carries the rail's bookmark
+   * after its move — data, not a second target: the door into the repertoire is the link
+   * under the line (`RepertoireLinks`).
+   */
+  marks?: RepertoireMarks
 }) {
+  const markLabel = useMarkLabel()
   const moves = tree?.moves ?? []
   const total = tree?.totals?.games ?? 0
   const mainLine = tree?.main_line?.[0]?.uci
@@ -248,7 +257,10 @@ export function MoveTreeTable({
             const main = move.uci === mainLine
             const note = move.note?.text ?? null
             // What the two optional columns say, for when the table is too narrow to show them.
-            const words = [move.name, note].filter(Boolean).join(' — ')
+            const prepared = marks?.get(move.uci)
+            const words = [move.name, note, prepared ? markLabel(prepared) : null]
+              .filter(Boolean)
+              .join(' — ')
             return (
               <button
                 key={move.uci}
@@ -263,9 +275,10 @@ export function MoveTreeTable({
                 data-main={main ? '' : undefined}
                 className={cn(
                   ROW,
-                  'flex h-[1.5rem] flex-none items-center gap-2 rounded-sm px-3 text-left',
+                  'relative flex h-[1.5rem] flex-none items-center gap-2 rounded-sm px-3 text-left',
                 )}
               >
+                {prepared ? <RepertoireMark colors={prepared} /> : null}
                 <span
                   style={style(64)}
                   className={cn(

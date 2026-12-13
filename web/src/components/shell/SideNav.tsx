@@ -88,6 +88,7 @@ import { pinnedCollectionHref, useLibraryPlace } from '@/lib/libraryPlace'
 import { SITE_URL } from '@/lib/links'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { paramsFromFilters, toGameQuery } from '@/routes/games/filters'
+import { placeFor } from '@/lib/ui/lastPlace'
 import { carrySort, showsCut } from '@/routes/games/libraryLinks'
 import {
   filterLabel,
@@ -302,9 +303,11 @@ function Item({
   const shown: Mark = collapsed && mark === 'parent' ? 'leaf' : mark
   // The screen's code is fetched while the pointer is still on its way to the click.
   const preload = () => preloadRoute(item.to)
+  // A walked screen opens where it was left; pressed while on it, at its start.
+  const { pathname } = useLocation()
   return (
     <Link
-      to={item.to}
+      to={placeFor(item.to, pathname)}
       onPointerEnter={preload}
       onFocus={preload}
       aria-current={shown === 'leaf' ? 'page' : undefined}

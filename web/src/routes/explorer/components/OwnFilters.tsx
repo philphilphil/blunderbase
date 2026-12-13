@@ -60,6 +60,7 @@ export function OwnFilters({
   collections = [],
   collection = null,
   onCollection,
+  align = 'end',
 }: {
   speeds: readonly Speed[]
   /** The quick pick in force, or null for none. */
@@ -76,6 +77,12 @@ export function OwnFilters({
   /** The collection the tree is scoped to, or null for every game. */
   collection?: number | null
   onCollection?: (next: number | null) => void
+  /**
+   * Which edge of a picker its panel hangs from. `end` for the explorer, whose pickers
+   * stand at the window's right; `start` for the repertoire, where they lead a pane that
+   * has the room to their right and a board to their left.
+   */
+  align?: 'start' | 'end'
 }) {
   const { i18n, t } = useLingui()
   const chosen = collections.find((entry) => entry.id === collection) ?? null
@@ -98,7 +105,7 @@ export function OwnFilters({
     // tree pane is the window's right-hand column, so the panels hang from the picker's
     // right edge (`align="end"`): opened rightwards, they ran off the pane and the window.
     <div className="flex min-w-0 flex-wrap items-start gap-1.5 @min-[25.5rem]:flex-col">
-      <SpeedPicker speeds={SPEEDS} value={speeds} onChange={onSpeeds} align="end" />
+      <SpeedPicker speeds={SPEEDS} value={speeds} onChange={onSpeeds} align={align} />
       {/* "Date" is the library's own name for the same picker. */}
       <FilterPopover
         label={t`Date`}
@@ -106,7 +113,7 @@ export function OwnFilters({
         value={summary}
         onClear={() => onPeriod(null)}
         width={DATE_PANEL_WIDTH}
-        align="end"
+        align={align}
       >
         {(close) => (
           <DateRangePanel

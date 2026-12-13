@@ -50,14 +50,14 @@ import { Button } from '@/components/ui/button'
 import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
 import { Segmented } from '@/components/ui/segmented'
 import {
-  useCollections,
   useExplorer,
+  usePositionKnowledge,
   usePositionOccurrences,
   useReferenceExplorer,
+  useRepertoire,
 } from '@/lib/api/queries'
-import { parseCollectionParam } from '@/routes/stats/kit/analytics'
-import { SPEEDS } from '@/lib/api/types'
 import type { Color, ExplorerMove } from '@/lib/api/types'
+import { useFeatures } from '@/lib/features'
 import { isTyping } from '@/lib/ui/shortcuts'
 import { WAY_BACK } from '@/lib/ui/wayBack'
 import { cn } from '@/lib/utils'
@@ -72,6 +72,7 @@ import { OwnFilters } from './components/OwnFilters'
 import { PositionNotes } from './components/PositionNotes'
 import { ReferenceFilters } from './components/ReferenceFilters'
 import { ReferenceMoveTable } from './components/ReferenceMoveTable'
+import { InRepertoire, departure, marksOf } from './components/RepertoireLinks'
 import {
   buildLine,
   formatLineParam,
@@ -85,11 +86,7 @@ import {
   SOURCES,
   SOURCE_LABELS,
   formatCsv,
-  ownFilterQuery,
-  parseDayRange,
   playedDays,
-  parseOwnSpeeds,
-  parsePeriod,
   parseRatings,
   parseSource,
   parseSpeeds,
@@ -98,6 +95,7 @@ import {
   type Speed,
 } from './reference'
 import { commonOpening } from './stats'
+import { useOwnLens } from './useOwnLens'
 
 /** How many continuations and how many games to ask for. */
 const MOVE_LIMIT = 24
@@ -147,27 +145,6 @@ export function ExplorerPage() {
   // when the lichess database is the one being asked — masters has neither.
   const speeds = useMemo(() => parseSpeeds(params.get('speeds')), [params])
   const ratings = useMemo(() => parseRatings(params.get('ratings')), [params])
-  // The owner's own two lenses, in params of their own (`parseOwnSpeeds` says why).
-  const ownSpeeds = useMemo(() => parseOwnSpeeds(params.get('tc')), [params])
-  const period = parsePeriod(params.get('period'))
-  // `?from=&to=`, days typed into the date popover; when set they win over the pick.
-  const fromParam = params.get('from')
-  const toParam = params.get('to')
-  const range = useMemo(() => parseDayRange(fromParam, toParam), [fromParam, toParam])
-  // The third lens, `?collection=`. A collection the list no longer has (deleted since the
-  // link was made) is read as none once the list is in, rather than as an empty tree.
-  const collections = useCollections()
-  const collectionList = collections.data?.collections
-  const requestedCollection = parseCollectionParam(params.get('collection'))
-  const collection =
-    collectionList === undefined ||
-    collectionList.some((entry) => entry.id === requestedCollection)
-      ? requestedCollection
-      : null
-  const ownFilter = useMemo(
-    () => ownFilterQuery(ownSpeeds, period, collection, range),
-    [ownSpeeds, period, collection, range],
-  )
   // `?fen=` roots the tree at a position whose move order nobody recorded — how a note
   // written about a position links back here, and how the coach can hand over a board.
   // `?line=` still walks from it, so the two compose and the breadcrumb stays honest: it
@@ -254,6 +231,10 @@ export function ExplorerPage() {
     [setLens],
   )
 
+  // The owner's own lenses — speed, days, collection — shared with the Repertoire.
+  const lens = useOwnLens(params, setLenses)
+  const { filter: ownFilter, period, range } = lens
+
   const tree = useExplorer(
     {
       fen: line.fen,
@@ -289,6 +270,33 @@ export function ExplorerPage() {
     { enabled: reference },
   )
   const tokenReason = tokenTrouble(book.error)
+
+  // What the repertoires say here (`RepertoireLinks`): asked by position, so a
+  // transposition is found, and only while the repertoire is switched on. The answer for
+  // the square before stays in the cache as a placeholder, and its marks would be on the
+  // wrong moves, so a placeholder counts as no answer.
+  const features = useFeatures()
+  const knowledge = usePositionKnowledge(line.fen, { enabled: features.repertoire })
+  const prepared = useMemo(
+    () => (knowledge.isPlaceholderData ? [] : (knowledge.data?.repertoire ?? [])),
+    [knowledge.data, knowledge.isPlaceholderData],
+  )
+  const marks = useMemo(() => marksOf(prepared), [prepared])
+  // Where the walk left a repertoire. Read off the trees by path, which only means
+  // anything for a line that starts where the trees do.
+  const walkable = features.repertoire && !rootFen && line.steps.length > 0
+  const whiteTree = useRepertoire('white', { enabled: walkable })
+  const blackTree = useRepertoire('black', { enabled: walkable })
+  const departures = useMemo(
+    () =>
+      walkable
+        ? [
+            departure('white', whiteTree.data?.moves, line.steps),
+            departure('black', blackTree.data?.moves, line.steps),
+          ].filter((found) => found !== null)
+        : [],
+    [walkable, whiteTree.data, blackTree.data, line.steps],
+  )
 
   // chessground needs the legal destinations to accept a drag, and `Board` has no prop for
   // them — it publishes its `Api` for exactly this kind of thing. `configure` deep-merges,
@@ -407,6 +415,7 @@ export function ExplorerPage() {
               steps={line.steps}
               onTruncate={(ply) => setLine(truncateTo(line, ply), { remember: false })}
             />
+            <InRepertoire entries={prepared} departures={departures} search={params} />
           </div>
 
           <Board
@@ -534,24 +543,7 @@ export function ExplorerPage() {
                 </FilterField>
               </div>
               {source === 'mine' ? (
-                <OwnFilters
-                  speeds={ownSpeeds}
-                  period={period}
-                  onSpeeds={(next) =>
-                    setLens('tc', next.length === SPEEDS.length ? null : formatCsv(next))
-                  }
-                  // A quick pick and typed days are one lens: choosing either clears the other.
-                  onPeriod={(next) => setLenses({ period: next, from: null, to: null })}
-                  range={range}
-                  onRange={(next) =>
-                    setLenses({ period: null, from: next?.from ?? null, to: next?.to ?? null })
-                  }
-                  collections={collectionList}
-                  collection={collection}
-                  onCollection={(next) =>
-                    setLens('collection', next === null ? null : String(next))
-                  }
-                />
+                <OwnFilters {...lens.controls} />
               ) : null}
               {source === 'lichess' ? (
                 <ReferenceFilters
@@ -581,6 +573,7 @@ export function ExplorerPage() {
                   loading={book.isPending}
                   onPlay={(move) => play(move.uci)}
                   onPreview={onPreview}
+                  marks={marks}
                 />
 
                 <ModelGames
@@ -604,6 +597,7 @@ export function ExplorerPage() {
                 loading={tree.isPending}
                 onPlay={(move: ExplorerMove) => play(move.uci)}
                 onPreview={onPreview}
+                marks={marks}
               />
 
               <GamesInLine

@@ -915,6 +915,7 @@ msgstr "Notiz öffnen"
 
 #: src/components/position-knowledge/PositionKnowledge.tsx
 #: src/routes/correspondence/components/BookPane.tsx
+#: src/routes/repertoire/FromHere.tsx
 msgid "Your games"
 msgstr "Deine Partien"
 
@@ -5791,6 +5792,26 @@ msgstr "Keine Partie dieser Datenbank geht über diese Stellung hinaus."
 msgid "{count, plural, one {{count} game} other {{count} games}}"
 msgstr "{count, plural, one {{count} Partie} other {{count} Partien}}"
 
+#: src/routes/explorer/components/RepertoireLinks.tsx
+msgid "In both your repertoires"
+msgstr "In deinen beiden Repertoires"
+
+#: src/routes/explorer/components/RepertoireLinks.tsx
+msgid "In your white repertoire"
+msgstr "In deinem Repertoire mit Weiß"
+
+#: src/routes/explorer/components/RepertoireLinks.tsx
+msgid "In your black repertoire"
+msgstr "In deinem Repertoire mit Schwarz"
+
+#: src/routes/explorer/components/RepertoireLinks.tsx
+msgid "Left your white repertoire at <0>{move}</0>"
+msgstr "Dein Repertoire mit Weiß bei <0>{move}</0> verlassen"
+
+#: src/routes/explorer/components/RepertoireLinks.tsx
+msgid "Left your black repertoire at <0>{move}</0>"
+msgstr "Dein Repertoire mit Schwarz bei <0>{move}</0> verlassen"
+
 #: src/routes/explorer/components/ScoreBar.tsx
 msgid "{wins} wins, {draws} draws, {losses} losses"
 msgstr "{wins} Siege, {draws} Remis, {losses} Niederlagen"
@@ -8403,6 +8424,47 @@ msgstr "Repertoirezüge ab hier"
 msgid "Comment"
 msgstr "Kommentar"
 
+#: src/routes/repertoire/FromHere.tsx
+#: src/routes/repertoire/LinesTree.tsx
+msgid "No answer yet"
+msgstr "Noch ohne Antwort"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Played against you, not prepared"
+msgstr "Gegen dich gespielt, nicht vorbereitet"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "You also played here"
+msgstr "Hier hast du auch gespielt"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "No game in this selection reaches this position."
+msgstr "Keine Partie dieser Auswahl erreicht diese Stellung."
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "No game of yours reaches this position."
+msgstr "Keine deiner Partien erreicht diese Stellung."
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Every reply from your games is prepared."
+msgstr "Auf jede Antwort aus deinen Partien bist du vorbereitet."
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Your games never left the repertoire here."
+msgstr "Deine Partien sind hier nie vom Repertoire abgewichen."
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Replies from your games that are not prepared"
+msgstr "Antworten aus deinen Partien, auf die du nicht vorbereitet bist"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Other moves you played here"
+msgstr "Andere Züge, die du hier gespielt hast"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Play it, which adds it to the repertoire"
+msgstr "Spielen – damit steht der Zug im Repertoire"
+
 #: src/routes/repertoire/LinesTree.tsx
 msgid "Filter lines…"
 msgstr "Varianten filtern…"
@@ -8422,10 +8484,6 @@ msgstr "Mit Kommentar"
 #: src/routes/repertoire/LinesTree.tsx
 msgid "Only lines with a comment on one of their moves"
 msgstr "Nur Varianten mit einem Kommentar zu einem ihrer Züge"
-
-#: src/routes/repertoire/LinesTree.tsx
-msgid "No answer yet"
-msgstr "Noch ohne Antwort"
 
 #: src/routes/repertoire/LinesTree.tsx
 msgid "Only lines that stop on the opponent’s move"
@@ -8568,6 +8626,10 @@ msgstr "Repertoire mit Weiß"
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Black repertoire"
 msgstr "Repertoire mit Schwarz"
+
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Open in Explorer"
+msgstr "Im Explorer öffnen"
 
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "white to move · ply {ply}"
