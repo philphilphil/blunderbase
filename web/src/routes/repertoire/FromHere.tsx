@@ -16,6 +16,19 @@
  * position and joined to the rows by move; a move never played shows a dash, which is the
  * point of keeping the two side by side — what is prepared against what was played.
  *
+ * Under them is the other half of that comparison: the moves the owner's games hold here
+ * that the repertoire does not. On the opponent's move those are the replies nobody
+ * prepared for, which is the list a repertoire is extended from; on the owner's own they
+ * are where the games left the repertoire. It is the explorer's tree for the position
+ * with the prepared moves taken out, and deliberately not an "edit mode" with a second
+ * way of walking: a row there is pressed like any other and does what playing the move on
+ * the board does — it goes there, and the move is in the repertoire. A reply added that
+ * way has no answer yet, and says so in its row until one is played.
+ *
+ * Which games count is the explorer's own lens (`OwnFilters`: speed, days, collection),
+ * shown at the head of the pane because it decides the Games and Score of both tables. A
+ * reply met twice in bullet three years ago and one met weekly are different gaps.
+ *
  * **Next fork** walks on for as long as only one move follows, so a run of forced moves is
  * one press rather than eight. Going back is the board's own ← and the breadcrumb.
  *
@@ -25,14 +38,17 @@
  * explorer's main line is.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ChevronsRight } from 'lucide-react'
+import { ChevronsRight, Plus } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { COLUMN_HEAD, ROW } from '@/components/ui/row'
+import type { ExplorerQuery } from '@/lib/api/endpoints'
 import { useExplorer } from '@/lib/api/queries'
 import type { Color, ExplorerMove, RepertoireNode } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { cn } from '@/lib/utils'
+import { FilterField } from '@/routes/explorer/components/FilterField'
 import { ScoreBar } from '@/routes/explorer/components/ScoreBar'
 import { plyLabel } from '@/routes/explorer/line'
 import { splitOf } from '@/routes/explorer/stats'
@@ -43,6 +59,9 @@ const MOVE = 'w-16 flex-none'
 const NUMBER = 'w-12 flex-none text-right'
 const SCORE = 'w-[7.5rem] flex-none'
 
+/** How many of the position's moves are asked for — the explorer's own number. */
+const MOVE_LIMIT = 24
+
 export function FromHere({
   color,
   fen,
@@ -51,8 +70,12 @@ export function FromHere({
   continuations,
   onBook,
   onPlay,
+  onAdd,
   fork,
   onFork,
+  filter,
+  narrowed,
+  filters,
 }: {
   color: Color
   /** The position on the board, for the owner's games through each move. */
@@ -65,22 +88,37 @@ export function FromHere({
   /** Whether the line on the board is in the repertoire at all. */
   onBook: boolean
   onPlay: (move: RepertoireNode) => void
+  /** Play a move the repertoire does not hold here, which adds it — a drag by another name. */
+  onAdd: (uci: string) => void
   /** Whether a run of single moves lies ahead, which is what **Next fork** skips. */
   fork: boolean
   onFork: () => void
+  /** Which of the owner's games count (`useOwnLens`). */
+  filter: Pick<ExplorerQuery, 'speed' | 'since' | 'until' | 'collection'>
+  /** Whether that lens leaves any game out, for the wording of an empty list. */
+  narrowed: boolean
+  /** The lens's own controls, drawn at the head of the pane. */
+  filters: ReactNode
 }) {
   const { t } = useLingui()
   const notate = useNotation()
   // The owner's games with the repertoire's colour only: a White repertoire is about the
   // games they had White in, and their Black games through the same position are the
   // other tree's business.
-  const games = useExplorer({ fen, color }, { enabled: continuations.length > 0 })
+  const games = useExplorer({ fen, color, limit: MOVE_LIMIT, ...filter })
   const played = new Map<string, ExplorerMove>(
     (games.data?.moves ?? []).map((move) => [move.uci, move]),
   )
+  const held = new Set(continuations.map((move) => move.uci))
+  const unprepared = (games.data?.moves ?? []).filter((move) => !held.has(move.uci))
+  // Whether the rows are the opponent's moves: only a reply can be left without an answer.
+  const replies = turn !== color
 
   return (
     <div className="flex flex-col gap-1">
+      <div className="pb-2 max-md:relative">
+        <FilterField label={t`Your games`}>{filters}</FilterField>
+      </div>
       <div className="flex items-center gap-2.5 pb-1">
         <span className="text-data text-soft">
           {turn === color ? (
@@ -167,6 +205,14 @@ export function FromHere({
                 {/* Two lines rather than one cut short: the comment is the reason to look
                     at the row. */}
                 <span role="cell" className="line-clamp-2 min-w-0 flex-1 text-data text-dim">
+                  {/* A reply with nothing after it is half a line: the owner knows it is
+                      coming and has not said what they play. */}
+                  {replies && (move.children ?? []).length === 0 ? (
+                    <span className="text-mistake">
+                      <Trans>No answer yet</Trans>
+                      {note ? ' · ' : null}
+                    </span>
+                  ) : null}
                   {note}
                 </span>
                 <span role="cell" className={cn(NUMBER, 'font-mono text-data tabular text-body')}>
@@ -192,6 +238,77 @@ export function FromHere({
           })}
         </div>
       )}
+
+      {/*
+        The gap: what the games hold here and the repertoire does not. Nothing is drawn
+        until the games have answered — a list that is about to appear is better than a
+        claim ("all prepared") that is about to be withdrawn.
+      */}
+      {games.isSuccess ? (
+        <div className="flex flex-col gap-1 pt-4">
+          <span className="pb-1 text-data text-soft">
+            {replies ? (
+              <Trans>Played against you, not prepared</Trans>
+            ) : (
+              <Trans>You also played here</Trans>
+            )}
+          </span>
+          {unprepared.length === 0 ? (
+            <p className="px-3 text-data leading-relaxed text-dim">
+              {played.size === 0 ? (
+                narrowed ? (
+                  <Trans>No game in this selection reaches this position.</Trans>
+                ) : (
+                  <Trans>No game of yours reaches this position.</Trans>
+                )
+              ) : replies ? (
+                <Trans>Every reply from your games is prepared.</Trans>
+              ) : (
+                <Trans>Your games never left the repertoire here.</Trans>
+              )}
+            </p>
+          ) : (
+            <div
+              role="table"
+              aria-label={
+                replies ? t`Replies from your games that are not prepared` : t`Other moves you played here`
+              }
+              className="flex flex-col gap-0.5"
+            >
+              {unprepared.map((move) => (
+                <button
+                  key={move.uci}
+                  type="button"
+                  role="row"
+                  onClick={() => onAdd(move.uci)}
+                  title={t`Play it, which adds it to the repertoire`}
+                  className={cn(
+                    ROW,
+                    'group/add flex min-h-7 flex-none items-center gap-3 rounded-sm px-3 py-1 text-left',
+                  )}
+                >
+                  <span role="cell" className={cn(MOVE, 'truncate font-mono text-lead text-body')}>
+                    {plyLabel(ply)}
+                    {notate(move.san)}
+                  </span>
+                  <span role="cell" className="min-w-0 flex-1 truncate text-data text-dim">
+                    {move.name}
+                  </span>
+                  <span role="cell" className={cn(NUMBER, 'flex justify-end text-dim-2')}>
+                    <Plus aria-hidden className="size-3.5 group-hover/add:text-ink" />
+                  </span>
+                  <span role="cell" className={cn(NUMBER, 'font-mono text-data tabular text-body')}>
+                    {move.games}
+                  </span>
+                  <span role="cell" className={cn(SCORE, 'max-lg:hidden')}>
+                    {move.games > 0 ? <ScoreBar split={splitOf(move)} className="w-full" /> : null}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : null}
     </div>
   )
 }

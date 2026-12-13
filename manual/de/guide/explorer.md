@@ -14,6 +14,20 @@ bringt dich zurück in diese Stellung. Unter dem Brett gehst du mit den Pfeiltas
 und `→`) in der Variante vor und zurück, **Drehen** stellt das Brett auf den Kopf, und
 **Zurücksetzen** führt zurück zum Anfang.
 
+Verlässt du die Seite und kommst über die Seitenleiste zurück, öffnet sie mit der Variante
+und den Filtern, bei denen du warst – solange der Tab offen bleibt. Ein Klick auf
+**Explorer** in der Seitenleiste, während du auf der Seite bist, führt zurück zum Anfang.
+
+Ist das [Repertoire](repertoire.md) eingeschaltet, zeigt der Explorer, wo sich beide
+treffen. Ein Zug, der in deinem Repertoire steht, trägt in der Tabelle ein kleines
+Lesezeichen – bei deinen eigenen Partien wie bei den Referenzdatenbanken. Unter der Variante
+öffnet **In deinem Repertoire mit Weiß** oder **In deinem Repertoire mit Schwarz** das
+Repertoire in dieser Stellung, egal wie du sie erreicht hast. Ist die Variante über deine
+Vorbereitung hinausgegangen, steht dort **Dein Repertoire mit … bei** dem Zug **verlassen**,
+der das getan hat; der Link öffnet die letzte vorbereitete Stellung, wo dieser Zug unter
+denen steht, auf die du noch keine Antwort hast. Bedenkzeit, Datum und Sammlung, die du
+gewählt hast, gehen mit.
+
 Über der Tabelle legen zwei Umschalter fest, welches Buch du liest. **Partien aus** wählt
 deine eigenen Partien, **Meister** oder **Lichess** (siehe
 [unten](#the-lichess-reference-databases)), und **Farbe** zählt beide Farben, nur die

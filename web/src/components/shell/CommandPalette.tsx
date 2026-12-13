@@ -61,6 +61,7 @@ import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { cn } from '@/lib/utils'
 import { paramsFromFilters } from '@/routes/games/filters'
 import { formatGameDate, formatResult, outcomeTone } from '@/routes/games/format'
+import { placeFor } from '@/lib/ui/lastPlace'
 import { carrySort } from '@/routes/games/libraryLinks'
 import { filterLabel, useSavedFilters } from '@/routes/games/savedFilters'
 import { noteHref, oneLine } from '@/routes/notes/presentation'
@@ -535,7 +536,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
   const go = useCallback(
     (item: PaletteItem) => {
       onClose()
-      navigate(carrySort(item.to, herePath, hereSearch))
+      navigate(carrySort(placeFor(item.to, herePath), herePath, hereSearch))
     },
     [onClose, navigate, herePath, hereSearch],
   )

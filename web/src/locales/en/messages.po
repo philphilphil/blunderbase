@@ -915,6 +915,7 @@ msgstr "Open note"
 
 #: src/components/position-knowledge/PositionKnowledge.tsx
 #: src/routes/correspondence/components/BookPane.tsx
+#: src/routes/repertoire/FromHere.tsx
 msgid "Your games"
 msgstr "Your games"
 
@@ -5791,6 +5792,26 @@ msgstr "No game in this database goes any further than this position."
 msgid "{count, plural, one {{count} game} other {{count} games}}"
 msgstr "{count, plural, one {{count} game} other {{count} games}}"
 
+#: src/routes/explorer/components/RepertoireLinks.tsx
+msgid "In both your repertoires"
+msgstr "In both your repertoires"
+
+#: src/routes/explorer/components/RepertoireLinks.tsx
+msgid "In your white repertoire"
+msgstr "In your white repertoire"
+
+#: src/routes/explorer/components/RepertoireLinks.tsx
+msgid "In your black repertoire"
+msgstr "In your black repertoire"
+
+#: src/routes/explorer/components/RepertoireLinks.tsx
+msgid "Left your white repertoire at <0>{move}</0>"
+msgstr "Left your white repertoire at <0>{move}</0>"
+
+#: src/routes/explorer/components/RepertoireLinks.tsx
+msgid "Left your black repertoire at <0>{move}</0>"
+msgstr "Left your black repertoire at <0>{move}</0>"
+
 #: src/routes/explorer/components/ScoreBar.tsx
 msgid "{wins} wins, {draws} draws, {losses} losses"
 msgstr "{wins} wins, {draws} draws, {losses} losses"
@@ -8403,6 +8424,47 @@ msgstr "Repertoire moves from here"
 msgid "Comment"
 msgstr "Comment"
 
+#: src/routes/repertoire/FromHere.tsx
+#: src/routes/repertoire/LinesTree.tsx
+msgid "No answer yet"
+msgstr "No answer yet"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Played against you, not prepared"
+msgstr "Played against you, not prepared"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "You also played here"
+msgstr "You also played here"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "No game in this selection reaches this position."
+msgstr "No game in this selection reaches this position."
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "No game of yours reaches this position."
+msgstr "No game of yours reaches this position."
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Every reply from your games is prepared."
+msgstr "Every reply from your games is prepared."
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Your games never left the repertoire here."
+msgstr "Your games never left the repertoire here."
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Replies from your games that are not prepared"
+msgstr "Replies from your games that are not prepared"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Other moves you played here"
+msgstr "Other moves you played here"
+
+#: src/routes/repertoire/FromHere.tsx
+msgid "Play it, which adds it to the repertoire"
+msgstr "Play it, which adds it to the repertoire"
+
 #: src/routes/repertoire/LinesTree.tsx
 msgid "Filter lines…"
 msgstr "Filter lines…"
@@ -8422,10 +8484,6 @@ msgstr "With comments"
 #: src/routes/repertoire/LinesTree.tsx
 msgid "Only lines with a comment on one of their moves"
 msgstr "Only lines with a comment on one of their moves"
-
-#: src/routes/repertoire/LinesTree.tsx
-msgid "No answer yet"
-msgstr "No answer yet"
 
 #: src/routes/repertoire/LinesTree.tsx
 msgid "Only lines that stop on the opponent’s move"
@@ -8568,6 +8626,10 @@ msgstr "White repertoire"
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Black repertoire"
 msgstr "Black repertoire"
+
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Open in Explorer"
+msgstr "Open in Explorer"
 
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "white to move · ply {ply}"

@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Providers } from '@/app/Providers'
-import type { NoteResponse, RepertoireTree } from '@/lib/api/types'
+import type { ExplorerMove, NoteResponse, RepertoireTree } from '@/lib/api/types'
 
 import { RepertoirePage } from './RepertoirePage'
 import { REPERTOIRE_VIEW_KEY, resetRepertoireView } from './viewMode'
@@ -97,6 +97,10 @@ function stubApi(
   gate?: Promise<unknown>,
   /** The notes the position panel's endpoint reports for whatever position is asked. */
   notes: NoteResponse[] = [],
+  /** What the owner's games hold at whatever position is asked: twelve of them went 1.e4. */
+  played: ExplorerMove[] = [
+    { uci: 'e2e4', san: 'e4', games: 12, wins: 7, draws: 1, losses: 4, score: 0.625 },
+  ],
 ) {
   const seen: { url: string; method: string; body: unknown }[] = []
   vi.stubGlobal(
@@ -129,12 +133,11 @@ function stubApi(
         })
       }
       if (url.includes('/repertoire/')) return json(tree)
-      // The owner's games through the position: twelve of them went 1.e4.
       if (url.includes('/explorer')) {
         return json({
           path: [],
           totals: { games: 12 },
-          moves: [{ uci: 'e2e4', san: 'e4', games: 12, wins: 7, draws: 1, losses: 4, score: 0.625 }],
+          moves: played,
           main_line: [],
           book_depth: 0,
         })
@@ -205,6 +208,70 @@ describe('RepertoirePage', () => {
     expect(screen.getByRole('row', { name: /1…e5/ })).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /1…c5/ })).toBeInTheDocument()
     expect(screen.getByTestId('board')).toHaveAttribute('data-last-move', 'e2e4')
+
+    vi.unstubAllGlobals()
+  })
+
+  it('lists what the games hold here and the repertoire does not, and adds a move when its row is pressed', async () => {
+    const user = userEvent.setup()
+    const seen = stubApi(WHITE_TREE, undefined, [], [
+      { uci: 'e2e4', san: 'e4', games: 12, wins: 7, draws: 1, losses: 4, score: 0.625 },
+      { uci: 'd2d4', san: 'd4', games: 3, wins: 1, draws: 0, losses: 2, score: 0.333 },
+    ])
+    renderPage('/repertoire?color=white')
+
+    // White's own move at the start, so the gap is where the games left the repertoire.
+    expect(await screen.findByText('You also played here')).toBeInTheDocument()
+    const gap = screen.getByRole('table', { name: 'Other moves you played here' })
+    // Only 1.d4: 1.e4 is prepared, and is in the table above.
+    expect(within(gap).getAllByRole('row')).toHaveLength(1)
+    const row = within(gap).getByRole('row', { name: /1\.d4/ })
+    expect(row).toHaveTextContent('3')
+
+    await user.click(row)
+
+    await waitFor(() => expect(seen.some((call) => call.method === 'POST')).toBe(true))
+    expect(seen.find((call) => call.method === 'POST')?.body).toEqual({ ucis: ['d2d4'] })
+    await waitFor(() =>
+      expect(screen.getByTestId('board')).toHaveAttribute('data-last-move', 'd2d4'),
+    )
+
+    vi.unstubAllGlobals()
+  })
+
+  it('says so when every move from the games is prepared', async () => {
+    stubApi()
+    renderPage('/repertoire?color=white')
+
+    expect(await screen.findByText('Your games never left the repertoire here.')).toBeInTheDocument()
+
+    vi.unstubAllGlobals()
+  })
+
+  it('marks a prepared reply that has no answer yet', async () => {
+    stubApi()
+    renderPage('/repertoire?line=e2e4')
+
+    // 1…c5 is a leaf; 1…e5 is answered by 2.Nf3.
+    expect(await screen.findByRole('row', { name: /1…c5/ })).toHaveTextContent('No answer yet')
+    expect(screen.getByRole('row', { name: /1…e5/ })).not.toHaveTextContent('No answer yet')
+
+    vi.unstubAllGlobals()
+  })
+
+  it('counts the games the lens in the URL names, and carries it to the explorer', async () => {
+    const seen = stubApi()
+    renderPage('/repertoire?color=white&line=e2e4&tc=blitz')
+
+    await waitFor(() =>
+      expect(
+        seen.some((call) => call.url.includes('/explorer') && call.url.includes('speed=blitz')),
+      ).toBe(true),
+    )
+    expect(screen.getByRole('link', { name: /Open in Explorer/ })).toHaveAttribute(
+      'href',
+      '/explorer?color=white&line=e2e4&tc=blitz',
+    )
 
     vi.unstubAllGlobals()
   })

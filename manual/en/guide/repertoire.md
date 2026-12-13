@@ -28,7 +28,12 @@ position on the board are drawn as arrows, the main move strong and the others p
 **Line** above the board is the path you are on; click a move in it to go back there. The
 arrow buttons under the board, or `←` and `→`, step back and forward along it, and
 **Reset** goes back to the start. Every position is a link, so the address bar and the back
-button work as they do in the explorer.
+button work as they do in the explorer. **Open in Explorer**, under the line, shows the same
+position in the [explorer](explorer.md), for the same colour and the same games.
+
+Leave the page and come back through the sidebar, and it opens on the colour and the line
+you left, for as long as the tab stays open. Click **Repertoire** in the sidebar while you
+are on the page to go back to the start.
 
 A line you reached that the tree does not hold — from a link, or after a save failed — says
 so above the move's box and offers **Add this line**.
@@ -69,9 +74,23 @@ for** when it is the opponent's. The main move is first, in bold. Each row shows
 - **Games** and **Score**: your own games with this colour that went through the move, and
   how they ended. A dash means you have never played it.
 
+A reply you prepared for but have not answered says **No answer yet** in its row.
+
 Click a row to play the move. **Next fork** walks on for as long as only one move follows,
 so a run of forced moves is one click; it stops where the repertoire branches or the line
 ends.
+
+Under those rows is what your games hold at this position and the repertoire does not:
+**Played against you, not prepared** when it is the opponent's move, **You also played
+here** when it is yours, each with its games and score. Click a row to play that move, which
+adds it to the repertoire exactly as playing it on the board does. A move added by mistake
+is removed with [Delete branch](#shape-the-tree).
+
+**Your games**, at the top of the view, picks which games those numbers count: **Speed**,
+**Date** and, once you have a collection, **Collection**. They are the
+[explorer's own pickers](explorer.md#your-own-openings) and work the same way, so you can
+look only at what was played against you in blitz this year. The choice stays in the page's
+address and goes along when you open the explorer from here.
 
 ## All lines
 

@@ -150,6 +150,22 @@ describe('MoveTreeTable', () => {
     expect(screen.getByText('1…Nf6')).not.toHaveClass('font-semibold')
   })
 
+  it('marks the moves the repertoire holds, and only those', () => {
+    render(
+      <MoveTreeTable
+        tree={TREE}
+        ply={1}
+        loading={false}
+        onPlay={vi.fn()}
+        marks={new Map([['e7e5', ['black']]])}
+      />,
+    )
+    const marked = screen.getByText('1…e5').closest('button')
+    expect(marked).toContainElement(screen.getByRole('img', { name: 'In your black repertoire' }))
+    expect(marked?.getAttribute('title')).toContain('In your black repertoire')
+    expect(screen.getAllByRole('img', { name: /repertoire/ })).toHaveLength(1)
+  })
+
   it('shows the owner’s own note, whole in the title, and nothing derived', () => {
     render(<MoveTreeTable tree={TREE} ply={1} loading={false} onPlay={vi.fn()} />)
     // The Note column is truncated in place, so the full text is on the element to hover.
