@@ -4,6 +4,15 @@ One line per change, newest first. Written by hand when a release is cut — see
 
 ## Unreleased
 
+## v1.16.0 — 2026-12-15
+
+- Added replies you have not prepared to the repertoire
+- Added links between the explorer and the repertoire
+- Changed Explorer and Repertoire to reopen where you left them
+- Changed the highest Maia level to 2600 (#58, thanks @aacero)
+- Fixed FICS imports after the site's update (#59, thanks @aacero)
+- Fixed board arrows being hard to see on light squares
+
 ## v1.15.0 — 2026-12-11
 
 - Changed Engines and Machines into one Settings page
