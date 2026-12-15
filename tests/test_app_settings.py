@@ -183,7 +183,7 @@ def test_a_row_edited_by_hand_cannot_break_a_caller(session: Session) -> None:
 # --- the Maia levels -------------------------------------------------------
 
 
-def test_an_install_that_configured_nothing_asks_maia_at_its_top_level(session: Session) -> None:
+def test_an_install_nobody_configured_asks_maia_at_its_default_level(session: Session) -> None:
     assert app_settings.get_maia_elos(session) == [MAIA_DEFAULT_RATING]
     assert app_settings.get_maia_target_elo(session) == MAIA_DEFAULT_RATING
 

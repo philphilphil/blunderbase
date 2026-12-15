@@ -208,7 +208,7 @@ def _plan(session: Session, **changes: Any) -> analysis.RunPlan:
     return analysis.build_plan(session, run)
 
 
-def test_a_deployment_nobody_configured_is_pinned_to_maias_top_level(
+def test_a_deployment_nobody_configured_is_pinned_to_maias_default_level(
     session: Session,
 ) -> None:
     """No target elo was ever set here, and the plan still carries one."""

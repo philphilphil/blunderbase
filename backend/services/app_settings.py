@@ -15,7 +15,7 @@ board's live queries ask the same set, so no two surfaces ever speak for two dif
 humans. It is a list rather than a number because the interesting reading is a comparison:
 what a 1500 plays here and what a 1900 plays here, side by side. One to five of them, each
 clamped to what Maia can answer; an install that never changed the Maia page is pinned
-to the top of that range alone, [2000]. `maia_target_elo` survives as the first of them,
+to the default level alone, [2000]. `maia_target_elo` survives as the first of them,
 which is what every caller that only ever wanted one level still reads.
 
 **Where the Maia pass runs at all** — `maia_on_analysis`, `maia_both_sides`, each 0 or 1.

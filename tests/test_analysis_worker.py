@@ -879,7 +879,7 @@ async def test_maia_predicts_a_human_move_at_the_default_level(
 
     assert run.status is RunStatus.DONE
     # The owner is White at 1712, and neither that nor the side to move picks the level or
-    # the plies: every move of both sides, at the top of what Maia can answer.
+    # the plies: every move of both sides, at the default level.
     assert [row.ply for row in rows if row.maia_policy] == [0, 1, 2, 3, 4, 5]
     first = rows[0].maia_policy
     assert sorted(first) == [str(MAIA_DEFAULT_RATING)]
