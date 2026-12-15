@@ -64,6 +64,7 @@ GAME_SAVE = re.compile(
     r"(?:/game/(\d+)\.pgn|/cgi-bin/show\.cgi\?ID=(\d+)[;&]action=save)",
     re.IGNORECASE,
 )
+NEXT_PAGE = re.compile(r"/search\?[^\"'<>\s]*\bpage=\d+", re.IGNORECASE)
 ELAPSED = re.compile(r"\[%emt\s+(\d+):(\d{2}):(\d{2}(?:\.\d+)?)\]", re.IGNORECASE)
 
 RETRY_STATUSES = frozenset({429, 503})
@@ -73,6 +74,10 @@ MAX_ATTEMPTS = 3
 RETRY_SECONDS = 3.0
 POLL_ATTEMPTS = 5
 POLL_SECONDS = 4.0
+# The cursor is a UTC date while the site files games under US dates, hours behind: a game
+# played after an evening sync can carry the day before the cursor. Reading one day further
+# back catches it.
+CURSOR_OVERLAP = timedelta(days=1)
 SEARCH_RESULT_LIMIT = 5_000
 
 
@@ -248,15 +253,17 @@ def stream_games(
     """Yield the selected player's exports oldest first, one broken game as one failure."""
     scan = state if state is not None else SyncState(start)
     exports = ExportState()
+    # Only the question is widened: the filter below compares UTC dates, like the cursor.
+    asked_from = max(start - CURSOR_OVERLAP, FIRST_ARCHIVE_DAY)
 
     # Multi-year ranges use `/search.pgn` directly (1 request for up to 5,000 games,
     # auto-bisecting if larger) to stay well within ficsgames.org's per-IP rate limit.
-    if end.year > start.year:
+    if end.year > asked_from.year:
         archives = [
             fetch_search_range(
                 client,
                 username,
-                start,
+                asked_from,
                 end,
                 headers=headers,
                 sleep=sleep,
@@ -267,8 +274,8 @@ def stream_games(
             fetch_year(
                 client,
                 username,
-                start.year,
-                start=start,
+                asked_from.year,
+                start=asked_from,
                 end=end,
                 state=exports,
                 headers=headers,
@@ -427,6 +434,13 @@ def fetch_saved_games(
         if "search result" in lowered or "no games" in lowered or "not in" in lowered:
             return ""
         raise FicsArchiveError("FICS Games Database returned no searchable game list")
+    # The result list is paged. Importing one page as if it were the range would move the
+    # cursor past every game on the others, so an incomplete list is a failed sync.
+    if NEXT_PAGE.search(body):
+        raise FicsArchiveError(
+            "FICS Games Database could not build the archive, and the search has too many "
+            "games to fetch one by one"
+        )
 
     games: list[str] = []
     for game_id in game_ids:
