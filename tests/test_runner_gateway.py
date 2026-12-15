@@ -743,6 +743,24 @@ def test_a_claim_that_lands_across_a_reconnect_goes_back_to_the_queue(
     game_id = seed_game(api)
     gateway = api.app.state.gateway
 
+    claim = gateway._claim
+    claimed: list[Any] = []
+    replacement: runner_gateway.RunnerState
+
+    def claim_then_reconnect(for_runner: int, run_limits: bool = True) -> Any:
+        """The socket dropped and the runner dialled straight back in, while the claim
+        was still on its way back from the database."""
+        found = claim(for_runner, run_limits)
+        if found is not None:
+            gateway._states[for_runner] = replacement
+            claimed.append(found)
+        return found
+
+    # In place before the runner connects. Connecting starts a dispatch round of its own, and
+    # on a slow machine that round's claim is still in flight when the run is queued: patched
+    # any later, the original could take the run and this one would never be called.
+    monkeypatch.setattr(gateway, "_claim", claim_then_reconnect)
+
     with connect(api, token, slots=1) as runner:
         state = gateway.state(runner_id)
         replacement = runner_gateway.RunnerState(
@@ -754,24 +772,12 @@ def test_a_claim_that_lands_across_a_reconnect_goes_back_to_the_queue(
             engine_ids=state.engine_ids,
             ready=True,
         )
-        claim = gateway._claim
-        claimed: list[Any] = []
-
-        def claim_then_reconnect(for_runner: int, run_limits: bool = True) -> Any:
-            """The socket dropped and the runner dialled straight back in, while the claim
-            was still on its way back from the database."""
-            found = claim(for_runner, run_limits)
-            gateway._states[for_runner] = replacement
-            claimed.append(found)
-            return found
-
-        monkeypatch.setattr(gateway, "_claim", claim_then_reconnect)
         run_id = enqueue(api, game_id, runner.engine_ids["sf-remote"])
 
         deadline = time.monotonic() + SETTLE_SECONDS
         while not claimed and time.monotonic() < deadline:
             time.sleep(0.02)
-        assert claimed and claimed[0] is not None, "the run was never claimed"
+        assert claimed, "the run was never claimed"
         # Straight back to the queue rather than out to the stale sweep, and with the
         # attempt refunded: nobody ever started searching it.
         queued = wait_for(settings, run_id, RunStatus.QUEUED)
