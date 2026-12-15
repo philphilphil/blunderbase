@@ -44,7 +44,13 @@ from sqlalchemy import ColumnElement, Select, Text, and_, case, delete, func, se
 from sqlalchemy import event as sa_event
 from sqlalchemy.orm import Session
 
-from backend.config import MAIA_MAX_RATING, MAIA_MIN_RATING, Settings, get_settings
+from backend.config import (
+    MAIA_DEFAULT_RATING,
+    MAIA_MAX_RATING,
+    MAIA_MIN_RATING,
+    Settings,
+    get_settings,
+)
 from backend.db.enums import Classification, Color, EngineKind, EngineRole, RunStatus
 from backend.db.models import AnalysisRun, Engine, Game, GamePosition, MoveEval, Position
 from backend.db.types import utcnow
@@ -286,7 +292,7 @@ class RunPlan:
     # The first level every Maia question in this run is asked at.
     # Kept alongside `maia_elos` because it is what crosses the wire to a runner that
     # predates the list, and what every reader of a single level still reads.
-    maia_target_elo: int = MAIA_MAX_RATING
+    maia_target_elo: int = MAIA_DEFAULT_RATING
     # Every level this run asks about, lowest first. Empty means "the target and only it",
     # which is what a plan decoded from an older runner arrives as.
     maia_elos: tuple[int, ...] = ()
@@ -425,7 +431,7 @@ def maia_levels(
     """
     wanted = [target] if isinstance(target, int) else list(target)
     levels = {min(high, max(low, int(level))) for level in wanted}
-    return sorted(levels) or [min(high, max(low, MAIA_MAX_RATING))]
+    return sorted(levels) or [min(high, max(low, MAIA_DEFAULT_RATING))]
 
 
 def _raw_chances(cp: float) -> float:

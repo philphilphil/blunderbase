@@ -23,7 +23,7 @@ from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.adapters import stockfish
-from backend.config import MAIA_MAX_RATING, Settings
+from backend.config import MAIA_DEFAULT_RATING, Settings
 from backend.db.base import Base
 from backend.db.enums import Classification, EngineKind, EngineRole, Platform, RunStatus
 from backend.db.models import Account, AnalysisRun, Engine, Game, MoveEval
@@ -879,13 +879,13 @@ async def test_maia_predicts_a_human_move_at_the_default_level(
 
     assert run.status is RunStatus.DONE
     # The owner is White at 1712, and neither that nor the side to move picks the level or
-    # the plies: every move of both sides, at the top of what Maia can answer.
+    # the plies: every move of both sides, at the default level.
     assert [row.ply for row in rows if row.maia_policy] == [0, 1, 2, 3, 4, 5]
     first = rows[0].maia_policy
-    assert sorted(first) == [str(MAIA_MAX_RATING)]
-    assert first[str(MAIA_MAX_RATING)][0]["uci"] == "e2e4"
-    assert first[str(MAIA_MAX_RATING)][0]["p"] == 0.314
-    assert [entry["rank"] for entry in first[str(MAIA_MAX_RATING)]] == [1, 2, 3]
+    assert sorted(first) == [str(MAIA_DEFAULT_RATING)]
+    assert first[str(MAIA_DEFAULT_RATING)][0]["uci"] == "e2e4"
+    assert first[str(MAIA_DEFAULT_RATING)][0]["p"] == 0.314
+    assert [entry["rank"] for entry in first[str(MAIA_DEFAULT_RATING)]] == [1, 2, 3]
 
 
 async def test_a_target_elo_bakes_one_level_into_every_ply_of_both_sides(
@@ -1015,10 +1015,10 @@ async def test_a_fill_pass_adds_a_level_without_searching_again(
 
     with db() as session:
         searched = session.scalars(select(AnalysisRun)).one()
-        app_settings.set_maia_elos(session, [1500, MAIA_MAX_RATING])
+        app_settings.set_maia_elos(session, [1500, MAIA_DEFAULT_RATING])
         assert analysis.maia_fill_status(session) == {
             "missing_games": 1,
-            "configured": [1500, MAIA_MAX_RATING],
+            "configured": [1500, MAIA_DEFAULT_RATING],
         }
         assert analysis.queue_maia_fill(session)["queued"] == 1
 
@@ -1037,7 +1037,7 @@ async def test_a_fill_pass_adds_a_level_without_searching_again(
     assert all(sorted(row.maia_policy) == ["1500"] for row in rows)
     assert all(row.eval_before_cp is None and row.classification is None for row in rows)
     # And the game now reads as though both levels had been analysed at once.
-    assert sorted(detail["moves"][0]["maia"]) == ["1500", str(MAIA_MAX_RATING)]
+    assert sorted(detail["moves"][0]["maia"]) == ["1500", str(MAIA_DEFAULT_RATING)]
     assert detail["moves"][0]["classification"] == str(Classification.BLUNDER)
     assert analysis.maia_fill_status(session)["missing_games"] == 0
 

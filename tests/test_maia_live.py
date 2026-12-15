@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from backend.api.app import create_app
-from backend.config import MAIA_MAX_RATING, Settings
+from backend.config import MAIA_DEFAULT_RATING, Settings
 from backend.db.enums import EngineKind
 from backend.db.migrate import upgrade_to_head
 from backend.db.models import Engine, Runner
@@ -256,16 +256,35 @@ def test_the_configured_target_is_the_level_when_nobody_asks_for_one(
     assert "setoption name SelfElo value 1700" in commands(log, "setoption")
 
 
-def test_a_deployment_that_configured_nothing_asks_at_maias_top_level(
+def test_a_deployment_that_configured_nothing_asks_at_maias_default_level(
     session: Session, tmp_path: Path
 ) -> None:
     """The board and the stored runs cannot disagree: both are pinned to the same default."""
     register_maia(session, maia_command(tmp_path))
     live = LiveMaia()
     try:
-        assert live.policy(session, fen=STARTING, moves=2)["elo"] == MAIA_MAX_RATING
+        assert live.policy(session, fen=STARTING, moves=2)["elo"] == MAIA_DEFAULT_RATING
     finally:
         live.shutdown()
+
+
+def test_a_maia3_build_answers_at_2200_and_up_to_2600(
+    session: Session, tmp_path: Path, live: LiveMaia
+) -> None:
+    log = tmp_path / "engine.log"
+    maia3 = [
+        option("MultiPV", "spin", default=5, min=1, max=20),
+        option("SelfElo", "spin", default=1500, min=0, max=5000),
+        option("OppoElo", "spin", default=1500, min=0, max=5000),
+        option("VerboseMoveStats", "check", default=False),
+    ]
+    register_maia(session, maia_command(tmp_path, options=maia3, log=log))
+
+    answer = live.policy(session, fen=STARTING, elos=[2200, 2600], moves=2)
+
+    assert sorted(answer["levels"]) == ["2200", "2600"]
+    assert "setoption name SelfElo value 2200" in commands(log, "setoption")
+    assert "setoption name SelfElo value 2600" in commands(log, "setoption")
 
 
 def test_an_asked_for_level_wins_over_the_configured_target(

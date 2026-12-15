@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.api.app import create_app
-from backend.config import MAIA_MAX_RATING, Settings
+from backend.config import MAIA_DEFAULT_RATING, Settings
 from backend.db.enums import (
     Classification,
     Color,
@@ -952,7 +952,7 @@ def test_the_fill_status_counts_the_games_missing_a_level(api: TestClient) -> No
     """`seeded` finished one run, and it carries no Maia policy at all."""
     assert api.get("/analysis/maia-fill/status").json() == {
         "missing_games": 1,
-        "configured": [MAIA_MAX_RATING],
+        "configured": [MAIA_DEFAULT_RATING],
     }
 
 
@@ -1164,9 +1164,9 @@ def test_the_coverage_answer_adds_up_to_the_library(
     assert body["missing"] == total - 1
     assert body["failed"] == 1
     assert body["maia"] == {
-        "configured": [MAIA_MAX_RATING],
+        "configured": [MAIA_DEFAULT_RATING],
         "games_with_any": 0,
-        "per_level": [{"elo": MAIA_MAX_RATING, "games": 0}],
+        "per_level": [{"elo": MAIA_DEFAULT_RATING, "games": 0}],
         "missing_games": 1,
         "orphan_levels": [],
     }

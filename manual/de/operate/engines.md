@@ -256,7 +256,7 @@ So verwendest du es:
 
 Die Wertung, nach der Maia gefragt wird, ist eine einzige Einstellung der Anwendung,
 **Einstellungen › Analyse**, und keine je Engine, damit nie nach zwei verschiedenen Spielern gefragt
-wird. Sie ist auf 1100–2000 begrenzt, und eine Engine, die eigene Grenzen meldet, engt das
+wird. Sie ist auf 1100–2600 begrenzt, und eine Engine, die eigene Grenzen meldet, engt das
 weiter ein.
 
 Eine Maia steuert nie das Analysebrett – sie liefert eine Verteilung von Zügen, keine Suche.

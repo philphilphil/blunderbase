@@ -128,7 +128,7 @@ browser, and this is stored on each game.
 ### What is Maia asked?
 
 The **Maia** section sets which human levels are asked, up to five ratings between 1100 and
-2000 (a fresh installation asks 2000 only): type one under **Add a level** and press
+2600 (a fresh installation asks 2000 only): type one under **Add a level** and press
 **Add**, or remove one with the × on it. Two switches follow: **Maia on the analysis pass** —
 on by default, it adds a Maia look to every pass, the import pass and the ones you ask for
 alike — and **Ask about both sides**: off looks at your moves only, on predicts the

@@ -15,8 +15,10 @@ RESERVED_CORES = 2
 
 # Maia's Elo conditioning only means anything inside the range it was trained on; an
 # engine that declares its own SelfElo bounds narrows these further at analysis time.
+# Maia-3 supports up to 2600, while unconfigured installs still default to 2000.
 MAIA_MIN_RATING = 1100
-MAIA_MAX_RATING = 2000
+MAIA_MAX_RATING = 2600
+MAIA_DEFAULT_RATING = 2000
 
 
 def default_analysis_concurrency() -> int:

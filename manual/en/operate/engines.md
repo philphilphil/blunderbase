@@ -233,7 +233,7 @@ To use it:
 
 The rating Maia is asked at is a single application setting, **Settings › Analysis**, not a
 per-engine one, so nothing ever asks about two different players. It is clamped to
-1100–2000, and an engine that declares its own bounds narrows that further.
+1100–2600, and an engine that declares its own bounds narrows that further.
 
 A Maia never drives the analysis board — it produces a move policy, not a search.
 

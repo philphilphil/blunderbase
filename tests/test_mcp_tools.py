@@ -13,7 +13,7 @@ from mcp.types import CallToolResult, TextContent, Tool
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from backend.config import MAIA_MAX_RATING
+from backend.config import MAIA_DEFAULT_RATING
 from backend.db.enums import (
     Classification,
     EngineKind,
@@ -903,7 +903,7 @@ async def test_maia_fill_queues_the_levels_the_library_is_missing(
     assert payload["already_complete"] == 0
     # The status the button shows afterwards rides along: there is nothing left to queue.
     assert payload["missing_games"] == 0
-    assert payload["configured"] == [MAIA_MAX_RATING]
+    assert payload["configured"] == [MAIA_DEFAULT_RATING]
 
 
 async def test_request_analysis_refuses_an_unknown_game(

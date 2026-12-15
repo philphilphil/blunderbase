@@ -17,7 +17,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from backend.api.app import create_app
-from backend.config import MAIA_MAX_RATING, MAIA_MIN_RATING, Settings
+from backend.config import MAIA_DEFAULT_RATING, MAIA_MAX_RATING, MAIA_MIN_RATING, Settings
 from backend.db.enums import Color, EngineKind, Result, Source, Speed, speed_rank
 from backend.db.migrate import alembic_config, upgrade_to_head
 from backend.db.models import AnalysisRun, AppSetting, Engine, Game
@@ -33,8 +33,8 @@ NOTHING_SET: dict[str, None] = {key: None for key in app_settings.KEYS}
 # with what is in force rather than with the row, because Maia is always asked at a rating.
 UNCONFIGURED: dict[str, Any] = {
     **NOTHING_SET,
-    app_settings.MAIA_TARGET_ELO: MAIA_MAX_RATING,
-    app_settings.MAIA_ELOS: [MAIA_MAX_RATING],
+    app_settings.MAIA_TARGET_ELO: MAIA_DEFAULT_RATING,
+    app_settings.MAIA_ELOS: [MAIA_DEFAULT_RATING],
 }
 
 # --- the service ----------------------------------------------------------
@@ -43,7 +43,7 @@ UNCONFIGURED: dict[str, Any] = {
 def test_nothing_is_configured_until_somebody_configures_it(session: Session) -> None:
     """An install that never opened the Settings page runs on the defaults."""
     assert app_settings.read(session) == NOTHING_SET
-    assert app_settings.get_maia_target_elo(session) == MAIA_MAX_RATING
+    assert app_settings.get_maia_target_elo(session) == MAIA_DEFAULT_RATING
     assert app_settings.get_analysis_nodes(session) == 500_000
     assert app_settings.get_analysis_multipv(session) == 2
     assert app_settings.get_thresholds(session) == (5.0, 10.0, 15.0)
@@ -113,8 +113,9 @@ def test_a_stored_value_is_what_comes_back(
 @pytest.mark.parametrize(
     ("key", "given", "expected"),
     [
-        # An owner aiming at 2200 gets Maia's top level, not a form that will not save.
-        (app_settings.MAIA_TARGET_ELO, 2400, MAIA_MAX_RATING),
+        # An owner aiming above Maia-3's ceiling gets the top level, not a form that will not save.
+        (app_settings.MAIA_TARGET_ELO, 2800, MAIA_MAX_RATING),
+        (app_settings.MAIA_TARGET_ELO, 2200, 2200),
         (app_settings.MAIA_TARGET_ELO, 800, MAIA_MIN_RATING),
         # A budget of no nodes at all is not a cheaper pass, it is no pass.
         (app_settings.ANALYSIS_NODES, 0, app_settings.MIN_NODES),
@@ -159,9 +160,9 @@ def test_clearing_the_target_elo_puts_it_back_to_the_default_level(session: Sess
     """None is not a third state: there is one level, and clearing chooses the default."""
     app_settings.set_maia_target_elo(session, 1700)
 
-    assert app_settings.set_maia_target_elo(session, None) == MAIA_MAX_RATING
+    assert app_settings.set_maia_target_elo(session, None) == MAIA_DEFAULT_RATING
     assert app_settings.stored(session, app_settings.MAIA_TARGET_ELO) is None
-    assert app_settings.get_maia_target_elo(session) == MAIA_MAX_RATING
+    assert app_settings.get_maia_target_elo(session) == MAIA_DEFAULT_RATING
 
 
 def test_a_row_edited_by_hand_cannot_break_a_caller(session: Session) -> None:
@@ -170,7 +171,7 @@ def test_a_row_edited_by_hand_cannot_break_a_caller(session: Session) -> None:
     session.add(AppSetting(key=app_settings.ANALYSIS_NODES, value=True))
     session.commit()
 
-    assert app_settings.get_maia_target_elo(session) == MAIA_MAX_RATING
+    assert app_settings.get_maia_target_elo(session) == MAIA_DEFAULT_RATING
     assert app_settings.get_analysis_nodes(session) == app_settings.ANALYSIS_NODES_DEFAULT
 
     session.get(AppSetting, app_settings.MAIA_TARGET_ELO).value = 9000
@@ -182,20 +183,27 @@ def test_a_row_edited_by_hand_cannot_break_a_caller(session: Session) -> None:
 # --- the Maia levels -------------------------------------------------------
 
 
-def test_an_install_that_configured_nothing_asks_maia_at_its_top_level(session: Session) -> None:
-    assert app_settings.get_maia_elos(session) == [MAIA_MAX_RATING]
-    assert app_settings.get_maia_target_elo(session) == MAIA_MAX_RATING
+def test_an_install_nobody_configured_asks_maia_at_its_default_level(session: Session) -> None:
+    assert app_settings.get_maia_elos(session) == [MAIA_DEFAULT_RATING]
+    assert app_settings.get_maia_target_elo(session) == MAIA_DEFAULT_RATING
 
 
 def test_the_levels_come_back_sorted_deduped_and_clamped(session: Session) -> None:
     """Out of range is pulled in, not refused, and the order is the one a column reads in."""
-    assert app_settings.set_maia_elos(session, [1900, 800, 1500, 1900, 2400]) == [
+    assert app_settings.set_maia_elos(session, [1900, 800, 1500, 2200, 1900, 2800]) == [
         MAIA_MIN_RATING,
         1500,
         1900,
+        2200,
         MAIA_MAX_RATING,
     ]
-    assert app_settings.get_maia_elos(session) == [MAIA_MIN_RATING, 1500, 1900, MAIA_MAX_RATING]
+    assert app_settings.get_maia_elos(session) == [
+        MAIA_MIN_RATING,
+        1500,
+        1900,
+        2200,
+        MAIA_MAX_RATING,
+    ]
     # The first of them is what a caller that shows one level reads.
     assert app_settings.get_maia_target_elo(session) == MAIA_MIN_RATING
 
@@ -208,14 +216,14 @@ def test_more_levels_than_a_deployment_may_carry_keeps_the_lowest(session: Sessi
 
 def test_levels_that_are_not_ratings_are_dropped_rather_than_refused(session: Session) -> None:
     assert app_settings.clean_maia_elos(["1500", None, True, 1500]) == [1500]
-    assert app_settings.clean_maia_elos([]) == [MAIA_MAX_RATING]
-    assert app_settings.clean_maia_elos("all of them") == [MAIA_MAX_RATING]
+    assert app_settings.clean_maia_elos([]) == [MAIA_DEFAULT_RATING]
+    assert app_settings.clean_maia_elos("all of them") == [MAIA_DEFAULT_RATING]
 
 
 def test_clearing_the_levels_puts_them_back_to_the_default(session: Session) -> None:
     app_settings.set_maia_elos(session, [1500, 1900])
 
-    assert app_settings.set_maia_elos(session, None) == [MAIA_MAX_RATING]
+    assert app_settings.set_maia_elos(session, None) == [MAIA_DEFAULT_RATING]
     assert session.scalars(select(AppSetting)).all() == []
 
 
@@ -241,7 +249,7 @@ def test_a_levels_row_edited_by_hand_cannot_break_a_caller(session: Session) -> 
     session.add(AppSetting(key=app_settings.MAIA_ELOS, value="1500 and 1900"))
     session.commit()
 
-    assert app_settings.get_maia_elos(session) == [MAIA_MAX_RATING]
+    assert app_settings.get_maia_elos(session) == [MAIA_DEFAULT_RATING]
 
     session.get(AppSetting, app_settings.MAIA_ELOS).value = [9000, 1500]
     session.commit()
@@ -290,7 +298,7 @@ def test_the_migration_leaves_an_unconfigured_deployment_unconfigured(
 
     with get_sessionmaker(settings)() as session:
         assert session.scalars(select(AppSetting)).all() == []
-        assert app_settings.get_maia_elos(session) == [MAIA_MAX_RATING]
+        assert app_settings.get_maia_elos(session) == [MAIA_DEFAULT_RATING]
 
 
 def test_a_whole_replacement_clears_what_it_leaves_out(session: Session) -> None:
@@ -540,7 +548,7 @@ def test_an_out_of_range_value_is_clamped_rather_than_refused(api: TestClient) -
     """The answer is what is in force, which is not always what was sent."""
     answered = api.put(
         "/api/settings",
-        json={"maia_target_elo": 2400, "analysis_multipv": 99, "analysis_nodes": 0},
+        json={"maia_target_elo": 2800, "analysis_multipv": 99, "analysis_nodes": 0},
     ).json()
 
     assert answered["maia_target_elo"] == MAIA_MAX_RATING
@@ -552,7 +560,7 @@ def test_null_puts_the_level_back_to_the_default(api: TestClient) -> None:
     api.put("/api/settings", json={"maia_target_elo": 1700})
 
     assert api.put("/api/settings", json={"maia_target_elo": None}).json() == UNCONFIGURED
-    assert api.get("/api/settings").json()["maia_target_elo"] == MAIA_MAX_RATING
+    assert api.get("/api/settings").json()["maia_target_elo"] == MAIA_DEFAULT_RATING
 
 
 def test_a_put_stores_the_whole_list_of_levels(api: TestClient) -> None:
@@ -572,7 +580,7 @@ def test_a_put_that_names_neither_clears_the_levels(api: TestClient) -> None:
     api.put("/api/settings", json={"maia_elos": [1500, 1900]})
 
     assert api.put("/api/settings", json={"analysis_nodes": 1000}).json()["maia_elos"] == [
-        MAIA_MAX_RATING
+        MAIA_DEFAULT_RATING
     ]
 
 
@@ -704,7 +712,7 @@ def test_a_plan_built_after_a_put_carries_the_new_level(
         cleared = analysis.build_plan(session, session.get(AnalysisRun, run_id))
 
         # Cleared is the default level, not a different kind of run.
-        assert cleared.maia_target_elo == MAIA_MAX_RATING
+        assert cleared.maia_target_elo == MAIA_DEFAULT_RATING
         assert cleared.maia_plies() == [0, 1]
 
 
@@ -850,7 +858,7 @@ def test_a_game_with_no_rating_says_so_rather_than_inventing_one(
 
         assert plan.owner_rating is None
         # Which is not the level Maia is asked at: that is the deployment's, not the game's.
-        assert plan.maia_target_elo == MAIA_MAX_RATING
+        assert plan.maia_target_elo == MAIA_DEFAULT_RATING
 
 
 def test_the_tour_endpoint_answers_and_stores_the_flag(api: TestClient) -> None:

@@ -142,7 +142,7 @@ gespeichert wird.
 ### Was wird Maia gefragt? { #what-is-maia-asked }
 
 Der Abschnitt **Maia** legt fest, welche Spielstärken gefragt werden – bis zu fünf
-Wertungen zwischen 1100 und 2000, eine frische Installation fragt nur 2000. Trag eine unter
+Wertungen zwischen 1100 und 2600, eine frische Installation fragt nur 2000. Trag eine unter
 **Eine Stufe hinzufügen** ein und drück **Hinzufügen**, oder nimm eine mit dem × daran
 heraus. Danach kommen zwei Schalter: **Maia beim Analysedurchlauf** – voreingestellt an;
 dann schaut Maia bei jedem Durchlauf mit, bei der Importanalyse wie bei denen, die du

@@ -113,7 +113,7 @@ export const DEFAULT_MAIA_TARGET_ELO = 2000
 
 /** The band Maia's weights cover (`backend/config.py`), and the step a level is picked in. */
 export const MAIA_MIN_ELO = 1100
-export const MAIA_MAX_ELO = 2000
+export const MAIA_MAX_ELO = 2600
 export const MAIA_ELO_STEP = 50
 /** How many levels one deployment may ask about at once (`services/app_settings.py`). */
 export const MAX_MAIA_ELOS = 5

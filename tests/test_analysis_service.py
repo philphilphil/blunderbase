@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.adapters.maia import PolicyMove
 from backend.adapters.pool import EngineSpec
 from backend.adapters.stockfish import UciOption
-from backend.config import MAIA_MAX_RATING, Settings
+from backend.config import MAIA_DEFAULT_RATING, Settings
 from backend.db.enums import (
     Classification,
     Color,
@@ -193,7 +193,8 @@ def test_several_levels_are_each_clamped_to_what_the_build_declares() -> None:
 
 def test_the_level_is_clamped_to_what_the_model_can_answer() -> None:
     assert analysis.maia_levels(900) == [1100]
-    assert analysis.maia_levels(2400) == [2000]
+    assert analysis.maia_levels(2200) == [2200]
+    assert analysis.maia_levels(2800) == [2600]
 
 
 def test_the_level_is_clamped_to_what_the_build_declares_too() -> None:
@@ -207,13 +208,13 @@ def _plan(session: Session, **changes: Any) -> analysis.RunPlan:
     return analysis.build_plan(session, run)
 
 
-def test_a_deployment_nobody_configured_is_pinned_to_maias_top_level(
+def test_a_deployment_nobody_configured_is_pinned_to_maias_default_level(
     session: Session,
 ) -> None:
     """No target elo was ever set here, and the plan still carries one."""
     plan = _plan(session)
 
-    assert plan.maia_target_elo == MAIA_MAX_RATING
+    assert plan.maia_target_elo == MAIA_DEFAULT_RATING
     # Both sides, at that one level, without anyone having asked for it.
     assert plan.maia_plies() == [0, 1, 2, 3, 4, 5]
 
@@ -467,7 +468,7 @@ def test_a_plan_cannot_be_a_fill_pass_with_the_maia_pass_switched_off() -> None:
     )
 
     assert plan.maia is True
-    assert plan.maia_ratings() == [MAIA_MAX_RATING]
+    assert plan.maia_ratings() == [MAIA_DEFAULT_RATING]
 
 
 # --- asking Maia about the plies ------------------------------------------
@@ -2857,9 +2858,9 @@ def test_coverage_splits_the_library_by_the_pass_each_game_has(session: Session)
         "missing": 2,
         "failed": 1,
         "maia": {
-            "configured": [MAIA_MAX_RATING],
+            "configured": [MAIA_DEFAULT_RATING],
             "games_with_any": 1,
-            "per_level": [{"elo": MAIA_MAX_RATING, "games": 0}],
+            "per_level": [{"elo": MAIA_DEFAULT_RATING, "games": 0}],
             "missing_games": 2,
             "orphan_levels": [{"elo": 1234, "games": 1}],
         },
