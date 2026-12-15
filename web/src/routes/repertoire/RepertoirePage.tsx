@@ -182,7 +182,7 @@ export function RepertoirePage() {
     [params, setParams],
   )
 
-  // Which of the owner's games the pane counts: the explorer's own lens, in the explorer's
+  // Which of the owner's games the unprepared list counts: the explorer's lens, in its
   // own params, so a link between the two screens carries it. A lens, so `replace`.
   const setLenses = useCallback(
     (changes: Record<string, string | null>) => {

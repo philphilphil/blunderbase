@@ -222,7 +222,7 @@ describe('RepertoirePage', () => {
 
     // White's own move at the start, so the gap is where the games left the repertoire.
     expect(await screen.findByText('You also played here')).toBeInTheDocument()
-    const gap = screen.getByRole('table', { name: 'Other moves you played here' })
+    const gap = await screen.findByRole('table', { name: 'Other moves you played here' })
     // Only 1.d4: 1.e4 is prepared, and is in the table above.
     expect(within(gap).getAllByRole('row')).toHaveLength(1)
     const row = within(gap).getByRole('row', { name: /1\.d4/ })
@@ -272,6 +272,23 @@ describe('RepertoirePage', () => {
       'href',
       '/explorer?color=white&line=e2e4&tc=blitz',
     )
+
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps the lens to the unprepared list, whose pickers stand under its heading', async () => {
+    const seen = stubApi()
+    renderPage('/repertoire?color=white&line=e2e4&tc=blitz')
+
+    const heading = await screen.findByText('Played against you, not prepared')
+    const speed = screen.getByRole('button', { name: /^Speed/ })
+    expect(heading.compareDocumentPosition(speed)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    // The prepared rows count every game, so the position is also asked without the lens.
+    const asked = () => seen.filter((call) => /\/explorer\?.*fen=/.test(call.url))
+    await waitFor(() => {
+      expect(asked().some((call) => call.url.includes('speed=blitz'))).toBe(true)
+      expect(asked().some((call) => !call.url.includes('speed='))).toBe(true)
+    })
 
     vi.unstubAllGlobals()
   })

@@ -81,7 +81,7 @@ Zeile zeigt:
 - **Kommentar**: den Kommentar zum Zug oder den ersten Kommentar danach, bevor sich die Variante
   wieder verzweigt.
 - **Varianten**: wie viele Varianten des Repertoires durch den Zug führen.
-- **Partien** und **Bilanz**: deine eigenen Partien mit dieser Farbe, die über den Zug
+- **Partien** und **Bilanz**: alle deine eigenen Partien mit dieser Farbe, die über den Zug
   gingen, und wie sie ausgegangen sind. Ein Strich heißt, dass du ihn noch nie gespielt hast.
 
 Bei einer Antwort, auf die du vorbereitet bist, aber noch nichts erwiderst, steht in der
@@ -97,10 +97,11 @@ auch gespielt**, wenn du es bist – jeweils mit Partien und Bilanz. Ein Klick a
 spielt den Zug, und damit steht er im Repertoire, genau wie beim Ziehen auf dem Brett. Einen
 versehentlich aufgenommenen Zug entfernst du mit [Zweig löschen](#shape-the-tree).
 
-**Deine Partien** ganz oben in der Ansicht legt fest, welche Partien diese Zahlen zählen:
+Die Auswahlfelder unter dieser Überschrift legen fest, welche Partien diese Liste zählt:
 **Bedenkzeit**, **Datum** und, sobald du eine Sammlung hast, **Sammlung**. Es sind die
 [Auswahlfelder des Explorers](explorer.md#your-own-openings), und sie arbeiten genauso – du
-kannst dir also nur ansehen, was dieses Jahr im Blitz gegen dich gespielt wurde. Die Auswahl
+kannst dir also nur ansehen, was dieses Jahr in klassischen Partien gegen dich gespielt
+wurde. Die vorbereiteten Züge darüber und ihre Zahlen bleiben davon unberührt. Die Auswahl
 steht in der Adresse der Seite und geht mit, wenn du von hier aus den Explorer öffnest.
 
 ## Alle Varianten { #all-lines }

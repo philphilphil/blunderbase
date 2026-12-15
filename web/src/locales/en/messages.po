@@ -915,7 +915,6 @@ msgstr "Open note"
 
 #: src/components/position-knowledge/PositionKnowledge.tsx
 #: src/routes/correspondence/components/BookPane.tsx
-#: src/routes/repertoire/FromHere.tsx
 msgid "Your games"
 msgstr "Your games"
 

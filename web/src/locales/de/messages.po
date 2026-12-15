@@ -915,7 +915,6 @@ msgstr "Notiz öffnen"
 
 #: src/components/position-knowledge/PositionKnowledge.tsx
 #: src/routes/correspondence/components/BookPane.tsx
-#: src/routes/repertoire/FromHere.tsx
 msgid "Your games"
 msgstr "Deine Partien"
 

@@ -25,9 +25,11 @@
  * the board does — it goes there, and the move is in the repertoire. A reply added that
  * way has no answer yet, and says so in its row until one is played.
  *
- * Which games count is the explorer's own lens (`OwnFilters`: speed, days, collection),
- * shown at the head of the pane because it decides the Games and Score of both tables. A
- * reply met twice in bullet three years ago and one met weekly are different gaps.
+ * Which games that second list counts is the explorer's own lens (`OwnFilters`: speed,
+ * days, collection): a reply met twice in bullet three years ago and one met weekly are
+ * different gaps. Its pickers stand under that list's heading and touch nothing else. At
+ * the head of the pane they read as filtering the repertoire, which holds what the owner
+ * means to play and has no speed or date; so the prepared rows always count every game.
  *
  * **Next fork** walks on for as long as only one move follows, so a run of forced moves is
  * one press rather than eight. Going back is the board's own ← and the breadcrumb.
@@ -48,7 +50,6 @@ import { useExplorer } from '@/lib/api/queries'
 import type { Color, ExplorerMove, RepertoireNode } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { cn } from '@/lib/utils'
-import { FilterField } from '@/routes/explorer/components/FilterField'
 import { ScoreBar } from '@/routes/explorer/components/ScoreBar'
 import { plyLabel } from '@/routes/explorer/line'
 import { splitOf } from '@/routes/explorer/stats'
@@ -93,11 +94,11 @@ export function FromHere({
   /** Whether a run of single moves lies ahead, which is what **Next fork** skips. */
   fork: boolean
   onFork: () => void
-  /** Which of the owner's games count (`useOwnLens`). */
+  /** Which of the owner's games the unprepared list counts (`useOwnLens`). */
   filter: Pick<ExplorerQuery, 'speed' | 'since' | 'until' | 'collection'>
   /** Whether that lens leaves any game out, for the wording of an empty list. */
   narrowed: boolean
-  /** The lens's own controls, drawn at the head of the pane. */
+  /** The lens's own controls, drawn under the unprepared list's heading. */
   filters: ReactNode
 }) {
   const { t } = useLingui()
@@ -105,9 +106,12 @@ export function FromHere({
   // The owner's games with the repertoire's colour only: a White repertoire is about the
   // games they had White in, and their Black games through the same position are the
   // other tree's business.
+  // Asked twice, over every game for the prepared rows and through the lens for the list
+  // under them; with no lens set the two are one query.
+  const everyGame = useExplorer({ fen, color, limit: MOVE_LIMIT })
   const games = useExplorer({ fen, color, limit: MOVE_LIMIT, ...filter })
   const played = new Map<string, ExplorerMove>(
-    (games.data?.moves ?? []).map((move) => [move.uci, move]),
+    (everyGame.data?.moves ?? []).map((move) => [move.uci, move]),
   )
   const held = new Set(continuations.map((move) => move.uci))
   const unprepared = (games.data?.moves ?? []).filter((move) => !held.has(move.uci))
@@ -116,9 +120,6 @@ export function FromHere({
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="pb-2 max-md:relative">
-        <FilterField label={t`Your games`}>{filters}</FilterField>
-      </div>
       <div className="flex items-center gap-2.5 pb-1">
         <span className="text-data text-soft">
           {turn === color ? (
@@ -240,22 +241,24 @@ export function FromHere({
       )}
 
       {/*
-        The gap: what the games hold here and the repertoire does not. Nothing is drawn
-        until the games have answered — a list that is about to appear is better than a
-        claim ("all prepared") that is about to be withdrawn.
+        The gap: what the games hold here and the repertoire does not. No row and no
+        sentence is drawn until the games have answered — a list that is about to appear is
+        better than a claim ("all prepared") that is about to be withdrawn. The heading and
+        the pickers stay, so a picker does not vanish under the pointer that changed it.
       */}
-      {games.isSuccess ? (
-        <div className="flex flex-col gap-1 pt-4">
-          <span className="pb-1 text-data text-soft">
-            {replies ? (
-              <Trans>Played against you, not prepared</Trans>
-            ) : (
-              <Trans>You also played here</Trans>
-            )}
-          </span>
-          {unprepared.length === 0 ? (
+      <div className="flex flex-col gap-1 pt-4">
+        <span className="text-data text-soft">
+          {replies ? (
+            <Trans>Played against you, not prepared</Trans>
+          ) : (
+            <Trans>You also played here</Trans>
+          )}
+        </span>
+        <div className="py-1 max-md:relative">{filters}</div>
+        {games.isSuccess ? (
+          unprepared.length === 0 ? (
             <p className="px-3 text-data leading-relaxed text-dim">
-              {played.size === 0 ? (
+              {games.data.moves.length === 0 ? (
                 narrowed ? (
                   <Trans>No game in this selection reaches this position.</Trans>
                 ) : (
@@ -306,9 +309,9 @@ export function FromHere({
                 </button>
               ))}
             </div>
-          )}
-        </div>
-      ) : null}
+          )
+        ) : null}
+      </div>
     </div>
   )
 }

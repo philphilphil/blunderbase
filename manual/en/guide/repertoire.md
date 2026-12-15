@@ -71,8 +71,8 @@ for** when it is the opponent's. The main move is first, in bold. Each row shows
 - **Comment**: the comment on the move, or the first comment that follows before the line
   branches again.
 - **Lines**: how many lines of the repertoire run through the move.
-- **Games** and **Score**: your own games with this colour that went through the move, and
-  how they ended. A dash means you have never played it.
+- **Games** and **Score**: all your own games with this colour that went through the move,
+  and how they ended. A dash means you have never played it.
 
 A reply you prepared for but have not answered says **No answer yet** in its row.
 
@@ -86,11 +86,12 @@ here** when it is yours, each with its games and score. Click a row to play that
 adds it to the repertoire exactly as playing it on the board does. A move added by mistake
 is removed with [Delete branch](#shape-the-tree).
 
-**Your games**, at the top of the view, picks which games those numbers count: **Speed**,
-**Date** and, once you have a collection, **Collection**. They are the
+The pickers under that heading choose which games this list counts: **Speed**, **Date** and,
+once you have a collection, **Collection**. They are the
 [explorer's own pickers](explorer.md#your-own-openings) and work the same way, so you can
-look only at what was played against you in blitz this year. The choice stays in the page's
-address and goes along when you open the explorer from here.
+look only at what was played against you in classical games this year. The prepared moves
+above and their numbers stay as they are. The choice stays in the page's address and goes
+along when you open the explorer from here.
 
 ## All lines
 
