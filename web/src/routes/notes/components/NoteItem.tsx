@@ -79,6 +79,8 @@ export interface NoteItemProps {
   layout: NoteLayout
   /** The note `/notes?note=12` asked for: ringed, and scrolled to on arrival. */
   highlighted?: boolean
+  /** Arrive in the editor: the list's pencil opens a row already being rewritten. */
+  startEditing?: boolean
   /** Every tag in use, for the editor's completion. */
   tagSuggestions?: string[]
   /** Clicking a tag chip filters the list by it. */
@@ -89,13 +91,14 @@ export function NoteItem({
   note,
   layout,
   highlighted = false,
+  startEditing = false,
   tagSuggestions = [],
   onTagClick,
 }: NoteItemProps) {
   const { t, i18n } = useLingui()
   const navigate = useNavigate()
   const dateFormat = useDateFormat()
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(startEditing)
   const [confirming, setConfirming] = useState(false)
   const host = useRef<HTMLElement>(null)
 

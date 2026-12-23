@@ -6428,7 +6428,6 @@ msgid "tag…"
 msgstr "tag…"
 
 #: src/routes/game/components/NoteComposer.tsx
-#: src/routes/notes/components/NoteRow.tsx
 #: src/routes/notes/components/TagEditor.tsx
 #: src/routes/notes/filters.ts
 msgid "Tags"
@@ -8150,10 +8149,12 @@ msgid "written from live"
 msgstr "written from live"
 
 #: src/routes/notes/components/NoteItem.tsx
+#: src/routes/notes/components/NoteRow.tsx
 msgid "Rewrite this note"
 msgstr "Rewrite this note"
 
 #: src/routes/notes/components/NoteItem.tsx
+#: src/routes/notes/components/NoteRow.tsx
 msgid "Forget this note"
 msgstr "Forget this note"
 

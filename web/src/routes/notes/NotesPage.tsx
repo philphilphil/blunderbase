@@ -170,7 +170,8 @@ export function NotesPage() {
   const Group = view === 'list' ? 'ul' : 'div'
 
   return (
-    <PageBody>
+    // The container the list's rows and their header pick their columns by (`LIST_COLUMNS`).
+    <PageBody className="@container">
       {/* The titlebar's crumb is the page's name and carries the exports; an empty list says
           so itself (`Empty`), and a full page says so under its last note. */}
       <SetPageChrome

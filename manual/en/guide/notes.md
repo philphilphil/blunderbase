@@ -29,9 +29,9 @@ line for each stretch of time (*Earlier this month*, *August 2026*).
 
 The row over the list starts with the view switch. **Stream** shows every note in full,
 two to a row; **Sheet** a grid of positions with the text clamped; **List** one line per
-note with where it came from: the move, the opponent and their rating, the result and, in
-a window 1440 pixels wide or more, when the game was played and the tags. The page
-remembers the view you picked.
+note with the tags that fit and where it came from: the move, the opponent and their rating, the
+result and, where there is room, when the game was played. In a narrow window each note
+takes two lines. The page remembers the view you picked.
 
 After it come the filters, each a button that opens a small panel: **Tags**, **About**
 (what the note is pinned to), **Opponent** and **Result** of the game it was written on,
@@ -45,12 +45,13 @@ say what it is. The tags under the text (*#endgame*) are buttons: click one to s
 notes with that tag. The pencil rewrites the note and the bin deletes it, after asking. At
 the foot, **Written on …** opens the game at that move, and **In 3 games of yours** opens
 the position in the explorer. In the list, click a line to open the whole note in place,
-and click an opponent's name to see only notes on games against them.
+and click an opponent's name to see only notes on games against them. The pencil and the
+bin are at the end of each line, and the arrow beside them opens where the note was written.
 
 In the desktop app a right-click offers the same from a menu. On a note: **Rewrite this
 note**, **Forget this note** (which asks first, like the bin), and the two links from its
-foot. On a line of the list: **Open this note** in place, **Open where this note was
-written**, and **Show only notes on games against …** with the opponent's name. Over selected text, or in
+foot. On a line of the list: **Open this note** in place, **Rewrite this note**, **Forget
+this note**, **Open where this note was written**, and **Show only notes on games against …** with the opponent's name. Over selected text, or in
 the note you are rewriting, a right-click keeps its usual **Copy** and **Paste**.
 
 ## Export notes

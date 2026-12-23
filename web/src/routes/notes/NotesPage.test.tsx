@@ -227,13 +227,35 @@ describe('NotesPage', () => {
     expect(row).toHaveTextContent('maia')
     expect(row).toHaveTextContent('1650')
     expect(row).toHaveTextContent('1–0')
-    // Closed, a row is one line and not the note: no rewrite button until it is opened.
-    expect(screen.queryByRole('button', { name: 'Rewrite this note' })).toBeNull()
-
-    const toggle = screen.getByRole('button', { name: /The bishop has nothing to do/ })
+    const own = within(row as HTMLElement)
+    const toggle = own.getByRole('button', { name: /The bishop has nothing to do/ })
     await user.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('button', { name: 'Rewrite this note' })).toBeInTheDocument()
+    // The open note has the tools, and the row gives up its own: one set, never two.
+    expect(own.getAllByRole('button', { name: 'Rewrite this note' })).toHaveLength(1)
+    expect(own.getAllByRole('button', { name: 'Forget this note' })).toHaveLength(1)
+  })
+
+  it('rewrites and forgets from a closed row of the list', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem(NOTE_VIEW_KEY, 'list')
+    resetNoteView()
+    draw()
+    await screen.findByText('Loose thought about rook endings.')
+    const row = within(document.querySelector<HTMLElement>('[data-note-row="2"]')!)
+
+    // The bin asks first, under the row and without opening it.
+    await user.click(row.getByRole('button', { name: 'Forget this note' }))
+    expect(row.getByText('Forget this note for good?')).toBeInTheDocument()
+    expect(row.queryByRole('textbox', { name: 'Note' })).toBeNull()
+    await user.click(row.getByRole('button', { name: 'Keep it' }))
+    expect(row.queryByText('Forget this note for good?')).toBeNull()
+
+    // The pencil opens the note with the editor already in it.
+    await user.click(row.getByRole('button', { name: 'Rewrite this note' }))
+    expect(row.getByRole('textbox', { name: 'Note' })).toHaveValue(
+      'Loose thought about rook endings.',
+    )
   })
 
   it('opens a row already on screen when a link names its note', async () => {
