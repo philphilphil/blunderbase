@@ -89,7 +89,9 @@ The last two belong together: `note_sharing_enabled` puts a copy-link button on 
 `note_previews_enabled` makes those links public ones that show the note without the
 password (`services.note_links`). The second means nothing while the first is off, which
 `get_note_previews_enabled` answers for both. Off everywhere, upgrades included: opening a
-note to whoever holds its link is only ever the owner's own decision.
+note to whoever holds its link is only ever the owner's own decision. `replace` holds to
+that twice: a save that does not name these two leaves them as they are, and one that
+leaves sharing off clears the previews, so sharing switched on again starts without them.
 
 **How many engine processes this host runs at once** — `analysis_concurrency`, the one cap
 the analysis workers, the analysis boards and the correspondence searches on this host all
@@ -228,6 +230,8 @@ REPERTOIRE_ENABLED = "repertoire_enabled"
 # away and the first does not.
 NOTE_SHARING_ENABLED = "note_sharing_enabled"
 NOTE_PREVIEWS_ENABLED = "note_previews_enabled"
+# The two a save has to name to change; see `replace`.
+SHARING_KEYS = (NOTE_SHARING_ENABLED, NOTE_PREVIEWS_ENABLED)
 # Engine processes this host may run at once — passes, boards and correspondence searches
 # together. Applied live (a save resizes the running workers) and overridden by the
 # environment variable of the same name; see the module docstring.
@@ -1141,6 +1145,12 @@ def replace(
     null — cleared, back to its default. That is what makes the answer to a save the state
     of the deployment rather than a diff someone has to apply in their head.
 
+    The two switches of note sharing are the exception: left out, they stay as they are, and
+    only a null clears them. A settings page that has been open for a while saves the values
+    it was loaded with, and carrying these along would reopen links the owner has closed
+    since. For the same reason the previews never outlive sharing: with that off they are
+    cleared, whatever was sent.
+
     The clamps run first and the ordering rule second, on the values that would actually be
     in force, so that "inaccuracy 30, mistake 20" is refused whether the numbers came from
     the form or from the defaults underneath the boxes it left empty. Nothing is written
@@ -1148,8 +1158,13 @@ def replace(
     """
     wanted: dict[str, int | float | None] = {}
     for key in KEYS:
+        if key in SHARING_KEYS and key not in values:
+            wanted[key] = stored(session, key)
+            continue
         value = values.get(key)
         wanted[key] = None if value is None else BY_KEY[key].clamp(value)
+    if not wanted[NOTE_SHARING_ENABLED]:
+        wanted[NOTE_PREVIEWS_ENABLED] = None
     _require_rising_thresholds(wanted)
 
     session.execute(delete(AppSetting).where(AppSetting.key.in_(KEYS)))

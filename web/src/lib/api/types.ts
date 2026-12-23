@@ -200,7 +200,8 @@ export interface AppSettings {
    * copies a link to it. `note_previews_enabled` is the step above it and has an effect only
    * while this is on too: the copied link is then the signed one the server draws a preview
    * for (`NoteResponse.share_url`), readable without the password.
-   * Optional and carried by `completeUpdate` for the reason `correspondence_enabled` is.
+   * Not carried by `completeUpdate`: left out of a save, the two stay as they are, and
+   * sharing switched off clears the previews with it.
    */
   note_sharing_enabled?: number | null
   note_previews_enabled?: number | null

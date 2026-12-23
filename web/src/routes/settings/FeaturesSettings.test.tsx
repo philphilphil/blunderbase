@@ -68,6 +68,8 @@ beforeEach(() => {
         const body = JSON.parse(String(init?.body)) as AppSettingsUpdate
         sent.push(body)
         stored = { ...stored, ...body } as AppSettings
+        // As the server does it: the previews do not outlive sharing.
+        if (!stored.note_sharing_enabled) stored.note_previews_enabled = null
       }
       return json(stored)
     }),
@@ -149,7 +151,8 @@ describe('the Features section of Settings › General', () => {
     await userEvent.click(sharing)
 
     await waitFor(() => expect(sent).toHaveLength(1))
-    expect(sent[0]).toMatchObject({ note_sharing_enabled: 1, note_previews_enabled: null })
+    expect(sent[0]).toMatchObject({ note_sharing_enabled: 1 })
+    expect(sent[0]).not.toHaveProperty('note_previews_enabled')
     const previews = await screen.findByRole('switch', { name: 'Link previews' })
     expect(previews).toHaveAttribute('aria-checked', 'false')
     // The one thing somebody has to know before throwing it.
@@ -160,19 +163,26 @@ describe('the Features section of Settings › General', () => {
     await waitFor(() => expect(previews).toBeEnabled())
     await userEvent.click(previews)
     await waitFor(() => expect(sent).toHaveLength(2))
-    expect(sent[1]).toMatchObject({ note_sharing_enabled: 1, note_previews_enabled: 1 })
+    expect(sent[1]).toMatchObject({ note_previews_enabled: 1 })
+    expect(sent[1]).not.toHaveProperty('note_sharing_enabled')
 
-    // Switched off, sharing takes the row with it and leaves the choice under it stored.
+    // Switched off, sharing takes the previews with it, and they stay off when it is back.
     await waitFor(() => expect(sharing).toBeEnabled())
     await userEvent.click(sharing)
     await waitFor(() => expect(sent).toHaveLength(3))
-    expect(sent[2]).toMatchObject({ note_sharing_enabled: 0, note_previews_enabled: 1 })
+    expect(sent[2]).toMatchObject({ note_sharing_enabled: 0 })
     await waitFor(() =>
       expect(screen.queryByRole('switch', { name: 'Link previews' })).not.toBeInTheDocument(),
     )
+    await waitFor(() => expect(sharing).toBeEnabled())
+    await userEvent.click(sharing)
+    expect(await screen.findByRole('switch', { name: 'Link previews' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    )
   })
 
-  it('has neither row of note sharing in the desktop app, and saves both as they were', async () => {
+  it('has neither row of note sharing in the desktop app, and leaves both out of a save', async () => {
     document.documentElement.dataset.shell = 'desktop'
     stored = { ...FRESH, note_sharing_enabled: 1, note_previews_enabled: 1 }
     draw()
@@ -181,7 +191,9 @@ describe('the Features section of Settings › General', () => {
     expect(screen.queryByRole('switch', { name: 'Note sharing' })).not.toBeInTheDocument()
     expect(screen.queryByRole('switch', { name: 'Link previews' })).not.toBeInTheDocument()
     await waitFor(() => expect(sent).toHaveLength(1))
-    expect(sent[0]).toMatchObject({ note_sharing_enabled: 1, note_previews_enabled: 1 })
+    // Out of the save rather than carried along: this page may be older than the last change.
+    expect(sent[0]).not.toHaveProperty('note_sharing_enabled')
+    expect(sent[0]).not.toHaveProperty('note_previews_enabled')
   })
 
   it('has no assistant row where this installation serves no MCP', async () => {

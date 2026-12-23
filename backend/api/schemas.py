@@ -210,7 +210,8 @@ class AppSettingsUpdate(Input):
     """A change to the settings. Null clears one back to its default.
 
     A PUT carries the whole of the settings rather than a patch of them, so an omitted
-    field means the same as a null one: cleared.
+    field means the same as a null one: cleared. The two switches of note sharing are the
+    exception and keep their value when omitted (`services.app_settings.replace`).
 
     Out of range is clamped rather than refused, which is the rule the whole store follows
     (`services.app_settings`): an owner aiming at 2200 gets Maia's top level, not a form
@@ -251,11 +252,13 @@ class AppSettingsUpdate(Input):
         default=None, description="1 to show the repertoire, 0 or null to hide it"
     )
     note_sharing_enabled: int | None = Field(
-        default=None, description="1 to offer links to notes, 0 or null to not"
+        default=None,
+        description="1 to offer links to notes, 0 or null to not; omitted, it stays as it is",
     )
     note_previews_enabled: int | None = Field(
         default=None,
-        description="1 to let a copied note link open without the password, 0 or null to not",
+        description="1 to let a copied note link open without the password, 0 or null to not; "
+        "omitted, it stays as it is, and it is cleared while `note_sharing_enabled` is off",
     )
     correspondence_multipv: int | None = Field(
         default=None, description="1 to 5 lines per correspondence search"

@@ -73,11 +73,11 @@ def _open(request: Request, session: Session, token: str, *, in_game: bool) -> R
     note = note_links.open_link(session, token)
     if note is None:
         raise _missing()
-    app_path = note_links.app_path(note, in_game=in_game)
+    app_path = note_links.app_path(session, note, in_game=in_game)
     if owner or not app_settings_service.get_note_previews_enabled(session):
         return RedirectResponse(app_path, status_code=302, headers=PAGE_HEADERS)
     document = note_page.render(
-        note_links.shared_note(note),
+        note_links.shared_note(session, note),
         server=server_url(request),
         path=f"{note_links.PREFIX}/{token}",
         app_path=app_path,
@@ -94,7 +94,7 @@ def _picture(session: Session, token: str, draw: Callable[..., bytes]) -> Respon
     if not app_settings_service.get_note_previews_enabled(session):
         raise _missing()
     note = note_links.open_link(session, token)
-    shared = note_links.shared_note(note) if note is not None else None
+    shared = note_links.shared_note(session, note) if note is not None else None
     if shared is None or shared.placement is None:
         raise _missing()
     return Response(

@@ -134,16 +134,44 @@ def test_both_switches_start_off_and_round_trip(settings: Settings) -> None:
         saved = client.put("/settings", json={**BOTH_ON, "note_previews_enabled": 7}).json()
         assert saved["note_sharing_enabled"] == 1
         assert saved["note_previews_enabled"] == 1
-        # A PUT is the whole of the settings: leaving them out switches both off again.
-        assert client.put("/settings", json={}).json()["note_previews_enabled"] is None
+        cleared = client.put(
+            "/settings", json={"note_sharing_enabled": None, "note_previews_enabled": None}
+        ).json()
+        assert cleared["note_sharing_enabled"] is None
+        assert cleared["note_previews_enabled"] is None
+
+
+def test_a_save_that_does_not_name_the_switches_leaves_them_alone(owner: TestClient) -> None:
+    """Unlike the rest of the settings: a page loaded before a change must not undo it."""
+    saved = owner.put("/settings", json={"repertoire_enabled": 1}).json()
+    assert (saved["note_sharing_enabled"], saved["note_previews_enabled"]) == (1, 1)
+
+    owner.put("/settings", json={"note_previews_enabled": 0})
+    saved = owner.put("/settings", json={"repertoire_enabled": 0}).json()
+    assert (saved["note_sharing_enabled"], saved["note_previews_enabled"]) == (1, 0)
+
+
+def test_sharing_switched_off_and_on_again_does_not_reopen_old_links(
+    owner: TestClient, stranger: TestClient
+) -> None:
+    path = write(owner)["share_url"]
+    assert stranger.get(path).status_code == 200
+
+    # Whatever is sent for the previews beside it.
+    off = owner.put("/settings", json={**BOTH_ON, "note_sharing_enabled": 0}).json()
+    assert off["note_previews_enabled"] is None
+    assert stranger.get(path).status_code == 302
+
+    owner.put("/settings", json={"note_sharing_enabled": 1})
+    assert stranger.get(path).status_code == 302
 
 
 @pytest.mark.parametrize(
     ("switches", "in_effect"),
     [
-        ({}, False),
-        ({"note_sharing_enabled": 1}, False),
-        ({"note_previews_enabled": 1}, False),
+        ({"note_sharing_enabled": 0, "note_previews_enabled": 0}, False),
+        ({"note_sharing_enabled": 1, "note_previews_enabled": 0}, False),
+        ({"note_sharing_enabled": 0, "note_previews_enabled": 1}, False),
         (BOTH_ON, True),
     ],
     ids=["neither", "sharing alone", "previews alone", "both"],
@@ -435,6 +463,29 @@ def test_the_pages_own_link_leads_where_the_address_asked(
 
     assert f'<a href="/notes?note={note["id"]}">' in plain
     assert f'<a href="/games/{game}?ply=3&amp;note={note["id"]}">' in in_game
+
+
+def test_a_note_whose_variation_was_unpinned_names_no_move_of_the_game(
+    owner: TestClient, stranger: TestClient, db: Session
+) -> None:
+    game = game_id(db, "qg000001")
+    # 1... c5, where the game went 1... e5; and 1... e5 itself, pinned as a variation.
+    away = write(owner, line={"game_id": game, "base_ply": 1, "moves": ["c7c5"]})
+    along = write(owner, line={"game_id": game, "base_ply": 1, "moves": ["e7e5"]})
+    assert meta(stranger.get(away["share_url"]).text)["og:title"] == "Note on 1... c5"
+    for note in (away, along):
+        notes_service.delete_line(db, note["line_id"])
+
+    title = meta(stranger.get(away["share_url"]).text)["og:title"]
+    assert "e5" not in title
+    assert stranger.get(f"{away['share_url']}/board.png").status_code == 200
+    led = owner.get(f"{away['share_url']}/game").headers["location"]
+    assert led == f"/notes?note={away['id']}"
+
+    # The game does stand in this one's position, so its move and its place still hold.
+    assert meta(stranger.get(along["share_url"]).text)["og:title"] == "Note on 1... e5"
+    led = owner.get(f"{along['share_url']}/game").headers["location"]
+    assert led == f"/games/{game}?ply=2&note={along['id']}"
 
 
 def test_signing_out_turns_the_owner_into_a_stranger(owner: TestClient) -> None:

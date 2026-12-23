@@ -1,8 +1,10 @@
 import { useLingui } from '@lingui/react/macro'
+import { useQueryClient } from '@tanstack/react-query'
 import { Check, Link2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { queryKeys } from '@/lib/api/keys'
 import { useNote } from '@/lib/api/queries'
 import type { NoteResponse } from '@/lib/api/types'
 import { copyText } from '@/lib/clipboard'
@@ -34,6 +36,10 @@ export interface CopyNoteLinkProps {
  * because the plain address in its place would be a link without the preview the owner
  * switched on, and nobody would notice until it had been sent.
  *
+ * On the Notes page the signed address is missing only from a list fetched before previews
+ * were switched on somewhere else. The list is then asked for again, once for all the icons
+ * on it: `cancelRefetch: false` joins the request the first of them started.
+ *
  * The name stays "Copy link to this note" throughout, so the button is findable while it
  * says how it went: that is the glyph, the title and a polite announcement, as on the PGN
  * button. Key it on the note where the note can change under it, or the check of one note's
@@ -45,6 +51,12 @@ export function CopyNoteLink({ note, place, variant, size, className }: CopyNote
   const signed = useNote(note.id, {
     enabled: notePreviews && place === 'game' && !note.share_url,
   })
+  const client = useQueryClient()
+  const outdated = notePreviews && place === 'notes' && !note.share_url
+  useEffect(() => {
+    if (!outdated) return
+    void client.invalidateQueries({ queryKey: queryKeys.notes() }, { cancelRefetch: false })
+  }, [client, outdated])
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 

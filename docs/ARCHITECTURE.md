@@ -925,7 +925,9 @@ the UI knows which screen to show. The check is a database read, so it goes out 
 worker thread rather than blocking the loop, the same place a `def` handler's queries run.
 
 **`/s` is the one public door to the library, and it opens on one note at a time.** Two
-switches of Settings › Features stand in front of it, both off by default. A link is
+switches of Settings › Features stand in front of it, both off by default. They are the one
+exception to `PUT /settings` being a replace: left out they keep their value, so a stale
+settings page cannot reopen links, and sharing switched off clears the previews. A link is
 `/s/<note id>-<signature>`; `services/note_links.py` signs the id *and* `created_at` with a
 random secret in its own `app_settings` row (`note_link_secret`), because SQLite reuses the
 id of a deleted note. There is no table of shares, so nothing revokes a single link short

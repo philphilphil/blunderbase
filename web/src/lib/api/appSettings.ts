@@ -67,7 +67,13 @@ export function settingText(settings: AppSettings | undefined, key: keyof AppSet
   return value === null || value === undefined || Array.isArray(value) ? '' : String(value)
 }
 
-/** Every setting as it stands, so a page that changes one does not clear the others. */
+/**
+ * Every setting as it stands, so a page that changes one does not clear the others.
+ *
+ * All but the two switches of note sharing, which the server keeps when a save leaves them
+ * out. These values are as old as the page, and links closed on another device since then
+ * must not come open again because somebody saved a node budget here.
+ */
 export function completeUpdate(settings: AppSettings): AppSettingsUpdate {
   return {
     maia_target_elo: null,
@@ -88,8 +94,6 @@ export function completeUpdate(settings: AppSettings): AppSettingsUpdate {
     // The other switches of Settings › General › Features, for the same reason.
     assistant_enabled: settings.assistant_enabled ?? null,
     repertoire_enabled: settings.repertoire_enabled ?? null,
-    note_sharing_enabled: settings.note_sharing_enabled ?? null,
-    note_previews_enabled: settings.note_previews_enabled ?? null,
     correspondence_multipv: settings.correspondence_multipv ?? null,
     // The machine's engine cap lives on the Engines page's local machine, and is a full member of the
     // registry like the rest.

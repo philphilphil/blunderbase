@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -134,12 +134,38 @@ describe('CopyNoteLink', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('stays disabled on the Notes page while the note has no signed address', () => {
-    draw(
-      { note_sharing_enabled: 1, note_previews_enabled: 1 },
-      { place: 'notes', note: { ...NOTE, share_url: null } },
+  it('asks once for a list of notes that is older than the previews', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    })
+    client.setQueryData(queryKeys.settings(), {
+      maia_target_elo: 1500,
+      note_sharing_enabled: 1,
+      note_previews_enabled: 1,
+    })
+    const unsigned = [NOTE, { ...NOTE, id: 13 }].map((note) => ({ ...note, share_url: null }))
+    client.setQueryData(queryKeys.noteList({}), unsigned)
+    const list = vi.fn(async () =>
+      unsigned.map((note) => ({ ...note, share_url: `/s/${note.id}-Ab3` })),
     )
-    expect(icon()).toBeDisabled()
+    function List() {
+      const notes = useQuery<NoteResponse[]>({ queryKey: queryKeys.noteList({}), queryFn: list })
+      return notes.data?.map((note) => (
+        <CopyNoteLink key={note.id} note={note} place="notes" variant="ghost" size="icon-xs" />
+      ))
+    }
+    render(
+      <QueryClientProvider client={client}>
+        <List />
+      </QueryClientProvider>,
+    )
+
+    const icons = screen.getAllByRole('button', { name: 'Copy link to this note' })
+    for (const each of icons) expect(each).toBeDisabled()
+    await waitFor(() => {
+      for (const each of icons) expect(each).toBeEnabled()
+    })
+    expect(list).toHaveBeenCalledTimes(1)
     expect(fetch).not.toHaveBeenCalled()
   })
 

@@ -97,12 +97,13 @@ def open_link(session: Session, token: str) -> Note | None:
     return note
 
 
-def app_path(note: Note, *, in_game: bool = False) -> str:
+def app_path(session: Session, note: Note, *, in_game: bool = False) -> str:
     """Where in the app the note is: on its game's board, or on the Notes page.
 
-    A note about no game has only the Notes page, whichever was asked for.
+    A note about no game has only the Notes page, whichever was asked for, and so does one
+    whose variation has been unpinned: its game never reached the position it is about.
     """
-    if not in_game or note.game_id is None:
+    if not in_game or note.game_id is None or notes_service.left_its_line(session, note):
         return f"/notes?{urlencode({'note': note.id})}"
     query: dict[str, int] = {}
     if note.ply is not None and note.ply > 0:
@@ -113,9 +114,13 @@ def app_path(note: Note, *, in_game: bool = False) -> str:
     return f"/games/{note.game_id}?{urlencode(query)}"
 
 
-def shared_note(note: Note) -> SharedNote:
-    """The part of a note its link gives away."""
-    move = notes_service.note_move(note)
+def shared_note(session: Session, note: Note) -> SharedNote:
+    """The part of a note its link gives away.
+
+    No move where the note's variation has been unpinned: the game's own move at that ply
+    would stand over a board it does not lead to.
+    """
+    move = None if notes_service.left_its_line(session, note) else notes_service.note_move(note)
     return SharedNote(
         text=note.text,
         move=move["label"] if move is not None else None,

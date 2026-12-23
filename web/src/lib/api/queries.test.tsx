@@ -13,6 +13,7 @@ import { queryKeys } from './keys'
 import {
   useAddToCollection,
   useCollectionOverview,
+  useDeleteNote,
   useGameColumnsPref,
   usePositionKnowledge,
   useSaveAppSettings,
@@ -29,6 +30,7 @@ import {
 
 const fake = vi.hoisted(() => ({
   addToCollection: vi.fn(),
+  deleteNote: vi.fn(),
   updateCollection: vi.fn(),
   getCollectionOverview: vi.fn(),
   getGameColumns: vi.fn(),
@@ -182,6 +184,21 @@ describe('usePositionKnowledge', () => {
     await act(() => result.current.update.mutateAsync({ id: 5, body: { comment: 'x' } }))
 
     await waitFor(() => expect(fake.getPositionKnowledge).toHaveBeenCalledTimes(2))
+  })
+})
+
+describe('deleting a note', () => {
+  it('forgets the note itself, whose id the next one may be given', async () => {
+    const { client, wrapper } = harness()
+    client.setQueryData(queryKeys.note(12), { id: 12, share_url: '/s/12-old' })
+    client.setQueryData(queryKeys.note(11), { id: 11, share_url: '/s/11-kept' })
+    fake.deleteNote.mockResolvedValue(undefined)
+    const { result } = renderHook(() => useDeleteNote(), { wrapper })
+
+    await act(() => result.current.mutateAsync(12))
+
+    expect(client.getQueryData(queryKeys.note(12))).toBeUndefined()
+    expect(client.getQueryData(queryKeys.note(11))).toBeDefined()
   })
 })
 
