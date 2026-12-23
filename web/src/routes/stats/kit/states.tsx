@@ -1,18 +1,22 @@
 /**
- * The card idiom the Dashboard and the Stats page are both built from, plus the three
- * states every one of them has to be able to be in (design 1c): loading, empty, failed.
+ * The Stats page's small card and its rows, plus the three states every panel here and on
+ * the Dashboard has to be able to be in (design 1c): loading, empty, failed.
  *
- * Geometry: a `--bb-panel` pane on a 1px `--bb-line`, barely rounded, 13–14px of padding,
- * a 12/12.5px semibold title, and a hairline-topped footer for the one dry sentence each
- * card ends on.
+ * Geometry: a `--bb-panel` pane on a 1px `--bb-line`, barely rounded, a semibold title with
+ * its unit at the far end, and rows on one line each. The cards are sized by their rows and
+ * never stretch a chart to fill a frame, which is what let six of them share one screen.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { RotateCcw } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
+import { ROW } from '@/components/ui/row'
 import type { StatsResponse } from '@/lib/api/types'
 import { cn } from '@/lib/utils'
+
+import { deltaTone, formatDelta } from './analytics'
 
 export interface StatsQuery {
   data: StatsResponse | undefined
@@ -22,68 +26,37 @@ export interface StatsQuery {
   refetch: () => unknown
 }
 
+/** The same dimension over the window before, handed to a card while the page compares. */
+export interface Comparison {
+  data: StatsResponse | undefined
+  isPending: boolean
+}
+
 // --- the card ------------------------------------------------------------
 
 export function StatCard({
   title,
-  hint,
   aside,
-  footer,
+  asideTitle,
   children,
-  className,
-  bodyClassName,
-  compact = false,
 }: {
   title: ReactNode
-  /** The small grey clause the design sets beside a title. */
-  hint?: ReactNode
-  /** Pushed to the right of the title row — a count, a legend, a control. */
-  aside?: ReactNode
-  footer?: ReactNode
+  /** What the card's numbers are, at the far end of the title: "per 100 moves". */
+  aside: ReactNode
+  /** What the unit leaves out, on hover. */
+  asideTitle?: string
   children: ReactNode
-  className?: string
-  bodyClassName?: string
-  /** Half the vertical bulk: tighter padding, a smaller title, a closer footer. */
-  compact?: boolean
 }) {
   return (
-    <section
-      className={cn(
-        'flex min-h-0 flex-col rounded-xl border border-line bg-panel',
-        compact ? 'gap-2 p-2.5' : 'gap-3 p-3.5',
-        className,
-      )}
-    >
-      {/* The `aside` is a legend or a control, and on a phone it rarely shares a line with
-          the title — it wraps under it rather than pushing either off the card. */}
-      <header className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-1">
-        <h2
-          className={cn(
-            'font-semibold text-ink',
-            compact ? 'text-lead' : 'text-heading',
-          )}
-        >
-          {title}
-        </h2>
-        {hint ? <span className="text-label text-dim-2">{hint}</span> : null}
-        <div className="flex-1" />
-        {aside}
+    <section className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-panel px-3 pt-2.5 pb-3">
+      {/* A third-level heading: the cards sit under the section that names them. */}
+      <header className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 className="text-lead font-semibold text-ink">{title}</h3>
+        <span className="text-label text-dim" title={asideTitle}>
+          {aside}
+        </span>
       </header>
-      <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', bodyClassName)}>
-        {children}
-      </div>
-      {footer ? (
-        <p
-          className={cn(
-            'border-t border-hairline text-dim-2',
-            compact
-              ? 'pt-1.5 text-label leading-snug'
-              : 'pt-2.5 text-data leading-relaxed',
-          )}
-        >
-          {footer}
-        </p>
-      ) : null}
+      <div className="flex flex-1 flex-col">{children}</div>
     </section>
   )
 }
@@ -95,27 +68,13 @@ export function Bar({ className, style }: { className?: string; style?: CSSPrope
   return <div className={cn('animate-pulse rounded-sm bg-raised', className)} style={style} />
 }
 
-export function LoadingRows({
-  rows = 3,
-  className,
-  compact = false,
-}: {
-  rows?: number
-  className?: string
-  /** Matches the compact `MeterRow`: thinner bars, half the gap. */
-  compact?: boolean
-}) {
+/** As many lines as the card will have, at their height, so nothing jumps when they land. */
+export function LoadingRows({ rows = 3 }: { rows?: number }) {
   return (
-    <div
-      className={cn('flex flex-1 flex-col justify-center', compact ? 'gap-2' : 'gap-4', className)}
-      data-testid="loading"
-    >
+    <div className="flex flex-col" data-testid="loading">
       {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className={cn('flex flex-col', compact ? 'gap-1' : 'gap-1.5')}>
-          <Bar className={cn('w-1/3', compact ? 'h-2' : 'h-2.5')} />
-          <Bar
-            className={cn('w-full rounded-full', compact ? 'h-[0.3125rem]' : 'h-[0.5625rem]')}
-          />
+        <div key={index} className="flex h-[1.375rem] items-center">
+          <Bar className="h-2 w-full" />
         </div>
       ))}
     </div>
@@ -230,116 +189,84 @@ export function Async({
 
 // --- pieces --------------------------------------------------------------
 
-/**
- * The labelled meter from design 2d's "Blunders by game phase": a name, an optional
- * range in grey, the count, the share, and a 9px track.
- */
-export function MeterRow({
-  label,
-  sub,
-  value,
-  share,
-  color,
-  emphasis = false,
-  title,
-  compact = false,
-}: {
+export interface BarRow {
+  key: string
   label: ReactNode
-  sub?: ReactNode
-  value: ReactNode
-  /** 0..100 — both the bar width and the percentage shown. */
-  share: number
-  /** A CSS colour for the fill. */
-  color: string
-  /** The bucket the card is making a point about is set brighter. */
-  emphasis?: boolean
-  /** The detail behind the row, on hover — the rate the share does not show. */
-  title?: string
-  /** A 5px track and one size down on the type — the half-height card. */
-  compact?: boolean
-}) {
-  const width = Math.max(0, Math.min(100, share))
-  return (
-    <div className={cn('flex flex-col', compact ? 'gap-0.5' : 'gap-1.5')} title={title}>
-      <div className="flex items-baseline gap-2">
-        <span
-          className={cn('flex-1 truncate text-body', compact ? 'text-label' : 'text-data')}
-        >
-          {label}
-          {sub ? <span className="ml-1.5 text-dim-2">{sub}</span> : null}
-        </span>
-        <span
-          className={cn(
-            'font-mono tabular',
-            compact ? 'text-label' : 'text-data',
-            emphasis ? 'text-ink' : 'text-soft',
-          )}
-        >
-          {value}
-        </span>
-        <span
-          className={cn(
-            'text-right font-mono tabular',
-            compact ? 'w-8 text-meta' : 'w-9 text-label',
-          )}
-          style={{ color: emphasis ? color : undefined }}
-        >
-          {width.toFixed(0)}%
-        </span>
-      </div>
-      <div
-        className={cn(
-          'overflow-hidden rounded-full bg-raised',
-          compact ? 'h-[0.3125rem]' : 'h-[0.5625rem]',
-        )}
-      >
-        <div
-          className="h-full rounded-full transition-[width] duration-500"
-          style={{ width: `${width}%`, background: color }}
-        />
-      </div>
-    </div>
-  )
+  /** The number the bar draws, written out. */
+  value: string
+  /** 0..100 of the track. */
+  width: number
+  /** The one row the card singles out, in blunder red. */
+  worst?: boolean
+  /** Too few moves behind it to mean much. */
+  faint?: boolean
+  /** The quiet last column: a count, or a movement while comparing. */
+  end: ReactNode
+  /** What the number is made of, on hover. */
+  title: string
+  /** The list of what the row counts; left out where it counts nothing. */
+  to?: string
 }
 
-/** The KPI tile across the top of design 2d. */
-export function StatTile({
-  label,
-  value,
-  suffix,
-  tone = 'ink',
-  className,
-}: {
-  label: ReactNode
-  value: ReactNode
-  /** The small mono clause after the number — a unit, or a delta. */
-  suffix?: ReactNode
-  tone?: 'ink' | 'blunder' | 'good'
-  className?: string
-}) {
+/**
+ * A list of names, bars and numbers, one line each: a name over its own bar took twice the
+ * height and put six of these cards on three screens.
+ *
+ * The columns belong to the list (`subgrid`), so the bars start and end together whatever
+ * the longest name is in the reader's language. `mark` is the reader's own average, drawn
+ * through every track: a bar past it is worse than usual, and that is the question a count
+ * could not answer, since the piece moved most also has the most blunders.
+ *
+ * A row with somewhere to go is one link, name to count, lit on hover like any list row. The
+ * hover runs a little past the text on both sides, so the row does not look cropped to it.
+ */
+export function BarRows({ rows, mark }: { rows: BarRow[]; mark?: number }) {
   return (
-    <div
-      className={cn(
-        'flex flex-1 flex-col gap-1 rounded-xl border border-line bg-panel px-3.5 py-3',
-        className,
-      )}
-    >
-      <span className="text-label text-dim-2">{label}</span>
-      {/* On a half-width phone tile the number and its unit are a few pixels too wide to
-          share a line, and the unit broke mid-phrase — "60.5% of the / point". Stacked,
-          the caption gets a line of its own and stays one readable clause. */}
-      <div className="flex items-baseline gap-[0.4375rem] max-md:flex-col max-md:items-start max-md:gap-0.5">
-        <span
-          className={cn(
-            'font-mono text-[1.375rem] font-semibold tracking-[-0.02em] tabular',
-            tone === 'blunder' ? 'text-blunder' : tone === 'good' ? 'text-good' : 'text-ink',
-          )}
-        >
-          {value}
-        </span>
-        {suffix}
-      </div>
-    </div>
+    <ul className="grid grid-cols-[fit-content(10rem)_minmax(1.5rem,1fr)_auto_auto] gap-x-2.5">
+      {rows.map((row) => {
+        const cells = (
+          <>
+            <span className="truncate text-body">{row.label}</span>
+            <span aria-hidden className="relative h-1.5 rounded-r-sm bg-track">
+              <span
+                className={cn(
+                  'absolute inset-y-0 left-0 rounded-r-sm',
+                  row.worst ? 'bg-blunder' : 'bg-meter',
+                )}
+                style={{ width: `${Math.max(0, Math.min(100, row.width))}%` }}
+              />
+              {mark === undefined ? null : (
+                <span
+                  className="absolute -inset-y-1 w-0.5 -translate-x-1/2 bg-ink"
+                  style={{ left: `${mark}%` }}
+                />
+              )}
+            </span>
+            <span className="text-right font-mono font-medium tabular text-ink">{row.value}</span>
+            <span className="min-w-8 text-right font-mono text-label tabular text-dim">
+              {row.end}
+            </span>
+          </>
+        )
+        const line = 'col-span-full grid h-[1.375rem] grid-cols-subgrid items-center'
+        return (
+          <li
+            key={row.key}
+            title={row.title}
+            data-worst={row.worst || undefined}
+            className={cn(line, 'text-data', row.faint && 'opacity-55')}
+          >
+            {row.to === undefined ? (
+              cells
+            ) : (
+              <Link to={row.to} className={cn(line, ROW, '-mx-1.5 rounded-sm px-1.5')}>
+                {cells}
+              </Link>
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -363,6 +290,28 @@ export function DeltaText({
     <span className={cn('font-mono text-label tabular', DELTA_TONE[tone], className)}>
       {children}
     </span>
+  )
+}
+
+/**
+ * A number against the window before. Rounded before it is coloured, so a change too small
+ * to write is not a red ±0.0. Without `lowerIsBetter` neither way is progress (more games, a
+ * larger share of one kind), and it stays grey.
+ */
+export function Movement({
+  value,
+  digits = 1,
+  lowerIsBetter,
+}: {
+  value: number | null
+  digits?: number
+  lowerIsBetter?: boolean
+}) {
+  const rounded = value === null ? null : Number(value.toFixed(digits))
+  return (
+    <DeltaText tone={lowerIsBetter === undefined ? 'dim' : deltaTone(rounded, lowerIsBetter)}>
+      {formatDelta(rounded, digits)}
+    </DeltaText>
   )
 }
 

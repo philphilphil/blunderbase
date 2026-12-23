@@ -15,8 +15,7 @@
  * so three rows could say "here" at once; blue fill is never location (spec §4).
  *
  * An entry with more inside it unfolds when you are in it, and only then — Filters under
- * Games, Your lines under Explorer, Reports under Stats, the pages under Library and
- * Settings. They used to be one section at the bottom of the rail that swapped contents
+ * Games, Your lines under Explorer, the pages under Library and Settings. They used to be one section at the bottom of the rail that swapped contents
  * with the screen, which meant the list of cuts of the library sat under a heading of its
  * own three entries away from Games, and nothing said whose they were. Pinned collections
  * are the exception: always shown under Collections, since they are places you return to
@@ -96,7 +95,6 @@ import {
   useSavedFilters,
   type SavedFilter,
 } from '@/routes/games/savedFilters'
-import { REPORTS, reportFrom, reportPath } from '@/routes/stats/reports'
 import { cn } from '@/lib/utils'
 
 import { HelpMenu } from './HelpMenu'
@@ -810,30 +808,6 @@ function YourLines({ search }: { search: string }) {
   )
 }
 
-/** Design 2d's "Reports": which aggregation the stats screen is showing. */
-function Reports({ search }: { search: string }) {
-  const current = reportFrom(search)
-  const { i18n } = useLingui()
-  return (
-    <CappedRows
-      more="/stats"
-      rows={REPORTS.map((report) => ({
-        key: report.key,
-        lit: report.key === current,
-        node: (
-          <DotRow
-            to={reportPath(report.key, search)}
-            lit={report.key === current}
-            title={i18n._(report.hint)}
-          >
-            {i18n._(report.label)}
-          </DotRow>
-        ),
-      }))}
-    />
-  )
-}
-
 /** Whether `/events` is carrying anything — a dot, because a word would crowd the row. */
 function ConnectionDot() {
   const { status, reconnects } = useEvents()
@@ -935,8 +909,6 @@ function Folded({ to, pathname, search }: { to: string; pathname: string; search
     pathname === '/games' ? <SavedFilters search={search} /> : null
   ) : to === '/explorer' ? (
     <YourLines search={search} />
-  ) : to === '/stats' ? (
-    <Reports search={search} />
   ) : null
 
   if (!body) return null
@@ -949,9 +921,8 @@ function Folded({ to, pathname, search }: { to: string; pathname: string; search
  * The destinations, and which one is lit: the same fragment fills the desktop rail and the
  * phone drawer, so a route added here appears in both.
  *
- * Only the leaf lights (`Mark`). An entry whose fold holds the current place — Stats with
- * its report, Library or Settings with a page, Games with a saved cut — is its plain
- * parent. A collection shown whole on Games is the collection's place, not Games': its
+ * Only the leaf lights (`Mark`). An entry whose fold holds the current place — Library
+ * or Settings with a page, Games with a saved cut — is its plain parent. A collection shown whole on Games is the collection's place, not Games': its
  * pinned row lights (or Collections itself, for one that is not pinned), Collections is its
  * parent, and Games stays unlit with its Filters fold shut. That answer comes from
  * `lib/libraryPlace`, which the Games title asks too, so the rail and the bar never disagree.
@@ -993,8 +964,6 @@ function NavSections({ features }: { features: Features }) {
     if (to === '/collections' && shownCollection !== null) return pinnedHere ? 'parent' : 'leaf'
     const here = to === '/' ? pathname === '/' : inSection(pathname, to)
     if (!here) return 'idle'
-    // Every report is a leaf of Stats, so on Stats one of them always is.
-    if (to === '/stats') return 'parent'
     const pages = SUBPAGES[to]
     if (pages?.some((page) => inSection(pathname, page.to))) return 'parent'
     return 'leaf'
@@ -1348,7 +1317,7 @@ const noop = () => {}
  *
  * Three ways out, because a drawer that traps you is worse than no drawer: the backdrop,
  * Escape, and following any link in it. The last watches the location rather than the
- * anchors, so the folded lists (saved filters, reports, your lines) close it too.
+ * anchors, so the folded lists (saved filters, your lines) close it too.
  */
 export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { pathname, search } = useLocation()

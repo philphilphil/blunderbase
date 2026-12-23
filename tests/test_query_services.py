@@ -16,6 +16,7 @@ from backend.db.enums import (
     Classification,
     Color,
     EngineKind,
+    ErrorKind,
     NoteSource,
     Platform,
     Result,
@@ -145,6 +146,8 @@ def analyse(
                 win_before=entry.get("win_before"),
                 win_after=entry.get("win_after"),
                 eval_after_cp=entry.get("cp"),
+                eval_before_mate=entry.get("mate_before"),
+                eval_after_mate=entry.get("mate_after"),
                 best_move_uci=entry.get("best_move_uci"),
                 best_lines=entry.get("best_lines"),
                 maia_policy=entry.get("maia_policy"),
@@ -1798,6 +1801,204 @@ def test_piece_heuristic_directly() -> None:
     assert stats.piece_of(None, "e4e5", START_EPD) == "unknown"
 
 
+@pytest.fixture()
+def kinded(library: Library, engine_row: Engine) -> Library:
+    """Two of the owner's games as White whose runs kept enough to read the kinds off.
+
+    The second game's one hung piece is only its fourth worst move, behind three tactics.
+    """
+    session = library.session
+    short, long = library["qg000001"], library["qg000006"]
+
+    def played(game: Game, ply: int) -> list[dict[str, Any]]:
+        return [
+            {"multipv": 2, "pv": ["a1a1"]},
+            {"multipv": 1, "pv": game.moves_uci[ply : ply + 2]},
+        ]
+
+    def error(ply: int, loss: float, classification: Any = Classification.BLUNDER, **rest: Any):
+        return {"ply": ply, "win_loss": loss, "classification": classification, **rest}
+
+    mated = {"mate_after": -1, "win_after": 0.1}
+    analyse(
+        session,
+        short,
+        [
+            {"ply": 0, "classification": Classification.GOOD, "win_loss": 1.0},
+            error(2, 12.0, Classification.MISTAKE, **mated),
+            # Bb5, met by a6 and, once White has looked away, axb5.
+            error(4, 40.0, best_lines=[{"multipv": 1, "pv": ["f1c4", "g8f6"]}]),
+            {
+                "ply": 5,
+                "best_lines": [
+                    {"multipv": 1, "pv": ["a7a6", "a2a3", "a6b5", "b2b3", "h7h6", "h2h3"]}
+                ],
+            },
+            error(6, 90.0, **mated),
+            # The last row there is: nothing after it says what it allowed.
+            error(8, 35.0),
+        ],
+        engine=engine_row,
+    )
+    forked = {"mate_after": -4, "win_after": 0.1}
+    analyse(
+        session,
+        long,
+        [
+            error(18, 80.0, **forked),
+            error(20, 70.0, **forked),
+            error(22, 60.0, **forked),
+            error(24, 32.0, **mated),
+            # Be3, and the bishop comes off for a bishop.
+            error(26, 30.0, win_before=90.0, win_after=60.0),
+            {"ply": 27, "best_lines": played(long, 27)},
+            error(28, 15.0, Classification.MISTAKE, win_before=45.0, win_after=30.0),
+            {"ply": 29, "best_lines": played(long, 29)},
+            {"ply": 30, "classification": Classification.INACCURACY, "win_loss": 7.0},
+        ],
+        engine=engine_row,
+    )
+    return library
+
+
+def test_blunders_by_kind(kinded: Library) -> None:
+    payload = stats.get_stats(kinded.session, "blunders_by_kind")
+    assert payload["dimension"] == "blunders_by_kind"
+    assert payload["buckets"] == [
+        {
+            "key": "hung",
+            "mistake": 1,
+            "blunder": 2,
+            "errors": 3,
+            "per_game": 1.5,
+            "avg_win_loss": 44.6667,
+        },
+        {
+            "key": "tactic",
+            "mistake": 0,
+            "blunder": 4,
+            "errors": 4,
+            "per_game": 2.0,
+            "avg_win_loss": 62.5,
+        },
+        {
+            "key": "missed",
+            "mistake": 0,
+            "blunder": 1,
+            "errors": 1,
+            "per_game": 0.5,
+            "avg_win_loss": 30.0,
+        },
+        {
+            "key": "positional",
+            "mistake": 1,
+            "blunder": 0,
+            "errors": 1,
+            "per_game": 0.5,
+            "avg_win_loss": 15.0,
+        },
+        {
+            "key": "unknown",
+            "mistake": 0,
+            "blunder": 1,
+            "errors": 1,
+            "per_game": 0.5,
+            "avg_win_loss": 35.0,
+        },
+    ]
+    assert payload["total"] == {
+        "key": "total",
+        "mistake": 2,
+        "blunder": 8,
+        "errors": 10,
+        "per_game": 5.0,
+        "moves": 12,
+        "analyzed_games": 2,
+    }
+
+
+@pytest.mark.parametrize("folded", [False, True])
+def test_kinds_over_no_analysed_games_are_no_rate(library: Library, folded: bool) -> None:
+    if folded:
+        fold_every_summary(library.session)
+    payload = stats.get_stats(library.session, "blunders_by_kind")
+    assert payload["buckets"] == []
+    assert payload["total"]["errors"] == 0
+    assert payload["total"]["per_game"] is None
+    trend = stats.get_stats(library.session, "rating_trend")
+    assert trend["total"]["hung"] == 0
+    assert trend["total"]["hung_per_game"] is None
+    assert trend["buckets"][0]["hung_per_game"] is None
+
+
+def test_the_trend_counts_hung_mistakes_and_blunders_per_analysed_game(
+    kinded: Library,
+) -> None:
+    payload = stats.get_stats(kinded.session, "rating_trend")
+    keyed = {bucket["key"]: bucket for bucket in payload["buckets"]}
+    assert (keyed["2026-01"]["hung"], keyed["2026-01"]["hung_per_game"]) == (2, 2.0)
+    assert (keyed["2026-02"]["hung"], keyed["2026-02"]["hung_per_game"]) == (0, None)
+    assert (keyed["2026-03"]["hung"], keyed["2026-03"]["hung_per_game"]) == (1, 1.0)
+    assert (payload["total"]["hung"], payload["total"]["hung_per_game"]) == (3, 1.5)
+
+
+def test_kinds_compare_between_two_periods(kinded: Library) -> None:
+    payload = stats.compare_periods(
+        kinded.session,
+        "blunders_by_kind",
+        (datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 2, 1, tzinfo=UTC)),
+        (datetime(2026, 3, 1, tzinfo=UTC), datetime(2026, 4, 1, tzinfo=UTC)),
+    )
+    delta = {bucket["key"]: bucket for bucket in payload["delta"]["buckets"]}
+    assert delta["hung"]["errors"] == -1
+    assert delta["tactic"]["per_game"] == 2.0
+    assert payload["delta"]["total"]["analyzed_games"] == 0
+
+
+def test_the_lines_behind_the_kinds_are_read_in_chunks(
+    kinded: Library, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ten mistakes and blunders over two games are one read of the lines, not ten; and a
+    smaller chunk is more reads of the same answer."""
+    session = kinded.session
+    with counting_statements(session) as statements:
+        whole = stats.get_stats(session, "blunders_by_kind")
+    assert len([statement for statement in statements if "best_lines" in statement]) == 1
+
+    stats.reset_stats_cache()
+    monkeypatch.setattr(stats, "ERROR_KIND_LOOKUP_CHUNK", 3)
+    with counting_statements(session) as statements:
+        assert stats.get_stats(session, "blunders_by_kind") == whole
+    assert len([statement for statement in statements if "best_lines" in statement]) == 4
+
+
+@pytest.mark.parametrize(
+    "lines", [{}, "e7e5", [None], [{"multipv": 2, "pv": ["e7e5"]}], [{"pv": None}], [{"pv": "e7"}]]
+)
+def test_a_fold_survives_lines_it_cannot_read(
+    library: Library, engine_row: Engine, lines: Any
+) -> None:
+    session = library.session
+    analyse(
+        session,
+        library["qg000001"],
+        [
+            {
+                "ply": 0,
+                "classification": Classification.BLUNDER,
+                "win_loss": 30.0,
+                "best_lines": lines,
+            },
+            {"ply": 1, "best_lines": lines},
+        ],
+        engine=engine_row,
+    )
+    assert fold_every_summary(session) == 1
+    stats.reset_stats_cache()
+    payload = stats.get_stats(session, "blunders_by_kind")
+    assert [bucket["key"] for bucket in payload["buckets"]] == ["unknown"]
+
+
 def test_performance_by_speed(analysed: Library) -> None:
     payload = stats.get_stats(analysed.session, "performance_by_speed")
     keyed = {bucket["key"]: bucket for bucket in payload["buckets"]}
@@ -1881,7 +2082,7 @@ def test_a_window_narrows_every_dimension(analysed: Library) -> None:
     assert payload["since"] == "2026-03-01T00:00:00+00:00"
 
 
-def test_the_dashboard_matches_six_dimensions_but_reads_games_once(
+def test_the_dashboard_matches_every_dimension_but_reads_games_once(
     analysed: Library, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     session = analysed.session
@@ -1900,10 +2101,104 @@ def test_the_dashboard_matches_six_dimensions_but_reads_games_once(
         until=datetime.fromisoformat(dashboard["until"]),
     )
     expected = {
-        dimension: stats.get_stats(session, dimension, filters=scope)
+        # The page's trend is drawn as finely as its games allow, where the dimension asked
+        # for on its own is monthly.
+        dimension: stats.get_stats(
+            session,
+            dimension,
+            filters=scope,
+            **({"bucket": "week"} if dimension == "rating_trend" else {}),
+        )
         for dimension in stats.DIMENSIONS
     }
     assert dashboard["dimensions"] == expected
+
+
+def test_the_dashboard_answers_for_the_window_before(analysed: Library) -> None:
+    session = analysed.session
+    now = stats.get_dashboard(session, days=30)
+    before = stats.get_dashboard(session, days=30, previous=True)
+
+    # The two meet, and the anchor is the newest game for both.
+    assert before["anchor"] == now["anchor"]
+    assert before["until"] == now["since"]
+    span = datetime.fromisoformat(now["until"]) - datetime.fromisoformat(now["since"])
+    assert datetime.fromisoformat(before["until"]) - span == datetime.fromisoformat(
+        before["since"]
+    )
+    scope = GameFilters(
+        since=datetime.fromisoformat(before["since"]),
+        until=datetime.fromisoformat(before["until"]),
+    )
+    assert before["dimensions"]["blunders_by_phase"] == stats.get_stats(
+        session, "blunders_by_phase", filters=scope
+    )
+    with pytest.raises(ValueError, match="no window before"):
+        stats.get_dashboard(session, previous=True)
+
+
+@pytest.mark.parametrize(
+    ("days", "period"),
+    [(0, "week"), (183, "week"), (184, "month"), (1098, "month"), (1099, "year")],
+)
+def test_the_trend_is_drawn_as_finely_as_its_games_allow(days: int, period: str) -> None:
+    first = datetime(2020, 1, 1, tzinfo=UTC)
+
+    def played(at: datetime | None) -> stats.GameRow:
+        return stats.GameRow(1, at, None, None, None, None, None, None)
+
+    rows = [played(first), played(None), played(first + timedelta(days=days))]
+    assert stats._trend_period(rows) == period
+    assert stats._trend_period([played(None)]) == "week"
+
+
+def test_the_dashboard_draws_a_rating_line_per_platform_and_speed(analysed: Library) -> None:
+    """Never a mean over them: blitz here and blitz there are two scales."""
+    session = analysed.session
+    elsewhere = Account(platform=Platform.CHESSCOM, username="blunderbase-cc", is_owner=True)
+    session.add(elsewhere)
+    session.flush()
+    blitz = sorted(
+        (game for game in analysed.all if game.speed == Speed.BLITZ), key=lambda g: g.played_at
+    )
+    moved = blitz[0]
+    if moved.owner_color == Color.WHITE:
+        moved.white_account_id = elsewhere.id
+    else:
+        moved.black_account_id = elsewhere.id
+    session.commit()
+    stats.reset_stats_cache()
+
+    lines = stats.get_dashboard(session)["ratings"]
+    assert [line["games"] for line in lines] == sorted(
+        (line["games"] for line in lines), reverse=True
+    )
+    keyed = {(line["platform"], line["speed"]): line for line in lines}
+    assert keyed["chesscom", "blitz"]["points"] == [
+        {
+            "key": stats._period_key(moved.played_at, "week"),
+            "rating": games_service.owner_rating(moved),
+        }
+    ]
+    assert keyed["lichess", "blitz"]["games"] == len(blitz) - 1
+    # What the week ended on, so the last point is the newest game's own rating.
+    assert keyed["lichess", "blitz"]["points"][-1]["rating"] == games_service.owner_rating(
+        blitz[-1]
+    )
+
+
+def test_a_rated_game_no_account_claims_has_a_line_by_its_source(analysed: Library) -> None:
+    session = analysed.session
+    game = analysed["qg000001"]
+    game.source = Source.ICCF
+    game.white_account_id = game.black_account_id = None
+    session.commit()
+    stats.reset_stats_cache()
+
+    lines = stats.get_dashboard(session)["ratings"]
+    [iccf] = [line for line in lines if line["platform"] == "iccf"]
+    assert (iccf["speed"], iccf["games"]) == ("blitz", 1)
+    assert [point["rating"] for point in iccf["points"]] == [games_service.owner_rating(game)]
 
 
 @pytest.mark.parametrize("folded", [False, True])
@@ -2341,6 +2636,10 @@ def every_aggregation(session: Session, **narrowing: Any) -> dict[str, Any]:
         for dimension in stats.DIMENSIONS
     }
     payloads["worst_moments"] = stats.get_worst_recent_moments(session, amount=5, **narrowing)
+    for kind in ErrorKind:
+        payloads[f"worst_{kind}"] = stats.get_worst_recent_moments(
+            session, amount=5, kind=kind, **narrowing
+        )
     return payloads
 
 
@@ -2375,6 +2674,157 @@ def test_the_folded_and_the_scanned_answers_are_the_same_payload(
     assert scanned["rapid"]["blunders_by_phase"]["total"]["moves"] == 5
 
 
+def test_the_kinds_are_the_same_folded_and_scanned(
+    kinded: Library, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = kinded.session
+    scanned = every_aggregation(session)
+    dashboard = stats.get_dashboard(session)
+    assert dashboard["dimensions"]["blunders_by_kind"] == scanned["blunders_by_kind"]
+    weekly = stats.get_stats(session, "rating_trend", bucket="week")
+    assert dashboard["dimensions"]["rating_trend"] == weekly
+
+    assert fold_every_summary(session) == 2
+    stats.reset_stats_cache()
+    scans = counting(monkeypatch, stats, "_eval_rows")
+    lookups = counting(monkeypatch, stats, "_kinds_of")
+    assert every_aggregation(session) == scanned
+    assert stats.get_dashboard(session) == dashboard
+    assert (scans, lookups) == ([0], [0])
+    assert [bucket["key"] for bucket in scanned["blunders_by_kind"]["buckets"]] == [
+        *ErrorKind,
+        "unknown",
+    ]
+    game = session.get(Game, kinded["qg000001"].id)
+    assert game is not None
+    assert (game.stat_blunders, game.stat_hung) == (3, 2)
+
+
+# The dashboard's card, the argument that names one of its rows, and that row's key.
+ROWS_OF = {
+    "kind": "blunders_by_kind",
+    "phase": "blunders_by_phase",
+    "piece": "blunders_by_piece",
+    "clock": "time_trouble_loss",
+}
+
+
+def listed(session: Session, **asked: Any) -> list[tuple[int, int]]:
+    found = stats.list_blunders(session, **asked)
+    return [(row["game"]["id"], row["ply"]) for row in found["blunders"]]
+
+
+@pytest.mark.parametrize("folded", [False, True])
+@pytest.mark.parametrize("days", [None, 30])
+def test_a_row_of_the_stats_page_lists_as_many_blunders_as_it_counts(
+    kinded: Library, monkeypatch: pytest.MonkeyPatch, folded: bool, days: int | None
+) -> None:
+    session = kinded.session
+    game = kinded["qg000001"]
+    # Clocks in three bands, so that card has rows to click too.
+    game.clocks = [90.0, 90.0, 90.0, 90.0, 45.0, 90.0, 5.0, 90.0, 20.0]
+    session.commit()
+    if folded:
+        fold_every_summary(session)
+    stats.reset_stats_cache()
+
+    scans = counting(monkeypatch, stats, "_eval_rows")
+    lookups = counting(monkeypatch, stats, "_kinds_of")
+    for filters in (GameFilters(), GameFilters(color=Color.WHITE, speeds=(Speed.RAPID,))):
+        dimensions = stats.get_dashboard(session, days=days, filters=filters)["dimensions"]
+        asked = {"days": days, "filters": filters}
+        for name, dimension in ROWS_OF.items():
+            for bucket in dimensions[dimension]["buckets"]:
+                found = stats.list_blunders(session, **asked, **{name: bucket["key"]})
+                assert found["total"] == len(found["blunders"]) == bucket["blunder"]
+        everything = stats.list_blunders(session, **asked)
+        assert everything["total"] == dimensions["blunders_by_phase"]["total"]["blunder"]
+    if folded:
+        assert (scans, lookups) == ([0], [0])
+
+
+@pytest.mark.parametrize("folded", [False, True])
+def test_the_list_of_blunders_is_ordered_paged_and_narrowed(
+    kinded: Library, folded: bool
+) -> None:
+    session = kinded.session
+    if folded:
+        fold_every_summary(session)
+        stats.reset_stats_cache()
+    short, long = kinded["qg000001"], kinded["qg000006"]
+    assert short.played_at is not None and long.played_at is not None
+
+    worst = [
+        (short.id, 6), (long.id, 18), (long.id, 20), (long.id, 22),
+        (short.id, 4), (short.id, 8), (long.id, 24), (long.id, 26),
+    ]
+    assert listed(session) == worst
+    assert listed(session, limit=3, offset=2) == worst[2:5]
+    assert listed(session, offset=50) == []
+    assert stats.list_blunders(session, limit=3, offset=50)["total"] == 8
+
+    # Newest game first, and a game's own moves in the order they were played.
+    games = sorted((short, long), key=lambda game: game.played_at, reverse=True)
+    by_game = [(game.id, ply) for game in games for id_, ply in sorted(worst) if id_ == game.id]
+    assert listed(session, sort="newest") == by_game
+
+    hung = stats.list_blunders(session, kind="hung")["blunders"]
+    assert [(row["ply"], row["kind"]) for row in hung] == [(6, "hung"), (24, "hung")]
+    assert listed(session, kind="hung", piece=hung[0]["piece"], phase="endgame") == []
+
+
+def test_a_game_with_more_blunders_than_its_fold_keeps_is_listed_whole(
+    kinded: Library, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = kinded.session
+    whole = {sort: listed(session, sort=sort) for sort in stats.BLUNDER_SORTS}
+    tactics = listed(session, kind="tactic")
+    monkeypatch.setattr(stats, "STAT_SUMMARY_WORST_MOMENTS", 2)
+    fold_every_summary(session)
+    stats.reset_stats_cache()
+    assert {sort: listed(session, sort=sort) for sort in stats.BLUNDER_SORTS} == whole
+    assert listed(session, kind="tactic") == tactics
+
+
+def test_a_list_of_something_there_is_no_row_for_is_refused(kinded: Library) -> None:
+    for wrong in ({"kind": "blunder"}, {"phase": "late"}, {"clock": "<5s"}, {"sort": "best"}):
+        with pytest.raises(ValueError, match="known: "):
+            stats.list_blunders(kinded.session, **wrong)
+
+
+@pytest.mark.parametrize("folded", [False, True])
+def test_the_worst_of_one_kind_is_found_behind_worse_moves_of_another(
+    kinded: Library, monkeypatch: pytest.MonkeyPatch, folded: bool
+) -> None:
+    """The long game's hung piece ranks fourth in it. With room for two worst moments its
+    fold has trimmed that one from the list, and still knows it as the worst hung one."""
+    session = kinded.session
+    monkeypatch.setattr(stats, "STAT_SUMMARY_WORST_MOMENTS", 2)
+    monkeypatch.setattr(stats, "WORST_MOMENT_GAME_MARGIN", 0)
+    if folded:
+        fold_every_summary(session)
+        stats.reset_stats_cache()
+        assert stats._summaries_ready(session) is True
+
+    def ranked(**asked: Any) -> list[tuple[int, int, str | None]]:
+        moments = stats.get_worst_recent_moments(session, **asked)
+        return [(moment["game"]["id"], moment["ply"], moment["kind"]) for moment in moments]
+
+    short, long = kinded["qg000001"].id, kinded["qg000006"].id
+    assert ranked(amount=2) == [(short, 6, "hung"), (long, 18, "tactic")]
+    assert ranked(amount=2, kind="hung") == [(short, 6, "hung"), (long, 24, "hung")]
+    assert ranked(amount=1, kind="hung") == [(short, 6, "hung")]
+    assert ranked(amount=5, kind=ErrorKind.TACTIC) == [(long, 18, "tactic"), (short, 4, "tactic")]
+    assert ranked(amount=5, kind="missed") == [(long, 26, "missed")]
+    # Only a mistake was positional, and the ranking is of blunders.
+    assert ranked(amount=5, kind="positional") == []
+
+
+def test_a_kind_there_is_no_such_thing_as_is_refused(kinded: Library) -> None:
+    with pytest.raises(ValueError, match="known kinds: hung, tactic, missed, positional"):
+        stats.get_worst_recent_moments(kinded.session, kind="unknown")
+
+
 def test_a_game_folds_its_own_counts_onto_its_row(analysed: Library) -> None:
     session = analysed.session
     fold_every_summary(session)
@@ -2395,6 +2845,28 @@ def test_a_game_folds_its_own_counts_onto_its_row(analysed: Library) -> None:
     assert untouched.stat_summary is None
     assert untouched.stat_owner_moves is None
     assert untouched.stat_worst_win_loss is None
+
+
+def test_a_cleared_fold_is_missing_and_not_a_fold_of_nothing(analysed: Library) -> None:
+    """Clearing a fold is how the rest of the app asks for a new one (`accounts` does, when
+    it learns whose side was whose). Stored as JSON's `null` it was a value to SQL: the
+    sweep never saw it as missing, and every dimension read it as a fold."""
+    session = analysed.session
+    fold_every_summary(session)
+    folded = stats.get_dashboard(session)
+
+    session.execute(
+        update(Game).where(Game.id == analysed["qg000006"].id).values({Game.stat_summary: None})
+    )
+    session.commit()
+    stats.reset_stats_cache()
+
+    assert stats._summaries_ready(session) is False
+    assert stats.get_dashboard(session) == folded
+    assert fold_every_summary(session) == 1
+    stats.reset_stats_cache()
+    assert stats._summaries_ready(session) is True
+    assert stats.get_dashboard(session) == folded
 
 
 @contextmanager
@@ -2593,7 +3065,7 @@ def test_a_summary_folded_off_a_fill_pass_is_swept_up_and_refolded(
         maia_only=True,
     )
     # The state the old subquery left behind: a summary folded off the fill's policy rows.
-    game.stat_summary = stats._summarise(game, fill.id, [])
+    game.stat_summary = stats._summarise(game, fill.id, [], {})
     game.stat_owner_moves = 0
     game.stat_blunders = 0
     game.stat_worst_win_loss = None

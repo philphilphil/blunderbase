@@ -70,10 +70,9 @@ const OFF_SCALE: Record<string, string> = {
   // The captured-piece figurines are icons drawn with Unicode glyphs; they read by
   // silhouette and need the size to be told apart.
   '/src/routes/game/components/BoardPanel.tsx: text-[1.0625rem]': 'figurine icons',
-  // The stats display numerals. The scale has no display size; these two are the only
-  // numbers set larger than `text-value`, and they match each other.
-  '/src/routes/stats/kit/states.tsx: text-[1.375rem]': 'StatTile KPI numeral',
-  '/src/routes/stats/cards/ProgressCard.tsx: text-[1.375rem]': 'the one-month numeral',
+  // The scale has no display size; the five numbers over the Stats chart are the only ones
+  // set larger than `text-value`.
+  '/src/routes/stats/cards/TrendPanel.tsx: text-[1.375rem]': 'the Stats headline numerals',
 }
 
 describe('the type scale', () => {

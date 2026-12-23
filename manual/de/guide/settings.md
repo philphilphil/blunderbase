@@ -254,8 +254,8 @@ Bedienelement gerade nicht auf dem Bildschirm ist, werden ausgelassen.
 
 ⌘K oder **Alles durchsuchen** oben in der linken Leiste öffnet die Befehlspalette. Ohne
 Eingabe listet sie die Seiten, jede mit ihrer Taste `⌘1`–`⌘6`, sofern sie eine hat; ab zwei Zeichen findet
-sie auch Partien, Gegner, Eröffnungen und Notizen, deine gespeicherten Filter, deine
-Sammlungen und die Statistik-Berichte. Wer „Sammlung“ tippt, bekommt alle Sammlungen
+sie auch Partien, Gegner, Eröffnungen und Notizen, deine gespeicherten Filter und deine
+Sammlungen. Wer „Sammlung“ tippt, bekommt alle Sammlungen
 aufgelistet. `↵` öffnet den markierten Eintrag.
 
 ## Alle Tastenkürzel { #every-keyboard-shortcut }
@@ -284,7 +284,7 @@ gelten.
 | `↓` `.` | Der nächste markierte Zug |
 | `⇧←` `⇧→` | Fünf Züge zurück, fünf Züge vor |
 | `Pos1` `Ende` | Die Ausgangsstellung, der letzte Zug |
-| `[` `]` | Vorige und nächste Partie deiner Liste |
+| `[` `]` | Vorige und nächste Partie deiner Liste, oder voriger und nächster grober Patzer, wenn du aus einer Liste grober Patzer kommst |
 
 ### Eine Partie analysieren: das Brett { #analysing-a-game-the-board }
 

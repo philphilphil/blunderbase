@@ -447,12 +447,20 @@ class Game(Base):
     # sweep — was paying to fetch and parse it per row. The one path that hydrates games to
     # read it (`stats._worst_moments_from_summaries`) undefers it on its own query, so no
     # reader trades the eager parse for a lazy load per row.
-    stat_summary: Mapped[dict[str, Any] | None] = mapped_column(JSON, deferred=True)
+    #
+    # `none_as_null`, because clearing it is how a new fold is asked for (`accounts`), and
+    # the sweep looks for SQL NULL. As JSON's `null` a cleared fold was never folded again.
+    stat_summary: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON(none_as_null=True), deferred=True
+    )
     # Analysed owner moves and owner blunders in that run — the two numbers the per-game
     # dimensions are a rate over — as columns rather than inside the JSON, so a query that
     # already selects game rows picks them up without parsing anything.
     stat_owner_moves: Mapped[int | None] = mapped_column(Integer)
     stat_blunders: Mapped[int | None] = mapped_column(Integer)
+    # Owner mistakes and blunders of that run that simply hung something
+    # (`ErrorKind.HUNG`), beside the blunders for the same reason: the trend reads both.
+    stat_hung: Mapped[int | None] = mapped_column(Integer)
     # The most win percentage the owner gave away in a single blunder of that run; NULL
     # when it holds none. A real, indexed column because "the worst moments in the library"
     # is then an ordered walk of that index over games rather than a scan of every eval

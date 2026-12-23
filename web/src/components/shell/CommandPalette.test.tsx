@@ -116,9 +116,8 @@ describe('the ⌘K palette', () => {
     expect(screen.getByRole('dialog', { name: 'Search everything' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: /Dashboard/ })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: /Games/ })).toBeInTheDocument()
-    // Nothing typed: the pages are the whole list, and no saved cut or report is on it.
-    expect(screen.queryByRole('option', { name: /Blunders/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: /Blunder taxonomy/ })).not.toBeInTheDocument()
+    // Nothing typed: the pages are the whole list, and no saved cut is on it.
+    expect(screen.queryByRole('option', { name: /^Blunders/ })).not.toBeInTheDocument()
   })
 
   it('names the pages as the rail does, never Games as "library", with their ⌘ numbers', async () => {
@@ -154,10 +153,10 @@ describe('the ⌘K palette', () => {
     await user.keyboard('{Meta>}k{/Meta}')
     await user.keyboard('blunder')
 
-    // The built-in saved cut and the stats report both answer to the same word. There is
+    // The built-in saved cut and the Stats page, by its hint, both answer to the word. There is
     // no separate page entry for the cut: the saved filter *is* how the palette offers it.
-    expect(screen.getByRole('option', { name: /Blunders/ })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: /Blunder taxonomy/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /^Blunders/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /^Stats/ })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: /Dashboard/ })).not.toBeInTheDocument()
   })
 

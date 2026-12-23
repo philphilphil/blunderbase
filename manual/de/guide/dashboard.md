@@ -34,6 +34,15 @@ Datum. Ein Klick auf eine Kachel öffnet die Partie an diesem Zug. Ist die Reihe
 den analysierten Partien noch nichts wirklich schiefgegangen. Solange die Engine
 ausgeblendet ist (`⇧E`), fehlt die Reihe.
 
+Jede Kachel nennt neben der Phase auch die [Art des Patzers](stats.md#what-kind-of-blunder),
+sofern sie sich bestimmen ließ. Die Auswahl neben der Überschrift steht zunächst auf **Alle
+Arten**; mit **Figur eingestellt**, **In eine Taktik gelaufen**, **Chance verpasst** oder
+**Positionell** siehst du nur diese. Gibt es keinen Patzer der gewählten Art, sagt die Reihe
+das, und die Auswahl bleibt stehen.
+
+**Alle groben Patzer ›** öffnet [alle groben Patzer](stats.md#open-the-blunders-behind-a-row)
+deiner analysierten Partien als Liste, die schlimmsten zuerst.
+
 ## Neueste Partien { #recent-games }
 
 Die letzten zwölf importierten Partien, neueste zuerst. Fahr mit der Maus über eine Zeile,

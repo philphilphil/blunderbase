@@ -9,10 +9,11 @@ import {
   formatDelta,
   fullDate,
   hourLabel,
-  lossCounts,
   num,
   numOr,
   parseCollectionParam,
+  axisTicks,
+  everyPeriod,
   periodLabel,
   precedingWindow,
   shortDate,
@@ -134,14 +135,6 @@ describe('reading buckets', () => {
     expect(numOr(bucket, 'mistake')).toBe(0)
     expect(numOr(bucket, 'mistake', 7)).toBe(7)
   })
-
-  it('reads the three loss classifications together', () => {
-    expect(lossCounts({ key: 'x', inaccuracy: 3, blunder: 1 })).toEqual({
-      inaccuracy: 3,
-      mistake: 0,
-      blunder: 1,
-    })
-  })
 })
 
 describe('numbers', () => {
@@ -176,9 +169,34 @@ describe('numbers', () => {
     expect(hourLabel('total')).toBe('total')
   })
 
-  it('names a rating_trend bucket by its month', () => {
+  it('names a rating_trend bucket by its week, its month or its year', () => {
     // The whole year, in the page's language: `Dec 16` read as the 16th of December.
-    expect(periodLabel('2016-12')).toBe('Dec 2016')
-    expect(periodLabel('total')).toBe('total')
+    expect(periodLabel('2016-12', 'iso')).toBe('Dec 2016')
+    expect(periodLabel('2016', 'iso')).toBe('2016')
+    expect(periodLabel('total', 'iso')).toBe('total')
+    // An ISO week by its Monday, which for week 1 can be in the year before.
+    expect(periodLabel('2026-W38', 'dmy-dot')).toBe('14.09.')
+    expect(periodLabel('2026-W01', 'dmy-dot')).toBe('29.12.')
+  })
+
+  it('puts the periods nobody played in back on the axis', () => {
+    expect(everyPeriod(['2025-11', '2026-02'])).toEqual(['2025-11', '2025-12', '2026-01', '2026-02'])
+    // 2026 has a week 53 and 2025 has not.
+    expect(everyPeriod(['2026-W52', '2027-W01'])).toEqual(['2026-W52', '2026-W53', '2027-W01'])
+    expect(everyPeriod(['2025-W52', '2026-W02'])).toEqual(['2025-W52', '2026-W01', '2026-W02'])
+    expect(everyPeriod(['2019', '2021'])).toEqual(['2019', '2020', '2021'])
+    expect(everyPeriod(['2026-W40'])).toEqual(['2026-W40'])
+    expect(everyPeriod([])).toEqual([])
+    // Not a period this build knows: drawn as it came rather than counted up for ever.
+    expect(everyPeriod(['spring', 'summer'])).toEqual(['spring', 'summer'])
+  })
+
+  it('ends an axis on round numbers around the values', () => {
+    expect(axisTicks(0, 13.4)).toEqual([0, 5, 10, 15])
+    expect(axisTicks(0, 0.77)).toEqual([0, 0.5, 1])
+    expect(axisTicks(1234, 1724)).toEqual([1200, 1400, 1600, 1800])
+    // One flat value still gets a range to stand in.
+    expect(axisTicks(1500, 1500).length).toBeGreaterThan(1)
+    expect(axisTicks(0, 0)[0]).toBe(0)
   })
 })

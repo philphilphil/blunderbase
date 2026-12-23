@@ -32,9 +32,9 @@ gegliedert durch eine Linie je Zeitabschnitt (*Früher in diesem Monat*, *August
 
 Die Zeile über der Liste beginnt mit dem Umschalter für die Ansicht. **Liste** zeigt jede
 Notiz in voller Länge, zwei nebeneinander; **Tafel** ein Raster aus Stellungen mit
-gekürztem Text; **Tabelle** eine Zeile pro Notiz mit ihrer Herkunft: Zug, Gegner samt
-Wertung, Ergebnis und, in einem Fenster ab 1440 Pixeln Breite, wann die Partie gespielt
-wurde und die Tags. Die gewählte Ansicht merkt sich die Seite.
+gekürztem Text; **Tabelle** eine Zeile pro Notiz mit den Tags, die hineinpassen, und ihrer Herkunft: Zug,
+Gegner samt Wertung, Ergebnis und, wo Platz ist, wann die Partie gespielt wurde. In einem
+schmalen Fenster belegt jede Notiz zwei Zeilen. Die gewählte Ansicht merkt sich die Seite.
 
 Danach folgen die Filter, jeder ein Knopf, der ein kleines Feld aufklappt: **Tags**,
 **Betrifft** (woran die Notiz hängt), **Gegner** und **Ergebnis** der Partie, zu der sie
@@ -49,12 +49,14 @@ Ein Klick zeigt nur noch Notizen mit diesem Tag. Der Stift schreibt die Notiz um
 Papierkorb löscht sie nach einer Rückfrage. Unten öffnet **Geschrieben bei …** die Partie
 bei diesem Zug und **In 3 deiner Partien** die Stellung im Explorer. In der Tabelle
 klappt ein Klick auf eine Zeile die ganze Notiz an Ort und Stelle auf; ein Klick auf den
-Namen des Gegners zeigt nur noch Notizen zu Partien gegen ihn.
+Namen des Gegners zeigt nur noch Notizen zu Partien gegen ihn. Stift und Papierkorb stehen
+am Ende jeder Zeile; der Pfeil daneben öffnet, wo die Notiz geschrieben wurde.
 
 In der Desktop-App bietet ein Rechtsklick dasselbe als Menü an. Auf einer Notiz: **Diese
 Notiz neu schreiben**, **Diese Notiz vergessen** (mit derselben Rückfrage wie der
 Papierkorb) und die beiden Verweise von ihrem unteren Rand. Auf einer Zeile der Tabelle:
-**Notiz öffnen** an Ort und Stelle, **Öffnen, wo diese Notiz geschrieben wurde** und
+**Notiz öffnen** an Ort und Stelle, **Diese Notiz neu schreiben**, **Diese Notiz
+vergessen**, **Öffnen, wo diese Notiz geschrieben wurde** und
 **Nur Notizen zu Partien gegen … zeigen** mit dem Namen des Gegners. Über markiertem Text und in einer Notiz, die du
 gerade umschreibst, behält der Rechtsklick sein gewohntes **Kopieren** und **Einsetzen**.
 

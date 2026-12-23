@@ -37,7 +37,16 @@ import { useEngineHidden } from '@/lib/ui/engineVisibility'
 import { useIsMobile } from '@/lib/ui/media'
 import { WAY_BACK } from '@/lib/ui/wayBack'
 import { cn } from '@/lib/utils'
-import { advanceTrail, useGameTrail, useLibraryOrigin } from '@/routes/games/gameTrail'
+import {
+  advanceBlunders,
+  advanceTrail,
+  useBlunderTrail,
+  useGameTrail,
+  useLibraryOrigin,
+  type BlunderPlace,
+} from '@/routes/games/gameTrail'
+import { rowTitle } from '@/routes/stats/kit/rows'
+import { rowFromParams, scopeFromParams, statsPath } from '@/routes/stats/scope'
 import { tokenTrouble } from '@/routes/explorer/reference'
 
 import { buildAnalysisLine, lineStartingWith, withBoardMove } from './analysisLine'
@@ -282,7 +291,7 @@ function intParam(raw: string | null): number | null {
 const LIVE_MAIA = false
 
 export function GameStudio({ game: from }: { game: StudioGame }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   /*
    * One of the two queries runs and the other stands down, and everything below reads
    * `query` and `detail` without caring which. A reference game has no id in the library, so
@@ -1723,6 +1732,33 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     },
     [navigate],
   )
+  // Opened from a list of blunders on Stats instead: the same two arrows and keys, but the
+  // next stop is the next blunder, which may be in this very game. That is a move of the
+  // board and not a new screen (the studio is keyed on the game), so it is sought here, and
+  // it replaces the address so Back still leads out of the game.
+  const blunderTrail = useBlunderTrail(gameId)
+  const goToBlunder = useCallback(
+    (offset: number, to: BlunderPlace) => {
+      advanceBlunders(offset, to)
+      const here = to.gameId === gameId
+      if (here) seek(to.ply - 1)
+      navigate(`/games/${to.gameId}?ply=${to.ply}`, { replace: here })
+    },
+    [gameId, navigate, seek],
+  )
+  const blunderParams = new URLSearchParams(blunderTrail?.search)
+  const blunderRow = rowTitle(rowFromParams(blunderParams), i18n)
+  /** One step along whichever run this game was opened from; null at its end, or off one. */
+  const stepRun = (delta: -1 | 1): (() => void) | null => {
+    const side = delta === -1 ? 'previous' : 'next'
+    if (blunderTrail) {
+      const to = blunderTrail[side]
+      // `place` counts from 1 and the list from 0.
+      return to ? () => goToBlunder(blunderTrail.place - 1 + delta, to) : null
+    }
+    const id = trail?.[side] ?? null
+    return id === null ? null : () => goToGame(delta, id)
+  }
 
   useBoardKeys(
     {
@@ -1783,8 +1819,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       graphEval: mobile || quiet ? undefined : () => setGraphTab('eval'),
       graphTime: mobile || quiet || times.length === 0 ? undefined : () => setGraphTab('time'),
       bookTab: mobile ? undefined : () => setNotesTab('book'),
-      previousGame: trail?.previous != null ? () => goToGame(-1, trail.previous) : undefined,
-      nextGame: trail?.next != null ? () => goToGame(1, trail.next) : undefined,
+      previousGame: stepRun(-1) ?? undefined,
+      nextGame: stepRun(1) ?? undefined,
     },
     !!detail,
   )
@@ -1899,13 +1935,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       best={best}
       active={analysisRequest.activeRun}
       trail={
-        trail
+        blunderTrail
           ? {
-              name: runName,
-              onPrevious: trail.previous != null ? () => goToGame(-1, trail.previous) : null,
-              onNext: trail.next != null ? () => goToGame(1, trail.next) : null,
+              name: blunderRow,
+              blunder: { place: blunderTrail.place, total: blunderTrail.total },
+              onPrevious: stepRun(-1),
+              onNext: stepRun(1),
             }
-          : null
+          : trail
+            ? { name: runName, onPrevious: stepRun(-1), onNext: stepRun(1) }
+            : null
       }
     />
   )
@@ -2249,9 +2288,15 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   // The trail is the list this game was opened from, named as the rail names it, its last
   // step linked back to that exact table; the players are the title. The date is not a place
   // (nothing lists "5 Sept 2026"), so it left the trail for the header line.
-  const placeCrumbs = libraryPlace.crumbs.map((crumb, index, all) =>
-    index === all.length - 1 ? { ...crumb, to: libraryAddress } : crumb,
-  )
+  const statsAddress = statsPath(scopeFromParams(blunderParams))
+  const placeCrumbs = blunderTrail
+    ? [
+        { label: t`Stats`, to: statsAddress },
+        { label: blunderRow, to: blunderTrail.address },
+      ]
+    : libraryPlace.crumbs.map((crumb, index, all) =>
+        index === all.length - 1 ? { ...crumb, to: libraryAddress } : crumb,
+      )
   const chrome = (
     <SetPageChrome
       breadcrumb={
@@ -2263,10 +2308,12 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       back={
         readOnly
           ? { label: t`Explorer`, to: backToExplorer ?? '/explorer' }
-          : {
-              label: libraryPlace.kind === 'collection' ? t`Collections` : t`Games`,
-              to: libraryAddress,
-            }
+          : blunderTrail
+            ? { label: t`Stats`, to: blunderTrail.address }
+            : {
+                label: libraryPlace.kind === 'collection' ? t`Collections` : t`Games`,
+                to: libraryAddress,
+              }
       }
       // A model game is read in the same studio but arrived from the explorer, so the manual
       // answers the question that brought the reader here rather than the one about their

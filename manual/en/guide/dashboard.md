@@ -31,6 +31,14 @@ phase of the game, and the opponent and the date. Click a tile and the game open
 move. Empty means nothing analysed has gone badly wrong yet. While the engine is hidden
 (`⇧E`) the row is not there.
 
+Each tile also names the [kind of blunder](stats.md#what-kind-of-blunder) next to the
+phase, where one could be read. The picker beside the heading starts at **All kinds**;
+choose **Hung piece**, **Ran into a tactic**, **Missed chance** or **Positional** to see only
+those. When there is none of that kind, the row says so and the picker stays.
+
+**All blunders ›** opens [every blunder](stats.md#open-the-blunders-behind-a-row) in your
+analysed games as a list, the worst first.
+
 ## Recent games
 
 The last twelve to arrive, newest first. Point at a row for the opening, the source and

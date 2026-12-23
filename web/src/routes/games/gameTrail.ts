@@ -21,12 +21,16 @@
  * Session-only and a module-level value, for the same reasons as `sessionVariations`: the
  * page component unmounts on the way to the game and this does not, and a run that outlived
  * a reload would be a promise about a table nobody is looking at any more.
+ *
+ * The other run is a list of blunders (`/stats/blunders`), whose steps are moves rather than
+ * games: two of them can be in one game. A game has one run at a time, the one it was last
+ * opened from, so both live in the one slot and `[` / `]` never have two answers.
  */
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useSyncExternalStore } from 'react'
 
 import * as api from '@/lib/api/endpoints'
-import type { GameQuery } from '@/lib/api/endpoints'
+import type { BlundersQuery, GameQuery } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/keys'
 
 import { writePageParam } from './paging'
@@ -46,9 +50,25 @@ interface Trail {
   library?: { search: string; rowsPerPage: number }
 }
 
+/** Where one blunder is: the game, and the half-moves before it. */
+export interface BlunderPlace {
+  gameId: number
+  ply: number
+}
+
+interface BlunderTrail extends BlunderPlace {
+  /** The list's row, scope and order: everything but the paging. */
+  query: BlundersQuery
+  /** Where this blunder sits in that order, counted from 0 over every page. */
+  offset: number
+  /** The list's own address (`location.search`) and how many rows its pages hold. */
+  list: { search: string; rowsPerPage: number }
+}
+
 const LIBRARY = '/games'
 
 let trail: Trail | null = null
+let blunders: BlunderTrail | null = null
 const listeners = new Set<() => void>()
 
 function announce() {
@@ -58,6 +78,7 @@ function announce() {
 /** Hand over the query the table was showing, and where in it the opened game sits. */
 export function rememberTrail(next: Trail): void {
   trail = next
+  blunders = null
   announce()
 }
 
@@ -74,6 +95,7 @@ export function advanceTrail(delta: number, gameId: number): void {
 /** For the tests, which are one session each. */
 export function resetTrail(): void {
   trail = null
+  blunders = null
   announce()
 }
 
@@ -155,4 +177,92 @@ export function useGameTrail(gameId: number | null): TrailPosition | null {
   const at = ids.indexOf(gameId)
   if (at === -1) return { previous: null, next: null }
   return { previous: ids[at - 1] ?? null, next: ids[at + 1] ?? null }
+}
+
+// --- the run of blunders ----------------------------------------------------
+
+/** Hand over the list a blunder was opened from, and where in it the blunder sits. */
+export function rememberBlunders(next: BlunderTrail): void {
+  blunders = next
+  trail = null
+  announce()
+}
+
+/**
+ * Follow the list to another of its blunders, as the game screen moves to it. `offset` is
+ * where that one sits now (`useBlunderTrail` counts it), not a step from where the list was
+ * opened: that count is stale once an analysis has put a blunder above it.
+ */
+export function advanceBlunders(offset: number, to: BlunderPlace): void {
+  if (!blunders) return
+  blunders = { ...blunders, ...to, offset: Math.max(0, offset) }
+  announce()
+}
+
+/** An address with its page taken off: which list it is, however far down it is read. */
+function listOf(search: string): string {
+  const params = new URLSearchParams(search)
+  params.delete('page')
+  params.sort()
+  return params.toString()
+}
+
+/** The blunder the reader last stood on in the list at this address, or null. */
+export function blunderLeftAt(search: string): BlunderPlace | null {
+  if (!blunders || listOf(blunders.list.search) !== listOf(search)) return null
+  return { gameId: blunders.gameId, ply: blunders.ply }
+}
+
+export interface BlunderTrailPosition {
+  /** The list's address, on the page the reader has got to. */
+  address: string
+  /** That address's query (`?` left off), which names the row and the scope. */
+  search: string
+  /** `14` of `66`; the total is null until the neighbours are in. */
+  place: number
+  total: number | null
+  previous: BlunderPlace | null
+  next: BlunderPlace | null
+}
+
+/**
+ * How many rows either side of a blunder are asked for. The arrows need one; the rest is
+ * how far the list can move, as analyses finish while a game is being read, before the
+ * blunder is no longer among the rows that come back.
+ */
+const BLUNDER_REACH = 12
+
+/**
+ * The blunders either side of the one this game was opened on, or null when the game was not
+ * opened from a list of them.
+ */
+export function useBlunderTrail(gameId: number | null): BlunderTrailPosition | null {
+  const read = useCallback(() => blunders, [])
+  const here = useSyncExternalStore(subscribe, read, read)
+  const on = here !== null && gameId !== null && here.gameId === gameId
+
+  const from = on ? Math.max(0, here.offset - BLUNDER_REACH) : 0
+  const query = { ...here?.query, limit: 2 * BLUNDER_REACH + 1, offset: from }
+  const window = useQuery({
+    queryKey: queryKeys.blunders(query),
+    queryFn: () => api.listBlunders(query),
+    enabled: on,
+  })
+  if (!on) return null
+
+  const places = (window.data?.blunders ?? []).map(({ game, ply }) => ({ gameId: game.id, ply }))
+  // By game and ply rather than by the offset, for `useGameTrail`'s reason.
+  const at = places.findIndex((each) => each.gameId === here.gameId && each.ply === here.ply)
+  const offset = at === -1 ? here.offset : from + at
+  const params = new URLSearchParams(here.list.search)
+  writePageParam(params, Math.floor(offset / here.list.rowsPerPage) + 1)
+  const search = params.toString()
+  return {
+    address: `/stats/blunders?${search}`,
+    search,
+    place: offset + 1,
+    total: window.data?.total ?? null,
+    previous: at === -1 ? null : (places[at - 1] ?? null),
+    next: at === -1 ? null : (places[at + 1] ?? null),
+  }
 }

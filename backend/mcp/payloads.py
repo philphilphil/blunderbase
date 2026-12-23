@@ -176,6 +176,7 @@ def moment_row(entry: Mapping[str, Any]) -> dict[str, Any]:
 def worst_moment(entry: Mapping[str, Any]) -> dict[str, Any]:
     """A moment from `stats.get_worst_recent_moments`, which carries its own game."""
     row = moment_row(entry)
+    row["kind"] = entry.get("kind")
     row["best_move_san"] = entry.get("best_move_san")
     row["phase"] = entry.get("phase")
     row["piece"] = entry.get("piece")
@@ -184,6 +185,11 @@ def worst_moment(entry: Mapping[str, Any]) -> dict[str, Any]:
     if isinstance(game, Mapping):
         row["game"] = game_row(game)
     return row
+
+
+def blunder(entry: Mapping[str, Any]) -> dict[str, Any]:
+    """One of `stats.list_blunders`: a moment, and the clock the owner was playing on."""
+    return {**worst_moment(entry), "clock_left": _round(entry.get("clock_left"), 1)}
 
 
 def move_row(move: Mapping[str, Any], *, include_lines: bool) -> dict[str, Any]:

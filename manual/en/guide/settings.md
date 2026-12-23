@@ -229,8 +229,8 @@ skipped.
 
 ⌘K, or **Search everything** at the top of the rail, opens the command palette. With
 nothing typed it lists the pages, each with its `⌘1`–`⌘6` key where it has one; type two characters
-and it also finds games, opponents, openings and notes, your saved filters, your
-collections and the statistics reports. Typing "collection" lists every collection. `↵`
+and it also finds games, opponents, openings and notes, your saved filters and your
+collections. Typing "collection" lists every collection. `↵`
 opens what is highlighted.
 
 ## Every keyboard shortcut
@@ -259,7 +259,7 @@ screen you are on.
 | `↓` `.` | The next flagged move |
 | `⇧←` `⇧→` | Five moves back, five moves on |
 | `Home` `End` | The starting position, the last move |
-| `[` `]` | Previous and next game in your games list |
+| `[` `]` | Previous and next game in your games list, or blunder if you came from a list of blunders |
 
 ### Analysing a game: the board
 

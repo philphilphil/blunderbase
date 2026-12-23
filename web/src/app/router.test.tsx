@@ -51,6 +51,7 @@ vi.mock('./lazyRoutes', () => {
     ReferenceGamePage: page('ReferenceGamePage'),
     RepertoirePage: page('RepertoirePage'),
     StatsPage: page('StatsPage'),
+    BlundersPage: page('BlundersPage'),
   }
 })
 

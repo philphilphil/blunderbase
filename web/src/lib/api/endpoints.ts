@@ -13,6 +13,7 @@ import type {
   AppSettingsUpdate,
   AuthStatus,
   BackfillCancelled,
+  BlunderList,
   BackfillPreview,
   BackfillStarted,
   BackupEstimate,
@@ -55,6 +56,7 @@ import type {
   EngineRolesResponse,
   EngineRolesUpdate,
   EngineUpdate,
+  ErrorKind,
   ExplorerResponse,
   GameCardList,
   GameColumns,
@@ -648,14 +650,37 @@ export const getProfile = () => http.get<ProfileResponse>('/stats/profile')
 
 export interface StatsDashboardQuery extends GameFilters {
   days?: number
+  /** The equally long window before that one instead; only with `days`. */
+  previous?: boolean
 }
 
 export const getStatsDashboard = (query: StatsDashboardQuery = {}) =>
   http.get<StatsDashboardResponse>('/stats/dashboard', { query: filterParams(query) })
 
-export const getWorstMoments = (
-  query: GameFilters & { days?: number; amount?: number } = {},
-) => http.get<MomentResponse[]>('/stats/worst-moments', { query: filterParams(query) })
+export interface WorstMomentsQuery extends GameFilters {
+  days?: number
+  amount?: number
+  /** Only blunders of this kind; absent for every kind. */
+  kind?: ErrorKind
+}
+
+export const getWorstMoments = (query: WorstMomentsQuery = {}) =>
+  http.get<MomentResponse[]>('/stats/worst-moments', { query: filterParams(query) })
+
+/** The dashboard's own filters, and the bucket of it whose blunders are wanted. */
+export interface BlundersQuery extends GameFilters {
+  days?: number
+  kind?: string
+  phase?: string
+  piece?: string
+  clock?: string
+  sort?: 'worst' | 'newest'
+  limit?: number
+  offset?: number
+}
+
+export const listBlunders = (query: BlundersQuery = {}) =>
+  http.get<BlunderList>('/stats/blunders', { query: filterParams(query) })
 
 export interface CompareQuery extends GameFilters {
   dimension: string

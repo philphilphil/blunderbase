@@ -76,6 +76,12 @@ export function GameHeaderBar({
   trail?: {
     /** The run's name, as the trail names it ("Games", "Losses as black", "League 2026"). */
     name: string
+    /**
+     * Set when the run is a list of blunders (`/stats/blunders`): how far down it this one
+     * is. That list does get a counter, unlike the library: its length is the number the
+     * reader pressed to get here.
+     */
+    blunder?: { place: number; total: number | null }
     onPrevious: (() => void) | null
     onNext: (() => void) | null
   } | null
@@ -104,18 +110,35 @@ export function GameHeaderBar({
         // neither is a thing the reader wanted to know. The two arrows say all there is:
         // there is a game that way, or there is not.
         <div className="flex flex-none items-center gap-2">
-          <ButtonGroup label={t`Games in ${trail.name}`} size="xs">
+          <ButtonGroup
+            label={trail.blunder ? t`Blunders in ${trail.name}` : t`Games in ${trail.name}`}
+            size="xs"
+          >
             <StepButton
-              label={t`Previous game in ${trail.name}`}
+              label={
+                trail.blunder
+                  ? t`Previous blunder in ${trail.name}`
+                  : t`Previous game in ${trail.name}`
+              }
               hint="["
-              spent={t`No game before this one in ${trail.name}`}
+              spent={
+                trail.blunder
+                  ? t`No blunder before this one in ${trail.name}`
+                  : t`No game before this one in ${trail.name}`
+              }
               onClick={trail.onPrevious}
               icon={ChevronLeft}
             />
             <StepButton
-              label={t`Next game in ${trail.name}`}
+              label={
+                trail.blunder ? t`Next blunder in ${trail.name}` : t`Next game in ${trail.name}`
+              }
               hint="]"
-              spent={t`No game after this one in ${trail.name}`}
+              spent={
+                trail.blunder
+                  ? t`No blunder after this one in ${trail.name}`
+                  : t`No game after this one in ${trail.name}`
+              }
               onClick={trail.onNext}
               icon={ChevronRight}
             />
@@ -123,6 +146,11 @@ export function GameHeaderBar({
           <span className="hidden max-w-[12rem] truncate text-label text-dim lg:inline">
             {trail.name}
           </span>
+          {trail.blunder && trail.blunder.total !== null ? (
+            <span className="font-mono text-label tabular text-dim">
+              {trail.blunder.place} / {trail.blunder.total}
+            </span>
+          ) : null}
         </div>
       ) : null}
 

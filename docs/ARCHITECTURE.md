@@ -253,19 +253,30 @@ node budget is still what the bulk of a library is read from.
 **Aggregation in Python, filtering in SQL.** Phase (needs the board), piece moved (needs
 the SAN), time trouble (needs the game's clock list) and time of day (needs the viewer's
 zone) are not things SQL can work out. The queries fetch narrow tuples under SQL filters;
-the bucketing happens in Python. Same reason `notes` matches tags after the read:
+the bucketing happens in Python. What kind of mistake a mistake was is the same again: the
+rule (`services/error_kinds.py`) is a pure function of a board, the engine's lines on that
+ply and the next, and a few numbers, so nothing about a run or an eval row knows a kind
+exists and changing the rule never means analysing again. `stats._kinds_of` fetches those
+lines for the owner's mistakes and blunders only, in chunks, and both the fold and the scan
+go through it. Same reason `notes` matches tags after the read:
 `notes.tags` is a plain JSON column, and searching inside one is a scan either way.
 
 **What a game says about itself is written down when it changes.** Two columns' worth: a
 game's `card` (its eval curve and worst moments, folded out of every finished run) and its
-`stat_summary` plus the three scalars beside it (its contribution to every aggregation,
+`stat_summary` plus the four scalars beside it (its contribution to every aggregation,
 folded out of the one primary run). Both are rewritten inside `analysis.complete_run`'s
 commit — the only moment either can change — so nothing can read a fold that describes
 evals it cannot see, or miss one it can. Without them a page of fifty games is a hundred
 queries and a dimension is a walk over every analysed ply in the library: 194k rows for one
 answer at nine thousand games, several of them at a hundred thousand. With them a dimension
 sums one row per game and the worst-moments ranking is an index walk over
-`games.stat_worst_win_loss`.
+`games.stat_worst_win_loss`. Narrowed to one kind, the ranking reads the summary's
+`worst_by_kind` with `json_extract` instead: the worst blunder of each kind, kept apart from
+the capped `worst` list so that a game's mildest kind is not trimmed out of it.
+
+A change to what a fold holds, or to the kind rule, needs a migration that clears the stat
+columns (0039 is one): a fold names its run and not the code that wrote it, so the sweep
+below only finds the ones that are missing or describe another run.
 
 Neither is a source of truth, and that is what keeps them safe. A missing card is computed
 on the way out; the summaries are read only while `stats._summaries_ready()` — no game with

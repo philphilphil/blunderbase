@@ -175,6 +175,7 @@ def test_learning_the_owners_colour_throws_away_the_stats_folded_without_it(
     game.stat_summary = {"run_id": 7, "owner_moves": 4}
     game.stat_owner_moves = 4
     game.stat_blunders = 2
+    game.stat_hung = 1
     game.stat_worst_win_loss = 40.0
     session.commit()
 
@@ -182,6 +183,7 @@ def test_learning_the_owners_colour_throws_away_the_stats_folded_without_it(
 
     assert game.owner_color is Color.WHITE
     assert game.stat_summary is None
+    assert game.stat_hung is None
     assert (game.stat_owner_moves, game.stat_blunders, game.stat_worst_win_loss) == (
         None,
         None,

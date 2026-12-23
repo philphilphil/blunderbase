@@ -95,7 +95,11 @@ Er durchsucht deine Partien, öffnet eine, findet Stellungen, liest den Eröffnu
 und die Lichess-Referenzdatenbanken, liefert Statistiken, schreibt und durchsucht Notizen,
 reiht Analysen ein und berichtet über die Warteschlange. Er kann außerdem eine Partie oder
 eine Stellung auf das [Brett](board.md) legen, damit ihr beide dasselbe seht, und liest
-zurück, was du dort selbst gespielt hast.
+zurück, was du dort selbst gespielt hast. Fragst du nach deinen schlimmsten Momenten der
+letzten Zeit, kann er sich auf eine [Art von Patzer](stats.md#what-kind-of-blunder)
+beschränken, etwa auf eingestellte Figuren. Er kann auch alle groben Patzer hinter einer Zahl
+der [Statistiken](stats.md#open-the-blunders-behind-a-row) durchgehen, zum Beispiel alle mit
+dem Springer im Endspiel (`find_blunders`).
 
 Angeboten bekommt dein Assistent nur die Werkzeuge der Funktionen, die du unter
 [Einstellungen › Allgemein › Funktionen](settings.md#features) eingeschaltet hast. Solange eine
@@ -116,12 +120,12 @@ eigenen Werkzeuge: Eine Fernschachpartie liest dein Assistent wie jede andere Pa
 Auch deine [Sammlungen](collections.md) kennt er. `list_collections` nennt sie mit
 Partienzahl und Regel, `add_to_collection` und `remove_from_collection` legen Partien hinein
 und nehmen sie heraus, über den Namen der Sammlung oder ihre Nummer. `search_games`,
-`get_last_games`, `get_stats` und `opening_explorer` nehmen ebenfalls eine `collection`; die
+`get_last_games`, `get_stats`, `find_blunders` und `opening_explorer` nehmen ebenfalls eine `collection`; die
 Frage „Wie läuft meine Ligasaison?“ beantwortet er dann nur aus den Partien dieser Sammlung.
 Wie die Liste, die die Karte der Sammlung öffnet, zeigt `search_games` jede Partie darin,
 auch eine fremde, die du
 von Hand hineingelegt hast; die übrigen bleiben bei deinen eigenen Partien darin, wie die
-Statistiken. `search_games`, `get_last_games` und `get_stats` nehmen außerdem `rated`, für
+Statistiken. `search_games`, `get_last_games`, `get_stats` und `find_blunders` nehmen außerdem `rated`, für
 nur gewertete oder nur ungewertete Partien. Eine Sammlung anlegen, umbenennen oder löschen kannst nur du, in der App.
 
 ## Was er nicht kann { #what-it-cannot-do }

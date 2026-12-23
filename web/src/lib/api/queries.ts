@@ -1405,12 +1405,23 @@ export function useStats(
 }
 
 export function useWorstMoments(
-  query: GameFilters & { days?: number; amount?: number } = {},
+  query: api.WorstMomentsQuery = {},
   options?: Options<Awaited<ReturnType<typeof api.getWorstMoments>>>,
 ) {
   return useQuery({
     queryKey: queryKeys.worstMoments(query),
     queryFn: () => api.getWorstMoments(query),
+    ...options,
+  })
+}
+
+export function useBlunders(
+  query: api.BlundersQuery = {},
+  options?: Options<Awaited<ReturnType<typeof api.listBlunders>>>,
+) {
+  return useQuery({
+    queryKey: queryKeys.blunders(query),
+    queryFn: () => api.listBlunders(query),
     ...options,
   })
 }

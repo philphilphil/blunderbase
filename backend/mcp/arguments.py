@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
-from backend.db.enums import Color, Source, Speed
+from backend.db.enums import Color, ErrorKind, Source, Speed
 from backend.mcp.errors import BAD_ARGUMENT, BAD_FEN, CoachError
 
 # "30d" / "6w" / "12m" / "2y": how a coach says a window out loud. Anything else is read
@@ -36,6 +36,20 @@ def member[E: StrEnum](enum_type: type[E], value: str | None, field: str) -> E |
 
 def color(value: str | None) -> Color | None:
     return member(Color, value, "color")
+
+
+def error_kind(value: str | None) -> ErrorKind | None:
+    return member(ErrorKind, value, "kind")
+
+
+def one_of(value: str | None, known: Sequence[str], field: str) -> str | None:
+    """One of a fixed set of words, as `member` takes one of an enum's."""
+    text = "" if value is None else str(value).strip().casefold()
+    if not text:
+        return None
+    if text not in known:
+        raise CoachError(BAD_ARGUMENT, f"unknown {field} {value!r}", allowed=list(known))
+    return text
 
 
 MAX_LINES = 5

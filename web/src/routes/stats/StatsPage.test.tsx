@@ -8,9 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Providers } from '@/app/Providers'
 import { usePageChrome } from '@/components/shell/PageChrome'
 import { MOBILE_QUERY } from '@/lib/ui/media'
-import type { StatsResponse } from '@/lib/api/types'
+import type { RatingLine, StatsResponse } from '@/lib/api/types'
 
-import { BlundersByPhaseCard } from './cards/BlundersByPhaseCard'
 import { StatsPage } from './StatsPage'
 import { exportRows, toCsv } from './kit/csv'
 
@@ -72,54 +71,6 @@ const PHASES: StatsResponse = {
     avg_win_loss: 6.9144,
   },
 }
-
-describe('BlundersByPhaseCard — component states (design 1c)', () => {
-  it('shows a skeleton while the aggregation is in flight', () => {
-    render(<BlundersByPhaseCard query={result({ isPending: true })} />)
-    expect(screen.getByTestId('loading')).toBeInTheDocument()
-  })
-
-  it('shows the failure and a way out when the request fails', () => {
-    render(
-      <BlundersByPhaseCard
-        query={result({ isError: true, error: new Error('backend unreachable') })}
-      />,
-    )
-    expect(screen.getByRole('alert')).toHaveTextContent('backend unreachable')
-    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
-  })
-
-  it('says so when the window holds no analysed moves', () => {
-    render(
-      <BlundersByPhaseCard
-        query={result({
-          data: {
-            dimension: 'blunders_by_phase',
-            buckets: [],
-            total: { key: 'total', moves: 0 },
-          },
-        })}
-      />,
-    )
-    expect(screen.getByTestId('empty')).toHaveTextContent(/no analysed moves/i)
-  })
-
-  it('draws every phase, its count and its share of the blunders', () => {
-    render(<BlundersByPhaseCard query={result({ data: PHASES })} />)
-
-    expect(screen.getByText('31 blunders')).toBeInTheDocument()
-    expect(screen.getByText('Middlegame')).toBeInTheDocument()
-    // 28 of 31 blunders, the share the meter fills to.
-    expect(screen.getByText('90%')).toBeInTheDocument()
-    expect(screen.getByText('10%')).toBeInTheDocument()
-    expect(screen.getByText('0%')).toBeInTheDocument()
-  })
-
-  it('names the worst phase in the footer', () => {
-    render(<BlundersByPhaseCard query={result({ data: PHASES })} />)
-    expect(screen.getByText(/90% of them happen in the middlegame/i)).toBeInTheDocument()
-  })
-})
 
 describe('CSV export', () => {
   it('quotes only what has to be quoted', () => {
@@ -210,7 +161,14 @@ describe('StatsPage — the filter bar', () => {
     )
   }
 
+  /** The last thing asked for this window; the one before it is a query of its own. */
+  const asked = (): unknown =>
+    useStatsDashboard.mock.calls.map(([query]) => query as { previous?: boolean }).findLast(
+      (query) => !query.previous,
+    )
+
   beforeEach(() => {
+    useStatsDashboard.mockReset()
     // Every card stays a skeleton: this is about where two controls are rendered, not
     // about what the aggregations say.
     useStats.mockReturnValue(result({ isPending: true }))
@@ -243,18 +201,10 @@ describe('StatsPage — the filter bar', () => {
     expect(screen.getByRole('switch', { name: 'vs previous window' })).toBeInTheDocument()
   })
 
-  it('names the report as the title, under a Stats that goes back to the overview', () => {
-    stubViewport(false)
-    draw('/stats')
-    expect(screen.getByTestId('crumbs')).toHaveTextContent('Stats@/stats › Overview')
-  })
-
-  it('names another report the same way, keeping the collection on the way back', () => {
+  it('is one page, named once in the bar', () => {
     stubViewport(false)
     draw('/stats?report=blunders&collection=3')
-    expect(screen.getByTestId('crumbs')).toHaveTextContent(
-      'Stats@/stats?report=overview&collection=3 › Blunder taxonomy',
-    )
+    expect(screen.getByTestId('crumbs')).toHaveTextContent(/^Stats$/)
   })
 
   it('turns the comparison on with the switch, and disables it with a reason under All', async () => {
@@ -292,6 +242,160 @@ describe('StatsPage — the filter bar', () => {
     expect(useProfile).not.toHaveBeenCalled()
   })
 
+  const loaded = (dimensions: Record<string, StatsResponse>, ratings?: RatingLine[]) =>
+    result({ data: { anchor: '', since: null, until: null, dimensions, ratings } as never })
+  const SPEED = {
+    dimension: 'performance_by_speed',
+    buckets: [],
+    total: { key: 'total', games: 3, analyzed_games: 3, wins: 1, losses: 2, score: 0.333 },
+  }
+  const KINDS = {
+    dimension: 'blunders_by_kind',
+    buckets: [{ key: 'hung', blunder: 9, mistake: 4, errors: 13, per_game: 0.65 }],
+    total: { key: 'total', moves: 467, blunder: 31 },
+  }
+  const RAPID: RatingLine = {
+    platform: 'lichess',
+    speed: 'rapid',
+    games: 3,
+    points: [
+      { key: '2026-W40', rating: 1510 },
+      { key: '2026-W41', rating: 1498 },
+    ],
+  }
+
+  it('puts everything on the one page, and all of it in the export', async () => {
+    stubViewport(false)
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:stats')
+    vi.spyOn(URL, 'revokeObjectURL').mockReturnValue()
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue()
+    useStatsDashboard.mockReturnValue(
+      loaded(
+        { performance_by_speed: SPEED, blunders_by_phase: PHASES, blunders_by_kind: KINDS },
+        [RAPID],
+      ),
+    )
+    draw()
+
+    expect(screen.getAllByRole('heading').map((each) => each.textContent)).toEqual([
+      'Blunders per 100 moves',
+      'Where the blunders come from',
+      'By kind',
+      'By phase',
+      'By clock left',
+      'By piece moved',
+      'By speed',
+      'By time of day',
+    ])
+    expect(screen.getByText('your average, 6.6 per 100 moves')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Export CSV' }))
+    // jsdom's Blob has no `text()`; its FileReader is the way in.
+    const csv = await new Promise<string>((resolve) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.readAsText(createObjectURL.mock.calls[0]![0] as Blob)
+    })
+    expect(csv).toContain('blunders_by_kind,hung,errors,13')
+    expect(csv).toContain('blunders_by_kind,total,blunder,31')
+    expect(csv).toContain('rating_lichess_rapid,2026-W41,rating,1498')
+    vi.restoreAllMocks()
+  })
+
+  it('opens against a server without the kinds or the ratings', () => {
+    stubViewport(false)
+    useStatsDashboard.mockReturnValue(
+      loaded({ performance_by_speed: SPEED, blunders_by_phase: PHASES }),
+    )
+    draw()
+
+    expect(screen.getByRole('heading', { name: 'By kind' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Rating\s*—$/ })).toBeInTheDocument()
+  })
+
+  it('reads its filters from the address, writes them there, and hands them to the rows', async () => {
+    stubViewport(false)
+    useStatsDashboard.mockReturnValue(
+      loaded({ performance_by_speed: SPEED, blunders_by_phase: PHASES, blunders_by_kind: KINDS }),
+    )
+    draw('/stats?color=white&speed=blitz,rapid')
+    expect(asked()).toEqual({ days: 90, color: 'white', speed: ['blitz', 'rapid'] })
+
+    await userEvent.click(
+      within(screen.getByRole('radiogroup', { name: 'Window' })).getByRole('radio', { name: '1y' }),
+    )
+    expect(asked()).toEqual({ days: 365, color: 'white', speed: ['blitz', 'rapid'] })
+    const address = new URLSearchParams(screen.getByTestId('where').textContent ?? '')
+    expect(Object.fromEntries(address)).toEqual({
+      window: '1y',
+      color: 'white',
+      speed: 'blitz,rapid',
+    })
+
+    const row = new URL(
+      screen.getByRole('link', { name: /^Hung piece/ }).getAttribute('href')!,
+      'http://localhost',
+    )
+    expect(row.pathname).toBe('/stats/blunders')
+    expect(Object.fromEntries(row.searchParams)).toEqual({
+      kind: 'hung',
+      window: '1y',
+      color: 'white',
+      speed: 'blitz,rapid',
+    })
+  })
+
+  it('compares every number with the window before, asked for only while comparing', async () => {
+    stubViewport(false)
+    const earlier = {
+      ...PHASES,
+      total: { ...PHASES.total!, blunder: 47 },
+    }
+    useStatsDashboard.mockImplementation((query: { previous?: boolean }) =>
+      loaded(
+        { performance_by_speed: SPEED, blunders_by_phase: query.previous ? earlier : PHASES },
+        // Blitz was played most back then; it is still rapid the number is about.
+        query.previous
+          ? [
+              { ...RAPID, speed: 'blitz', points: [{ key: '2026-W30', rating: 1200 }] },
+              { ...RAPID, points: [{ key: '2026-W30', rating: 1591 }] },
+            ]
+          : [RAPID],
+      ),
+    )
+    draw()
+    expect(useStatsDashboard).toHaveBeenCalledWith({ days: 90, previous: true }, { enabled: false })
+
+    await userEvent.click(screen.getByRole('switch', { name: 'vs previous window' }))
+    expect(useStatsDashboard).toHaveBeenCalledWith({ days: 90, previous: true }, { enabled: true })
+    expect(screen.getByRole('button', { name: /^Blunders per 100 moves/ })).toHaveTextContent('−3.4')
+    expect(screen.getByRole('button', { name: /^Rating/ })).toHaveTextContent('−93')
+  })
+
+  it('fails once, with one way out, rather than in every card', async () => {
+    stubViewport(false)
+    const refetch = vi.fn()
+    useStatsDashboard.mockReturnValue(
+      result({ isError: true, error: new Error('backend unreachable'), refetch }),
+    )
+    draw()
+
+    expect(screen.getByRole('alert')).toHaveTextContent('backend unreachable')
+    await userEvent.click(screen.getByRole('button', { name: /try again/i }))
+    expect(refetch).toHaveBeenCalledOnce()
+  })
+
+  it('says once that no game matches, where every card would have been empty', () => {
+    stubViewport(false)
+    useStatsDashboard.mockReturnValue(
+      loaded({ performance_by_speed: { ...SPEED, total: { key: 'total' } } }),
+    )
+    draw()
+
+    expect(screen.getAllByTestId('empty')).toHaveLength(1)
+    expect(screen.getByTestId('empty')).toHaveTextContent('No games match these filters.')
+  })
+
   it('asks for no speeds at all until one is switched off', async () => {
     stubViewport(false)
     draw()
@@ -302,7 +406,7 @@ describe('StatsPage — the filter bar', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Speed:\s*All$/ }))
     await userEvent.click(screen.getByRole('checkbox', { name: 'Bullet' }))
 
-    expect(useStatsDashboard).toHaveBeenLastCalledWith({
+    expect(asked()).toEqual({
       days: 90,
       speed: ['blitz', 'rapid', 'classical', 'correspondence'],
     })
@@ -323,7 +427,7 @@ describe('StatsPage — the filter bar', () => {
 
     // The last speed cannot be switched off: an empty set counts no games, and a page
     // answering "nothing here" because of it reads as broken rather than as filtered.
-    expect(useStatsDashboard).toHaveBeenLastCalledWith({ days: 90, speed: ['correspondence'] })
+    expect(asked()).toEqual({ days: 90, speed: ['correspondence'] })
   })
 
   const COLLECTIONS = {
@@ -346,7 +450,7 @@ describe('StatsPage — the filter bar', () => {
     useCollections.mockReturnValue({ data: COLLECTIONS, isPending: false })
     draw('/stats?collection=3')
 
-    expect(useStatsDashboard).toHaveBeenLastCalledWith({ days: 90, collection: 3 })
+    expect(asked()).toEqual({ days: 90, collection: 3 })
     expect(screen.getByRole('combobox', { name: 'Collection' })).toHaveValue('3')
   })
 
@@ -359,7 +463,7 @@ describe('StatsPage — the filter bar', () => {
     // asks the one question.
     expect(useStatsDashboard).toHaveBeenCalled()
     for (const [query] of useStatsDashboard.mock.calls) {
-      expect(query).toEqual({ days: 90, collection: 3 })
+      expect(query).toMatchObject({ days: 90, collection: 3 })
     }
   })
 
@@ -373,11 +477,11 @@ describe('StatsPage — the filter bar', () => {
 
     await userEvent.selectOptions(select, 'Tough losses')
     expect(screen.getByTestId('where')).toHaveTextContent('?report=blunders&collection=7')
-    expect(useStatsDashboard).toHaveBeenLastCalledWith({ days: 90, collection: 7 })
+    expect(asked()).toEqual({ days: 90, collection: 7 })
 
     await userEvent.selectOptions(select, 'All games')
     expect(screen.getByTestId('where')).toHaveTextContent(/^\?report=blunders$/)
-    expect(useStatsDashboard).toHaveBeenLastCalledWith({ days: 90 })
+    expect(asked()).toEqual({ days: 90 })
   })
 
   it('reads a collection that no longer exists as no scope at all', () => {
@@ -385,7 +489,7 @@ describe('StatsPage — the filter bar', () => {
     useCollections.mockReturnValue({ data: COLLECTIONS, isPending: false })
     draw('/stats?collection=99')
 
-    expect(useStatsDashboard).toHaveBeenLastCalledWith({ days: 90 })
+    expect(asked()).toEqual({ days: 90 })
     expect(screen.getByRole('combobox', { name: 'Collection' })).toHaveValue('')
   })
 })

@@ -23,6 +23,8 @@ export type Speed = 'bullet' | 'blitz' | 'rapid' | 'classical' | 'correspondence
 export type RunStatus = 'queued' | 'running' | 'done' | 'failed'
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
 export type Classification = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder'
+/** What went wrong in a mistake or a blunder. The words are in `lib/chess/errorKinds.ts`. */
+export type ErrorKind = 'hung' | 'tactic' | 'missed' | 'positional'
 export type EngineKind = 'uci' | 'maia'
 export type Outcome = 'win' | 'loss' | 'draw'
 
@@ -1530,6 +1532,18 @@ export interface StatsDashboardResponse extends Extra {
   /** Null on all time, so a game with no date stays in it. */
   until?: string | null
   dimensions: Record<string, StatsResponse>
+  /** One line per platform and speed, most played first; absent on an older server. */
+  ratings?: RatingLine[]
+}
+
+/** One rating over a window, in the periods `rating_trend` is bucketed by. */
+export interface RatingLine extends Extra {
+  /** The game's source where no account or site says the platform, as for ICCF or a PGN. */
+  platform: Platform | Source
+  speed: string
+  games: number
+  /** The rating each period ended on. */
+  points: { key: string; rating: number }[]
 }
 
 export interface ComparisonResponse extends Extra {
@@ -1583,10 +1597,24 @@ export interface MomentResponse extends Extra {
   win_loss?: number | null
   phase?: string | null
   piece?: string | null
+  /** What kind of error it was; null where no kind could be read, absent on an older server. */
+  kind?: ErrorKind | null
   fen?: string | null
   best_move_uci?: string | null
   best_move_san?: string | null
   run_id?: number | null
+}
+
+/** One of the blunders behind a row of the Stats page. */
+export interface BlunderResponse extends MomentResponse {
+  /** Seconds on the owner's clock once the move was played; null without clock times. */
+  clock_left?: number | null
+}
+
+export interface BlunderList {
+  /** How many there are over every page: the count on the row. */
+  total: number
+  blunders: BlunderResponse[]
 }
 
 export interface DimensionList {

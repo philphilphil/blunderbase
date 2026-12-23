@@ -37,6 +37,8 @@ source is a link, marked **↗**, that opens the game on that site in a new tab;
 the same link is the arrow beside the **Copy PGN** button.
 When you opened the game from a list, **‹ ›** at the start of the line open the previous
 and next game in it (`[` and `]`); on a wide window the list's name stands beside them.
+Opened from a [list of blunders](stats.md#open-the-blunders-behind-a-row), they go to the
+previous and next blunder instead, with your place in the list beside them (**4 / 66**).
 A game that is in a [collection](collections.md) carries that collection's chip there
 too, and the chip opens the games list filtered to that collection. Like the line's other items, the chips give
 way when the window is too narrow for them.

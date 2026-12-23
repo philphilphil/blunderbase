@@ -9,24 +9,27 @@
  * answered, which neither of the other views can do at a glance.
  *
  * **A row opens in place** into the whole note, drawn by `NoteItem` in the stream's shape,
- * because a view you can only read from is a view you leave (see `NotesPage`): rewriting and
- * forgetting happen in the note, not in a second set of controls on the row. The note a link
- * named arrives open.
+ * because a view you can only read from is a view you leave (see `NotesPage`). The pencil
+ * and the bin are on the closed row as well: with them only inside the note, the list looked
+ * like the one view that could not rewrite or forget. The pencil opens the note already
+ * being rewritten, the bin asks under the row, and an open row leaves both to the note, so
+ * there is never a second set beside the first. The note a link named arrives open.
  *
  * The opponent and the tags are buttons that narrow the list, the same as a tag chip does
  * in the other two views — a row is where you notice the name, so it is where you click it.
  *
  * The columns are one template (`LIST_COLUMNS`) shared by the header and every row, which is
- * what keeps them aligned across the date rules that split the list into sections. Below
- * `md` there is no table to align: a row wraps into the note's line and one line of what
+ * what keeps them aligned across the date rules that split the list into sections. Where the
+ * list is too narrow for a table, a row wraps into the note's line and one line of what
  * matters about it under it.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ArrowUpRight, ChevronRight } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { Readout } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { COLUMN_HEAD, ROW } from '@/components/ui/row'
 import type { NoteResponse } from '@/lib/api/types'
 import { useRowContextMenu } from '@/lib/desktop/nativeMenu'
@@ -36,28 +39,34 @@ import { cn } from '@/lib/utils'
 import { formatGameDate, formatResult, outcomeTone } from '@/routes/games/format'
 
 import { gameLabel, noteHref, oneLine, originLabel, SCOPE_BADGES, scopeOf } from '../presentation'
+import { DeleteConfirm } from './NoteEditor'
 import { NoteItem } from './NoteItem'
 import { TagChip } from './TagChip'
 
 /**
- * Written · note · about · opponent · result · played · tags · open. Played and tags come in
- * at 90rem (1440px), where there is room for them without squeezing the note's line to
- * nothing. At `xl` (1280) they left the note one character wide beside the rail: the fixed
- * columns are in the app's 120% rem, so they take a fifth more than the breakpoint assumed.
+ * Written · note · about · opponent · result · played · tools.
+ *
+ * The note is the one column that gives, so the breakpoints are what keep it readable: about
+ * 14rem at the least. They ask the *page's* width and not the window's (`@container` on
+ * `NotesPage`'s body), because the rail beside it folds away, and because a container's rem
+ * is the app's 120% one, the same the columns are cut in. By the window the note was three letters wide at 1024px. The tags have no column: most notes have none, and
+ * an empty 9rem was taken from the words. They follow the words instead.
+ *
  * Played is 6rem: the reader's date format can be words, and `28. Sept. 2026` is fourteen
  * mono glyphs where a date in figures is ten.
  */
 export const LIST_COLUMNS =
-  'md:grid md:items-center md:gap-x-3 ' +
-  'md:grid-cols-[4.5rem_minmax(0,1fr)_10rem_minmax(0,11rem)_2.75rem_1.25rem] ' +
-  'min-[90rem]:grid-cols-[4.5rem_minmax(0,1fr)_10rem_minmax(0,11rem)_2.75rem_6rem_minmax(0,9rem)_1.25rem]'
+  '@[50rem]:grid @[50rem]:items-center @[50rem]:gap-x-3 ' +
+  '@[50rem]:grid-cols-[4.5rem_minmax(0,1fr)_9rem_10rem_2.75rem_4.5rem] ' +
+  '@[58rem]:grid-cols-[4.5rem_minmax(0,1fr)_9rem_10rem_2.75rem_6rem_4.5rem]'
 
 const HEAD = COLUMN_HEAD
 
 /**
- * The column names, once over the whole list. Nothing to align below `md`, so nothing drawn.
- * They are the app's one column-head style (`COLUMN_HEAD`): caps are for column heads and
- * only for them, which is why the date rules between the sections are sentence case now.
+ * The column names, once over the whole list. Nothing to align where rows wrap, so nothing
+ * drawn there. They are the app's one column-head style (`COLUMN_HEAD`): caps are for column
+ * heads and only for them, which is why the date rules between the sections are sentence
+ * case now.
  * None is sortable: the list is in the order it was written, cut by those rules.
  *
  * Held to the panels' own box — the same cap, and a transparent border where theirs is
@@ -67,7 +76,10 @@ const HEAD = COLUMN_HEAD
 export function NoteListHeader() {
   return (
     <div
-      className={cn(LIST_COLUMNS, 'max-w-[93rem] border-x border-transparent px-3 pb-0.5 max-md:hidden')}
+      className={cn(
+        LIST_COLUMNS,
+        'max-w-[93rem] border-x border-transparent px-3 pb-0.5 @max-[50rem]:hidden',
+      )}
       aria-hidden
     >
       <span className={HEAD}>
@@ -85,11 +97,8 @@ export function NoteListHeader() {
       <span className={cn(HEAD, 'text-center')}>
         <Trans>Res</Trans>
       </span>
-      <span className={cn(HEAD, 'max-[90rem]:hidden')}>
+      <span className={cn(HEAD, '@max-[58rem]:hidden')}>
         <Trans>Played</Trans>
-      </span>
-      <span className={cn(HEAD, 'max-[90rem]:hidden')}>
-        <Trans>Tags</Trans>
       </span>
       <span />
     </div>
@@ -117,13 +126,29 @@ export function NoteRow({
   const navigate = useNavigate()
   const dateFormat = useDateFormat()
   const [open, setOpen] = useState(highlighted)
+  /** Opened by the pencil, so the note starts out being rewritten. */
+  const [rewriting, setRewriting] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const toggle = () => {
+    setOpen((was) => !was)
+    setRewriting(false)
+    setConfirming(false)
+  }
+  const rewrite = () => {
+    setOpen(true)
+    setRewriting(true)
+    setConfirming(false)
+  }
   // And opens when a link names it later, too: ⌘K or a row's ↗ on a note with no game goes
   // to `/notes?note=12` without remounting the rows, so the first render is not the only
   // time a row can become the one asked for.
   const [wasHighlighted, setWasHighlighted] = useState(highlighted)
   if (highlighted !== wasHighlighted) {
     setWasHighlighted(highlighted)
-    if (highlighted) setOpen(true)
+    if (highlighted) {
+      setOpen(true)
+      setConfirming(false)
+    }
   }
 
   const scope = scopeOf(note)
@@ -132,11 +157,13 @@ export function NoteRow({
   const when = writeDateTime(new Date(note.created_at), dateFormat)
   const line = oneLine(note, 400)
 
-  // The row's right-click menu in the desktop app: the row's own three doors — open it in
-  // place, go where it was written, narrow to the opponent. Rewriting and forgetting stay in
-  // the note, which has a menu of its own once it is open (`NoteItem`).
+  // The row's right-click menu in the desktop app: what the row itself offers — open it in
+  // place, rewrite, forget, go where it was written, narrow to the opponent. An open row
+  // leaves rewriting and forgetting to the note, which has a menu of its own (`NoteItem`).
   const menu = useRowContextMenu<null>(() => [
-    { label: open ? t`Close this note` : t`Open this note`, run: () => setOpen((was) => !was) },
+    { label: open ? t`Close this note` : t`Open this note`, run: toggle },
+    open ? null : { label: t`Rewrite this note`, run: rewrite },
+    open ? null : { label: t`Forget this note`, run: () => setConfirming(true) },
     { label: t`Open where this note was written`, run: () => navigate(noteHref(note)) },
     game?.opponent && onOpponentClick
       ? {
@@ -157,23 +184,41 @@ export function NoteRow({
           open && 'bg-raised/40',
         )}
       >
-        <Readout num className="max-md:order-last max-md:ml-auto" title={t`written ${when}`}>
+        <Readout
+          num
+          className="@max-[50rem]:order-last @max-[50rem]:ml-auto"
+          title={t`written ${when}`}
+        >
           {relative(note.created_at)}
         </Readout>
 
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((was) => !was)}
-          title={open ? t`Close this note` : t`Open this note`}
-          className="flex min-w-0 items-center gap-1 text-left text-body-2 transition-colors hover:text-ink max-md:order-first max-md:basis-full"
-        >
-          <ChevronRight
-            className={cn('size-3 flex-none text-faint transition-transform', open && 'rotate-90')}
-            aria-hidden
-          />
-          <span className="truncate">{line}</span>
-        </button>
+        {/*
+          The words and, after them, the tags. Where the row wraps, this and the tools are its
+          first line: the basis is what the tools and the gap leave, so nothing else fits on
+          it. Tags that do not fit wrap out of sight whole, rather than being cut mid-word.
+        */}
+        <div className="flex min-w-0 items-center gap-2 @max-[50rem]:-order-2 @max-[50rem]:grow @max-[50rem]:basis-[calc(100%-5rem)]">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={toggle}
+            title={open ? t`Close this note` : t`Open this note`}
+            className="flex min-w-0 items-center gap-1 text-left text-body-2 transition-colors hover:text-ink"
+          >
+            <ChevronRight
+              className={cn('size-3 flex-none text-faint transition-transform', open && 'rotate-90')}
+              aria-hidden
+            />
+            <span className="truncate">{line}</span>
+          </button>
+          {note.tags.length ? (
+            <span className="flex h-5 max-w-[45%] flex-none flex-wrap gap-1 overflow-hidden">
+              {note.tags.map((tag) => (
+                <TagChip key={tag} tag={tag} onClick={onTagClick} />
+              ))}
+            </span>
+          ) : null}
+        </div>
 
         <span className="flex min-w-0 items-center gap-1.5">
           {/* A fact, so flat text, drawn alike for every kind (see `NoteItem`). */}
@@ -201,7 +246,7 @@ export function NoteRow({
               {gameLabel(game, note.game_id)}
             </span>
           ) : (
-            <span className="text-faint max-md:hidden">—</span>
+            <span className="text-faint @max-[50rem]:hidden">—</span>
           )}
           {typeof game?.opponent_rating === 'number' ? (
             <span className="flex-none font-mono text-meta tabular text-dim-2">
@@ -212,38 +257,71 @@ export function NoteRow({
 
         <span
           className={cn(
-            'font-mono font-semibold tabular md:text-center',
-            game ? outcomeTone(game.outcome) : 'text-faint max-md:hidden',
+            'font-mono font-semibold tabular @[50rem]:text-center',
+            game ? outcomeTone(game.outcome) : 'text-faint @max-[50rem]:hidden',
           )}
         >
           {game ? formatResult(game.result) : '—'}
         </span>
 
-        <span className="font-mono text-label tabular text-dim max-[90rem]:hidden">
+        <span className="font-mono text-label tabular text-dim @max-[58rem]:hidden">
           {game ? formatGameDate(game.date, dateFormat) : '—'}
         </span>
 
-        <span className="flex min-w-0 gap-1 overflow-hidden max-[90rem]:hidden">
-          {note.tags.map((tag) => (
-            <TagChip key={tag} tag={tag} onClick={onTagClick} />
-          ))}
+        {/* The note's own ghost icons (`NoteItem`), held to the row's height the same way. */}
+        <span className="-my-1 flex w-[4.5rem] flex-none items-center justify-end @max-[50rem]:-order-1">
+          {open ? null : (
+            <>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                onClick={rewrite}
+                aria-label={t`Rewrite this note`}
+                title={t`Rewrite this note`}
+                className="text-dim"
+              >
+                <Pencil className="size-3.5" aria-hidden />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => setConfirming((was) => !was)}
+                aria-label={t`Forget this note`}
+                aria-expanded={confirming}
+                title={t`Forget this note`}
+                className={cn(
+                  'hover:not-disabled:text-blunder',
+                  confirming ? 'text-blunder' : 'text-dim',
+                )}
+              >
+                <Trash2 className="size-3.5" aria-hidden />
+              </Button>
+            </>
+          )}
+          <Button asChild variant="ghost" size="icon-xs" className="text-dim">
+            <Link
+              to={noteHref(note)}
+              aria-label={t`Open where this note was written`}
+              title={t`Open where this note was written`}
+            >
+              <ArrowUpRight className="size-3.5" aria-hidden />
+            </Link>
+          </Button>
         </span>
-
-        <Link
-          to={noteHref(note)}
-          aria-label={t`Open where this note was written`}
-          title={t`Open where this note was written`}
-          className="text-faint transition-colors hover:text-accent-teal max-md:hidden"
-        >
-          <ArrowUpRight className="size-3.5" aria-hidden />
-        </Link>
       </div>
 
+      {confirming && !open ? (
+        <div className="px-3 pb-2">
+          <DeleteConfirm noteId={note.id} onCancel={() => setConfirming(false)} />
+        </div>
+      ) : null}
+
       {open ? (
-        <div className="px-3 pt-0.5 pb-2.5 md:pl-[5.75rem]">
+        <div className="px-3 pt-0.5 pb-2.5 @[50rem]:pl-[5.75rem]">
           <NoteItem
             note={note}
             layout="stream"
+            startEditing={rewriting}
             highlighted={highlighted}
             tagSuggestions={tagSuggestions}
             onTagClick={onTagClick}

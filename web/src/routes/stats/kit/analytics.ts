@@ -52,7 +52,7 @@ export const WINDOW_LABELS: Record<WindowKey, string> = {
 }
 
 /** How a window reads in prose when it ends now. */
-function windowProseNow(window: WindowKey): string {
+export function windowProseNow(window: WindowKey): string {
   switch (window) {
     case '7d':
       return t`the last 7 days`
@@ -208,17 +208,22 @@ export function total(response: StatsResponse | undefined | null): StatsBucket |
   return response?.total
 }
 
-/** Every classification bucket carries these three; `blunder` is the one cards lead on. */
-export function lossCounts(bucket: StatsBucket | undefined): {
-  inaccuracy: number
-  mistake: number
-  blunder: number
-} {
-  return {
-    inaccuracy: numOr(bucket, 'inaccuracy'),
-    mistake: numOr(bucket, 'mistake'),
-    blunder: numOr(bucket, 'blunder'),
-  }
+/**
+ * Under this many moves a blunder rate is mostly luck: at a usual 7 per 100, anything from 7
+ * to 21 blunders in 200 moves is chance. Such a row is drawn faint and never singled out.
+ */
+export const FEW_MOVES = 200
+
+/** The same for a rate per game, in analysed games. */
+export const FEW_GAMES = 10
+
+/** How far over the average a rate has to be before a card makes a point of it, in red. */
+export const STANDS_OUT = 1.1
+
+/** Blunders per 100 moves in a classification bucket, or null where nothing was played. */
+export function blundersPer100(bucket: StatsBucket | undefined): number | null {
+  const moves = numOr(bucket, 'moves')
+  return moves > 0 ? (numOr(bucket, 'blunder') / moves) * 100 : null
 }
 
 // --- numbers --------------------------------------------------------------
@@ -287,11 +292,88 @@ export function fullDate(value: string | null | undefined, format: DateFormat): 
   return writeDate(stamp, format)
 }
 
-/** `2016-12` (a `rating_trend` bucket key) -> `Dec 2016` (`writeMonth`). */
-export function periodLabel(key: string): string {
-  const monthly = /^(\d{4})-(\d{2})$/.exec(key)
+// --- a trend's periods ----------------------------------------------------
+
+const WEEK_KEY = /^(\d{4})-W(\d{2})$/
+const MONTH_KEY = /^(\d{4})-(\d{2})$/
+const YEAR_KEY = /^\d{4}$/
+
+/** The Monday an ISO week (`2026-W38`) starts on, as UTC midnight. */
+function mondayOf(year: number, week: number): Date {
+  // The 4th of January is always in week 1.
+  const fourth = new Date(Date.UTC(year, 0, 4))
+  const monday = fourth.getUTCDate() - ((fourth.getUTCDay() + 6) % 7) + (week - 1) * 7
+  return new Date(Date.UTC(year, 0, monday))
+}
+
+/** The key of the period after this one, or null for a key that is not a period's. */
+function nextPeriod(key: string): string | null {
+  const weekly = WEEK_KEY.exec(key)
+  if (weekly) {
+    const monday = mondayOf(Number(weekly[1]), Number(weekly[2])).getTime() + 7 * DAY_MS
+    // A week belongs to the year its Thursday is in.
+    const year = new Date(monday + 3 * DAY_MS).getUTCFullYear()
+    const week = Math.round((monday - mondayOf(year, 1).getTime()) / (7 * DAY_MS)) + 1
+    return `${year}-W${String(week).padStart(2, '0')}`
+  }
+  const monthly = MONTH_KEY.exec(key)
+  if (monthly) {
+    const [year, month] = [Number(monthly[1]), Number(monthly[2])]
+    return month === 12
+      ? `${year + 1}-01`
+      : `${monthly[1]}-${String(month + 1).padStart(2, '0')}`
+  }
+  return YEAR_KEY.test(key) ? String(Number(key) + 1).padStart(4, '0') : null
+}
+
+/**
+ * Every period from the first key to the last. The backend answers only for the ones with a
+ * game in them, and an axis built from those puts March right after January.
+ */
+export function everyPeriod(keys: readonly string[]): string[] {
+  const last = keys[keys.length - 1]
+  if (last === undefined) return []
+  const all = [keys[0]!]
+  while (all[all.length - 1] !== last) {
+    const next = nextPeriod(all[all.length - 1]!)
+    // A key this does not know, or one that never reaches the last, is drawn as it came.
+    if (next === null || next > last) return [...keys]
+    all.push(next)
+  }
+  return all
+}
+
+/**
+ * A `rating_trend` bucket key as a tick: `2026-W38` -> the week's Monday in the reader's
+ * date format, `2016-12` -> `Dec 2016` (`writeMonth`), a year as it is.
+ */
+export function periodLabel(key: string, format: DateFormat): string {
+  const weekly = WEEK_KEY.exec(key)
+  if (weekly) {
+    const monday = mondayOf(Number(weekly[1]), Number(weekly[2]))
+    return writeDayMonth(
+      new Date(monday.getUTCFullYear(), monday.getUTCMonth(), monday.getUTCDate()),
+      format,
+    )
+  }
+  const monthly = MONTH_KEY.exec(key)
   if (monthly) return writeMonth(new Date(Number(monthly[1]), Number(monthly[2]) - 1, 1))
   return key
+}
+
+/**
+ * Round ticks from at or under `low` to at or over `high`, about `count` steps of them. The
+ * chart's domain is their two ends, so the top line is always a labelled one.
+ */
+export function axisTicks(low: number, high: number, count = 3): number[] {
+  const raw = (high - low) / count || Math.max(Math.abs(high), 1) / count
+  const size = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].map((each) => each * size).find((each) => each >= raw * 0.999)!
+  const first = Math.floor(low / step + 1e-9)
+  const last = Math.max(Math.ceil(high / step - 1e-9), first + 1)
+  return Array.from({ length: last - first + 1 }, (_, index) =>
+    Number(((first + index) * step).toFixed(6)),
+  )
 }
 
 /** `"07"` (a `performance_by_hour` key) -> `07:00`. */

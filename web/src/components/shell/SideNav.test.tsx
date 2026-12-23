@@ -427,11 +427,13 @@ describe('one lit row', () => {
     expect(screen.getByRole('link', { name: 'Stats' }).className).not.toMatch(/hover:bg-/)
   })
 
-  it('lights the report under Stats, and Stats itself once folded to icons', async () => {
+  it('lights Stats itself, one page with nothing under it, open and folded', async () => {
     const user = userEvent.setup()
+    // A link from when the page was four reports still opens it.
     draw({ path: '/stats?report=clock' })
     expect(lit()).toHaveLength(1)
-    expect(lit()[0]).toHaveTextContent('Clock behaviour')
+    expect(lit()[0]).toHaveTextContent('Stats')
+    expect(screen.queryByRole('link', { name: 'Clock behaviour' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Collapse the navigation' }))
     expect(lit()).toHaveLength(1)
@@ -1018,15 +1020,6 @@ describe('the fit at 1920×1080', () => {
     expect(middle).toHaveClass('overflow-y-auto', 'flex-1', 'min-h-0')
     expect(middle.previousElementSibling).toHaveClass('flex-none')
     expect(middle.nextElementSibling).toHaveClass('flex-none')
-  })
-
-  it("keeps a Stats page's collection when the rail switches report", () => {
-    draw({ path: '/stats?collection=7&report=clock' })
-
-    expect(screen.getByRole('link', { name: 'Blunder taxonomy' })).toHaveAttribute(
-      'href',
-      '/stats?report=blunders&collection=7',
-    )
   })
 })
 
