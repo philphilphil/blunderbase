@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 
 import { featureOn } from '@/lib/api/appSettings'
 import { useAppSettings } from '@/lib/api/queries'
+import { inDesktopShell } from '@/lib/desktop/shell'
 
 /**
  * Which optional features the owner has switched on under Settings › General › Features.
@@ -18,7 +19,11 @@ import { useAppSettings } from '@/lib/api/queries'
  */
 export function useFeatures() {
   const data = useAppSettings().data
+  // A link to a note would open only on the machine it was copied on, so the desktop app has
+  // no note sharing, whatever a library restored from a server says about the switches.
+  const desktop = inDesktopShell()
   return useMemo(() => {
+    const noteSharing = !desktop && featureOn(data, 'note_sharing_enabled')
     return {
       loaded: data !== undefined,
       correspondence: featureOn(data, 'correspondence_enabled'),
@@ -27,8 +32,11 @@ export function useFeatures() {
       assistant: featureOn(data, 'assistant_enabled'),
       // Also whether the Board's position panel has a Repertoire section.
       repertoire: featureOn(data, 'repertoire_enabled'),
+      noteSharing,
+      // The second step of sharing, never on without the first, as on the server.
+      notePreviews: noteSharing && featureOn(data, 'note_previews_enabled'),
     }
-  }, [data])
+  }, [data, desktop])
 }
 
 export type Features = ReturnType<typeof useFeatures>

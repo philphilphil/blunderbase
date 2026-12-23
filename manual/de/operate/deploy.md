@@ -9,12 +9,16 @@ nicht angemeldet. (Ein privates Netz ganz ohne TLS ist der eine Fall, in dem sta
 
 ```
 Browser    ─┐
-            ├─▶ Proxy :443 ──▶ blunderbase :8765 ──▶ /  /api  /events  /mcp
+            ├─▶ Proxy :443 ──▶ blunderbase :8765 ──▶ /  /api  /events  /mcp  /s/
 MCP-Client ─┘
 ```
 
 Veröffentliche den Port des Containers nur auf Loopback und lass den Proxy ihn dort
 erreichen.
+
+Unter `/s/` liegen die Links zum [Teilen von Notizen](../guide/notes.md#share-a-note). Ist
+die Linkvorschau an, antworten sie ohne Passwort. Ein Proxy, der eine eigene Anmeldung vor
+alles setzt, muss `/s/` also durchlassen, sonst bekommen Chat-Apps keine Karte.
 
 ## Drei Regeln { #three-rules }
 
@@ -190,7 +194,8 @@ Rolle.
 `BLUNDERBASE_PUBLIC_URL` ist die Adresse, unter der diese Installation von außen erreicht
 wird. Sie wird in die `runner.yaml` geschrieben, die beim Anlegen eines Runners
 herauskommt; ohne sie kann der Server nur aus der Anfrage raten, die er gerade beantwortet.
-Setz sie auf die URL des Proxys. Die Verbindung des Runners trägt in jedem Frame ein
+Sie ist auch die Adresse in der [Linkvorschau](../guide/notes.md#share-a-note). Setz sie
+auf die URL des Proxys. Die Verbindung des Runners trägt in jedem Frame ein
 Bearer-Token, sie sollte also `https://` sein, und der Runner leitet `wss://` daraus ab.
 Siehe [Remote Runner](runners.md). Ein Server, der nur auf Loopback lauscht – ein
 Quellcode-Checkout mit dem voreingestellten `BLUNDERBASE_HOST` und dem Proxy auf derselben

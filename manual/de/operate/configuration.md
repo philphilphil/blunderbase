@@ -40,7 +40,7 @@ nicht ab dem nächsten Neustart. Siehe [Analyse](../guide/analysis.md) und
 |---|---|---|
 | `BLUNDERBASE_HOST` | `127.0.0.1` | Woran `serve` bindet. Das Docker-Image startet mit `0.0.0.0` |
 | `BLUNDERBASE_PORT` | `8765` | Der Port, an den `serve` bindet – für die Web-App, die API und `/mcp` gleichermaßen |
-| `BLUNDERBASE_PUBLIC_URL` | leer | Wie diese Installation von außen erreicht wird. Wird in die `runner.yaml` geschrieben, die beim Anlegen eines Runners herauskommt; leer heißt, die anfragende Herkunft wird genommen. Trag hier die URL des Proxys ein. Siehe [Hinter einem Proxy](deploy.md) |
+| `BLUNDERBASE_PUBLIC_URL` | leer | Wie diese Installation von außen erreicht wird. Wird in die `runner.yaml` geschrieben, die beim Anlegen eines Runners herauskommt; leer heißt, die anfragende Herkunft wird genommen. Sie ist auch die Adresse in der [Linkvorschau](../guide/notes.md#share-a-note). Trag hier die URL des Proxys ein. Siehe [Hinter einem Proxy](deploy.md) |
 
 ## Analyse { #analysis }
 

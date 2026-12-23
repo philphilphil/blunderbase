@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { NoteResponse } from '@/lib/api/types'
 
@@ -7,8 +7,10 @@ import {
   explorerHref,
   gameHref,
   gameLabel,
+  gameNoteLink,
   lineText,
   noteHref,
+  notesPageLink,
   oneLine,
   notePlyLabel,
   originLabel,
@@ -109,6 +111,48 @@ describe('where a note came from', () => {
     )
     expect(reachLabel(note({ id: 4, position_reference_games: 1 }))).toBe('In 1 model game')
     expect(reachLabel(note({ id: 5 }))).toBeNull()
+  })
+})
+
+describe('the links a note is shared by', () => {
+  beforeEach(() => vi.stubGlobal('window', { location: { origin: 'https://chess.example' } }))
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('leads to the note on the Notes page', () => {
+    expect(notesPageLink(note({ id: 12, game_id: 7, ply: 24 }), false)).toBe(
+      'https://chess.example/notes?note=12',
+    )
+  })
+
+  it('leads into the game: at the move, in the variation, and always naming the note', () => {
+    expect(gameNoteLink(note({ id: 12, game_id: 7, ply: 24 }), false)).toBe(
+      'https://chess.example/games/7?ply=24&note=12',
+    )
+    expect(gameNoteLink(note({ id: 12, game_id: 7, ply: 24, line_id: 3 }), false)).toBe(
+      'https://chess.example/games/7?ply=24&line=3&note=12',
+    )
+    // The starting position, and the game entire: no move to name, so the note is all there is.
+    expect(gameNoteLink(note({ id: 12, game_id: 7, ply: 0 }), false)).toBe(
+      'https://chess.example/games/7?note=12',
+    )
+    expect(gameNoteLink(note({ id: 12, game_id: 7 }), false)).toBe(
+      'https://chess.example/games/7?note=12',
+    )
+    expect(gameNoteLink(note({ id: 12 }), false)).toBe('https://chess.example/notes?note=12')
+  })
+
+  it('is the signed address with previews on, and nothing at all until that is there', () => {
+    const signed = note({ id: 12, game_id: 7, ply: 24, share_url: '/s/12-Ab3' })
+    expect(notesPageLink(signed, true)).toBe('https://chess.example/s/12-Ab3')
+    expect(gameNoteLink(signed, true)).toBe('https://chess.example/s/12-Ab3/game')
+    // The server's public address wins over the origin this browser happens to use.
+    const outside = note({ id: 12, game_id: 7, share_url: 'https://public.example/s/12-Ab3' })
+    expect(notesPageLink(outside, true)).toBe('https://public.example/s/12-Ab3')
+    expect(gameNoteLink(outside, true)).toBe('https://public.example/s/12-Ab3/game')
+    for (const share_url of [undefined, null]) {
+      expect(notesPageLink(note({ id: 12, game_id: 7, share_url }), true)).toBeNull()
+      expect(gameNoteLink(note({ id: 12, game_id: 7, share_url }), true)).toBeNull()
+    }
   })
 })
 

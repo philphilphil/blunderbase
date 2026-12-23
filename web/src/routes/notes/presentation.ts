@@ -109,6 +109,39 @@ export function gameHref(note: NoteResponse): string | null {
   return `/games/${note.game_id}${query ? `?${query}` : ''}`
 }
 
+/**
+ * The link the icon on the Notes page copies: this note, on that page.
+ *
+ * Whole, with the origin, because it is pasted somewhere else. `previews` is whether link
+ * previews are on, and then the address is the signed one the server hands out with the note.
+ * Null while the note has not brought it yet: the caller waits rather than copy the plain
+ * address, which would lead to the same note but show no preview.
+ */
+export function notesPageLink(note: NoteResponse, previews: boolean): string | null {
+  // A path, or whole where the server was told its public address: then that one counts, as
+  // the origin in this browser may be one that only the owner's network knows.
+  if (previews) {
+    return note.share_url ? new URL(note.share_url, window.location.origin).href : null
+  }
+  return `${window.location.origin}/notes?note=${note.id}`
+}
+
+/**
+ * The link the icon in a game copies: that game, at the move and in the variation the note
+ * was written on (`gameHref`), naming the note as well. The name is what picks it out where
+ * two notes share a position, and all there is to go by for a note on the game entire.
+ * `previews` and null are as for `notesPageLink`, which also answers for a note of no game.
+ */
+export function gameNoteLink(note: NoteResponse, previews: boolean): string | null {
+  if (previews) {
+    const link = notesPageLink(note, true)
+    return link && `${link}/game`
+  }
+  const address = gameHref(note)
+  if (address === null) return notesPageLink(note, false)
+  return `${window.location.origin}${address}${address.includes('?') ? '&' : '?'}note=${note.id}`
+}
+
 /** The opening explorer rooted at a position: every game through it, and how they went. */
 export function explorerHref(fen: string | null | undefined): string | null {
   return fen ? `/explorer?fen=${encodeURIComponent(fen)}` : null

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Providers } from '@/app/Providers'
 import { usePageChrome } from '@/components/shell/PageChrome'
+import { queryKeys } from '@/lib/api/keys'
 import type {
   GameDetail,
   LineResponse,
@@ -401,10 +402,15 @@ function ChromeProbe() {
   )
 }
 
-function renderPage(entry: string | { pathname: string; state: unknown } = '/games/14') {
+function renderPage(
+  entry: string | { pathname: string; state: unknown } = '/games/14',
+  /** The game as an earlier visit left it in the cache: drawn at once, and asked for again. */
+  cached?: GameDetail,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0, staleTime: 0 } },
   })
+  if (cached) client.setQueryData(queryKeys.gameDetail(14, { notes: true }), cached)
   const view = render(
     <Providers client={client}>
       <ChromeProbe />
@@ -3007,5 +3013,193 @@ describe('GamePage notes', () => {
     await screen.findByText('Scandinavian Defense')
     await waitFor(() => expect(screen.getByText('ply 2 / 4')).toBeInTheDocument())
   })
+})
 
+/**
+ * Arriving by a copied link to a note (`&note=`). The board goes where the link says, as for
+ * any link; what is tested here is that the composer then stands on *that* note, that it is
+ * shown rather than opened, and that nothing pulls a reader who has already moved on.
+ */
+describe('GamePage reached by a link to a note', () => {
+  const own = (id: number, text: string, over: Record<string, unknown> = {}) =>
+    ({
+      id,
+      text,
+      tags: [],
+      scope: 'game',
+      source: 'web',
+      created_at: `2026-08-${String(id).padStart(2, '0')}T10:00:00Z`,
+      updated_at: `2026-08-${String(id).padStart(2, '0')}T10:00:00Z`,
+      ...over,
+    }) as NoteResponse
+  /** Two on one position, of which the newest is the one the box picks by itself. */
+  const OLDER = own(10, 'The queen comes out too early.', { ply: 4 })
+  const NEWER = own(11, 'Develop with tempo here.', { ply: 4 })
+  const WHOLE = own(12, 'Played this on two hours of sleep.')
+  const ON_LINE = own(13, 'This is the whole point of the Caro.', { ply: 2, line_id: 7 })
+  const WITH_NOTES = {
+    ...DETAIL,
+    notes: [...DETAIL.notes!, OLDER, NEWER, WHOLE, { ...ON_LINE, scope: 'line' }],
+  } as GameDetail
+  const PINNED: LineResponse = {
+    id: 7,
+    game_id: 14,
+    base_ply: 1,
+    moves: ['c7c6', 'd2d4'],
+    sans: ['c6', 'd4'],
+    notes: [ON_LINE],
+    created_at: '2026-08-01T09:00:00Z',
+    updated_at: '2026-08-01T09:00:00Z',
+  }
+
+  const text = () => screen.getByLabelText('Note text')
+  const loaded = () => screen.findByText('Scandinavian Defense')
+
+  /** The answer to one request held back until `arrive`, everything else as usual. */
+  function hold(path: string, overrides: Record<string, unknown>) {
+    const usual = stubFetch(overrides)
+    let arrive = () => {}
+    const held = new Promise<void>((resolve) => (arrive = resolve))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).split('?')[0]!.endsWith(path)) await held
+        return usual(input, init)
+      }),
+    )
+    return () => act(async () => arrive())
+  }
+
+  it('stands on the note named, not on the newest of its position, and does not open it', async () => {
+    vi.stubGlobal('fetch', stubFetch({ '/games/14': WITH_NOTES }))
+    renderPage('/games/14?ply=4&note=10')
+    await loaded()
+
+    expect(screen.getByText('ply 4 / 4')).toBeInTheDocument()
+    await waitFor(() => expect(text()).toHaveValue(OLDER.text))
+    expect(screen.getByTestId('note-composer')).toHaveAttribute('data-state', 'closed')
+    expect(text()).not.toHaveFocus()
+  })
+
+  it('stands on the note of a variation, inside it', async () => {
+    lineRows = [PINNED]
+    vi.stubGlobal('fetch', stubFetch({ '/games/14': WITH_NOTES }))
+    renderPage('/games/14?ply=2&line=7&note=13')
+    await loaded()
+
+    await waitFor(() => expect(screen.getByText('analysis +1')).toBeInTheDocument())
+    await waitFor(() => expect(text()).toHaveValue(ON_LINE.text))
+  })
+
+  it('points the box at the game for a note on the game entire, until the board moves', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal('fetch', stubFetch({ '/games/14': WITH_NOTES }))
+    renderPage('/games/14?note=12')
+    await loaded()
+
+    await waitFor(() => expect(text()).toHaveValue(WHOLE.text))
+    expect(text()).not.toHaveFocus()
+    // Read once: the first step is about the board again.
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
+    expect(text()).toHaveValue('')
+  })
+
+  it('does not let its own seek undo that, should the link name a move as well', async () => {
+    vi.stubGlobal('fetch', stubFetch({ '/games/14': WITH_NOTES }))
+    renderPage('/games/14?ply=4&note=12')
+    await loaded()
+
+    await waitFor(() => expect(text()).toHaveValue(WHOLE.text))
+    expect(screen.getByText('ply 4 / 4')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['nobody wrote', 999],
+    ['belongs to another game', 4],
+  ])('ignores a note that %s, and still opens on the move', async (_which, id) => {
+    vi.stubGlobal('fetch', stubFetch({ '/games/14': WITH_NOTES }))
+    renderPage(`/games/14?ply=1&note=${id}`)
+    await loaded()
+
+    await waitFor(() => expect(screen.getByText('ply 1 / 4')).toBeInTheDocument())
+    expect(text()).toHaveValue('')
+  })
+
+  it('waits for a note the cached game does not have yet', async () => {
+    const arrive = hold('/games/14', { '/games/14': WITH_NOTES })
+    renderPage('/games/14?note=12', DETAIL)
+    await loaded()
+    expect(text()).toHaveValue('')
+
+    await arrive()
+    await waitFor(() => expect(text()).toHaveValue(WHOLE.text))
+  })
+
+  it.each([
+    ['moved the board', '{ArrowRight}{ArrowLeft}'],
+    ['gone to the composer', 'n'],
+  ])('leaves a reader alone who has %s before the note came', async (_what, keys) => {
+    const user = userEvent.setup()
+    const arrive = hold('/games/14', { '/games/14': WITH_NOTES })
+    renderPage('/games/14?note=12', DETAIL)
+    await loaded()
+    await user.keyboard(keys)
+
+    await arrive()
+    // The notes are in — the tab lists it — and the box has not turned to it.
+    await screen.findByText(WHOLE.text)
+    expect(text()).toHaveValue('')
+  })
+
+  it('does not pull a reader into a variation that arrives after they have moved', async () => {
+    const user = userEvent.setup()
+    lineRows = [PINNED]
+    const arrive = hold('/games/14/lines', { '/games/14': WITH_NOTES })
+    renderPage('/games/14?ply=2&line=7&note=13')
+    await loaded()
+    await user.keyboard('{ArrowRight}')
+
+    await arrive()
+    await screen.findByTestId('kept-variation')
+    expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
+  })
+
+  describe('on a phone', () => {
+    beforeEach(() => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === MOBILE_QUERY,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }))
+      vi.stubGlobal('fetch', stubFetch({ '/games/14': WITH_NOTES }))
+    })
+    const panel = (name: RegExp) =>
+      within(screen.getByRole('tablist', { name: 'Game panels' })).getByRole('tab', { name })
+
+    it.each([
+      ['on a move', '/games/14?ply=4&note=10', OLDER.text],
+      ['on the game entire', '/games/14?note=12', WHOLE.text],
+    ])('turns to the Notes tab for a note %s, without the keyboard', async (_what, link, words) => {
+      renderPage(link)
+      await waitFor(() => expect(panel(/^Notes/)).toHaveAttribute('aria-selected', 'true'))
+      expect(text()).toHaveValue(words)
+      expect(text()).not.toHaveFocus()
+    })
+
+    it('stays on the moves for a note that is not there', async () => {
+      renderPage('/games/14?ply=4&note=999')
+      await screen.findByRole('tab', { name: 'Moves' })
+      // Long enough for the lines to have answered too, which is when it is given up.
+      await waitFor(() =>
+        expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/lines'))).toBe(true),
+      )
+      expect(panel(/^Moves/)).toHaveAttribute('aria-selected', 'true')
+    })
+  })
 })

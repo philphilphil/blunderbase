@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -84,6 +84,9 @@ const LINKED: NoteResponse = {
   updated_at: '2026-08-01T10:00:00Z',
 }
 
+/** What `GET /settings` answers: nothing switched on, unless a test does. */
+let settings: Record<string, number>
+
 function stubFetch() {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
@@ -92,6 +95,7 @@ function stubFetch() {
       const sent = JSON.parse(String(init?.body)) as { text?: string }
       return json(200, { ...NOTES[0], text: sent.text ?? NOTES[0]!.text })
     }
+    if (path.endsWith('/settings')) return json(200, settings)
     if (path.endsWith('/notes/tags')) return json(200, TAGS)
     if (path.endsWith('/notes/export')) {
       return new Response('# notes', {
@@ -147,6 +151,7 @@ function draw(entry = '/notes') {
 }
 
 beforeEach(() => {
+  settings = { maia_target_elo: 1500 }
   vi.stubGlobal('WebSocket', FakeSocket)
   vi.stubGlobal('localStorage', memoryStorage())
   stubFetch()
@@ -305,6 +310,50 @@ describe('NotesPage', () => {
       expect(String(written[0]![0])).toContain('/notes/1')
     })
     await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Note' })).toBeNull())
+  })
+
+  it('has no link icon until note sharing is on, and then keeps it while rewriting', async () => {
+    const user = userEvent.setup()
+    draw()
+    await screen.findByText('Loose thought about rook endings.')
+    expect(screen.queryByRole('button', { name: 'Copy link to this note' })).toBeNull()
+    cleanup()
+
+    settings = { maia_target_elo: 1500, note_sharing_enabled: 1 }
+    const copied: string[] = []
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text: string) => void copied.push(text) },
+    })
+    draw()
+    await screen.findByText('Loose thought about rook endings.')
+    const card = within(document.querySelector<HTMLElement>('[data-note-id="2"]')!)
+    await card.findByRole('button', { name: 'Copy link to this note' })
+
+    // Rewriting takes the pencil and the bin away and leaves the link, which is to the note.
+    await user.click(card.getByRole('button', { name: 'Rewrite this note' }))
+    expect(card.queryByRole('button', { name: 'Forget this note' })).toBeNull()
+    await user.type(card.getByRole('textbox', { name: 'Note' }), ' And pawns.')
+    await user.click(card.getByRole('button', { name: 'Copy link to this note' }))
+
+    await waitFor(() => expect(copied).toEqual([`${window.location.origin}/notes?note=2`]))
+    expect(card.getByRole('textbox', { name: 'Note' })).toHaveValue(
+      'Loose thought about rook endings. And pawns.',
+    )
+  })
+
+  it('leaves the tools of a closed row as they are, and has the link in the open note', async () => {
+    const user = userEvent.setup()
+    settings = { maia_target_elo: 1500, note_sharing_enabled: 1 }
+    window.localStorage.setItem(NOTE_VIEW_KEY, 'list')
+    resetNoteView()
+    draw()
+    await screen.findByText('Loose thought about rook endings.')
+    const row = within(document.querySelector<HTMLElement>('[data-note-row="2"]')!)
+    expect(row.queryByRole('button', { name: 'Copy link to this note' })).toBeNull()
+
+    await user.click(row.getByRole('button', { name: /Loose thought/ }))
+    expect(await row.findByRole('button', { name: 'Copy link to this note' })).toBeEnabled()
   })
 
   it('re-asks with the tag when a tag chip is clicked', async () => {

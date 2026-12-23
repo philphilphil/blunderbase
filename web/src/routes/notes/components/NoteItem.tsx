@@ -35,6 +35,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { MiniBoard } from '@/components/board/MiniBoard'
+import { CopyNoteLink } from '@/components/notes/CopyNoteLink'
 import { Readout } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { TextLink } from '@/components/ui/text-link'
@@ -159,37 +160,47 @@ export function NoteItem({
         <Readout num title={t`written ${when}`}>
           {relative(note.created_at)}
         </Readout>
-        {editing ? null : (
-          // Ghost icons: a face on two tools repeated on every card would be a wall of
-          // buttons. The negative margin keeps their 24px target from growing the line;
-          // `ml-auto` keeps them at the right edge when a narrow card wraps them.
-          <span className="-my-1 ml-auto flex items-center">
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              onClick={() => setEditing(true)}
-              aria-label={t`Rewrite this note`}
-              title={t`Rewrite this note`}
-              className="text-dim"
-            >
-              <Pencil className="size-3.5" aria-hidden />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              onClick={() => setConfirming((was) => !was)}
-              aria-label={t`Forget this note`}
-              aria-expanded={confirming}
-              title={t`Forget this note`}
-              className={cn(
-                'hover:not-disabled:text-blunder',
-                confirming ? 'text-blunder' : 'text-dim',
-              )}
-            >
-              <Trash2 className="size-3.5" aria-hidden />
-            </Button>
-          </span>
-        )}
+        {/* Ghost icons: a face on tools repeated on every card would be a wall of buttons.
+            The negative margin keeps their 24px target from growing the line; `ml-auto`
+            keeps them at the right edge when a narrow card wraps them. The link stays while
+            the note is being rewritten: it leads to the note, not to its words. */}
+        <span className="-my-1 ml-auto flex items-center empty:hidden">
+          <CopyNoteLink
+            note={note}
+            place="notes"
+            variant="ghost"
+            size="icon-xs"
+            className="text-dim"
+          />
+          {editing ? null : (
+            <>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => setEditing(true)}
+                aria-label={t`Rewrite this note`}
+                title={t`Rewrite this note`}
+                className="text-dim"
+              >
+                <Pencil className="size-3.5" aria-hidden />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => setConfirming((was) => !was)}
+                aria-label={t`Forget this note`}
+                aria-expanded={confirming}
+                title={t`Forget this note`}
+                className={cn(
+                  'hover:not-disabled:text-blunder',
+                  confirming ? 'text-blunder' : 'text-dim',
+                )}
+              >
+                <Trash2 className="size-3.5" aria-hidden />
+              </Button>
+            </>
+          )}
+        </span>
       </div>
     ),
 

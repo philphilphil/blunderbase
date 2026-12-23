@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { detectPlatform, installDesktopShell } from './shell'
+import { detectPlatform, inDesktopShell, installDesktopShell } from './shell'
 
 const MAC_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)'
@@ -54,11 +54,13 @@ describe('installDesktopShell', () => {
   it('does nothing without a bridge by default (the test page has none)', () => {
     expect(installDesktopShell()).toBe(false)
     expect(document.documentElement.hasAttribute('data-shell')).toBe(false)
+    expect(inDesktopShell()).toBe(false)
   })
 
   it('marks the document with the shell and the platform when the bridge is there', () => {
     expect(installDesktopShell(true, document, nav('Win32', WINDOWS_UA, 'Windows'))).toBe(true)
     expect(document.documentElement.getAttribute('data-shell')).toBe('desktop')
+    expect(inDesktopShell()).toBe(true)
     expect(document.documentElement.getAttribute('data-platform')).toBe('windows')
   })
 

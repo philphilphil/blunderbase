@@ -250,6 +250,10 @@ einem anderen Zug gehst. Bei einer Partie, die nicht in deiner Bibliothek ist, s
 stattdessen eine Zeile, die das sagt, und der Reiter **Notizen** erklärt, warum. Auf dem
 Handy steht das Feld am Fuß des Reiters **Notizen**.
 
+Ist das Feld schmal, steht statt **Notiz speichern** nur ein Häkchen da. Ist **Notizen teilen** eingeschaltet, hat das offene Feld einer gespeicherten Notiz neben
+dem Papierkorb ein Link-Symbol. Es kopiert einen Link zu dieser Partie bei genau diesem Zug
+oder dieser Variante – siehe [Eine Notiz teilen](notes.md#share-a-note).
+
 Nicht jeder Gedanke gehört zu einem Feld. „Unausgeschlafen gespielt“, „der Plan war von der
 Eröffnung an falsch“ – das ist über die Partie, und im ersten Zug geschrieben käme es in
 jeder Partie wieder, die genauso begonnen hat. Deshalb gehört die erste Zeile im Reiter

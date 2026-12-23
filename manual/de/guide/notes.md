@@ -60,6 +60,41 @@ vergessen**, **Öffnen, wo diese Notiz geschrieben wurde** und
 **Nur Notizen zu Partien gegen … zeigen** mit dem Namen des Gegners. Über markiertem Text und in einer Notiz, die du
 gerade umschreibst, behält der Rechtsklick sein gewohntes **Kopieren** und **Einsetzen**.
 
+## Eine Notiz teilen { #share-a-note }
+
+Ist **Notizen teilen** unter [Funktionen](settings.md#features) eingeschaltet, hat eine
+Notiz neben dem Stift ein Link-Symbol: **Link zu dieser Notiz kopieren**. Danach meldet das
+Symbol **Link kopiert**, und du fügst den Link ein, wo du ihn haben willst. In der Tabelle
+klappst du die Notiz vorher auf. Eine Notiz auf dem Partie-Bildschirm hat dasselbe Symbol,
+siehe [Eine Partie analysieren](game.md#write-a-note). Im Explorer, auf dem Brett und in
+Fernschachpartien gibt es keines, in der Desktop-App auch nicht.
+
+Der Link öffnet die Notiz dort, wo du ihn kopiert hast: auf der Notizseite kopiert die
+Notizseite mit dieser Notiz, in einer Partie kopiert diese Partie beim Zug oder bei der
+Variante der Notiz. Zum Öffnen braucht man dein Passwort, wie für den Rest von
+Blunderbase.
+
+### Linkvorschau { #link-previews }
+
+Schaltest du zusätzlich **Linkvorschau** ein, kopiert dasselbe Symbol einen anderen Link.
+Chat-Apps zeigen ihn als Karte mit dem Brett, dem Zug und dem Anfang der Notiz; eine Notiz
+zur ganzen Partie hat kein Brett. Öffnest du den Link angemeldet, landest du wie bisher bei
+der Notiz oder der Partie. Alle anderen bekommen eine kleine Seite zum Lesen mit dieser
+Notiz, ihrem Zug und ihrer Stellung. Sie nennt keine Spielernamen und führt nirgendwo
+weiter.
+
+Dabei gilt:
+
+- Wer den Link hat, kann die Notiz lesen, und zwar in ihrem jetzigen Stand, spätere
+  Änderungen eingeschlossen.
+- Einen einzelnen Link kannst du nicht zurückziehen, außer du löschst die Notiz. Schaltest
+  du **Linkvorschau** aus, gilt das für alle.
+- Eine Chat-App behält eine Karte, die sie schon geholt hat, unter Umständen auch danach.
+- Die Vorschau funktioniert nur, wenn dein Server aus dem Internet erreichbar ist. Bei
+  einer Installation hinter einem Proxy setzt du
+  [`BLUNDERBASE_PUBLIC_URL`](../operate/deploy.md#settings-worth-knowing):
+  Kopierte Links beginnen dann mit dieser Adresse, auch wenn du sie im Heimnetz kopierst.
+
 ## Notizen exportieren { #export-notes }
 
 **Exportieren** oben rechts gibt alles aus, was die aktuellen Filter zeigen. Wähle

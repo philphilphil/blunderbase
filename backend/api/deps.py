@@ -37,6 +37,22 @@ def event_broker(request: Request) -> EventBroker:
     return request.app.state.events
 
 
+def server_url(request: Request) -> str:
+    """This server's own address, with no slash at the end: what the deployment calls itself.
+
+    For the few things that leave with an absolute address in them: a `runner.yaml`, a link
+    preview. `public_url` when it is configured, because a server behind a proxy has no way
+    of knowing its own name; otherwise the origin this very request arrived on, which is at
+    least an address that reached it once.
+    """
+    return public_url(request) or f"{request.url.scheme}://{request.url.netloc}"
+
+
+def public_url(request: Request) -> str:
+    """The configured public address with no slash at the end, empty where nobody set one."""
+    return request.app.state.settings.public_url.strip().rstrip("/")
+
+
 def wake_workers(request: Request) -> None:
     """Nudge the analysis workers after something was enqueued.
 

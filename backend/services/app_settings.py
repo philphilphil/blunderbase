@@ -5,8 +5,9 @@ boot (`backend/config.py`). These are not: they are the ones a person changes wh
 app is running and expects to take effect on the next thing they click, so they live in
 the database and are read where they are used rather than cached in the process.
 
-There are twenty-three of them, in nine groups, plus four rows that are not settings at all
-(`queue_paused`, `tour_seen`, `engine_discovery_done` and `game_columns`, at the bottom).
+There are twenty-five of them, in nine groups, plus five rows that are not settings at all
+(`queue_paused`, `tour_seen`, `engine_discovery_done`, `game_columns` and `note_link_secret`,
+at the bottom).
 
 **The Maia levels.** The ratings every Maia question is asked at — the ratings the owner
 is playing towards and the ones they want to contrast with, not the one they have. Batch
@@ -84,6 +85,11 @@ every request to `/mcp`, so the switch takes effect without a restart. The third
 `repertoire_enabled`, hides the repertoire's page and its section of the Board's position
 panel (`services.position_knowledge` reads no tree while it is off); an installation that
 already held a repertoire move has it switched on by migration `0038_repertoire_switch`.
+The last two belong together: `note_sharing_enabled` puts a copy-link button on notes, and
+`note_previews_enabled` makes those links public ones that show the note without the
+password (`services.note_links`). The second means nothing while the first is off, which
+`get_note_previews_enabled` answers for both. Off everywhere, upgrades included: opening a
+note to whoever holds its link is only ever the owner's own decision.
 
 **How many engine processes this host runs at once** — `analysis_concurrency`, the one cap
 the analysis workers, the analysis boards and the correspondence searches on this host all
@@ -141,6 +147,11 @@ choice that had not been made. Only the shape is checked here — which ids exis
 app's column list, and an id this build does not know is kept in its place, so a tab left
 open across an upgrade cannot lose a newer column's position by saving.
 
+**What signs the links to notes** — `note_link_secret`, a random value written the first
+time a public link is made (`services.note_links`). A credential like the Lichess token:
+outside `SETTINGS` and outside `replace`, so saving the settings cannot invalidate every
+link ever sent, and no surface shows it.
+
 A value outside what a setting can mean is clamped, never refused: an owner aiming at 2200
 gets Maia's top level rather than a form that will not save. The one exception is the
 ordering of the three thresholds, because there is no clamp that rescues an inaccuracy
@@ -155,6 +166,7 @@ effect on the next restart would not be a setting anyone could use.
 from __future__ import annotations
 
 import re
+import secrets
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal
@@ -211,6 +223,11 @@ ASSISTANT_ENABLED = "assistant_enabled"
 # its MCP tools. A flag for the reason the other two are: most owners keep their openings
 # in an app that drills them, and should not be shown a second place to put them.
 REPERTOIRE_ENABLED = "repertoire_enabled"
+# Links to notes: the copy button, and under it whether a copied link shows the board and
+# the note to somebody without the password. Two flags because the second gives something
+# away and the first does not.
+NOTE_SHARING_ENABLED = "note_sharing_enabled"
+NOTE_PREVIEWS_ENABLED = "note_previews_enabled"
 # Engine processes this host may run at once — passes, boards and correspondence searches
 # together. Applied live (a save resizes the running workers) and overridden by the
 # environment variable of the same name; see the module docstring.
@@ -259,6 +276,10 @@ ENGINE_DISCOVERY_DONE = "engine_discovery_done"
 # `replace` rewrites every key it knows, so a member would be wiped by the next save of the
 # Analysis pass page; and it is a list of names, not a number with a clamp.
 GAME_COLUMNS = "game_columns"
+# The key every public note link is signed with (`services.note_links`). Outside `SETTINGS`
+# for the reason the Lichess token is — a credential, never answered to anybody — and
+# because a save that cleared it would break every link already sent.
+NOTE_LINK_SECRET = "note_link_secret"
 
 ROLE_KEYS: dict[EngineRole, str] = {
     EngineRole.ANALYSIS: ANALYSIS_ENGINE_ID,
@@ -305,6 +326,8 @@ CORRESPONDENCE_ENABLED_DEFAULT = 0
 # switch existed is turned on by its migration instead, so nobody loses a screen.
 ASSISTANT_ENABLED_DEFAULT = 0
 REPERTOIRE_ENABLED_DEFAULT = 0
+NOTE_SHARING_ENABLED_DEFAULT = 0
+NOTE_PREVIEWS_ENABLED_DEFAULT = 0
 # Three candidate moves is the shape of correspondence work: the question is which of a
 # handful of moves survives a week of looking, not what the single best move is.
 CORRESPONDENCE_MULTIPV_DEFAULT = 3
@@ -455,6 +478,20 @@ SETTINGS: tuple[Setting, ...] = (
     Setting(
         key=REPERTOIRE_ENABLED,
         default=REPERTOIRE_ENABLED_DEFAULT,
+        low=FLAG_OFF,
+        high=FLAG_ON,
+        whole=True,
+    ),
+    Setting(
+        key=NOTE_SHARING_ENABLED,
+        default=NOTE_SHARING_ENABLED_DEFAULT,
+        low=FLAG_OFF,
+        high=FLAG_ON,
+        whole=True,
+    ),
+    Setting(
+        key=NOTE_PREVIEWS_ENABLED,
+        default=NOTE_PREVIEWS_ENABLED_DEFAULT,
         low=FLAG_OFF,
         high=FLAG_ON,
         whole=True,
@@ -842,6 +879,54 @@ def set_game_columns(session: Session, value: Mapping[str, object] | None) -> di
     return get_game_columns(session)
 
 
+# 32 random bytes as `token_urlsafe` spells them. A row holding anything shorter was not
+# written here, and signing with it would make links somebody could forge.
+NOTE_LINK_SECRET_BYTES = 32
+NOTE_LINK_SECRET_LENGTH = 43
+
+
+def get_note_link_secret(session: Session) -> str | None:
+    """The key the note links are signed with, or None because no link was ever made.
+
+    The column rather than the row, so the answer is never the identity map's: the insert in
+    `ensure_note_link_secret` may have lost to another request's. A value that is no usable
+    key reads as none, so no link signed with it is ever accepted.
+    """
+    value = session.scalar(select(AppSetting.value).where(AppSetting.key == NOTE_LINK_SECRET))
+    if not isinstance(value, str) or len(value) < NOTE_LINK_SECRET_LENGTH:
+        return None
+    return value
+
+
+def ensure_note_link_secret(session: Session) -> str:
+    """The key the note links are signed with, made the first time it is asked for.
+
+    Insert-or-ignore and then read, rather than a read and an add: two first requests reach
+    the threadpool together, and both have to sign with the one key that was stored.
+    """
+    secret = get_note_link_secret(session)
+    if secret is not None:
+        return secret
+    session.execute(
+        sqlite_insert(AppSetting)
+        .values(
+            key=NOTE_LINK_SECRET,
+            value=secrets.token_urlsafe(NOTE_LINK_SECRET_BYTES),
+            updated_at=utcnow(),
+        )
+        .on_conflict_do_nothing(index_elements=[AppSetting.key])
+    )
+    session.commit()
+    secret = get_note_link_secret(session)
+    if secret is None:
+        # Only a row edited by hand gets here: the insert left it alone, and signing with it
+        # would make links somebody could forge.
+        raise SettingsError(
+            f"the app_settings row {NOTE_LINK_SECRET!r} holds no usable key; delete that row"
+        )
+    return secret
+
+
 def _flag(session: Session, key: str) -> bool:
     """One 0/1 setting as the bool its callers want, its default where no row says."""
     value = stored(session, key)
@@ -920,6 +1005,15 @@ def get_repertoire_enabled(session: Session) -> bool:
     The stored trees are untouched by the switch; off only stops showing them.
     """
     return _flag(session, REPERTOIRE_ENABLED)
+
+
+def get_note_previews_enabled(session: Session) -> bool:
+    """Whether a signed note link shows its note to somebody who is not signed in.
+
+    Both switches, because the second one means nothing on its own: turning note sharing
+    off closes every link already sent, whatever the switch below it was left at.
+    """
+    return _flag(session, NOTE_SHARING_ENABLED) and _flag(session, NOTE_PREVIEWS_ENABLED)
 
 
 def get_correspondence_multipv(session: Session) -> int:

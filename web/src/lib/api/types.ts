@@ -196,6 +196,15 @@ export interface AppSettings {
    */
   repertoire_enabled?: number | null
   /**
+   * Note sharing, 0 or 1 and off on a fresh installation: the icon on a saved note that
+   * copies a link to it. `note_previews_enabled` is the step above it and has an effect only
+   * while this is on too: the copied link is then the signed one the server draws a preview
+   * for (`NoteResponse.share_url`), readable without the password.
+   * Optional and carried by `completeUpdate` for the reason `correspondence_enabled` is.
+   */
+  note_sharing_enabled?: number | null
+  note_previews_enabled?: number | null
+  /**
    * Engine processes this host runs at once, 1 to 64 — passes, analysis boards and
    * correspondence searches together, applied live: a save resizes the running workers.
    * Null is the machine's cores minus two — and while `BLUNDERBASE_ANALYSIS_CONCURRENCY` is
@@ -1876,6 +1885,13 @@ export interface NoteResponse extends Extra {
   position_games?: number
   /** How many model games do — kept for study, outside the explorer's tree. */
   position_reference_games?: number
+  /**
+   * The signed public address of this note, `/s/<id>-<signature>`, with the server's public
+   * address in front where it was told one; `/game` after it is the
+   * copy made inside a game. Only the `/notes` routes fill it, and only while note sharing
+   * and link previews are both on: a note embedded in another payload never carries it.
+   */
+  share_url?: string | null
   created_at: string
   updated_at: string
 }

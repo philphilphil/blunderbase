@@ -29,6 +29,8 @@ export const SETTING_DEFAULTS = {
   correspondence_enabled: 0,
   assistant_enabled: 0,
   repertoire_enabled: 0,
+  note_sharing_enabled: 0,
+  note_previews_enabled: 0,
   correspondence_multipv: 3,
   correspondence_task_nodes: 40_000_000,
   correspondence_task_multipv: 3,
@@ -36,7 +38,12 @@ export const SETTING_DEFAULTS = {
 } as const
 
 /** The switches of Settings › General › Features, each 0 or 1 and off by default. */
-export type FeatureKey = 'correspondence_enabled' | 'assistant_enabled' | 'repertoire_enabled'
+export type FeatureKey =
+  | 'correspondence_enabled'
+  | 'assistant_enabled'
+  | 'repertoire_enabled'
+  | 'note_sharing_enabled'
+  | 'note_previews_enabled'
 
 /**
  * Whether one optional feature is on: the stored flag, else its default — which is off, so
@@ -81,6 +88,8 @@ export function completeUpdate(settings: AppSettings): AppSettingsUpdate {
     // The other switches of Settings › General › Features, for the same reason.
     assistant_enabled: settings.assistant_enabled ?? null,
     repertoire_enabled: settings.repertoire_enabled ?? null,
+    note_sharing_enabled: settings.note_sharing_enabled ?? null,
+    note_previews_enabled: settings.note_previews_enabled ?? null,
     correspondence_multipv: settings.correspondence_multipv ?? null,
     // The machine's engine cap lives on the Engines page's local machine, and is a full member of the
     // registry like the rest.

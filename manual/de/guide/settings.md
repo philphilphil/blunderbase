@@ -58,7 +58,7 @@ verlassen, auf der du gerade bist.
 
 Der Abschnitt **Funktionen** schaltet die Teile von Blunderbase ein, die du zum
 Importieren und Nachlesen deiner Partien nicht brauchst. Auf einer neuen Installation sind
-alle drei aus, damit der erste Blick nur zeigt, was alle benutzen; eine Installation, die
+alle aus, damit der erste Blick nur zeigt, was alle benutzen; eine Installation, die
 schon in Gebrauch war, als es diese Schalter noch nicht gab, hat den KI-Assistenten
 behalten, und wer schon ein Repertoire angelegt hatte, behält auch das. Jeder Schalter wirkt, sobald du ihn umlegst – zu speichern oder neu zu starten
 gibt es nichts.
@@ -68,6 +68,8 @@ gibt es nichts.
 | **Fernschach** | Den [Fernschachmodus](correspondence.md): Partien über Tage oder Wochen, jede mit einem Baum von Kandidatenzügen, den deine Engines durchsuchen. Bringt **Fernschach** in die Seitenleiste, mit den Partien, in denen du am Zug bist, und seine Seite mit Zahlen unter Einstellungen |
 | **KI-Assistent** | Lässt Claude oder jeden MCP-Client diese Datenbank so lesen wie die App, siehe [Dein KI-Assistent](coach.md). Bringt **KI / MCP** unter die Einstellungen, wo du seine Schlüssel erzeugst, und die Felder des Assistenten auf das [Brett](board.md), das dein Assistent dann steuern kann, während ihr redet – er zeigt Partien und Stellungen, spielt Züge und zeichnet darauf. Ist er aus, weist `/mcp` jeden Client ab, und es lässt sich kein Schlüssel erzeugen; vorhandene Schlüssel bleiben und gelten wieder, sobald er an ist |
 | **Repertoire** | [Das Repertoire](repertoire.md): ein Baum der Eröffnungen, die du mit Weiß spielen willst, und einer für Schwarz, aufgebaut, indem du die Züge spielst, mit einem Kommentar zu jedem. Bringt **Repertoire** in die Seitenleiste unter **Explorer** und seinen Abschnitt in das Stellungsfeld auf dem [Brett](board.md#what-you-know-here). Abfragen oder Training gibt es dort nicht |
+| **Notizen teilen** | Ein Link-Symbol an deinen Notizen, das einen Link zu dieser Notiz kopiert, siehe [Eine Notiz teilen](notes.md#share-a-note). Zum Öffnen braucht man dein Passwort. Nicht in der Desktop-App |
+| **Linkvorschau** | Nur zu sehen, solange **Notizen teilen** an ist. Kopierte Links zeigen dann in Chat-Apps das Brett und den Anfang der Notiz. Wer einen kopierten Link hat, sieht diese Notiz und ihre Stellung ohne dein Passwort, und sonst nichts. Nicht in der Desktop-App |
 
 Schaltest du eine Funktion aus, verschwindet sie aus der Seitenleiste und der
 Befehlspalette, und ihre Seiten schicken dich hierher.
@@ -75,6 +77,12 @@ Gelöscht wird nichts:
 Fernschachpartien, ihre Bäume, dein Repertoire und deine Notizen sind alle wieder da, wenn
 du sie einschaltest. Die öffentliche Demo hat keine Zeile **KI-Assistent**, denn sie bedient gar
 kein MCP.
+
+Die beiden Schalter zum Teilen haben keine eigenen Seiten. Ist **Notizen teilen** aus,
+verschwindet das Link-Symbol; ein einfacher Link, den du vorher kopiert hast, bleibt eine
+Adresse in der App und öffnet sich dort. Ist einer der beiden Schalter aus, zeigen die
+öffentlichen Links, die du schon verschickt hast, nichts mehr: Sie führen nur noch in die
+App, und die fragt nach dem Passwort.
 
 ### Konto { #account }
 

@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useCreateRunner } from '@/lib/api/queries'
 import type { RunnerCreated } from '@/lib/api/types'
+import { copyText } from '@/lib/clipboard'
 
 /**
  * Register a remote machine and hand over its token.
@@ -152,13 +153,7 @@ export function CreateRunnerForm({ onCancel }: { onCancel: () => void }) {
   )
 }
 
-/**
- * A block of text with a Copy button.
- *
- * `navigator.clipboard` needs a secure context, and a self-hosted Blunderbase is often
- * plain HTTP on a LAN, so the old `textarea` + `execCommand` route is the fallback rather
- * than an unexplained no-op.
- */
+/** A block of text with a Copy button (`copyText`, which also works over plain HTTP). */
 function CopyField({
   label,
   copyLabel,
@@ -175,24 +170,7 @@ function CopyField({
   const [copied, setCopied] = useState(false)
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(value)
-      setCopied(true)
-    } catch {
-      const area = document.createElement('textarea')
-      area.value = value
-      area.setAttribute('readonly', '')
-      area.style.position = 'fixed'
-      area.style.opacity = '0'
-      document.body.appendChild(area)
-      area.select()
-      try {
-        setCopied(document.execCommand('copy'))
-      } catch {
-        setCopied(false)
-      }
-      document.body.removeChild(area)
-    }
+    setCopied(await copyText(value))
   }
 
   return (

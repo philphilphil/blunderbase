@@ -11,6 +11,7 @@ dependencies = [
     "fastapi>=0.115",
     "httpx>=0.27",
     "mcp>=2.0.0",
+    "pillow>=12",
     "pydantic-settings>=2.4",
     # The runner reads its yaml with one and dials its socket with the other. Both arrive
     # today through `uvicorn[standard]`, and depending on that accident is not a plan.

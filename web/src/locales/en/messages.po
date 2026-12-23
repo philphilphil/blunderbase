@@ -866,6 +866,23 @@ msgstr "That Lichess sign-in expired. Press Connect Lichess again."
 msgid "Lichess could not complete the sign-in. Try again."
 msgstr "Lichess could not complete the sign-in. Try again."
 
+#: src/components/notes/CopyNoteLink.tsx
+#: src/routes/game/components/MoveList.tsx
+msgid "No clipboard to copy to"
+msgstr "No clipboard to copy to"
+
+#: src/components/notes/CopyNoteLink.tsx
+msgid "Link copied"
+msgstr "Link copied"
+
+#: src/components/notes/CopyNoteLink.tsx
+msgid "Copy link to this note"
+msgstr "Copy link to this note"
+
+#: src/components/notes/CopyNoteLink.tsx
+msgid "The link is not ready yet"
+msgstr "The link is not ready yet"
+
 #: src/components/position-knowledge/PositionKnowledge.tsx
 msgid "What you know here"
 msgstr "What you know here"
@@ -6365,10 +6382,6 @@ msgid "PGN copied"
 msgstr "PGN copied"
 
 #: src/routes/game/components/MoveList.tsx
-msgid "No clipboard to copy to"
-msgstr "No clipboard to copy to"
-
-#: src/routes/game/components/MoveList.tsx
 msgid "Copy PGN"
 msgstr "Copy PGN"
 
@@ -9024,6 +9037,22 @@ msgstr "Lets Claude or any MCP client read this database the way the app does, w
 #: src/routes/settings/FeaturesSettings.tsx
 msgid "One tree of the openings you mean to play as White and one as Black, built by playing the moves, with a comment on each; adds Repertoire to the sidebar and to the Board's position panel. It has no drills."
 msgstr "One tree of the openings you mean to play as White and one as Black, built by playing the moves, with a comment on each; adds Repertoire to the sidebar and to the Board's position panel. It has no drills."
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Note sharing"
+msgstr "Note sharing"
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Adds an icon to your saved notes that copies a link. It opens the note where you copied it, on the Notes page or in its game, and reading it there takes your password."
+msgstr "Adds an icon to your saved notes that copies a link. It opens the note where you copied it, on the Notes page or in its game, and reading it there takes your password."
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Link previews"
+msgstr "Link previews"
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Copied links show the board and the start of the note in chat apps. Anyone who has a copied link can see that note and its position without the password, and nothing else."
+msgstr "Copied links show the board and the start of the note in chat apps. Anyone who has a copied link can see that note and its position without the password, and nothing else."
 
 #: src/routes/settings/GeneralSettings.tsx
 msgid "Display"

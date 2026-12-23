@@ -15,11 +15,17 @@ import {
   useCollectionOverview,
   useGameColumnsPref,
   usePositionKnowledge,
+  useSaveAppSettings,
   useSaveGameColumns,
   useUpdateCollection,
   useUpdateRepertoireMove,
 } from './queries'
-import { SERVER_CAPABILITIES, type GameColumns } from './types'
+import {
+  SERVER_CAPABILITIES,
+  type AppSettings,
+  type AppSettingsUpdate,
+  type GameColumns,
+} from './types'
 
 const fake = vi.hoisted(() => ({
   addToCollection: vi.fn(),
@@ -29,6 +35,7 @@ const fake = vi.hoisted(() => ({
   saveGameColumns: vi.fn(),
   getPositionKnowledge: vi.fn(),
   updateRepertoireMove: vi.fn(),
+  saveAppSettings: vi.fn(),
 }))
 vi.mock('./endpoints', () => fake)
 vi.mock('@/lib/toast', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }))
@@ -175,6 +182,47 @@ describe('usePositionKnowledge', () => {
     await act(() => result.current.update.mutateAsync({ id: 5, body: { comment: 'x' } }))
 
     await waitFor(() => expect(fake.getPositionKnowledge).toHaveBeenCalledTimes(2))
+  })
+})
+
+describe('saving the settings', () => {
+  const STORED = { maia_target_elo: 1500, analysis_nodes: 500_000 } as AppSettings
+
+  /** How often the notes were asked for once `next` was saved over `before`. */
+  async function notesAfter(before: Partial<AppSettings>, next: Partial<AppSettings>) {
+    const { client, wrapper } = harness()
+    client.setQueryData(queryKeys.settings(), { ...STORED, ...before })
+    fake.saveAppSettings.mockResolvedValue({ ...STORED, ...before, ...next })
+    const notes = vi.fn(async () => [])
+    const { result } = renderHook(
+      () => ({
+        notes: useQuery({ queryKey: queryKeys.noteList({}), queryFn: notes }),
+        save: useSaveAppSettings(),
+      }),
+      { wrapper },
+    )
+    await waitFor(() => expect(result.current.notes.isSuccess).toBe(true))
+    await act(() => result.current.save.mutateAsync({ ...STORED, ...next } as AppSettingsUpdate))
+    await waitFor(() => expect(result.current.notes.isFetching).toBe(false))
+    return notes.mock.calls.length
+  }
+
+  it('asks for the notes again when either switch of note sharing moves', async () => {
+    // A note carries its signed address only while both are on.
+    expect(await notesAfter({}, { note_sharing_enabled: 1 })).toBe(2)
+    expect(
+      await notesAfter({ note_sharing_enabled: 1 }, { note_previews_enabled: 1 }),
+    ).toBe(2)
+    expect(
+      await notesAfter(
+        { note_sharing_enabled: 1, note_previews_enabled: 1 },
+        { note_previews_enabled: 0 },
+      ),
+    ).toBe(2)
+  })
+
+  it('leaves the notes alone when another setting is saved', async () => {
+    expect(await notesAfter({ note_sharing_enabled: 1 }, { analysis_nodes: 100_000 })).toBe(1)
   })
 })
 

@@ -22,6 +22,7 @@ import { readLocalColumns, writeLocalColumns } from '@/lib/games/demoColumns'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { toast } from '@/lib/toast'
 
+import { featureOn } from './appSettings'
 import { ApiError, type Download } from './client'
 import * as api from './endpoints'
 import { queryKeys } from './keys'
@@ -210,6 +211,10 @@ export function useAppSettings(options?: Options<Awaited<ReturnType<typeof api.g
  * and its default are `GET /correspondence/status` read through the engine list this form
  * writes, so a save that left that key cached would leave the picker offering the order
  * that was just replaced.
+ *
+ * And the notes, when either switch of note sharing moved: a note carries its signed address
+ * (`share_url`) only while both are on. Only then, because every other form sends the two
+ * along unchanged and has no reason to ask for the notes again.
  */
 export function useSaveAppSettings(
   options?: UseMutationOptions<AppSettings, Error, AppSettingsUpdate>,
@@ -219,7 +224,14 @@ export function useSaveAppSettings(
     mutationFn: (body: AppSettingsUpdate) => api.saveAppSettings(body),
     ...options,
     onSuccess: (...args) => {
+      const before = client.getQueryData<AppSettings>(queryKeys.settings())
       client.setQueryData(queryKeys.settings(), args[0])
+      if (
+        featureOn(before, 'note_sharing_enabled') !== featureOn(args[0], 'note_sharing_enabled') ||
+        featureOn(before, 'note_previews_enabled') !== featureOn(args[0], 'note_previews_enabled')
+      ) {
+        void client.invalidateQueries({ queryKey: queryKeys.notes() })
+      }
       void client.invalidateQueries({ queryKey: queryKeys.auth() })
       void client.invalidateQueries({ queryKey: queryKeys.maia() })
       void client.invalidateQueries({ queryKey: queryKeys.analysis() })

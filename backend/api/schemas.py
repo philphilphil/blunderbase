@@ -172,6 +172,16 @@ class AppSettings(BaseModel):
         description="1 if the repertoire is on; its page, its section of the Board's position "
         "panel and its MCP tools exist only while it is",
     )
+    note_sharing_enabled: int | None = Field(
+        default=None,
+        description="1 if note sharing is on; notes carry a button that copies a link to them "
+        "only while it is",
+    )
+    note_previews_enabled: int | None = Field(
+        default=None,
+        description="1 if a copied note link shows that note and its position to anyone who "
+        "has it, without the password; has no effect while `note_sharing_enabled` is off",
+    )
     correspondence_multipv: int | None = Field(
         default=None, description="how many lines a correspondence search keeps, 1 to 5"
     )
@@ -239,6 +249,13 @@ class AppSettingsUpdate(Input):
     )
     repertoire_enabled: int | None = Field(
         default=None, description="1 to show the repertoire, 0 or null to hide it"
+    )
+    note_sharing_enabled: int | None = Field(
+        default=None, description="1 to offer links to notes, 0 or null to not"
+    )
+    note_previews_enabled: int | None = Field(
+        default=None,
+        description="1 to let a copied note link open without the password, 0 or null to not",
     )
     correspondence_multipv: int | None = Field(
         default=None, description="1 to 5 lines per correspondence search"
@@ -1625,6 +1642,11 @@ class NoteResponse(Payload):
     #: games do. Both 0 for a note on a position no stored game ever reached.
     position_games: int = 0
     position_reference_games: int = 0
+    #: The note's public link, `/s/<id>-<signature>` (`services.note_links`), with
+    #: `public_url` in front where that is configured. `/game` after it opens the note
+    #: inside its game. Only the `/notes` routes fill it in, and only while
+    #: link previews are on: a note embedded in anything else says null.
+    share_url: str | None = None
     created_at: datetime
     updated_at: datetime
 

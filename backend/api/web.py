@@ -14,8 +14,10 @@ there is no such file — a client-side route, reached by a reload or a shared l
 
 Both are ASGI middleware rather than routes, because a route would be matched after the
 routers and `/games` would answer a page reload with JSON. `RESERVED` is what keeps the
-API, the socket, the health check, the transport and the manual in front of the page
-regardless.
+API, the socket, the health check, the transport, the manual and the links to single notes
+in front of the page regardless. Those links, under `/s/`, are the one bare path that
+answers with a page of its own: a chat app fetching a preview runs no script, so the built
+page would tell it nothing (`routes/note_links.py`).
 
 `install_manual` is the one static tree that *is* a route: the built manual at `/manual`,
 served without a login and without the isolation headers below.
@@ -58,6 +60,9 @@ API_PREFIX = "/api"
 # The built manual. `/docs` is FastAPI's Swagger page and is never going to be anything
 # else, which is why the manual is at `/manual`.
 MANUAL_PREFIX = "/manual"
+# Links to single notes. One letter because the address is meant to be pasted into a chat;
+# `reserved` matches whole segments, so `/settings` and `/stats` are still the page's.
+NOTE_LINK_PREFIX = "/s"
 # Paths that are never the page's, whatever the browser asks for. Everything under
 # `/api`, plus the endpoints a client reaches by their bare name.
 RESERVED: tuple[str, ...] = (
@@ -66,6 +71,7 @@ RESERVED: tuple[str, ...] = (
     "/events",
     "/mcp",
     MANUAL_PREFIX,
+    NOTE_LINK_PREFIX,
     "/docs",
     "/redoc",
 )

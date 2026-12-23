@@ -22,7 +22,7 @@ from typing import Any
 
 from fastapi import APIRouter, Request, Response, status
 
-from backend.api.deps import SettingsDep
+from backend.api.deps import SettingsDep, server_url
 from backend.api.schemas import (
     RunnerCreate,
     RunnerCreated,
@@ -114,7 +114,7 @@ async def create_runner(
     The token and the `runner.yaml` around it are in this response and nowhere else: only a
     SHA-256 of it is stored, so there is no second reading of it to offer later.
     """
-    server = _server_url(request, settings)
+    server = server_url(request)
     runner, token, config = await asyncio.to_thread(
         _create, settings, body.name, body.slots, server
     )
@@ -249,16 +249,3 @@ def _retune(request: Request, runner_id: int, updated: tuple[str, int]) -> None:
     state.retune(*updated)
     if state.free_slots:
         gateway.notify()
-
-
-def _server_url(request: Request, settings: Settings) -> str:
-    """The URL to write into a `runner.yaml`: what the deployment calls itself.
-
-    `public_url` when it is configured, because a server behind a proxy has no way of
-    knowing its own name; otherwise the origin this very request arrived on, which is at
-    least an address that reached it once.
-    """
-    configured = settings.public_url.strip().rstrip("/")
-    if configured:
-        return configured
-    return f"{request.url.scheme}://{request.url.netloc}"

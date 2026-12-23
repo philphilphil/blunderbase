@@ -226,6 +226,10 @@ goes once you step to another move. On a game that is not in your library the bo
 line saying so instead, and the **Notes** tab says why. On a phone the box is at the foot
 of the **Notes** tab.
 
+Where the box is narrow, **Save note** is only its check mark. With **Note sharing** switched on, the open box of a saved note has a link icon beside the
+bin. It copies a link to this game at that exact move or variation — see
+[Share a note](notes.md#share-a-note).
+
 Not every thought is about a square. "Played this on no sleep", "the plan was wrong from
 the opening" — that is about the game, and written on move one it would come back under
 every game that opened the same way. So the first row of the **Notes** tab is always this
