@@ -2741,6 +2741,28 @@ def test_a_game_folds_its_own_counts_onto_its_row(analysed: Library) -> None:
     assert untouched.stat_worst_win_loss is None
 
 
+def test_a_cleared_fold_is_missing_and_not_a_fold_of_nothing(analysed: Library) -> None:
+    """Clearing a fold is how the rest of the app asks for a new one (`accounts` does, when
+    it learns whose side was whose). Stored as JSON's `null` it was a value to SQL: the
+    sweep never saw it as missing, and every dimension read it as a fold."""
+    session = analysed.session
+    fold_every_summary(session)
+    folded = stats.get_dashboard(session)
+
+    session.execute(
+        update(Game).where(Game.id == analysed["qg000006"].id).values({Game.stat_summary: None})
+    )
+    session.commit()
+    stats.reset_stats_cache()
+
+    assert stats._summaries_ready(session) is False
+    assert stats.get_dashboard(session) == folded
+    assert fold_every_summary(session) == 1
+    stats.reset_stats_cache()
+    assert stats._summaries_ready(session) is True
+    assert stats.get_dashboard(session) == folded
+
+
 @contextmanager
 def counting_statements(session: Session) -> Iterator[list[str]]:
     """Every SQL statement the session's engine runs while the block is open."""
