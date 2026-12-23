@@ -932,8 +932,8 @@ id of a deleted note. There is no table of shares, so nothing revokes a single l
 of deleting the note. A bad signature is a 404 for everyone; a good one redirects the owner
 into the app, and everybody else too unless previews are on, in which case they get
 `api/note_page.py`: script-free HTML with a hash-only content policy, showing exactly the
-fields of `SharedNote`. The board beside it is drawn by `services/board_image.py` with
-Pillow, imported on first use. `share_url` is put on notes by the `/notes` routes alone, so
+fields of `SharedNote`. The board beside it is laid out of ready-made tiles by
+`services/board_image.py`, which writes the PNG itself, so there is no image library to carry. `share_url` is put on notes by the `/notes` routes alone, so
 MCP, `/events` and embedded notes never carry a link. The secret is copied with the
 database, so links keep working after a restore, and a backup holds the key to them like it
 holds the owner's Lichess token.

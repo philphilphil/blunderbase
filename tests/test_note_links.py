@@ -7,10 +7,11 @@ one that took a gone note's id.
 
 from __future__ import annotations
 
-import io
 import json
 import re
+import struct
 import threading
+import zlib
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from html import unescape
@@ -19,7 +20,6 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -93,13 +93,32 @@ def meta(page: str) -> dict[str, str]:
     return {name: unescape(content) for name, content in found}
 
 
-def picture(response: Any) -> Image.Image:
+def pixels(png: bytes) -> list[list[tuple[int, ...]]]:
+    """An unfiltered RGB PNG as rows of colours, every checksum in it tried on the way."""
+    assert png.startswith(b"\x89PNG\r\n\x1a\n")
+    chunks, at = [], 8
+    while at < len(png):
+        (length,) = struct.unpack_from(">I", png, at)
+        body = png[at + 4 : at + 8 + length]
+        assert struct.unpack_from(">I", png, at + 8 + length) == (zlib.crc32(body),)
+        chunks.append((body[:4], body[4:]))
+        at += length + 12
+    assert [kind for kind, _data in chunks] == [b"IHDR", b"IDAT", b"IEND"]
+    width, height, *form = struct.unpack(">IIBBBBB", chunks[0][1])
+    assert form == [8, 2, 0, 0, 0]
+    raw = zlib.decompress(chunks[1][1])
+    stride = 1 + 3 * width
+    assert len(raw) == stride * height
+    rows = [raw[start : start + stride] for start in range(0, len(raw), stride)]
+    assert all(row[0] == 0 for row in rows)
+    return [[tuple(row[x : x + 3]) for x in range(1, stride, 3)] for row in rows]
+
+
+def picture_size(response: Any) -> tuple[int, int]:
     assert response.status_code == 200, response.text
     assert response.headers["content-type"] == "image/png"
-    image = Image.open(io.BytesIO(response.content))
-    image.load()
-    assert image.format == "PNG"
-    return image
+    rows = pixels(response.content)
+    return len(rows[0]), len(rows)
 
 
 # --- the switches ------------------------------------------------------------
@@ -584,8 +603,8 @@ def test_an_excerpt_is_cut_between_words_where_it_can_be(text: str, expected: st
 def test_the_pictures_are_pngs_of_the_right_size(owner: TestClient, stranger: TestClient) -> None:
     path = write(owner, fen=AFTER_E4)["share_url"]
 
-    assert picture(stranger.get(f"{path}/board.png")).size == (960, 960)
-    assert picture(stranger.get(f"{path}/card.png")).size == (1200, 630)
+    assert picture_size(stranger.get(f"{path}/board.png")) == (576, 576)
+    assert picture_size(stranger.get(f"{path}/card.png")) == (1200, 630)
 
 
 def test_the_board_stands_on_the_owners_side(
@@ -603,13 +622,13 @@ def test_the_board_stands_on_the_owners_side(
 
 
 def test_every_piece_is_drawn_on_the_square_it_stands_on() -> None:
-    board = Image.open(io.BytesIO(board_image.board_png("7k/8/8/8/8/8/8/K7"))).convert("RGB")
-    square = board_image.BOARD_SQUARE
+    board = pixels(board_image.board_png("7k/8/8/8/8/8/8/K7"))
+    square = board_image.SQUARE
     light, dark = (0xA9, 0xB2, 0xB8), (0x61, 0x6D, 0x75)
 
     def colours(column: int, row: int) -> set[tuple[int, ...]]:
-        box = (column * square, row * square, (column + 1) * square, (row + 1) * square)
-        return {colour for _count, colour in board.crop(box).getcolors(square * square)}
+        lines = board[row * square : (row + 1) * square]
+        return {colour for line in lines for colour in line[column * square :][:square]}
 
     # a1 and h8 are the corners with kings, both dark; a8 and h1 are empty and light.
     assert colours(0, 0) == {light} and colours(7, 7) == {light}
