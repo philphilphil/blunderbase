@@ -52,7 +52,7 @@ export const WINDOW_LABELS: Record<WindowKey, string> = {
 }
 
 /** How a window reads in prose when it ends now. */
-function windowProseNow(window: WindowKey): string {
+export function windowProseNow(window: WindowKey): string {
   switch (window) {
     case '7d':
       return t`the last 7 days`

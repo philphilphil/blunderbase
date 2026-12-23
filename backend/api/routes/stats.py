@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query
 
 from backend.api.deps import FiltersDep, SessionDep
 from backend.api.schemas import (
+    BlunderListResponse,
     ComparisonResponse,
     DimensionList,
     MomentResponse,
@@ -67,6 +68,38 @@ def worst_moments(
     """Recent blunders ranked by the win percentage they gave away, one per game."""
     return stats_service.get_worst_recent_moments(
         session, days=days, amount=amount, filters=filters, kind=kind
+    )
+
+
+@router.get(
+    "/blunders", response_model=BlunderListResponse, summary="Every blunder behind one row"
+)
+def blunders(
+    session: SessionDep,
+    filters: FiltersDep,
+    days: Annotated[
+        int | None, Query(ge=1, le=3650, description="the dashboard's window, anchored alike")
+    ] = None,
+    kind: Annotated[str | None, Query(description="a blunders_by_kind bucket")] = None,
+    phase: Annotated[str | None, Query(description="a blunders_by_phase bucket")] = None,
+    piece: Annotated[str | None, Query(description="a blunders_by_piece bucket")] = None,
+    clock: Annotated[str | None, Query(description="a time_trouble_loss bucket")] = None,
+    sort: Literal["worst", "newest"] = "worst",
+    limit: Annotated[int, Query(ge=1, le=stats_service.MAX_BLUNDER_PAGE)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> Any:
+    """The blunders a dashboard bucket counted, one by one, under the same filters."""
+    return stats_service.list_blunders(
+        session,
+        days=days,
+        filters=filters,
+        kind=kind,
+        phase=phase,
+        piece=piece,
+        clock=clock,
+        sort=sort,
+        limit=limit,
+        offset=offset,
     )
 
 

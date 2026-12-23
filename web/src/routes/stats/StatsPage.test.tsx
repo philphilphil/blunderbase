@@ -313,6 +313,38 @@ describe('StatsPage — the filter bar', () => {
     expect(screen.getByRole('button', { name: /^Rating\s*—$/ })).toBeInTheDocument()
   })
 
+  it('reads its filters from the address, writes them there, and hands them to the rows', async () => {
+    stubViewport(false)
+    useStatsDashboard.mockReturnValue(
+      loaded({ performance_by_speed: SPEED, blunders_by_phase: PHASES, blunders_by_kind: KINDS }),
+    )
+    draw('/stats?color=white&speed=blitz,rapid')
+    expect(asked()).toEqual({ days: 90, color: 'white', speed: ['blitz', 'rapid'] })
+
+    await userEvent.click(
+      within(screen.getByRole('radiogroup', { name: 'Window' })).getByRole('radio', { name: '1y' }),
+    )
+    expect(asked()).toEqual({ days: 365, color: 'white', speed: ['blitz', 'rapid'] })
+    const address = new URLSearchParams(screen.getByTestId('where').textContent ?? '')
+    expect(Object.fromEntries(address)).toEqual({
+      window: '1y',
+      color: 'white',
+      speed: 'blitz,rapid',
+    })
+
+    const row = new URL(
+      screen.getByRole('link', { name: /^Hung piece/ }).getAttribute('href')!,
+      'http://localhost',
+    )
+    expect(row.pathname).toBe('/stats/blunders')
+    expect(Object.fromEntries(row.searchParams)).toEqual({
+      kind: 'hung',
+      window: '1y',
+      color: 'white',
+      speed: 'blitz,rapid',
+    })
+  })
+
   it('compares every number with the window before, asked for only while comparing', async () => {
     stubViewport(false)
     const earlier = {

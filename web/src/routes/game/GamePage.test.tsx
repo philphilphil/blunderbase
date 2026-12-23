@@ -15,7 +15,7 @@ import type {
   RunnersStatus,
 } from '@/lib/api/types'
 import { EventsProvider } from '@/lib/events/EventsProvider'
-import { rememberTrail, resetTrail } from '@/routes/games/gameTrail'
+import { rememberBlunders, rememberTrail, resetTrail } from '@/routes/games/gameTrail'
 
 import { toast } from '@/lib/toast'
 import { setEngineHidden } from '@/lib/ui/engineVisibility'
@@ -906,6 +906,51 @@ describe('GamePage', () => {
     expect(
       await screen.findByRole('button', { name: 'Next game in 45-45 League' }),
     ).toBeInTheDocument()
+  })
+
+  it('walks the blunders of a Stats row, two of them in this one game', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      stubFetch({
+        '/stats/blunders': {
+          blunders: [
+            { game: { id: 14 }, ply: 1 },
+            { game: { id: 14 }, ply: 3 },
+          ],
+          total: 66,
+        },
+      }),
+    )
+    rememberBlunders({
+      query: { kind: 'hung', days: 90 },
+      offset: 0,
+      gameId: 14,
+      ply: 1,
+      list: { search: 'kind=hung&color=white', rowsPerPage: 50 },
+    })
+    renderPage('/games/14?ply=1')
+    await screen.findByText('Scandinavian Defense')
+
+    const crumbs = screen.getAllByTestId('crumb')
+    expect(crumbs.slice(0, 2).map((crumb) => [crumb.textContent, crumb.dataset.to])).toEqual([
+      ['Stats', '/stats?color=white'],
+      ['Hung piece', '/stats/blunders?kind=hung&color=white'],
+    ])
+    expect(screen.getByTestId('back')).toHaveAttribute(
+      'data-to',
+      '/stats/blunders?kind=hung&color=white',
+    )
+    const next = await screen.findByRole('button', { name: 'Next blunder in Hung piece' })
+    await waitFor(() => expect(next).toBeEnabled())
+    expect(screen.getByText('1 / 66')).toBeInTheDocument()
+    expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
+
+    await user.keyboard(']')
+    // The same game, further on: the board moved, and nothing was loaded again.
+    await waitFor(() => expect(screen.getByText('2 / 66')).toBeInTheDocument())
+    expect(screen.getByText('ply 3 / 4')).toBeInTheDocument()
+    expect(screen.queryByTestId('game-skeleton')).not.toBeInTheDocument()
   })
 
   it('opens the board settings with s, and escape closes them again', async () => {

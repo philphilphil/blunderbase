@@ -1415,6 +1415,17 @@ export function useWorstMoments(
   })
 }
 
+export function useBlunders(
+  query: api.BlundersQuery = {},
+  options?: Options<Awaited<ReturnType<typeof api.listBlunders>>>,
+) {
+  return useQuery({
+    queryKey: queryKeys.blunders(query),
+    queryFn: () => api.listBlunders(query),
+    ...options,
+  })
+}
+
 // --- engines --------------------------------------------------------------
 
 export function useEngines(

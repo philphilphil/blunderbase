@@ -376,6 +376,21 @@ async def test_get_worst_recent_moments_says_and_narrows_to_a_kind(
     assert refused["allowed"] == ["hung", "tactic", "missed", "positional"]
 
 
+async def test_find_blunders_lists_what_get_stats_counted(
+    coach: MCPServer, analysed: dict[str, Game]
+) -> None:
+    counted = await call(coach, "get_stats", dimension="blunders_by_phase")
+    found = await call(coach, "find_blunders")
+    assert found["total"] == counted["total"]["blunder"] == found["count"]
+    assert found["blunders"][0]["game"]["id"] == analysed["qg000001"].id
+    assert "clock_left" in found["blunders"][0]
+    assert (await call(coach, "find_blunders", phase="Opening"))["total"] == 1
+    assert (await call(coach, "find_blunders", phase="endgame"))["total"] == 0
+    refused = await failure(coach, "find_blunders", piece="horse")
+    assert refused["error"] == "bad_argument"
+    assert "knight" in refused["allowed"]
+
+
 async def test_compare_periods_answers_with_both_windows_and_the_delta(
     coach: MCPServer, analysed: dict[str, Game]
 ) -> None:

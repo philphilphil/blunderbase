@@ -1016,6 +1016,7 @@ msgstr "Lädt …"
 #: src/components/shell/CommandPalette.tsx
 #: src/routes/games/components/TableFooter.tsx
 #: src/routes/import/SyncHistory.tsx
+#: src/routes/stats/BlundersPage.tsx
 msgid "Pages"
 msgstr "Seiten"
 
@@ -1095,6 +1096,8 @@ msgstr "die Eröffnungen, die du spielen willst, ein Baum je Farbe"
 #: src/components/shell/SideNav.tsx
 #: src/lib/ui/shortcuts.ts
 #: src/routes/collections/CollectionsPage.tsx
+#: src/routes/game/GamePage.tsx
+#: src/routes/stats/BlundersPage.tsx
 #: src/routes/stats/StatsPage.tsx
 msgid "Stats"
 msgstr "Statistiken"
@@ -1537,6 +1540,7 @@ msgstr "Angeheftete Sammlungen"
 #: src/components/shell/SideNav.tsx
 #: src/routes/board/SessionMeta.tsx
 #: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/stats/BlundersPage.tsx
 #: src/routes/stats/StatsPage.tsx
 msgid "white"
 msgstr "Weiß"
@@ -1544,6 +1548,7 @@ msgstr "Weiß"
 #: src/components/shell/SideNav.tsx
 #: src/routes/board/SessionMeta.tsx
 #: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/stats/BlundersPage.tsx
 #: src/routes/stats/StatsPage.tsx
 msgid "black"
 msgstr "Schwarz"
@@ -1827,6 +1832,27 @@ msgstr "Positionell"
 #: src/lib/chess/errorKinds.ts
 msgid "nothing lost, just worse"
 msgstr "nichts verloren, nur schlechter"
+
+#: src/lib/chess/moment.ts
+#: src/routes/explorer/components/MoveTreeTable.tsx
+#: src/routes/explorer/components/ReferenceMoveTable.tsx
+#: src/routes/game/components/BookPanel.tsx
+#: src/routes/game/components/ReferenceBook.tsx
+#: src/routes/games/components/columns.ts
+#: src/routes/games/filters.ts
+#: src/routes/stats/kit/rows.ts
+msgid "Opening"
+msgstr "Eröffnung"
+
+#: src/lib/chess/moment.ts
+#: src/routes/stats/kit/rows.ts
+msgid "Middlegame"
+msgstr "Mittelspiel"
+
+#: src/lib/chess/moment.ts
+#: src/routes/stats/kit/rows.ts
+msgid "Endgame"
+msgstr "Endspiel"
 
 #: src/lib/collections.ts
 msgid "Blue"
@@ -2751,22 +2777,22 @@ msgid "Line"
 msgstr "Variante"
 
 #: src/routes/board/PromotionChooser.tsx
-#: src/routes/stats/cards/RateCards.tsx
+#: src/routes/stats/kit/rows.ts
 msgid "Queen"
 msgstr "Dame"
 
 #: src/routes/board/PromotionChooser.tsx
-#: src/routes/stats/cards/RateCards.tsx
+#: src/routes/stats/kit/rows.ts
 msgid "Rook"
 msgstr "Turm"
 
 #: src/routes/board/PromotionChooser.tsx
-#: src/routes/stats/cards/RateCards.tsx
+#: src/routes/stats/kit/rows.ts
 msgid "Bishop"
 msgstr "Läufer"
 
 #: src/routes/board/PromotionChooser.tsx
-#: src/routes/stats/cards/RateCards.tsx
+#: src/routes/stats/kit/rows.ts
 msgid "Knight"
 msgstr "Springer"
 
@@ -2868,6 +2894,7 @@ msgstr "{arrows, plural, one {# Pfeil} other {# Pfeile}} · {squares, plural, on
 
 #: src/routes/board/SessionMeta.tsx
 #: src/routes/notes/components/NoteRow.tsx
+#: src/routes/stats/BlundersPage.tsx
 msgid "Played"
 msgstr "Gespielt"
 
@@ -4563,32 +4590,12 @@ msgstr "Keine Partien – {period}. Erweitere den Zeitraum, oder spiel ein bissc
 msgid "Against the {windowKey} before this one, once there is one to compare."
 msgstr "Gegenüber dem {windowKey}-Zeitraum davor, sobald es einen zum Vergleichen gibt."
 
-#: src/routes/dashboard/WorstMomentsRow.tsx
-#: src/routes/explorer/components/MoveTreeTable.tsx
-#: src/routes/explorer/components/ReferenceMoveTable.tsx
-#: src/routes/game/components/BookPanel.tsx
-#: src/routes/game/components/ReferenceBook.tsx
-#: src/routes/games/components/columns.ts
-#: src/routes/games/filters.ts
-#: src/routes/stats/cards/RateCards.tsx
-msgid "Opening"
-msgstr "Eröffnung"
-
-#: src/routes/dashboard/WorstMomentsRow.tsx
-#: src/routes/stats/cards/RateCards.tsx
-msgid "Middlegame"
-msgstr "Mittelspiel"
-
-#: src/routes/dashboard/WorstMomentsRow.tsx
-#: src/routes/stats/cards/RateCards.tsx
-msgid "Endgame"
-msgstr "Endspiel"
-
 #. Stands in for a player the game does not name
 #: src/routes/dashboard/WorstMomentsRow.tsx
 #: src/routes/explorer/stats.ts
 #: src/routes/game/components/BoardPanel.tsx
 #: src/routes/game/components/MobileGameView.tsx
+#: src/routes/stats/BlundersPage.tsx
 msgid "unknown"
 msgstr "unbekannt"
 
@@ -4601,6 +4608,7 @@ msgid "{move} vs {opponent} — {cost} win chance"
 msgstr "{move} gegen {opponent} – {cost} Gewinnchance"
 
 #: src/routes/dashboard/WorstMomentsRow.tsx
+#: src/routes/stats/BlundersPage.tsx
 msgid "Best: {better}"
 msgstr "Am besten: {better}"
 
@@ -4625,6 +4633,7 @@ msgid "All kinds"
 msgstr "Alle Arten"
 
 #: src/routes/dashboard/WorstMomentsRow.tsx
+#: src/routes/stats/kit/rows.ts
 msgid "All blunders"
 msgstr "Alle groben Patzer"
 
@@ -4678,6 +4687,7 @@ msgid "{declared, plural, one {# option} other {# options}}"
 msgstr "{declared, plural, one {# Option} other {# Optionen}}"
 
 #: src/routes/engines/AddEngineForm.tsx
+#: src/routes/stats/BlundersPage.tsx
 msgid "Kind"
 msgstr "Art"
 
@@ -5748,6 +5758,7 @@ msgstr "bis {until}"
 #: src/routes/explorer/components/OwnFilters.tsx
 #: src/routes/games/components/columns.ts
 #: src/routes/games/filters.ts
+#: src/routes/stats/BlundersPage.tsx
 msgid "Date"
 msgstr "Datum"
 
@@ -6124,8 +6135,18 @@ msgstr "Hake eine Sammlung an, um die Partie hineinzulegen, und entferne den Hak
 
 #. placeholder {0}: trail.name
 #: src/routes/game/components/GameHeaderBar.tsx
+msgid "Blunders in {0}"
+msgstr "Grobe Patzer in {0}"
+
+#. placeholder {0}: trail.name
+#: src/routes/game/components/GameHeaderBar.tsx
 msgid "Games in {0}"
 msgstr "Partien in {0}"
+
+#. placeholder {0}: trail.name
+#: src/routes/game/components/GameHeaderBar.tsx
+msgid "Previous blunder in {0}"
+msgstr "Voriger grober Patzer in {0}"
 
 #. placeholder {0}: trail.name
 #: src/routes/game/components/GameHeaderBar.tsx
@@ -6134,13 +6155,28 @@ msgstr "Vorherige Partie in {0}"
 
 #. placeholder {0}: trail.name
 #: src/routes/game/components/GameHeaderBar.tsx
+msgid "No blunder before this one in {0}"
+msgstr "Kein grober Patzer vor diesem in {0}"
+
+#. placeholder {0}: trail.name
+#: src/routes/game/components/GameHeaderBar.tsx
 msgid "No game before this one in {0}"
 msgstr "Keine Partie vor dieser in {0}"
 
 #. placeholder {0}: trail.name
 #: src/routes/game/components/GameHeaderBar.tsx
+msgid "Next blunder in {0}"
+msgstr "Nächster grober Patzer in {0}"
+
+#. placeholder {0}: trail.name
+#: src/routes/game/components/GameHeaderBar.tsx
 msgid "Next game in {0}"
 msgstr "Nächste Partie in {0}"
+
+#. placeholder {0}: trail.name
+#: src/routes/game/components/GameHeaderBar.tsx
+msgid "No blunder after this one in {0}"
+msgstr "Kein grober Patzer nach diesem in {0}"
 
 #. placeholder {0}: trail.name
 #: src/routes/game/components/GameHeaderBar.tsx
@@ -6771,6 +6807,7 @@ msgid "Could not take the games out — {0}"
 msgstr "Die Partien ließen sich nicht herausnehmen – {0}"
 
 #: src/routes/games/GamesPage.tsx
+#: src/routes/stats/BlundersPage.tsx
 msgid "Open game"
 msgstr "Partie öffnen"
 
@@ -6998,6 +7035,7 @@ msgstr "Ungewertet"
 #: src/routes/notes/components/NoteFilterBar.tsx
 #: src/routes/notes/components/NoteRow.tsx
 #: src/routes/notes/filters.ts
+#: src/routes/stats/BlundersPage.tsx
 msgid "Opponent"
 msgstr "Gegner"
 
@@ -7387,6 +7425,7 @@ msgid "Losses as black"
 msgstr "Niederlagen mit Schwarz"
 
 #: src/routes/games/savedFilters.ts
+#: src/routes/stats/BlundersPage.tsx
 msgid "Blunders"
 msgstr "Grobe Patzer"
 
@@ -9002,6 +9041,63 @@ msgstr "Wie Blunderbase jedes Datum schreibt, gezeigt am heutigen. Gilt für die
 msgid "System follows your computer and changes with it. Kept in this browser."
 msgstr "System richtet sich nach deinem Rechner und wechselt mit ihm. Gilt für diesen Browser."
 
+#: src/routes/stats/BlundersPage.tsx
+msgid "The engine is hidden, and this list is its verdict. Press ⇧E to show it."
+msgstr "Die Engine ist ausgeblendet, und diese Liste ist ihr Urteil. Mit ⇧E blendest du sie wieder ein."
+
+#: src/routes/stats/BlundersPage.tsx
+msgid "{total, plural, one {# blunder} other {# blunders}}"
+msgstr "{total, plural, one {# grober Patzer} other {# grobe Patzer}}"
+
+#: src/routes/stats/BlundersPage.tsx
+msgid "Sort"
+msgstr "Sortierung"
+
+#: src/routes/stats/BlundersPage.tsx
+msgctxt "sort order of a list of blunders"
+msgid "Worst"
+msgstr "Schlimmste"
+
+#: src/routes/stats/BlundersPage.tsx
+msgid "The most win chance given away first"
+msgstr "Die am meisten Gewinnchance gekostet haben zuerst"
+
+#: src/routes/stats/BlundersPage.tsx
+msgid "Newest"
+msgstr "Neueste"
+
+#: src/routes/stats/BlundersPage.tsx
+msgid "The latest game first"
+msgstr "Die neueste Partie zuerst"
+
+#: src/routes/stats/BlundersPage.tsx
+msgid "First page"
+msgstr "Erste Seite"
+
+#: src/routes/stats/BlundersPage.tsx
+msgid "No blunders here."
+msgstr "Hier gibt es keine groben Patzer."
+
+#: src/routes/stats/BlundersPage.tsx
+msgid "Cost"
+msgstr "Kosten"
+
+#: src/routes/stats/BlundersPage.tsx
+msgid "Better"
+msgstr "Besser"
+
+#: src/routes/stats/BlundersPage.tsx
+msgid "Phase"
+msgstr "Phase"
+
+#: src/routes/stats/BlundersPage.tsx
+msgid "{left} left"
+msgstr "noch {left}"
+
+#: src/routes/stats/BlundersPage.tsx
+msgid "Selected blunder"
+msgstr "Ausgewählter grober Patzer"
+
 #: src/routes/stats/StatsPage.tsx
 msgid "Window"
 msgstr "Zeitraum"
@@ -9100,36 +9196,12 @@ msgid "per 100 moves"
 msgstr "pro 100 Züge"
 
 #: src/routes/stats/cards/RateCards.tsx
-msgid "moves 1–12"
-msgstr "Züge 1–12"
-
-#: src/routes/stats/cards/RateCards.tsx
-msgid "moves 13+"
-msgstr "Züge 13+"
-
-#: src/routes/stats/cards/RateCards.tsx
-msgid "thin material"
-msgstr "wenig Material"
-
-#: src/routes/stats/cards/RateCards.tsx
-msgid "Pawn"
-msgstr "Bauer"
-
-#: src/routes/stats/cards/RateCards.tsx
-msgid "King"
-msgstr "König"
-
-#: src/routes/stats/cards/RateCards.tsx
 msgid "By phase"
 msgstr "Nach Phase"
 
 #: src/routes/stats/cards/RateCards.tsx
 msgid "By piece moved"
 msgstr "Nach gezogener Figur"
-
-#: src/routes/stats/cards/RateCards.tsx
-msgid "under {seconds}"
-msgstr "unter {seconds}"
 
 #: src/routes/stats/cards/RateCards.tsx
 msgid "By clock left"
@@ -9268,6 +9340,34 @@ msgstr "der gesamte Zeitraum"
 #: src/routes/stats/kit/analytics.ts
 msgid "the {days} days to {to}"
 msgstr "die {days} Tage bis {to}"
+
+#: src/routes/stats/kit/rows.ts
+msgid "moves 1–12"
+msgstr "Züge 1–12"
+
+#: src/routes/stats/kit/rows.ts
+msgid "moves 13+"
+msgstr "Züge 13+"
+
+#: src/routes/stats/kit/rows.ts
+msgid "thin material"
+msgstr "wenig Material"
+
+#: src/routes/stats/kit/rows.ts
+msgid "Pawn"
+msgstr "Bauer"
+
+#: src/routes/stats/kit/rows.ts
+msgid "King"
+msgstr "König"
+
+#: src/routes/stats/kit/rows.ts
+msgid "under {seconds}"
+msgstr "unter {seconds}"
+
+#: src/routes/stats/kit/rows.ts
+msgid "Clock left: {band}"
+msgstr "Restzeit: {band}"
 
 #: src/routes/stats/kit/states.tsx
 msgid "Could not load this."

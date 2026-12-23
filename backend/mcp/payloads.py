@@ -187,6 +187,11 @@ def worst_moment(entry: Mapping[str, Any]) -> dict[str, Any]:
     return row
 
 
+def blunder(entry: Mapping[str, Any]) -> dict[str, Any]:
+    """One of `stats.list_blunders`: a moment, and the clock the owner was playing on."""
+    return {**worst_moment(entry), "clock_left": _round(entry.get("clock_left"), 1)}
+
+
 def move_row(move: Mapping[str, Any], *, include_lines: bool) -> dict[str, Any]:
     """One ply of a game: what was played, what it was worth, what was better.
 

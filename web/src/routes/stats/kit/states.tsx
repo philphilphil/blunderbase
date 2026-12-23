@@ -9,8 +9,10 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { RotateCcw } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
+import { ROW } from '@/components/ui/row'
 import type { StatsResponse } from '@/lib/api/types'
 import { cn } from '@/lib/utils'
 
@@ -202,6 +204,8 @@ export interface BarRow {
   end: ReactNode
   /** What the number is made of, on hover. */
   title: string
+  /** The list of what the row counts; left out where it counts nothing. */
+  to?: string
 }
 
 /**
@@ -212,42 +216,56 @@ export interface BarRow {
  * the longest name is in the reader's language. `mark` is the reader's own average, drawn
  * through every track: a bar past it is worse than usual, and that is the question a count
  * could not answer, since the piece moved most also has the most blunders.
+ *
+ * A row with somewhere to go is one link, name to count, lit on hover like any list row. The
+ * hover runs a little past the text on both sides, so the row does not look cropped to it.
  */
 export function BarRows({ rows, mark }: { rows: BarRow[]; mark?: number }) {
   return (
     <ul className="grid grid-cols-[fit-content(10rem)_minmax(1.5rem,1fr)_auto_auto] gap-x-2.5">
-      {rows.map((row) => (
-        <li
-          key={row.key}
-          title={row.title}
-          data-worst={row.worst || undefined}
-          className={cn(
-            'col-span-full grid h-[1.375rem] grid-cols-subgrid items-center text-data',
-            row.faint && 'opacity-55',
-          )}
-        >
-          <span className="truncate text-body">{row.label}</span>
-          <span aria-hidden className="relative h-1.5 rounded-r-sm bg-track">
-            <span
-              className={cn(
-                'absolute inset-y-0 left-0 rounded-r-sm',
-                row.worst ? 'bg-blunder' : 'bg-meter',
-              )}
-              style={{ width: `${Math.max(0, Math.min(100, row.width))}%` }}
-            />
-            {mark === undefined ? null : (
+      {rows.map((row) => {
+        const cells = (
+          <>
+            <span className="truncate text-body">{row.label}</span>
+            <span aria-hidden className="relative h-1.5 rounded-r-sm bg-track">
               <span
-                className="absolute -inset-y-1 w-0.5 -translate-x-1/2 bg-ink"
-                style={{ left: `${mark}%` }}
+                className={cn(
+                  'absolute inset-y-0 left-0 rounded-r-sm',
+                  row.worst ? 'bg-blunder' : 'bg-meter',
+                )}
+                style={{ width: `${Math.max(0, Math.min(100, row.width))}%` }}
               />
+              {mark === undefined ? null : (
+                <span
+                  className="absolute -inset-y-1 w-0.5 -translate-x-1/2 bg-ink"
+                  style={{ left: `${mark}%` }}
+                />
+              )}
+            </span>
+            <span className="text-right font-mono font-medium tabular text-ink">{row.value}</span>
+            <span className="min-w-8 text-right font-mono text-label tabular text-dim">
+              {row.end}
+            </span>
+          </>
+        )
+        const line = 'col-span-full grid h-[1.375rem] grid-cols-subgrid items-center'
+        return (
+          <li
+            key={row.key}
+            title={row.title}
+            data-worst={row.worst || undefined}
+            className={cn(line, 'text-data', row.faint && 'opacity-55')}
+          >
+            {row.to === undefined ? (
+              cells
+            ) : (
+              <Link to={row.to} className={cn(line, ROW, '-mx-1.5 rounded-sm px-1.5')}>
+                {cells}
+              </Link>
             )}
-          </span>
-          <span className="text-right font-mono font-medium tabular text-ink">{row.value}</span>
-          <span className="min-w-8 text-right font-mono text-label tabular text-dim">
-            {row.end}
-          </span>
-        </li>
-      ))}
+          </li>
+        )
+      })}
     </ul>
   )
 }

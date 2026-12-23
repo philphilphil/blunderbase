@@ -1392,6 +1392,20 @@ class MomentResponse(Payload):
     run_id: int | None = None
 
 
+class BlunderResponse(MomentResponse):
+    """One of the blunders behind a row of the Stats page."""
+
+    # Seconds on the owner's clock once the move was played; None for a game without clock times.
+    clock_left: float | None = None
+
+
+class BlunderListResponse(BaseModel):
+    """A page of them, and how many there are: the count on the row."""
+
+    total: int
+    blunders: list[BlunderResponse]
+
+
 class DimensionList(BaseModel):
     dimensions: list[str]
     planned: list[str]

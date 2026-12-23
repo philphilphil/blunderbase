@@ -42,6 +42,16 @@ def error_kind(value: str | None) -> ErrorKind | None:
     return member(ErrorKind, value, "kind")
 
 
+def one_of(value: str | None, known: Sequence[str], field: str) -> str | None:
+    """One of a fixed set of words, as `member` takes one of an enum's."""
+    text = "" if value is None else str(value).strip().casefold()
+    if not text:
+        return None
+    if text not in known:
+        raise CoachError(BAD_ARGUMENT, f"unknown {field} {value!r}", allowed=list(known))
+    return text
+
+
 MAX_LINES = 5
 
 

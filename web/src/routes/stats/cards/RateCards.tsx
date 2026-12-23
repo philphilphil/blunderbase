@@ -11,8 +11,7 @@
  * One row is singled out in red, the highest rate well above the average with enough moves
  * behind it to mean something (`FEW_MOVES`). Where nothing stands out, nothing is red.
  */
-import type { I18n, MessageDescriptor } from '@lingui/core'
-import { msg } from '@lingui/core/macro'
+import type { I18n } from '@lingui/core'
 import { Trans, useLingui } from '@lingui/react/macro'
 
 import {
@@ -34,6 +33,7 @@ import {
   numOr,
   total,
 } from '../kit/analytics'
+import { PHASES, PIECES, clockLabel, type Named } from '../kit/rows'
 
 /** A row before it is drawn: its bucket, its name, and what the name covers, on hover. */
 interface RowName {
@@ -42,22 +42,19 @@ interface RowName {
   sub?: string
 }
 
-interface Named {
-  key: string
-  label: MessageDescriptor
-  sub?: MessageDescriptor
-}
-
 export interface RateCardProps {
   query: StatsQuery
   /** The window before, while the page is comparing. */
   before?: Comparison
+  /** The list of a row's blunders. */
+  rowHref?: (key: string) => string
 }
 
 function RateCard({
   title,
   query,
   before,
+  rowHref,
   names,
   emptyMessage,
 }: RateCardProps & {
@@ -113,6 +110,7 @@ function RateCard({
       width: (row.rate / scale) * 100,
       worst: row.key === worst,
       faint,
+      to: row.blunders > 0 ? rowHref?.(row.key) : undefined,
       end: before ? (
         before.isPending ? (
           '…'
@@ -145,23 +143,6 @@ function RateCard({
   )
 }
 
-/** The backend's `phase_of`: ply < 24 is the opening, and thin material is an endgame. */
-const PHASES: Named[] = [
-  { key: 'opening', label: msg`Opening`, sub: msg`moves 1–12` },
-  { key: 'middlegame', label: msg`Middlegame`, sub: msg`moves 13+` },
-  { key: 'endgame', label: msg`Endgame`, sub: msg`thin material` },
-]
-
-/** The backend's `PIECES`, in the order a chess player expects to read them. */
-const PIECES: Named[] = [
-  { key: 'pawn', label: msg`Pawn` },
-  { key: 'knight', label: msg`Knight` },
-  { key: 'bishop', label: msg`Bishop` },
-  { key: 'rook', label: msg`Rook` },
-  { key: 'queen', label: msg`Queen` },
-  { key: 'king', label: msg`King` },
-]
-
 const named = (table: Named[], i18n: I18n): RowName[] =>
   table.map(({ key, label, sub }) => ({
     key,
@@ -179,21 +160,14 @@ export function PieceCard(props: RateCardProps) {
   return <RateCard {...props} title={t`By piece moved`} names={named(PIECES, i18n)} />
 }
 
-/**
- * `<10s` / `<30s` / `<60s` / `>=60s`, as `stats._clock_bucket` spells its bands, tightest
- * first. Each is written with both its ends: "under 30s" beside "under 10s" read as if it
- * held those moves too. Moves with no clock time are in no band, so they are not a row.
- */
-function clockBands(keys: string[], thresholds: unknown, i18n: I18n) {
+/** The bands an answer has, tightest first. Moves with no clock time are in none. */
+function clockBands(keys: string[], thresholds: unknown, i18n: I18n): RowName[] {
   const ends = Array.isArray(thresholds)
     ? thresholds.filter((each): each is number => typeof each === 'number')
     : []
   return keys.flatMap((key) => {
-    if (key.startsWith('>=')) return [{ key, label: `${key.slice(2)}+` }]
-    if (!key.startsWith('<')) return []
-    const seconds = key.slice(1)
-    const floor = ends.filter((end) => end < Number.parseFloat(seconds)).at(-1)
-    return [{ key, label: floor === undefined ? i18n._(msg`under ${seconds}`) : `${floor}–${seconds}` }]
+    const label = clockLabel(key, i18n, ends)
+    return label === null ? [] : [{ key, label }]
   })
 }
 

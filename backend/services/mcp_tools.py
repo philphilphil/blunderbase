@@ -69,6 +69,7 @@ ALWAYS_OFFERED: frozenset[str] = frozenset(
         # The library and what is read off it.
         "get_last_games",
         "get_worst_recent_moments",
+        "find_blunders",
         "compare_periods",
         "search_games",
         "get_game",

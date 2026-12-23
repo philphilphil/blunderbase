@@ -36,6 +36,9 @@ phase, where one could be read. The picker beside the heading starts at **All ki
 choose **Hung piece**, **Ran into a tactic**, **Missed chance** or **Positional** to see only
 those. When there is none of that kind, the row says so and the picker stays.
 
+**All blunders ›** opens [every blunder](stats.md#open-the-blunders-behind-a-row) in your
+analysed games as a list, the worst first.
+
 ## Recent games
 
 The last twelve to arrive, newest first. Point at a row for the opening, the source and

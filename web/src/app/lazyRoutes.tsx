@@ -57,6 +57,9 @@ export const RepertoirePage = lazy(() =>
 export const NotesPage = lazy(() =>
   import('@/routes/notes').then((route) => ({ default: route.NotesPage })),
 )
+export const BlundersPage = lazy(() =>
+  import('@/routes/stats').then((route) => ({ default: route.BlundersPage })),
+)
 export const StatsPage = lazy(() =>
   import('@/routes/stats').then((route) => ({ default: route.StatsPage })),
 )

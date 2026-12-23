@@ -12,6 +12,7 @@ import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import {
   AnalysisPage,
   AnalysisSettingsPage,
+  BlundersPage,
   BoardPage,
   CollectionsPage,
   CorrespondenceGamePage,
@@ -116,6 +117,8 @@ export const routes: RouteObject[] = [
       { path: 'reference/:source/:gameId', element: <ReferenceGamePage /> },
       { path: 'notes', element: <NotesPage /> },
       { path: 'stats', element: <StatsPage /> },
+      // A leaf: every blunder behind one row of Stats, opened by pressing the row.
+      { path: 'stats/blunders', element: <BlundersPage /> },
       { path: 'library', element: <Navigate to="/library/import" replace /> },
       { path: 'library/import', element: <ImportPage /> },
       { path: 'library/manage', element: <LibraryManagePage /> },

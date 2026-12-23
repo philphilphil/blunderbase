@@ -5,17 +5,27 @@
  * and how clean it is. Most played first: the top row is the one the page is mostly about,
  * and a speed played twice belongs under it. No rating column: the average over a window is
  * not a rating anyone had, and the Rating chart above draws the real ones.
+ *
+ * A row opens the library at that speed: it counts games, so games are what it leads to.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
+import { Link } from 'react-router-dom'
 
-import { COLUMN_HEAD } from '@/components/ui/row'
+import { COLUMN_HEAD, ROW } from '@/components/ui/row'
 import { cn } from '@/lib/utils'
 import { SPEED_LABELS } from '@/routes/games/format'
 
 import { Async, LoadingRows, StatCard, type StatsQuery } from '../kit/states'
 import { asPercent, buckets, formatCount, num, numOr } from '../kit/analytics'
 
-export function SpeedCard({ query }: { query: StatsQuery }) {
+export function SpeedCard({
+  query,
+  rowHref,
+}: {
+  query: StatsQuery
+  /** The games at a speed; undefined for one the library cannot be filtered by. */
+  rowHref?: (key: string) => string | undefined
+}) {
   const { i18n, t } = useLingui()
   const rows = buckets(query.data)
     .map((bucket) => {
@@ -77,14 +87,28 @@ export function SpeedCard({ query }: { query: StatsQuery }) {
           <tbody className="font-mono tabular">
             {rows.map((row) => {
               const { wins, draws, losses } = row
+              const to = row.games > 0 ? rowHref?.(row.key) : undefined
               const tally = t({
                 message: `${wins}W · ${draws}D · ${losses}L`,
                 comment: 'The initials of win, draw and loss after each count',
               })
               return (
-                <tr key={row.key} className="h-[1.5625rem] border-t border-hairline text-right">
+                <tr
+                  key={row.key}
+                  className={cn(
+                    'relative h-[1.5625rem] border-t border-hairline text-right',
+                    to && ROW,
+                  )}
+                >
                   <th scope="row" className="text-left font-sans font-normal text-body">
-                    {row.label}
+                    {to ? (
+                      // Stretched over the row: a table row cannot itself be a link.
+                      <Link to={to} className="text-body after:absolute after:inset-0">
+                        {row.label}
+                      </Link>
+                    ) : (
+                      row.label
+                    )}
                   </th>
                   <td className="pl-2 text-body">{formatCount(row.games)}</td>
                   <td className="pl-2" title={tally}>

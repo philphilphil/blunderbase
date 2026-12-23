@@ -259,7 +259,7 @@ screen you are on.
 | `↓` `.` | The next flagged move |
 | `⇧←` `⇧→` | Five moves back, five moves on |
 | `Home` `End` | The starting position, the last move |
-| `[` `]` | Previous and next game in your games list |
+| `[` `]` | Previous and next game in your games list, or blunder if you came from a list of blunders |
 
 ### Analysing a game: the board
 

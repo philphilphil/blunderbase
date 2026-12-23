@@ -91,7 +91,9 @@ Lichess reference databases, reports statistics, writes and searches notes, queu
 analysis and reports on the queue. It can also put a game or a position on the
 [Board](board.md) so you both look at the same thing, and it reads back what you played
 there yourself. Asked for your worst recent moments, it can keep to one
-[kind of blunder](stats.md#what-kind-of-blunder), such as hung pieces.
+[kind of blunder](stats.md#what-kind-of-blunder), such as hung pieces. It can also go through
+every blunder behind a number on [Stats](stats.md#open-the-blunders-behind-a-row), for example
+all your knight blunders in endgames (`find_blunders`).
 
 Your assistant is only offered the tools of the features you have switched on under
 [Settings › General › Features](settings.md#features). While a feature is off, its tools are not on
@@ -110,12 +112,12 @@ tools of its own: your assistant reads a correspondence game like any other game
 It knows your [collections](collections.md). `list_collections` names them with their
 counts and rules, and `add_to_collection` and `remove_from_collection` put games in and take
 them out, by the collection's name or its number. `search_games`, `get_last_games`,
-`get_stats` and `opening_explorer` each take a `collection` too, so "how is my league season
+`get_stats`, `find_blunders` and `opening_explorer` each take a `collection` too, so "how is my league season
 going?" is answered from that collection's games alone. Like the list a collection's card
 opens,
 `search_games` lists every game in it, a reference game you put in by hand too; the others
-keep to your own games in it, as Stats does. `search_games`, `get_last_games` and
-`get_stats` also take `rated`, for rated or casual games only. Making, renaming or deleting a collection is yours, in the app.
+keep to your own games in it, as Stats does. `search_games`, `get_last_games`,
+`get_stats` and `find_blunders` also take `rated`, for rated or casual games only. Making, renaming or deleting a collection is yours, in the app.
 
 ## What it cannot do
 

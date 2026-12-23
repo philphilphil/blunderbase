@@ -20,6 +20,9 @@ eingrenzt; ein Klick öffnet je Bedenkzeit ein Kästchen, und danach nennt sie, 
 neben einer eingegrenzten Auswahl schaltet alle wieder ein. Eine Partie ohne Datum, etwa aus
 einer PGN mit `Date "????.??.??"`, zählt nur bei „alles“.
 
+Diese Filter stehen in der Adresse der Seite. Ein Lesezeichen oder die Zurück-Taste des
+Browsers bringt sie also so wieder, wie du sie eingestellt hattest.
+
 Am Ende der Zeile steht der Schalter **vs. Zeitraum davor**. Er zeigt bei den fünf Zahlen und
 in den Zeilen der ersten vier Karten, was sich gegenüber dem gleich langen Zeitraum davor
 geändert hat: Grün ist besser, Rot schlechter, Grau weder noch. Vor „alles“ liegt nichts,
@@ -31,7 +34,7 @@ nur mit deinen Partien in dieser Sammlung – so bekommt eine Ligasaison ihre ei
 Statistiken. Eine fremde Partie, die du von Hand hineingelegt hast, zählt hier so wenig wie
 sonst in den Statistiken. Der Link **Statistiken** auf der Karte einer Sammlung
 ([Sammlungen](collections.md#open-a-collections-games)) öffnet die Seite mit ihr schon
-gewählt, und die Wahl steht in der Adresse der Seite. Ist keine Sammlung gewählt, zählen ihre
+gewählt. Ist keine Sammlung gewählt, zählen ihre
 Partien hier wie jede andere: Eine Sammlung grenzt die Statistiken ein, sie nimmt nie Partien
 aus ihnen heraus.
 
@@ -77,6 +80,29 @@ Rot ist die schlechteste Zeile oder Stunde, und auch das nur, wenn sie mehr als 
 über deinem Schnitt liegt. Hinter blassen Zeilen stehen weniger als 200 Züge, hinter blassen
 Stunden weniger als 10 analysierte Partien. Das reicht für keine klare Aussage, deshalb werden
 sie nie rot.
+
+## Die groben Patzer hinter einer Zeile öffnen { #open-the-blunders-behind-a-row }
+
+Klick auf eine Zeile der ersten vier Karten, und die groben Patzer, die sie zählt, öffnen
+sich als Liste: Steht bei **Figur eingestellt** eine 66, bekommst du genau diese 66, mit den
+Filtern, die du gesetzt hattest. Auch Partien, deren Engine noch ausgeblendet ist, sind
+dabei, denn die Zeile hat sie mitgezählt.
+
+Jede Zeile der Liste ist ein grober Patzer: dein Zug, die verschenkten Gewinnprozente, der
+bessere Zug, der Gegner und das Datum. Das Brett daneben zeigt den ausgewählten; dein Zug ist
+rot umrandet, der bessere ein blauer Pfeil. Auswählen kannst du mit einem Klick oder mit `↑`
+und `↓`. **Partie öffnen**, `Enter` oder ein Doppelklick öffnet die Partie an diesem Zug.
+Dort führen `[` und `]` zum vorigen und nächsten groben Patzer der Liste, und **Figur
+eingestellt** in der Titelleiste führt zu ihr zurück.
+
+**Schlimmste** stellt den teuersten groben Patzer nach oben, **Neueste** die neueste Partie.
+Eine lange Liste hat Seiten zu je 50. Solange die Engine ausgeblendet ist (`⇧E`), bleibt die
+Liste leer.
+
+Eine Zeile unter **Nach Bedenkzeit** öffnet stattdessen die [Partien](games.md) mit dieser
+Bedenkzeit, mit demselben Zeitraum, derselben Farbe und derselben Sammlung. Diese Liste
+rechnet in ganzen Tagen und kann deshalb ein paar Partien mehr enthalten, als die Zeile
+zählt. **Nach Tageszeit** lässt sich nicht anklicken.
 
 ## Welche Art Patzer? { #what-kind-of-blunder }
 

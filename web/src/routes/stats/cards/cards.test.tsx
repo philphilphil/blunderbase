@@ -2,6 +2,7 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { StatsBucket, StatsResponse } from '@/lib/api/types'
@@ -15,7 +16,11 @@ function answer(data?: StatsResponse): StatsQuery {
   return { data, isPending: data === undefined, isError: false, error: null, refetch: vi.fn() }
 }
 
-const draw = (card: ReactNode) => render(<I18nProvider i18n={i18n}>{card}</I18nProvider>)
+const draw = (card: ReactNode) => render(
+    <MemoryRouter>
+      <I18nProvider i18n={i18n}>{card}</I18nProvider>
+    </MemoryRouter>,
+  )
 
 /** A dimension of move buckets, each `[key, moves, blunders]`, and their total. */
 function moves(rows: [string, number, number][], extra: Partial<StatsResponse> = {}): StatsResponse {
@@ -32,6 +37,36 @@ function moves(rows: [string, number, number][], extra: Partial<StatsResponse> =
 const rows = () => screen.getAllByRole('listitem')
 const row = (name: string) => rows().find((each) => each.textContent?.startsWith(name))!
 const worst = () => rows().filter((each) => each.hasAttribute('data-worst'))
+
+describe('a row that leads somewhere', () => {
+  it('is a link to what it counted, and plain where it counted nothing', () => {
+    draw(
+      <PhaseCard
+        query={answer(moves([['opening', 900, 60], ['endgame', 400, 0]]))}
+        rowHref={(key) => `/stats/blunders?phase=${key}`}
+      />,
+    )
+    expect(within(row('Opening')).getByRole('link')).toHaveAttribute(
+      'href',
+      '/stats/blunders?phase=opening',
+    )
+    expect(within(row('Endgame')).queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('opens the games of a speed, which are what that card counts', () => {
+    const query = answer({
+      dimension: 'performance_by_speed',
+      buckets: [
+        { key: 'blitz', games: 12 },
+        { key: 'unknown', games: 3 },
+      ],
+    })
+    draw(<SpeedCard query={query} rowHref={(key) => (key === 'blitz' ? '/games?speed=blitz' : undefined)} />)
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/games?speed=blitz',
+    ])
+  })
+})
 
 describe('the rate cards', () => {
   it('singles out the piece that blunders most per move, not the one moved most', () => {

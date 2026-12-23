@@ -1604,6 +1604,18 @@ export interface MomentResponse extends Extra {
   run_id?: number | null
 }
 
+/** One of the blunders behind a row of the Stats page. */
+export interface BlunderResponse extends MomentResponse {
+  /** Seconds on the owner's clock once the move was played; null without clock times. */
+  clock_left?: number | null
+}
+
+export interface BlunderList {
+  /** How many there are over every page: the count on the row. */
+  total: number
+  blunders: BlunderResponse[]
+}
+
 export interface DimensionList {
   dimensions: string[]
   planned: string[]

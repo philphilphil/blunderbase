@@ -284,7 +284,7 @@ gelten.
 | `↓` `.` | Der nächste markierte Zug |
 | `⇧←` `⇧→` | Fünf Züge zurück, fünf Züge vor |
 | `Pos1` `Ende` | Die Ausgangsstellung, der letzte Zug |
-| `[` `]` | Vorige und nächste Partie deiner Liste |
+| `[` `]` | Vorige und nächste Partie deiner Liste, oder voriger und nächster grober Patzer, wenn du aus einer Liste grober Patzer kommst |
 
 ### Eine Partie analysieren: das Brett { #analysing-a-game-the-board }
 

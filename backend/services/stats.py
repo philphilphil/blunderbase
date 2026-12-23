@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 from enum import Enum
 from typing import Any, NamedTuple
 
-from sqlalchemy import ColumnElement, Integer, and_, case, func, or_, select
+from sqlalchemy import ColumnElement, Integer, and_, case, func, null, or_, select
 from sqlalchemy.orm import Session, aliased, undefer
 
 from backend.db.enums import Classification, Color, EngineKind, ErrorKind, RunStatus, Source
@@ -106,6 +106,10 @@ WORST_MOMENT_GAME_MARGIN = 8
 # "whatever the scan happened to reach first" is both unstable between refreshes and
 # something the folded path could not reproduce. Oldest game first, then earliest ply.
 WORST_MOMENT_ORDER = (MoveEval.win_loss.desc(), AnalysisRun.game_id.asc(), MoveEval.ply.asc())
+
+# The two orders a list of blunders is read in, and how many of them one page may hold.
+BLUNDER_SORTS = ("worst", "newest")
+MAX_BLUNDER_PAGE = 200
 
 BUCKETS = ("day", "week", "month", "year")
 
@@ -456,35 +460,11 @@ def get_dashboard(
     dimensions share one game-row read and the four move dimensions share one summary read.
     Besides removing six HTTP round trips, that prevents the page from repeating the same scans.
     """
-    if days is not None and days <= 0:
-        raise ValueError("days must be positive")
-    if previous and days is None:
-        raise ValueError("all time has no window before it")
-
-    base = replace(filters) if filters is not None else GameFilters()
-    # The endpoint owns its time window; all the other GameFilters still narrow it.
-    base.since = None
-    base.until = None
+    _check_window(days, previous)
+    base = _undated(filters)
 
     def compute() -> dict[str, Any]:
-        latest = session.scalar(
-            select(func.max(Game.played_at)).where(
-                Game.owner_color.is_not(None), *game_conditions(base)
-            )
-        )
-        anchor = _utc(latest) if latest is not None else datetime.now(UTC)
-        # All time has no bounds at all. An upper bound at the anchor excludes no dated
-        # game — the anchor is the newest of them — but `played_at <= anchor` is false for
-        # an undated one (a PGN with `Date "????.??.??"`, common over the board), so it
-        # quietly took those out of every card while the games list, a collection's card
-        # and the coach's `get_stats` all counted them. A day window drops them anyway:
-        # a game with no date is in no stretch of days.
-        end = anchor - timedelta(days=days) if days is not None and previous else anchor
-        scope = replace(
-            base,
-            since=None if days is None else end - timedelta(days=days),
-            until=None if days is None else end,
-        )
+        scope, anchor = _anchored_scope(session, base, days, previous=previous)
 
         game_rows = _game_rows(session, scope)
         moves, blunders = _analysed_counts(session, scope, game_rows)
@@ -558,6 +538,44 @@ def get_dashboard(
         }
 
     return _cached(_cache_key("get_dashboard", days, base, previous), compute)
+
+
+def _check_window(days: int | None, previous: bool = False) -> None:
+    if days is not None and days <= 0:
+        raise ValueError("days must be positive")
+    if previous and days is None:
+        raise ValueError("all time has no window before it")
+
+
+def _undated(filters: GameFilters | None) -> GameFilters:
+    """`filters` without its dates, for a caller that owns its time window itself."""
+    return replace(filters or GameFilters(), since=None, until=None)
+
+
+def _anchored_scope(
+    session: Session, base: GameFilters, days: int | None, *, previous: bool = False
+) -> tuple[GameFilters, datetime]:
+    """The Stats page's window as a scope, and the moment it is anchored at.
+
+    One definition for the page and for the list behind one of its rows: a list over "the
+    last 90 days" counted from today would not hold the blunders the row counted.
+    """
+    latest = session.scalar(
+        select(func.max(Game.played_at)).where(
+            Game.owner_color.is_not(None), *game_conditions(base)
+        )
+    )
+    anchor = _utc(latest) if latest is not None else datetime.now(UTC)
+    # All time has no bounds at all. An upper bound at the anchor excludes no dated
+    # game — the anchor is the newest of them — but `played_at <= anchor` is false for
+    # an undated one (a PGN with `Date "????.??.??"`, common over the board), so it
+    # quietly took those out of every card while the games list, a collection's card
+    # and the coach's `get_stats` all counted them. A day window drops them anyway:
+    # a game with no date is in no stretch of days.
+    if days is None:
+        return base, anchor
+    end = anchor - timedelta(days=days) if previous else anchor
+    return replace(base, since=end - timedelta(days=days), until=end), anchor
 
 
 def compare_periods(
@@ -850,6 +868,212 @@ def _moment_of(game: Game, entry: Mapping[str, Any], run_id: int) -> dict[str, A
         "kind": entry["kind"],
         "run_id": run_id,
     }
+
+
+# ------------------------------------------------------------- the blunders behind a row
+
+
+class BlunderRef(NamedTuple):
+    """Where one blunder is, which is all a list has to hold of the rows not on its page."""
+
+    game_id: int
+    ply: int
+
+
+def list_blunders(
+    session: Session,
+    *,
+    days: int | None = None,
+    filters: GameFilters | None = None,
+    kind: ErrorKind | str | None = None,
+    phase: str | None = None,
+    piece: str | None = None,
+    clock: str | None = None,
+    sort: str = "worst",
+    limit: int = 50,
+    offset: int = 0,
+) -> dict[str, Any]:
+    """Every blunder a row of the Stats page counts, a page at a time.
+
+    `kind`, `phase`, `piece` and `clock` are the bucket keys of the dimensions, so
+    `total` is the `blunder` count of the bucket with that key under the same filters. More
+    than one narrows to the blunders in all of them. Unlike `get_worst_recent_moments` a
+    game is not cut down to its worst: the row said how many there are, and this is them.
+
+    `days` is the Stats page's window, ending at the newest matching game. Without it the
+    filters' own dates stand.
+
+    `worst` first is by win percentage given away, `newest` by when the game was played and
+    then in the order of its moves. Each entry is a moment as `get_worst_recent_moments`
+    gives it, with the seconds left on the owner's clock once it was played.
+    """
+    _check_window(days)
+    wanted = {
+        "kind": _one_of("kind", kind, (*ERROR_KINDS, UNKNOWN_KIND)),
+        "phase": _one_of("phase", phase, PHASES),
+        "piece": _one_of("piece", piece, (*PIECES, "unknown")),
+        "clock": _one_of("clock", clock, CLOCK_BANDS),
+    }
+    order = _one_of("sort", sort, BLUNDER_SORTS)
+    base = _undated(filters) if days is not None else (filters or GameFilters())
+    limit = max(1, min(limit, MAX_BLUNDER_PAGE))
+    offset = max(offset, 0)
+
+    def compute() -> list[BlunderRef]:
+        scope = base if days is None else _anchored_scope(session, base, days)[0]
+        return _blunder_refs(session, scope, wanted, order)
+
+    # The whole ordering is what is cached, as bare references, so turning a page or
+    # stepping from one blunder to the next slices it rather than ranking the library again.
+    refs = _cached(
+        _cache_key("list_blunders", days, base, *wanted.values(), order), compute
+    )
+    return {
+        "total": len(refs),
+        "blunders": _blunder_entries(session, refs[offset : offset + limit]),
+    }
+
+
+def _one_of(name: str, value: Any, known: Sequence[str]) -> str | None:
+    if value is None:
+        return None
+    if value not in known:
+        raise ValueError(f"unknown {name} {value!r}; known: {', '.join(known)}")
+    return str(value)
+
+
+def _blunder_refs(
+    session: Session, scope: GameFilters, wanted: Mapping[str, str | None], order: str | None
+) -> list[BlunderRef]:
+    """The matching blunders of a scope in the order asked for.
+
+    Read off the folds' `worst` lists, which hold a game's blunders with their kinds: they
+    are cut at `STAT_SUMMARY_WORST_MOMENTS`, mildest first, and every blunder costs more than
+    any mistake. A game with more blunders than that is read from its evals, and so is
+    everything while the library is not folded yet.
+    """
+    clocked = wanted["clock"] is not None
+    found: list[tuple[Any, float, BlunderRef]] = []
+
+    def add(
+        game_id: int, played_at: datetime | None, clocks: Any, entries: Iterable[Mapping[str, Any]]
+    ) -> None:
+        for entry in entries:
+            if _in_buckets(entry, clocks, wanted):
+                found.append((played_at, entry["win_loss"], BlunderRef(game_id, entry["ply"])))
+
+    if _summaries_ready(session):
+        statement = select(
+            Game.id,
+            Game.played_at,
+            Game.clocks if clocked else null(),
+            Game.initial_clock,
+            Game.stat_blunders,
+            Game.stat_summary["worst"],
+        ).where(Game.stat_blunders > 0, *game_conditions(scope))
+        for game_id, played_at, clocks, initial, count, worst in session.execute(statement):
+            entries = [row for row in worst or () if row["classification"] == _BLUNDER]
+            if len(entries) != count:
+                entries = _blunders_of_game(session, game_id)
+            add(game_id, played_at, (clocks, initial), entries)
+    else:
+        rows = _eval_rows(session, scope, extra_conditions=_IS_BLUNDER)
+        kinds = _kinds_of(session, rows) if wanted["kind"] is not None else {}
+        clock_index = _clock_index(session, scope) if clocked else {}
+        played = {row.id: row.played_at for row in _game_rows(session, scope)}
+        for row in rows:
+            entry = _worst_entry(row, kinds.get(row.eval_id))
+            add(row.game_id, played.get(row.game_id), clock_index.get(row.game_id), [entry])
+
+    if order == "newest":
+        # Undated games last, as in the games list.
+        found.sort(
+            key=lambda row: (
+                row[0] is None,
+                0.0 if row[0] is None else -_utc(row[0]).timestamp(),
+                -row[2].game_id,
+                row[2].ply,
+            )
+        )
+    else:
+        found.sort(key=lambda row: _worst_moment_key(row[1], *row[2]))
+    return [ref for _played_at, _loss, ref in found]
+
+
+_BLUNDER = str(Classification.BLUNDER)
+_IS_BLUNDER = (MoveEval.classification == Classification.BLUNDER, MoveEval.win_loss.is_not(None))
+
+
+def _in_buckets(
+    entry: Mapping[str, Any], clocks: Any, wanted: Mapping[str, str | None]
+) -> bool:
+    """Whether a blunder is in every bucket asked for, by the functions that fill them."""
+    kind, phase, piece, clock = (wanted[name] for name in ("kind", "phase", "piece", "clock"))
+    return (
+        (kind is None or (entry["kind"] or UNKNOWN_KIND) == kind)
+        and (phase is None or phase_of(entry["fen"], entry["ply"]) == phase)
+        and (piece is None or piece_of(entry["san"], entry["uci"], entry["fen"]) == piece)
+        and (
+            clock is None
+            or _clock_bucket(_remaining_clock(clocks, entry["ply"]), TIME_TROUBLE_THRESHOLDS)
+            == clock
+        )
+    )
+
+
+def _blunders_of_game(session: Session, game_id: int) -> list[dict[str, Any]]:
+    """One game's blunders off its evals, in the fields a summary keeps."""
+    rows = _eval_rows(session, GameFilters(), game=game_id, extra_conditions=_IS_BLUNDER)
+    kinds = _kinds_of(session, rows)
+    return [_worst_entry(row, kinds.get(row.eval_id)) for row in rows]
+
+
+def _blunder_entries(session: Session, refs: Sequence[BlunderRef]) -> list[dict[str, Any]]:
+    """The moments behind one page of references. One whose game has gone since is left out.
+
+    Read as the references were: while the library is not folded yet a game may still carry
+    the fold of an older run, so then each game on the page is read from its evals.
+    """
+    if not refs:
+        return []
+    folded = _summaries_ready(session)
+    games = {
+        game.id: game
+        for game in session.scalars(
+            select(Game)
+            .options(undefer(Game.stat_summary))
+            .where(Game.id.in_({ref.game_id for ref in refs}))
+        )
+    }
+    entries: dict[int, dict[int, Mapping[str, Any]]] = {}
+    run_ids: dict[int, int | None] = {}
+    for game in games.values():
+        summary = game.stat_summary or {}
+        kept = {
+            row["ply"]: row
+            for row in (summary.get("worst", ()) if folded else ())
+            if row["classification"] == _BLUNDER
+        }
+        run_ids[game.id] = summary.get("run_id")
+        if any(ref.game_id == game.id and ref.ply not in kept for ref in refs):
+            kept = {row["ply"]: row for row in _blunders_of_game(session, game.id)}
+            run_ids[game.id] = primary_run_id(session, game.id)
+        entries[game.id] = kept
+
+    page = []
+    for ref in refs:
+        entry = entries.get(ref.game_id, {}).get(ref.ply)
+        run_id = run_ids.get(ref.game_id)
+        if entry is None or run_id is None:
+            continue
+        game = games[ref.game_id]
+        page.append(
+            {
+                **_moment_of(game, entry, run_id),
+                "clock_left": _remaining_clock((game.clocks, game.initial_clock), ref.ply),
+            }
+        )
+    return page
 
 
 def phase_of(fen: str | None, ply: int) -> str:
@@ -2304,6 +2528,10 @@ def _score(bucket: dict[str, Any]) -> float | None:
 
 def _seconds(value: float) -> str:
     return f"{int(value)}s" if float(value).is_integer() else f"{value}s"
+
+
+# The bands the Stats page and every stored fold count in, by their keys.
+CLOCK_BANDS = _clock_bucket_order(TIME_TROUBLE_THRESHOLDS)
 
 
 def _rate(numerator: float, denominator: float) -> float | None:

@@ -2686,6 +2686,98 @@ def test_the_kinds_are_the_same_folded_and_scanned(
     assert (game.stat_blunders, game.stat_hung) == (3, 2)
 
 
+# The dashboard's card, the argument that names one of its rows, and that row's key.
+ROWS_OF = {
+    "kind": "blunders_by_kind",
+    "phase": "blunders_by_phase",
+    "piece": "blunders_by_piece",
+    "clock": "time_trouble_loss",
+}
+
+
+def listed(session: Session, **asked: Any) -> list[tuple[int, int]]:
+    found = stats.list_blunders(session, **asked)
+    return [(row["game"]["id"], row["ply"]) for row in found["blunders"]]
+
+
+@pytest.mark.parametrize("folded", [False, True])
+@pytest.mark.parametrize("days", [None, 30])
+def test_a_row_of_the_stats_page_lists_as_many_blunders_as_it_counts(
+    kinded: Library, monkeypatch: pytest.MonkeyPatch, folded: bool, days: int | None
+) -> None:
+    session = kinded.session
+    game = kinded["qg000001"]
+    # Clocks in three bands, so that card has rows to click too.
+    game.clocks = [90.0, 90.0, 90.0, 90.0, 45.0, 90.0, 5.0, 90.0, 20.0]
+    session.commit()
+    if folded:
+        fold_every_summary(session)
+    stats.reset_stats_cache()
+
+    scans = counting(monkeypatch, stats, "_eval_rows")
+    lookups = counting(monkeypatch, stats, "_kinds_of")
+    for filters in (GameFilters(), GameFilters(color=Color.WHITE, speeds=(Speed.RAPID,))):
+        dimensions = stats.get_dashboard(session, days=days, filters=filters)["dimensions"]
+        asked = {"days": days, "filters": filters}
+        for name, dimension in ROWS_OF.items():
+            for bucket in dimensions[dimension]["buckets"]:
+                found = stats.list_blunders(session, **asked, **{name: bucket["key"]})
+                assert found["total"] == len(found["blunders"]) == bucket["blunder"]
+        everything = stats.list_blunders(session, **asked)
+        assert everything["total"] == dimensions["blunders_by_phase"]["total"]["blunder"]
+    if folded:
+        assert (scans, lookups) == ([0], [0])
+
+
+@pytest.mark.parametrize("folded", [False, True])
+def test_the_list_of_blunders_is_ordered_paged_and_narrowed(
+    kinded: Library, folded: bool
+) -> None:
+    session = kinded.session
+    if folded:
+        fold_every_summary(session)
+        stats.reset_stats_cache()
+    short, long = kinded["qg000001"], kinded["qg000006"]
+    assert short.played_at is not None and long.played_at is not None
+
+    worst = [
+        (short.id, 6), (long.id, 18), (long.id, 20), (long.id, 22),
+        (short.id, 4), (short.id, 8), (long.id, 24), (long.id, 26),
+    ]
+    assert listed(session) == worst
+    assert listed(session, limit=3, offset=2) == worst[2:5]
+    assert listed(session, offset=50) == []
+    assert stats.list_blunders(session, limit=3, offset=50)["total"] == 8
+
+    # Newest game first, and a game's own moves in the order they were played.
+    games = sorted((short, long), key=lambda game: game.played_at, reverse=True)
+    by_game = [(game.id, ply) for game in games for id_, ply in sorted(worst) if id_ == game.id]
+    assert listed(session, sort="newest") == by_game
+
+    hung = stats.list_blunders(session, kind="hung")["blunders"]
+    assert [(row["ply"], row["kind"]) for row in hung] == [(6, "hung"), (24, "hung")]
+    assert listed(session, kind="hung", piece=hung[0]["piece"], phase="endgame") == []
+
+
+def test_a_game_with_more_blunders_than_its_fold_keeps_is_listed_whole(
+    kinded: Library, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = kinded.session
+    whole = {sort: listed(session, sort=sort) for sort in stats.BLUNDER_SORTS}
+    tactics = listed(session, kind="tactic")
+    monkeypatch.setattr(stats, "STAT_SUMMARY_WORST_MOMENTS", 2)
+    fold_every_summary(session)
+    stats.reset_stats_cache()
+    assert {sort: listed(session, sort=sort) for sort in stats.BLUNDER_SORTS} == whole
+    assert listed(session, kind="tactic") == tactics
+
+
+def test_a_list_of_something_there_is_no_row_for_is_refused(kinded: Library) -> None:
+    for wrong in ({"kind": "blunder"}, {"phase": "late"}, {"clock": "<5s"}, {"sort": "best"}):
+        with pytest.raises(ValueError, match="known: "):
+            stats.list_blunders(kinded.session, **wrong)
+
+
 @pytest.mark.parametrize("folded", [False, True])
 def test_the_worst_of_one_kind_is_found_behind_worse_moves_of_another(
     kinded: Library, monkeypatch: pytest.MonkeyPatch, folded: bool

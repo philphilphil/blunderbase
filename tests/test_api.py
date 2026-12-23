@@ -1496,6 +1496,19 @@ def test_the_worst_recent_moments_narrow_to_one_kind(api: TestClient) -> None:
         assert refused.json()["fields"][0]["field"] == "query.kind"
 
 
+def test_a_row_of_the_dashboard_opens_as_a_list(api: TestClient) -> None:
+    dimensions = api.get("/stats/dashboard", params={"days": 90}).json()["dimensions"]
+    counted = {row["key"]: row["blunder"] for row in dimensions["blunders_by_kind"]["buckets"]}
+    body = api.get("/stats/blunders", params={"days": 90, "kind": "positional"}).json()
+
+    assert body["total"] == counted["positional"] == len(body["blunders"]) == 1
+    assert body["blunders"][0]["win_loss"] == 32.0
+    assert "clock_left" in body["blunders"][0]
+    # A band's key goes over the wire as the dashboard spells it.
+    assert api.get("/stats/blunders", params={"clock": "<10s"}).status_code == 200
+    assert api.get("/stats/blunders", params={"phase": "late"}).status_code in {400, 422}
+
+
 # --- /engines -------------------------------------------------------------
 
 

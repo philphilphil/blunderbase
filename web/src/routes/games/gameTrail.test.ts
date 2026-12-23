@@ -4,9 +4,13 @@ import { createElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  advanceBlunders,
   advanceTrail,
+  blunderLeftAt,
+  rememberBlunders,
   rememberTrail,
   resetTrail,
+  useBlunderTrail,
   useGameTrail,
   useLibraryAddress,
   useLibraryOrigin,
@@ -165,5 +169,63 @@ describe('the library address', () => {
       address: '/games?collection=4&whose=all',
       search: 'collection=4&whose=all',
     })
+  })
+})
+
+describe('the run of blunders', () => {
+  /** The list in its order; the second game holds two of them in a row. */
+  const BLUNDERS = [
+    [11, 40],
+    [12, 18],
+    [12, 22],
+    [13, 7],
+  ] as const
+  const LIST = { search: 'kind=hung&page=9', rowsPerPage: 2 }
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input), 'http://localhost')
+        asked.push(url)
+        const offset = Number(url.searchParams.get('offset'))
+        const rows = BLUNDERS.slice(offset, offset + Number(url.searchParams.get('limit')))
+        const blunders = rows.map(([id, ply]) => ({ game: { id }, ply }))
+        return new Response(JSON.stringify({ blunders, total: BLUNDERS.length }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }),
+    )
+  })
+
+  it('steps to a second blunder in the same game, and knows how far down it is', async () => {
+    rememberBlunders({ query: { kind: 'hung' }, offset: 1, gameId: 12, ply: 18, list: LIST })
+    const { result } = renderHook(() => useBlunderTrail(12), { wrapper })
+    await waitFor(() => expect(result.current?.next).toEqual({ gameId: 12, ply: 22 }))
+    expect(result.current).toMatchObject({
+      previous: { gameId: 11, ply: 40 },
+      place: 2,
+      total: 4,
+      // The page is where the reader stands, not the one the address was copied with.
+      address: '/stats/blunders?kind=hung',
+    })
+    expect(asked[0]!.pathname + asked[0]!.search).toContain('/stats/blunders?kind=hung')
+
+    advanceBlunders(1, { gameId: 12, ply: 22 })
+    await waitFor(() => expect(result.current?.next).toEqual({ gameId: 13, ply: 7 }))
+    expect(result.current).toMatchObject({ place: 3, address: '/stats/blunders?kind=hung&page=2' })
+    // What the list stands on when the reader comes back to it, on whichever page.
+    expect(blunderLeftAt('page=2&kind=hung')).toEqual({ gameId: 12, ply: 22 })
+    expect(blunderLeftAt('kind=tactic')).toBeNull()
+  })
+
+  it('is one run with the games: the last list a game was opened from wins', async () => {
+    rememberTrail({ query: {}, offset: 1, gameId: 12 })
+    rememberBlunders({ query: {}, offset: 1, gameId: 12, ply: 18, list: LIST })
+    expect(renderHook(() => useGameTrail(12), { wrapper }).result.current).toBeNull()
+
+    rememberTrail({ query: {}, offset: 1, gameId: 12 })
+    expect(renderHook(() => useBlunderTrail(12), { wrapper }).result.current).toBeNull()
   })
 })

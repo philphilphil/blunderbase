@@ -41,13 +41,11 @@
  * request per card for a single ply — six of them now — to show a figure the heading was
  * not about. The eval swing is on the game page, one click away.
  */
-import type { I18n, MessageDescriptor } from '@lingui/core'
-import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { Board, type BoardArrow, type BoardSquare } from '@/components/board/Board'
+import { Board } from '@/components/board/Board'
 import { SectionHead } from '@/components/shell/Section'
 import { PickerSelect } from '@/components/ui/native-select'
 import { TextLink } from '@/components/ui/text-link'
@@ -56,9 +54,9 @@ import type { ErrorKind, MomentResponse } from '@/lib/api/types'
 import { glyphStyle } from '@/lib/chess/classification'
 import { ERROR_KINDS, errorKindLabel } from '@/lib/chess/errorKinds'
 import { formatWinLoss } from '@/lib/chess/evaluation'
+import { arrowsOf, moveLabel, moverOf, phaseLabel, squaresOf } from '@/lib/chess/moment'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { useDateFormat } from '@/lib/i18n/dateFormat'
-import type { Notate } from '@/lib/chess/notation'
 import { cn } from '@/lib/utils'
 
 import { Bar, EmptyBlock, ErrorBlock } from '@/routes/stats/kit/states'
@@ -68,52 +66,6 @@ import { fullDate } from '@/routes/stats/kit/analytics'
 const COUNT = 6
 /** What "recent" means. Long enough to hold a quiet fortnight, short enough to be current. */
 const RECENT_DAYS = 30
-
-/** The side to move in a FEN is the side that played the blunder. */
-function moverOf(fen: string | null | undefined): 'white' | 'black' {
-  return fen?.split(' ')[1] === 'b' ? 'black' : 'white'
-}
-
-const SQUARE = /^[a-h][1-8]$/
-
-function squaresOf(uci: string | null | undefined): BoardSquare[] {
-  if (!uci || uci.length < 4) return []
-  const from = uci.slice(0, 2)
-  const to = uci.slice(2, 4)
-  if (!SQUARE.test(from) || !SQUARE.test(to)) return []
-  return [
-    { square: from, className: 'bb-blunder' },
-    { square: to, className: 'bb-blunder' },
-  ]
-}
-
-function arrowsOf(uci: string | null | undefined): BoardArrow[] {
-  if (!uci || uci.length < 4) return []
-  return [{ from: uci.slice(0, 2), to: uci.slice(2, 4), color: 'accent' }]
-}
-
-/** `96` + `49` -> `49…`, the way the design labels the move. */
-function moveLabel(moment: MomentResponse, notate: Notate): string {
-  const number = moment.move_number ?? Math.floor(moment.ply / 2) + 1
-  const suffix = moment.ply % 2 === 0 ? '.' : '…'
-  return `${number}${suffix}${moment.san ? notate(moment.san) : ''}`
-}
-
-/**
- * The backend's `phase_of`, in words. The same messages as the stats page's phase card, so
- * a translator sees each phase once.
- */
-const PHASE_LABELS: Record<string, MessageDescriptor> = {
-  opening: msg`Opening`,
-  middlegame: msg`Middlegame`,
-  endgame: msg`Endgame`,
-}
-
-function phaseLabel(phase: string | null | undefined, i18n: I18n): string | null {
-  if (!phase) return null
-  const label = PHASE_LABELS[phase]
-  return label ? i18n._(label) : phase
-}
 
 /** The tile's own metrics, shared with the skeleton so the grid never changes shape. */
 const CARD = 'flex flex-col gap-1.5 rounded-md p-1.5'
@@ -276,7 +228,7 @@ export function WorstMomentsRow({ className }: { className?: string }) {
             />
             {/* The region's one accent: the way out to every blunder, a link with its ›. */}
             <TextLink
-              to="/games?has_blunders=true"
+              to="/stats/blunders?window=all"
               className="flex-none text-label whitespace-nowrap"
             >
               <Trans>All blunders</Trans>

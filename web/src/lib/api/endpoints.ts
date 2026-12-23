@@ -13,6 +13,7 @@ import type {
   AppSettingsUpdate,
   AuthStatus,
   BackfillCancelled,
+  BlunderList,
   BackfillPreview,
   BackfillStarted,
   BackupEstimate,
@@ -665,6 +666,21 @@ export interface WorstMomentsQuery extends GameFilters {
 
 export const getWorstMoments = (query: WorstMomentsQuery = {}) =>
   http.get<MomentResponse[]>('/stats/worst-moments', { query: filterParams(query) })
+
+/** The dashboard's own filters, and the bucket of it whose blunders are wanted. */
+export interface BlundersQuery extends GameFilters {
+  days?: number
+  kind?: string
+  phase?: string
+  piece?: string
+  clock?: string
+  sort?: 'worst' | 'newest'
+  limit?: number
+  offset?: number
+}
+
+export const listBlunders = (query: BlundersQuery = {}) =>
+  http.get<BlunderList>('/stats/blunders', { query: filterParams(query) })
 
 export interface CompareQuery extends GameFilters {
   dimension: string

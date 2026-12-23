@@ -19,6 +19,9 @@ and it names the ones left on (**Speed: Blitz, Rapid**). The last speed cannot b
 and the **×** beside a narrowed picker puts every speed back. A game with no date, such as a
 PGN whose `Date` is `????.??.??`, counts under all time and in no shorter window.
 
+These choices stay in the page's address, so a bookmark or the browser's Back button brings
+the page back as you had it.
+
 At the end of the row, the **vs previous window** switch puts the change since the equally
 long window before this one beside the five numbers and the rows of the first four cards.
 Green is better, red is worse, grey is neither. All time has nothing before it, so there the
@@ -30,7 +33,7 @@ your games in that collection alone, which is how a league season gets statistic
 A reference game you put in a collection by hand counts here no more than anywhere else in
 Stats. The **Stats** link on a collection's card
 ([Collections](collections.md#open-a-collections-games)) opens the page with it already
-picked, and the choice stays in the page's address. Without a collection picked, a
+picked. Without a collection picked, a
 collection's games count here like every other game: a collection narrows Stats, it never
 takes games out of it.
 
@@ -73,6 +76,26 @@ the end of a row is how many blunders it stands for.
 Red marks the worst row or hour, and only when it is more than a tenth above your average.
 Faint rows have fewer than 200 moves behind them, faint hours fewer than 10 analysed games:
 too few to say much, so they are never the red one.
+
+## Open the blunders behind a row
+
+Click a row in the first four cards and the blunders it counts open as a list: click
+**Hung piece** with 66 at its end and you get those 66, under the filters you had set. Games
+whose engine is still hidden are in it too, because the row counted them.
+
+Each line is one blunder, with the move you played, the win percentage it gave away, the
+better move, the opponent and the date. The board beside the list shows the selected one:
+your move is framed in red, the better move is a blue arrow. Click a line or use `↑` and `↓`
+to select it. **Open game**, `Enter` or a double click opens the game at that move. There
+`[` and `]` go to the previous and next blunder in the list, and **Hung piece** in the title
+bar leads back to it.
+
+**Worst** puts the most costly blunder first, **Newest** the latest game. A long list has
+pages of 50. While the engine is hidden (`⇧E`) the list stays empty.
+
+A row in **By speed** opens [Games](games.md) at that speed instead, with the same dates,
+colour and collection. That list goes by whole days, so it can hold a few games more than the
+row counts. **By time of day** cannot be clicked.
 
 ## What kind of blunder?
 

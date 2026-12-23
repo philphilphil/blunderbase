@@ -10,6 +10,8 @@
  * One filter set (window · colour · speed · collection) drives everything, forwarded to
  * `/stats/dashboard`. The "vs previous window" switch asks the same endpoint for the equally
  * long window before this one, so both sides of a comparison are counted by the same code.
+ *
+ * A row that counts blunders opens them (`BlundersPage`), over the filters set here.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { FileDown } from 'lucide-react'
@@ -26,7 +28,7 @@ import { Segmented } from '@/components/ui/segmented'
 import { Switch } from '@/components/ui/switch'
 import { useCollections, useStatsDashboard } from '@/lib/api/queries'
 import { SPEEDS } from '@/lib/api/types'
-import type { Color, Speed, StatsDashboardResponse } from '@/lib/api/types'
+import type { StatsDashboardResponse } from '@/lib/api/types'
 
 import { HourCard } from './cards/HourCard'
 import { KindCard } from './cards/KindCard'
@@ -38,22 +40,20 @@ import {
   WINDOW_LABELS,
   blundersPer100,
   numOr,
-  parseCollectionParam,
   total,
-  type WindowKey,
 } from './kit/analytics'
 import { downloadCsv, exportRows, toCsv } from './kit/csv'
 import { EmptyBlock, ErrorBlock, type StatsQuery } from './kit/states'
-
-type ColorChoice = 'both' | Color
-
-const WINDOW_DAYS: Record<WindowKey, number | undefined> = {
-  '7d': 7,
-  '30d': 30,
-  '90d': 90,
-  '1y': 365,
-  all: undefined,
-}
+import {
+  blundersPath,
+  scopeFromParams,
+  scopeQuery,
+  speedGamesPath,
+  windowDays,
+  writeScope,
+  type Facet,
+  type StatsScope,
+} from './scope'
 
 /** The dimensions of the answer, in the order the page reads and the file lists them. */
 const DIMENSIONS = [
@@ -70,43 +70,31 @@ type Dimension = (typeof DIMENSIONS)[number]
 
 export function StatsPage() {
   const [params, setParams] = useSearchParams()
-  // The one scope in the URL rather than in state: a collection's card links here with it
-  // (`collectionStatsPath`), and "Stats for the league" is worth a bookmark where "the
-  // last 90 days, blitz" is not.
+  // The filters are the address (`scope.ts`), so a row's list is counted over the same games
+  // and Back from it, or from a game, finds the page as it was left.
+  const asked = scopeFromParams(params)
   const collections = useCollections()
   const collectionList = collections.data?.collections
-  const requested = parseCollectionParam(params.get('collection'))
-  const inCollection = collectionList?.find((entry) => entry.id === requested) ?? null
+  const inCollection = collectionList?.find((entry) => entry.id === asked.collection) ?? null
   // Asked for straight from the URL while the list is loading, so the page does not count
   // everything first and then again; a collection the list no longer has (deleted since
   // the link was made) is no scope at all rather than a page of zeros.
-  const collection = collectionList === undefined || inCollection ? requested : null
-  const setCollection = (next: number | null) => {
-    const updated = new URLSearchParams(params)
-    if (next === null) updated.delete('collection')
-    else updated.set('collection', String(next))
-    setParams(updated, { replace: true })
-  }
+  const collection = collectionList === undefined || inCollection ? asked.collection : null
+  const scoped: StatsScope = { ...asked, collection }
+  const { window: windowKey, color, speeds } = scoped
+  const setScope = (change: Partial<StatsScope>) =>
+    setParams((current) =>
+      writeScope(new URLSearchParams(current), { ...scopeFromParams(current), ...change }),
+      { replace: true },
+    )
   const { t } = useLingui()
-  const [windowKey, setWindowKey] = useState<WindowKey>('90d')
-  const [color, setColor] = useState<ColorChoice>('both')
-  // Every speed on is the same question as no speed filter, so that is what it is sent as:
-  // an untouched bar asks for the whole library, and a game whose speed was never parsed is
-  // counted until the moment somebody names the speeds they want.
-  const [speeds, setSpeeds] = useState<readonly Speed[]>(SPEEDS)
   const [comparing, setComparing] = useState(false)
   const allSpeeds = speeds.length === SPEEDS.length
 
-  const days = WINDOW_DAYS[windowKey]
   // All time has nothing before it.
-  const canCompare = days !== undefined
+  const canCompare = windowDays(windowKey) !== undefined
   const compared = comparing && canCompare
-  const query = {
-    ...(days === undefined ? {} : { days }),
-    ...(color === 'both' ? {} : { color }),
-    ...(allSpeeds ? {} : { speed: speeds }),
-    ...(collection === null ? {} : { collection }),
-  }
+  const query = scopeQuery(scoped)
   const dashboard = useStatsDashboard(query)
   const previous = useStatsDashboard({ ...query, previous: true }, { enabled: compared })
 
@@ -120,6 +108,9 @@ export function StatsPage() {
     compared
       ? { data: previous.data?.dimensions[dimension], isPending: previous.isPending }
       : undefined
+
+  /** Where a card's rows lead: the blunders each one counted. */
+  const listOf = (facet: Facet) => (key: string) => blundersPath(scoped, { facet, key })
 
   const average = blundersPer100(total(data?.dimensions.blunders_by_phase))?.toFixed(1)
   const nothing = data !== undefined && numOr(total(data.dimensions.performance_by_speed), 'games') === 0
@@ -180,7 +171,7 @@ export function StatsPage() {
         <Segmented
           label={t`Window`}
           value={windowKey}
-          onChange={setWindowKey}
+          onChange={(window) => setScope({ window })}
           options={DEFAULT_WINDOWS.map((key) => ({
             value: key,
             label: WINDOW_LABELS[key],
@@ -192,7 +183,7 @@ export function StatsPage() {
         <Segmented
           label={t`Colour`}
           value={color}
-          onChange={setColor}
+          onChange={(color) => setScope({ color })}
           options={[
             { value: 'both', label: t`both` },
             { value: 'white', label: t`white` },
@@ -201,7 +192,7 @@ export function StatsPage() {
         />
       </Field>
       <Rule />
-      <SpeedPicker speeds={SPEEDS} value={speeds} onChange={setSpeeds} />
+      <SpeedPicker speeds={SPEEDS} value={speeds} onChange={(speeds) => setScope({ speeds })} />
       {collectionList?.length ? (
         <>
           <Rule />
@@ -210,7 +201,7 @@ export function StatsPage() {
             value={inCollection ? String(inCollection.id) : ''}
             set={inCollection !== null}
             leading={inCollection ? <CollectionSwatch color={inCollection.color} /> : undefined}
-            onChange={(next) => setCollection(next === '' ? null : Number(next))}
+            onChange={(next) => setScope({ collection: next === '' ? null : Number(next) })}
             options={[
               { value: '', label: t`All games` },
               ...collectionList.map((entry) => ({ value: String(entry.id), label: entry.name })),
@@ -287,11 +278,30 @@ export function StatsPage() {
               )}
             </header>
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-              <KindCard query={card('blunders_by_kind')} before={before('blunders_by_kind')} />
-              <PhaseCard query={card('blunders_by_phase')} before={before('blunders_by_phase')} />
-              <ClockCard query={card('time_trouble_loss')} before={before('time_trouble_loss')} />
-              <PieceCard query={card('blunders_by_piece')} before={before('blunders_by_piece')} />
-              <SpeedCard query={card('performance_by_speed')} />
+              <KindCard
+                query={card('blunders_by_kind')}
+                before={before('blunders_by_kind')}
+                rowHref={listOf('kind')}
+              />
+              <PhaseCard
+                query={card('blunders_by_phase')}
+                before={before('blunders_by_phase')}
+                rowHref={listOf('phase')}
+              />
+              <ClockCard
+                query={card('time_trouble_loss')}
+                before={before('time_trouble_loss')}
+                rowHref={listOf('clock')}
+              />
+              <PieceCard
+                query={card('blunders_by_piece')}
+                before={before('blunders_by_piece')}
+                rowHref={listOf('piece')}
+              />
+              <SpeedCard
+                query={card('performance_by_speed')}
+                rowHref={(speed) => speedGamesPath(scoped, speed, data?.since, data?.until)}
+              />
               <HourCard query={card('performance_by_hour')} />
             </div>
           </section>

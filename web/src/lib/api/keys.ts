@@ -2,6 +2,7 @@ import type { QueryKey } from '@tanstack/react-query'
 
 import type { Color, GameFilters, Source } from './types'
 import type {
+  BlundersQuery,
   CompareQuery,
   ExplorerQuery,
   GameDetailQuery,
@@ -199,6 +200,7 @@ export const queryKeys = {
     'worst-moments',
     query,
   ],
+  blunders: (query: BlundersQuery = {}): QueryKey => ['stats', 'blunders', query],
   compare: (query: CompareQuery): QueryKey => ['stats', 'compare', query],
 
   engines: (): QueryKey => ['engines'],

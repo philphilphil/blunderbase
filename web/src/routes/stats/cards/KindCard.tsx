@@ -39,7 +39,16 @@ function shareOf(data: StatsResponse | undefined, key: string): number | null {
   return (numOr(buckets(data).find((entry) => entry.key === key), 'blunder') / all) * 100
 }
 
-export function KindCard({ query, before }: { query: StatsQuery; before?: Comparison }) {
+export function KindCard({
+  query,
+  before,
+  rowHref,
+}: {
+  query: StatsQuery
+  before?: Comparison
+  /** The list of a row's blunders. */
+  rowHref?: (key: string) => string
+}) {
   const { i18n, t } = useLingui()
   const found = buckets(query.data)
 
@@ -58,6 +67,7 @@ export function KindCard({ query, before }: { query: StatsQuery; before?: Compar
       label: i18n._(label),
       value: `${share.toFixed(0)}%`,
       width: share,
+      to: numOr(bucket, 'blunder') > 0 ? rowHref?.(key) : undefined,
       end: before ? (
         before.isPending ? (
           '…'

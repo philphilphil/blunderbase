@@ -40,6 +40,9 @@ Arten**; mit **Figur eingestellt**, **In eine Taktik gelaufen**, **Chance verpas
 **Positionell** siehst du nur diese. Gibt es keinen Patzer der gewählten Art, sagt die Reihe
 das, und die Auswahl bleibt stehen.
 
+**Alle groben Patzer ›** öffnet [alle groben Patzer](stats.md#open-the-blunders-behind-a-row)
+deiner analysierten Partien als Liste, die schlimmsten zuerst.
+
 ## Neueste Partien { #recent-games }
 
 Die letzten zwölf importierten Partien, neueste zuerst. Fahr mit der Maus über eine Zeile,

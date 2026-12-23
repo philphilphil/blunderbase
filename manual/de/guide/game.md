@@ -43,6 +43,9 @@ Schaltfläche **PGN kopieren**.
 Hast du die Partie aus einer Liste geöffnet, führen **‹ ›** am Anfang der Zeile zur
 vorigen und nächsten Partie dieser Liste (`[` und `]`); in einem breiten Fenster steht der
 Name der Liste daneben.
+Kommst du aus einer [Liste grober Patzer](stats.md#open-the-blunders-behind-a-row), führen
+sie stattdessen zum vorigen und nächsten groben Patzer; daneben steht, wo du in der Liste
+bist (**4 / 66**).
 Steckt die Partie in einer [Sammlung](collections.md), steht auch deren Chip dort
 und öffnet die Partienliste, auf diese Sammlung gefiltert. Wie die übrigen Angaben der Zeile weichen die Chips, wenn
 das Fenster zu schmal für sie wird.

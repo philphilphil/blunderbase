@@ -102,14 +102,14 @@ blunder was: `hung` (material gone at once, or mate in one allowed), `tactic` (l
 moves later), `missed` (a win of material, a mate or most of a winning lead not taken) or
 `positional` (nothing lost, just worse).
 Start wide (get_last_games, get_worst_recent_moments, get_stats) and drill down
-(get_game, opening_explorer, find_positions) rather than pulling whole games first.
+(find_blunders, get_game, opening_explorer, find_positions) rather than pulling whole games first.
 A requested analysis is queued, not immediate: request_analysis returns a run id to poll.
 Write what you learn down with save_note, and open a session with search_notes; a note can
 be pinned to a variation as well as to a move (save_line, get_lines), and export_notes
 hands the memory back as one document.
 The owner groups games into named collections (a league, a training block): read
 list_collections, then pass `collection` — its name or id — to search_games,
-get_last_games, get_stats or opening_explorer to ask about just those games.""",
+get_last_games, get_stats, find_blunders or opening_explorer to ask about just those games.""",
     ),
     (
         mcp_tools_service.REPERTOIRE.key,
@@ -291,6 +291,59 @@ def _register_convenience(server: MCPServer, coach: Coach) -> None:
                 "moments": [payloads.worst_moment(entry) for entry in moments],
                 "count": len(moments),
                 "days": window,
+            }
+        )
+
+    @server.tool()
+    @guarded
+    def find_blunders(
+        kind: str | None = None,
+        phase: str | None = None,
+        piece: str | None = None,
+        clock: str | None = None,
+        since: str | None = None,
+        until: str | None = None,
+        platform: str | None = None,
+        color: str | None = None,
+        time_control: str | None = None,
+        collection: str | int | None = None,
+        rated: bool | None = None,
+        sort: str = "worst",
+        limit: int = DEFAULT_MOMENTS,
+        offset: int = 0,
+    ) -> TextContent:
+        """Every blunder behind a number in get_stats, one by one: "show me my hung pieces",
+        "which knight moves lost me endgames?". Unlike get_worst_recent_moments a game is
+        not cut down to its worst. `kind` (hung, tactic, missed, positional), `phase`
+        (opening, middlegame, endgame), `piece` (pawn to king) and `clock` ('<10s', '<30s',
+        '<60s', '>=60s') are get_stats' own buckets; give several to narrow to blunders in
+        all of them. The other filters are get_stats' too, so `total` is the count it gave.
+        `sort` is worst (win% given away) or newest; page with `limit` and `offset`."""
+        speeds, literal = args.time_control(time_control)
+        filters = GameFilters(
+            since=args.when(since, "since"), until=args.when(until, "until"),
+            source=args.platform(platform), color=args.color(color), speeds=speeds,
+            time_control=literal, rated=args.flag(rated, "rated"),
+        )
+        wanted = args.error_kind(kind)
+        ref = args.collection(collection)
+        with coach.session() as session:
+            found = stats_service.list_blunders(
+                session,
+                filters=_in_collection(session, filters, ref),
+                kind=wanted,
+                phase=args.one_of(phase, stats_service.PHASES, "phase"),
+                piece=args.one_of(piece, stats_service.PIECES, "piece"),
+                clock=args.one_of(clock, stats_service.CLOCK_BANDS, "clock"),
+                sort=args.one_of(sort, stats_service.BLUNDER_SORTS, "sort") or "worst",
+                limit=args.capped(limit, DEFAULT_MOMENTS, MAX_MOMENTS),
+                offset=args.offset(offset),
+            )
+        return payloads.result(
+            {
+                "blunders": [payloads.blunder(entry) for entry in found["blunders"]],
+                "count": len(found["blunders"]),
+                "total": found["total"],
             }
         )
 
