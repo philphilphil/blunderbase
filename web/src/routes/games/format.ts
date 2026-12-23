@@ -71,7 +71,7 @@ export function formatTimeControl(game: Pick<GameSummary, 'time_control' | 'spee
   return `${prefix}${formatClock(raw)}`
 }
 
-const SPEED_LABELS: Record<string, MessageDescriptor> = {
+export const SPEED_LABELS: Record<string, MessageDescriptor> = {
   bullet: msg`Bullet`,
   blitz: msg`Blitz`,
   rapid: msg`Rapid`,

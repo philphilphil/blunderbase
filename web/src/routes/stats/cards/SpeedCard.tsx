@@ -1,0 +1,120 @@
+/**
+ * By speed: results and blunders per time control, over `/stats/performance_by_speed`.
+ *
+ * The one card that is a table, because a speed is asked two questions at once, how it goes
+ * and how clean it is. Most played first: the top row is the one the page is mostly about,
+ * and a speed played twice belongs under it. No rating column: the average over a window is
+ * not a rating anyone had, and the Rating chart above draws the real ones.
+ */
+import { Trans, useLingui } from '@lingui/react/macro'
+
+import { COLUMN_HEAD } from '@/components/ui/row'
+import { cn } from '@/lib/utils'
+import { SPEED_LABELS } from '@/routes/games/format'
+
+import { Async, LoadingRows, StatCard, type StatsQuery } from '../kit/states'
+import { asPercent, buckets, formatCount, num, numOr } from '../kit/analytics'
+
+export function SpeedCard({ query }: { query: StatsQuery }) {
+  const { i18n, t } = useLingui()
+  const rows = buckets(query.data)
+    .map((bucket) => {
+      const label = SPEED_LABELS[bucket.key]
+      return {
+        key: bucket.key,
+        // A game whose speed was never parsed is counted under `unknown`.
+        label: label ? i18n._(label) : bucket.key === 'unknown' ? t`Unknown` : bucket.key,
+        games: numOr(bucket, 'games'),
+        wins: numOr(bucket, 'wins'),
+        draws: numOr(bucket, 'draws'),
+        losses: numOr(bucket, 'losses'),
+        score: asPercent(num(bucket, 'score')),
+        blundersPerGame: num(bucket, 'blunders_per_game'),
+      }
+    })
+    .sort((a, b) => b.games - a.games)
+
+  return (
+    <StatCard title={t`By speed`} aside={<Trans>blunders per game</Trans>}>
+      <Async
+        query={query}
+        loading={<LoadingRows rows={5} />}
+        empty={rows.length === 0}
+        emptyMessage={<Trans>No games in this window.</Trans>}
+      >
+        <table className="w-full text-data">
+          <thead>
+            <tr className={cn(COLUMN_HEAD, 'h-[1.375rem] text-right whitespace-nowrap')}>
+              <th scope="col" className="text-left font-normal">
+                <Trans comment="Table column: the time control a bucket of games was played at">
+                  Control
+                </Trans>
+              </th>
+              <th scope="col" className="pl-2 font-normal">
+                <Trans>Games</Trans>
+              </th>
+              {/* The bar takes what the figures leave; its counts are in its title. */}
+              <th scope="col" className="w-full min-w-6 pl-2">
+                <span className="sr-only">
+                  <Trans>Won, drawn and lost</Trans>
+                </span>
+              </th>
+              <th scope="col" className="pl-2 font-normal">
+                <Trans context="stats by speed" comment="Table column, very narrow: score as a percentage">
+                  Score%
+                </Trans>
+              </th>
+              <th scope="col" className="pl-2 font-normal">
+                <Trans
+                  context="stats by speed"
+                  comment="Table column, very narrow: blunders per game, which the card's title line spells out"
+                >
+                  Bl/g
+                </Trans>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="font-mono tabular">
+            {rows.map((row) => {
+              const { wins, draws, losses } = row
+              const tally = t({
+                message: `${wins}W · ${draws}D · ${losses}L`,
+                comment: 'The initials of win, draw and loss after each count',
+              })
+              return (
+                <tr key={row.key} className="h-[1.5625rem] border-t border-hairline text-right">
+                  <th scope="row" className="text-left font-sans font-normal text-body">
+                    {row.label}
+                  </th>
+                  <td className="pl-2 text-body">{formatCount(row.games)}</td>
+                  <td className="pl-2" title={tally}>
+                    <span className="sr-only">{tally}</span>
+                    <span aria-hidden className="flex h-1.5 gap-0.5">
+                      {(
+                        [
+                          ['bg-good', wins],
+                          ['bg-meter', draws],
+                          ['bg-blunder', losses],
+                        ] as const
+                      ).map(([fill, count]) =>
+                        count > 0 ? (
+                          <span
+                            key={fill}
+                            className={cn('min-w-px rounded-sm', fill)}
+                            style={{ flexGrow: count, flexBasis: 0 }}
+                          />
+                        ) : null,
+                      )}
+                    </span>
+                  </td>
+                  <td className="pl-2 text-ink">{row.score === null ? '—' : row.score.toFixed(1)}</td>
+                  <td className="pl-2 text-ink">{row.blundersPerGame?.toFixed(1) ?? '—'}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </Async>
+    </StatCard>
+  )
+}

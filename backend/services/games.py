@@ -4,7 +4,7 @@ import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, Protocol
 
 from sqlalchemy import (
     ColumnElement,
@@ -1728,12 +1728,22 @@ class ProfileRow:
         return None
 
 
-def platform_of(row: ProfileRow, accounts: dict[int, Account]) -> str | None:
+class PlacedRow(Protocol):
+    """What `platform_of` needs of a game: where it came from, and whose account played it."""
+
+    @property
+    def source(self) -> Source | None: ...
+
+    @property
+    def account_id(self) -> int | None: ...
+
+
+def platform_of(row: PlacedRow, accounts: dict[int, Account]) -> str | None:
     """Where a game was played: the owner's account if one claims it, else its source."""
     account = accounts.get(row.account_id) if row.account_id is not None else None
     if account is not None:
         return str(account.platform)
-    platform = PLATFORM_FOR_SOURCE.get(row.source)
+    platform = PLATFORM_FOR_SOURCE.get(row.source) if row.source is not None else None
     return str(platform) if platform is not None else None
 
 

@@ -56,6 +56,9 @@ Gewinnprozent vor dem Zug minus Gewinnprozent danach. Die voreingestellten Schwe
 Die Schwellen stellst du unter **Einstellungen › Analyse › Zugklassifizierung** ein, siehe
 [Wie viel rechnet ein Durchlauf?](settings.md#how-much-work-does-a-pass-do)
 
+Die Statistiken sortieren deine Fehler und groben Patzer außerdem danach, was schiefgegangen
+ist, siehe [Welche Art Patzer?](stats.md#what-kind-of-blunder)
+
 ## Was ist noch zu analysieren? { #what-is-left-to-analyse }
 
 **Analyse** zeigt, wie viel der Bibliothek eine Engine schon gesehen hat und was

@@ -16,6 +16,7 @@ from backend.api.schemas import (
     StatsDashboardResponse,
     StatsResponse,
 )
+from backend.db.enums import ErrorKind
 from backend.services import stats as stats_service
 
 router = APIRouter(prefix="/stats", tags=["stats"])
@@ -45,9 +46,12 @@ def dashboard(
     session: SessionDep,
     filters: FiltersDep,
     days: Annotated[int | None, Query(ge=1, le=3650)] = None,
+    previous: Annotated[
+        bool, Query(description="the equally long window before it instead; needs `days`")
+    ] = False,
 ) -> Any:
     """Anchor once at the newest matching game and aggregate every card in one read."""
-    return stats_service.get_dashboard(session, days=days, filters=filters)
+    return stats_service.get_dashboard(session, days=days, filters=filters, previous=previous)
 
 
 @router.get(
@@ -58,10 +62,11 @@ def worst_moments(
     filters: FiltersDep,
     days: Annotated[int | None, Query(ge=1, description="only games this recent")] = None,
     amount: Annotated[int, Query(ge=1, le=MAX_MOMENTS)] = 5,
+    kind: Annotated[ErrorKind | None, Query(description="only blunders of this kind")] = None,
 ) -> list[Any]:
-    """Recent blunders ranked by the win percentage they gave away."""
+    """Recent blunders ranked by the win percentage they gave away, one per game."""
     return stats_service.get_worst_recent_moments(
-        session, days=days, amount=amount, filters=filters
+        session, days=days, amount=amount, filters=filters, kind=kind
     )
 
 

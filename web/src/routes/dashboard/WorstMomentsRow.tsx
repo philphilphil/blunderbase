@@ -15,11 +15,11 @@
  * pixels) and six across only on a screen wide enough to keep them that size. They sit
  * right under Resume, above the rating charts, so the page opens on them.
  *
- * No border box: a tile is the board and three short lines under it, lit on hover like a
+ * No border box: a tile is the board and four short lines under it, lit on hover like a
  * list row. The lines say what the board cannot: the move and what it cost, the move the
- * engine wanted (in words as well as the arrow) with the phase it fell in, and who it was
- * against and when. There is no `??` badge — the move is already in its classification's
- * own colour, and six badges saying "blunder" was the same word six times.
+ * engine wanted (in words as well as the arrow), what kind of error it was and the phase it
+ * fell in, and who it was against and when. There is no `??` badge — the move is already in
+ * its classification's own colour, and six badges saying "blunder" was the same word six times.
  *
  * WHAT "RECENT" MEANS: the last thirty days, said out loud in the heading. It used to mean
  * "ever", which on a library with an imported archive is a dashboard permanently showing
@@ -27,6 +27,14 @@
  * played in a month, or has just imported and not analysed — the card falls back to the
  * whole library rather than showing an empty panel, and the heading says which of the two
  * you are looking at.
+ *
+ * ONE KIND AT A TIME: the picker in the heading asks the server for the worst moments of
+ * one kind, so six hung pieces can be looked at together instead of picked out of a mixed
+ * six. It is a question to the server and not a filter over the tiles: the worst six of all
+ * kinds may hold no hung piece at all. A kind goes through the same two steps as the whole
+ * (the window, then everything), and until both have answered the tiles of the last answer
+ * stay up, since a grid of boards collapsing to placeholders under the pointer moves the
+ * rest of the page.
  *
  * The number on the card is the win percentage the move gave away, which is what the
  * ranking is by. It used to be the evaluation either side of the move, which meant a
@@ -36,15 +44,17 @@
 import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Board, type BoardArrow, type BoardSquare } from '@/components/board/Board'
 import { SectionHead } from '@/components/shell/Section'
+import { PickerSelect } from '@/components/ui/native-select'
 import { TextLink } from '@/components/ui/text-link'
 import { useWorstMoments } from '@/lib/api/queries'
-import type { MomentResponse } from '@/lib/api/types'
+import type { ErrorKind, MomentResponse } from '@/lib/api/types'
 import { glyphStyle } from '@/lib/chess/classification'
+import { ERROR_KINDS, errorKindLabel } from '@/lib/chess/errorKinds'
 import { formatWinLoss } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { useDateFormat } from '@/lib/i18n/dateFormat'
@@ -120,7 +130,9 @@ function MomentCard({ moment }: { moment: MomentResponse }) {
   const opponent = moment.game.opponent ?? t`unknown`
   const cost = formatWinLoss(moment.win_loss)
   const better = moment.best_move_san ? notate(moment.best_move_san) : null
-  const phase = phaseLabel(moment.phase, i18n)
+  const what = [errorKindLabel(moment.kind, i18n), phaseLabel(moment.phase, i18n)]
+    .filter((word) => word !== null)
+    .join(' · ')
   const tone = glyphStyle(moment.classification)?.textClass ?? 'text-blunder'
   // Two whole sentences rather than one with a clause bolted on: the engine's move is only
   // there when there is one, and a translator needs to see either line entire.
@@ -160,17 +172,13 @@ function MomentCard({ moment }: { moment: MomentResponse }) {
           <span className="flex-1" />
           <span className="flex-none tabular text-soft">{cost}</span>
         </div>
-        {better || phase ? (
-          <div className="flex items-baseline gap-2">
-            {better ? (
-              <span className="min-w-0 truncate font-mono text-label text-body">
-                {t`Best: ${better}`}
-              </span>
-            ) : null}
-            <span className="flex-1" />
-            {phase ? <span className="flex-none text-label text-dim">{phase}</span> : null}
-          </div>
+        {better ? (
+          <div className="truncate font-mono text-label text-body">{t`Best: ${better}`}</div>
         ) : null}
+        {/* A line of its own, which wraps rather than truncating: "In eine Taktik gelaufen"
+            is most of a laptop tile wide, and it would have cut the phase or the engine's
+            move off. */}
+        {what ? <div className="text-label text-dim">{what}</div> : null}
         <div className="truncate text-label text-dim-2">
           {/* The whole date: the worst moments can reach back years into an archive. */}
           {opponent} · {fullDate(moment.game.played_at, dateFormat)}
@@ -188,6 +196,7 @@ function MomentSkeleton() {
         <Bar className="h-3 w-2/3" />
         <Bar className="h-2.5 w-1/2" />
         <Bar className="h-2.5 w-3/5" />
+        <Bar className="h-2.5 w-3/5" />
       </div>
     </div>
   )
@@ -200,56 +209,103 @@ function MomentSkeleton() {
  */
 const GRID = 'grid grid-cols-3 gap-4 min-[110rem]:grid-cols-6 max-md:grid-cols-2 max-md:gap-3'
 
+/** The picker's "no filter" value: a native select has no null. */
+type KindChoice = 'all' | ErrorKind
+
+/** An answer with the question it was given to, so what is said about it stays true. */
+interface Answer {
+  data: MomentResponse[]
+  kind: KindChoice
+  allTime: boolean
+}
+
 export function WorstMomentsRow({ className }: { className?: string }) {
-  const { t } = useLingui()
-  const recent = useWorstMoments({ amount: COUNT, days: RECENT_DAYS })
+  const { t, i18n } = useLingui()
+  const [kind, setKind] = useState<KindChoice>('all')
+  const only = kind === 'all' ? {} : { kind }
+  const recent = useWorstMoments({ amount: COUNT, days: RECENT_DAYS, ...only })
   // Nothing in the window is a real answer for a library that is being read rather than
   // played into, so the whole thing is asked for instead — and only then, which is why this
   // is a second query rather than a wider first one.
   const nothingRecent = recent.isSuccess && recent.data.length === 0
-  const everything = useWorstMoments({ amount: COUNT }, { enabled: nothingRecent })
+  const everything = useWorstMoments({ amount: COUNT, ...only }, { enabled: nothingRecent })
   const query = nothingRecent ? everything : recent
+
+  // The last answer, held here and not by the queries' `placeholderData`: with the two steps
+  // the second query has no previous rows of its own to show the first time it is asked.
+  const [held, setHeld] = useState<Answer | null>(null)
+  if (
+    query.data &&
+    (held?.data !== query.data || held.kind !== kind || held.allTime !== nothingRecent)
+  ) {
+    setHeld({ data: query.data, kind, allTime: nothingRecent })
+  }
+
   // A moment *is* the engine's verdict, so one from a game that is still holding its own
   // back (`engine_hidden`) would say here exactly what that game refuses to say. ⇧E is not
   // consulted here: `DashboardPage` does not render this row at all while it is on.
-  const moments = (query.data ?? []).filter((moment) => moment.game.engine_hidden !== true)
+  const moments = (held?.data ?? []).filter((moment) => moment.game.engine_hidden !== true)
+  const heldKind = held && held.kind !== 'all' ? errorKindLabel(held.kind, i18n) : null
   const days = RECENT_DAYS
 
   return (
-    <section className={cn('flex min-h-0 flex-col gap-3', className)}>
+    <section
+      className={cn('flex min-h-0 flex-col gap-3', className)}
+      aria-busy={query.isPending || undefined}
+    >
       <SectionHead
         title={t`Worst recent moments`}
         detail={
-          nothingRecent
+          held?.allTime
             ? t`nothing in the last ${days} days — showing all time`
             : t`the last ${days} days, by the win percentage they gave away`
         }
-        className="max-md:flex-wrap max-md:gap-y-0.5"
+        className="max-md:flex-wrap max-md:gap-y-1.5"
         end={
-          // The region's one accent: the way out to every blunder, a link with its ›.
-          <TextLink to="/games?has_blunders=true" className="text-label">
-            <Trans>All blunders</Trans>
-          </TextLink>
+          <>
+            <PickerSelect
+              label={t`Kind of error`}
+              hideLabel
+              value={kind}
+              set={kind !== 'all'}
+              onChange={setKind}
+              options={[
+                { value: 'all', label: t`All kinds` },
+                ...ERROR_KINDS.map((entry) => ({ value: entry.key, label: i18n._(entry.label) })),
+              ]}
+            />
+            {/* The region's one accent: the way out to every blunder, a link with its ›. */}
+            <TextLink
+              to="/games?has_blunders=true"
+              className="flex-none text-label whitespace-nowrap"
+            >
+              <Trans>All blunders</Trans>
+            </TextLink>
+          </>
         }
       />
-      {query.isPending ? (
-        <div className={GRID} data-testid="loading">
-          {Array.from({ length: COUNT }, (_, index) => (
-            <MomentSkeleton key={index} />
-          ))}
-        </div>
-      ) : query.isError ? (
+      {query.isError ? (
         <ErrorBlock
           error={query.error}
           onRetry={() => void query.refetch()}
           className="flex-none"
         />
+      ) : held === null ? (
+        <div className={GRID} data-testid="loading">
+          {Array.from({ length: COUNT }, (_, index) => (
+            <MomentSkeleton key={index} />
+          ))}
+        </div>
       ) : moments.length === 0 ? (
         <EmptyBlock className="flex-none">
-          <Trans>
-            Nothing analysed has gone badly wrong yet. Either the engine has not been over your
-            games, or — less likely — you have not blundered.
-          </Trans>
+          {heldKind ? (
+            <Trans>No blunder of the kind “{heldKind}” in the games analysed so far.</Trans>
+          ) : (
+            <Trans>
+              Nothing analysed has gone badly wrong yet. Either the engine has not been over your
+              games, or — less likely — you have not blundered.
+            </Trans>
+          )}
         </EmptyBlock>
       ) : (
         <div className={GRID}>

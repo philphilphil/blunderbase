@@ -32,7 +32,7 @@ Reihenfolge.
   Musterpartien.
 - [Repertoire](guide/repertoire.md) – die Eröffnungen, die du spielen willst, ein Baum je
   Farbe, mit einem Kommentar zu jedem Zug. Aus, bis du es einschaltest.
-- [Statistiken](guide/stats.md) – welche Berichte es gibt, welche Partien zählen, Zeitraum
+- [Statistiken](guide/stats.md) – was die Zahlen zählen, welche Partien eingehen, Zeitraum
   und Filter.
 - [Notizen](guide/notes.md) – woran eine Notiz hängt, wo sie auftaucht, die Notizseite.
 - [Brett](guide/board.md) – ein Analysebrett zum Spielen und für eingefügte FEN oder PGN,

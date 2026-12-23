@@ -10,6 +10,7 @@ import type {
   PositionsQuery,
   ReferenceExplorerQuery,
   StatsDashboardQuery,
+  WorstMomentsQuery,
 } from './endpoints'
 
 /**
@@ -193,7 +194,7 @@ export const queryKeys = {
     dimension,
     filters,
   ],
-  worstMoments: (query: GameFilters & { days?: number; amount?: number } = {}): QueryKey => [
+  worstMoments: (query: WorstMomentsQuery = {}): QueryKey => [
     'stats',
     'worst-moments',
     query,

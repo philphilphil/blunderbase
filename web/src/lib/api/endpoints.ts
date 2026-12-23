@@ -55,6 +55,7 @@ import type {
   EngineRolesResponse,
   EngineRolesUpdate,
   EngineUpdate,
+  ErrorKind,
   ExplorerResponse,
   GameCardList,
   GameColumns,
@@ -648,14 +649,22 @@ export const getProfile = () => http.get<ProfileResponse>('/stats/profile')
 
 export interface StatsDashboardQuery extends GameFilters {
   days?: number
+  /** The equally long window before that one instead; only with `days`. */
+  previous?: boolean
 }
 
 export const getStatsDashboard = (query: StatsDashboardQuery = {}) =>
   http.get<StatsDashboardResponse>('/stats/dashboard', { query: filterParams(query) })
 
-export const getWorstMoments = (
-  query: GameFilters & { days?: number; amount?: number } = {},
-) => http.get<MomentResponse[]>('/stats/worst-moments', { query: filterParams(query) })
+export interface WorstMomentsQuery extends GameFilters {
+  days?: number
+  amount?: number
+  /** Only blunders of this kind; absent for every kind. */
+  kind?: ErrorKind
+}
+
+export const getWorstMoments = (query: WorstMomentsQuery = {}) =>
+  http.get<MomentResponse[]>('/stats/worst-moments', { query: filterParams(query) })
 
 export interface CompareQuery extends GameFilters {
   dimension: string

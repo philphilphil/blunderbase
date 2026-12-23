@@ -746,7 +746,6 @@ msgstr "Limit"
 #: src/routes/game/gameModel.ts
 #: src/routes/games/filters.ts
 #: src/routes/games/format.ts
-#: src/routes/stats/cards/TimeControlCard.tsx
 msgid "Bullet"
 msgstr "Bullet"
 
@@ -755,7 +754,6 @@ msgstr "Bullet"
 #: src/routes/game/gameModel.ts
 #: src/routes/games/filters.ts
 #: src/routes/games/format.ts
-#: src/routes/stats/cards/TimeControlCard.tsx
 msgid "Blitz"
 msgstr "Blitz"
 
@@ -764,7 +762,6 @@ msgstr "Blitz"
 #: src/routes/game/gameModel.ts
 #: src/routes/games/filters.ts
 #: src/routes/games/format.ts
-#: src/routes/stats/cards/TimeControlCard.tsx
 msgid "Rapid"
 msgstr "Schnellschach"
 
@@ -773,7 +770,6 @@ msgstr "Schnellschach"
 #: src/routes/game/gameModel.ts
 #: src/routes/games/filters.ts
 #: src/routes/games/format.ts
-#: src/routes/stats/cards/TimeControlCard.tsx
 msgid "Classical"
 msgstr "Klassisch"
 
@@ -1036,9 +1032,8 @@ msgstr "Seiten"
 #: src/routes/game/components/ReferenceBook.tsx
 #: src/routes/games/components/GamesTable.tsx
 #: src/routes/repertoire/FromHere.tsx
-#: src/routes/stats/StatsPage.tsx
-#: src/routes/stats/cards/TimeControlCard.tsx
-#: src/routes/stats/cards/TimeOfDayCard.tsx
+#: src/routes/stats/cards/SpeedCard.tsx
+#: src/routes/stats/cards/TrendPanel.tsx
 msgid "Games"
 msgstr "Partien"
 
@@ -1105,8 +1100,8 @@ msgid "Stats"
 msgstr "Statistiken"
 
 #: src/components/shell/CommandPalette.tsx
-msgid "reports over your games"
-msgstr "Berichte über deine Partien"
+msgid "blunders, rating, score and the clock"
+msgstr "Patzer, Wertung, Bilanz und Uhr"
 
 #: src/components/shell/CommandPalette.tsx
 msgid "everything written down"
@@ -1233,20 +1228,12 @@ msgid "export or reset"
 msgstr "exportieren oder zurücksetzen"
 
 #: src/components/shell/CommandPalette.tsx
-msgid "stats report"
-msgstr "Statistik-Bericht"
-
-#: src/components/shell/CommandPalette.tsx
 msgid "saved filter"
 msgstr "gespeicherter Filter"
 
 #: src/components/shell/CommandPalette.tsx
 msgid "collection"
 msgstr "Sammlung"
-
-#: src/components/shell/CommandPalette.tsx
-msgid "report · {hint}"
-msgstr "Bericht · {hint}"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/routes/import/DeletedGamesCard.tsx
@@ -1808,6 +1795,38 @@ msgstr "Analysiert"
 #: src/lib/chess/classification.ts
 msgid "{count, plural, one {# line} other {# lines}}"
 msgstr "{count, plural, one {# Variante} other {# Varianten}}"
+
+#: src/lib/chess/errorKinds.ts
+msgid "Hung piece"
+msgstr "Figur eingestellt"
+
+#: src/lib/chess/errorKinds.ts
+msgid "gone at once, or mate in one"
+msgstr "sofort weg oder matt in eins"
+
+#: src/lib/chess/errorKinds.ts
+msgid "Ran into a tactic"
+msgstr "In eine Taktik gelaufen"
+
+#: src/lib/chess/errorKinds.ts
+msgid "lost a few moves later"
+msgstr "ein paar Züge später verloren"
+
+#: src/lib/chess/errorKinds.ts
+msgid "Missed chance"
+msgstr "Chance verpasst"
+
+#: src/lib/chess/errorKinds.ts
+msgid "a win of material, or most of a lead"
+msgstr "Materialgewinn oder großer Vorteil"
+
+#: src/lib/chess/errorKinds.ts
+msgid "Positional"
+msgstr "Positionell"
+
+#: src/lib/chess/errorKinds.ts
+msgid "nothing lost, just worse"
+msgstr "nichts verloren, nur schlechter"
 
 #: src/lib/collections.ts
 msgid "Blue"
@@ -2461,7 +2480,6 @@ msgstr "Keine Stufen konfiguriert."
 
 #: src/routes/analysis/MaiaLevels.tsx
 #: src/routes/import/AccountCard.tsx
-#: src/routes/stats/cards/TimeOfDayCard.tsx
 msgid "games"
 msgstr "Partien"
 
@@ -2733,22 +2751,22 @@ msgid "Line"
 msgstr "Variante"
 
 #: src/routes/board/PromotionChooser.tsx
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
+#: src/routes/stats/cards/RateCards.tsx
 msgid "Queen"
 msgstr "Dame"
 
 #: src/routes/board/PromotionChooser.tsx
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
+#: src/routes/stats/cards/RateCards.tsx
 msgid "Rook"
 msgstr "Turm"
 
 #: src/routes/board/PromotionChooser.tsx
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
+#: src/routes/stats/cards/RateCards.tsx
 msgid "Bishop"
 msgstr "Läufer"
 
 #: src/routes/board/PromotionChooser.tsx
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
+#: src/routes/stats/cards/RateCards.tsx
 msgid "Knight"
 msgstr "Springer"
 
@@ -3014,7 +3032,6 @@ msgid "Avg opponent"
 msgstr "Gegner im Schnitt"
 
 #: src/routes/collections/CollectionsPage.tsx
-#: src/routes/stats/cards/TimeOfDayCard.tsx
 msgid "Blunders / game"
 msgstr "Grobe Patzer / Partie"
 
@@ -4370,8 +4387,7 @@ msgstr "Dieser Prozess arbeitet die Warteschlange nicht ab. Durchläufe bleiben 
 
 #: src/routes/dashboard/RatingCard.tsx
 #: src/routes/explorer/components/ReferenceFilters.tsx
-#: src/routes/stats/cards/ProgressCard.tsx
-#: src/routes/stats/cards/TimeControlCard.tsx
+#: src/routes/stats/cards/TrendPanel.tsx
 msgid "Rating"
 msgstr "Wertung"
 
@@ -4422,7 +4438,7 @@ msgid "unanalysed"
 msgstr "nicht analysiert"
 
 #: src/routes/dashboard/RecentGamesList.tsx
-#: src/routes/stats/cards/TimeControlCard.tsx
+#: src/routes/stats/cards/SpeedCard.tsx
 msgid "Unknown"
 msgstr "Unbekannt"
 
@@ -4500,26 +4516,21 @@ msgid "More blunders and fewer points. The two usually travel together."
 msgstr "Mehr grobe Patzer und weniger Punkte. Beides geht meistens zusammen."
 
 #: src/routes/dashboard/TrendsCard.tsx
-#: src/routes/stats/StatsPage.tsx
+#: src/routes/stats/cards/HourCard.tsx
 msgid "Blunders per game"
 msgstr "Grobe Patzer pro Partie"
 
 #: src/routes/dashboard/TrendsCard.tsx
-#: src/routes/stats/StatsPage.tsx
-#: src/routes/stats/cards/ClockPressureCard.tsx
 msgid "Win % given away"
 msgstr "Verschenkte Gewinnchance"
 
-#. Table column: the win/draw/loss bar
 #: src/routes/dashboard/TrendsCard.tsx
 #: src/routes/explorer/components/LineSummary.tsx
 #: src/routes/explorer/components/MoveTreeTable.tsx
 #: src/routes/game/components/BookPanel.tsx
 #: src/routes/game/components/ReferenceBook.tsx
 #: src/routes/repertoire/FromHere.tsx
-#: src/routes/stats/StatsPage.tsx
-#: src/routes/stats/cards/ProgressCard.tsx
-#: src/routes/stats/cards/TimeControlCard.tsx
+#: src/routes/stats/cards/TrendPanel.tsx
 msgid "Score"
 msgstr "Bilanz"
 
@@ -4559,17 +4570,17 @@ msgstr "Gegenüber dem {windowKey}-Zeitraum davor, sobald es einen zum Vergleich
 #: src/routes/game/components/ReferenceBook.tsx
 #: src/routes/games/components/columns.ts
 #: src/routes/games/filters.ts
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
+#: src/routes/stats/cards/RateCards.tsx
 msgid "Opening"
 msgstr "Eröffnung"
 
 #: src/routes/dashboard/WorstMomentsRow.tsx
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
+#: src/routes/stats/cards/RateCards.tsx
 msgid "Middlegame"
 msgstr "Mittelspiel"
 
 #: src/routes/dashboard/WorstMomentsRow.tsx
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
+#: src/routes/stats/cards/RateCards.tsx
 msgid "Endgame"
 msgstr "Endspiel"
 
@@ -4578,7 +4589,6 @@ msgstr "Endspiel"
 #: src/routes/explorer/stats.ts
 #: src/routes/game/components/BoardPanel.tsx
 #: src/routes/game/components/MobileGameView.tsx
-#: src/routes/stats/cards/TimeControlCard.tsx
 msgid "unknown"
 msgstr "unbekannt"
 
@@ -4607,8 +4617,20 @@ msgid "the last {days} days, by the win percentage they gave away"
 msgstr "die letzten {days} Tage, nach verschenkter Gewinnchance"
 
 #: src/routes/dashboard/WorstMomentsRow.tsx
+msgid "Kind of error"
+msgstr "Art des Fehlers"
+
+#: src/routes/dashboard/WorstMomentsRow.tsx
+msgid "All kinds"
+msgstr "Alle Arten"
+
+#: src/routes/dashboard/WorstMomentsRow.tsx
 msgid "All blunders"
 msgstr "Alle groben Patzer"
+
+#: src/routes/dashboard/WorstMomentsRow.tsx
+msgid "No blunder of the kind “{heldKind}” in the games analysed so far."
+msgstr "Kein grober Patzer der Art „{heldKind}“ in den bisher analysierten Partien."
 
 #: src/routes/dashboard/WorstMomentsRow.tsx
 msgid "Nothing analysed has gone badly wrong yet. Either the engine has not been over your games, or — less likely — you have not blundered."
@@ -5665,9 +5687,7 @@ msgstr "Diese Datenbank hat ab hier keine Partie zu zeigen."
 msgid "Share"
 msgstr "Anteil"
 
-#. Table column: score as a percentage
 #: src/routes/explorer/components/MoveTreeTable.tsx
-#: src/routes/stats/cards/TimeControlCard.tsx
 msgid "Score%"
 msgstr "Punkte %"
 
@@ -7347,9 +7367,7 @@ msgid "no blunders"
 msgstr "ohne grobe Patzer"
 
 #. Short for "correspondence", the speed of a game played over days
-#. Short for "correspondence", the speed of a game played over days
 #: src/routes/games/format.ts
-#: src/routes/stats/cards/TimeControlCard.tsx
 msgid "Corr."
 msgstr "Fern."
 
@@ -7370,7 +7388,6 @@ msgid "Losses as black"
 msgstr "Niederlagen mit Schwarz"
 
 #: src/routes/games/savedFilters.ts
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
 msgid "Blunders"
 msgstr "Grobe Patzer"
 
@@ -9001,10 +9018,6 @@ msgid "All time has nothing before it to compare against"
 msgstr "Vor dem gesamten Zeitraum liegt nichts, womit sich vergleichen ließe"
 
 #: src/routes/stats/StatsPage.tsx
-msgid "Waiting for the window's dates to compare against"
-msgstr "Warte auf die Daten des Zeitraums, mit dem verglichen wird"
-
-#: src/routes/stats/StatsPage.tsx
 msgid "Nothing is counted yet, so there is nothing to export"
 msgstr "Noch ist nichts gezählt, also gibt es nichts zu exportieren"
 
@@ -9013,289 +9026,223 @@ msgid "Export CSV"
 msgstr "CSV exportieren"
 
 #: src/routes/stats/StatsPage.tsx
-msgid "{analysedCount} analysed"
-msgstr "{analysedCount} analysiert"
+msgid "No games match these filters."
+msgstr "Keine Partien passen zu diesen Filtern."
 
 #: src/routes/stats/StatsPage.tsx
-msgid "of the point"
-msgstr "der Punkte"
+msgid "Where the blunders come from"
+msgstr "Woher die groben Patzer kommen"
 
 #: src/routes/stats/StatsPage.tsx
-msgid "per game"
-msgstr "pro Partie"
+msgid "your average, {average} per 100 moves"
+msgstr "dein Schnitt, {average} pro 100 Züge"
 
-#: src/routes/stats/StatsPage.tsx
-msgid "per move"
-msgstr "pro Zug"
+#: src/routes/stats/cards/HourCard.tsx
+msgid "By time of day"
+msgstr "Nach Tageszeit"
 
-#: src/routes/stats/StatsPage.tsx
-msgid "Blunder rate"
-msgstr "Patzerquote"
+#: src/routes/stats/cards/HourCard.tsx
+msgid "blunders per game, UTC"
+msgstr "Patzer pro Partie, UTC"
 
-#: src/routes/stats/StatsPage.tsx
-msgid "of your moves"
-msgstr "deiner Züge"
+#: src/routes/stats/cards/HourCard.tsx
+msgid "No analysed games with a time in this window."
+msgstr "Keine analysierten Partien mit Uhrzeit in diesem Zeitraum."
 
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
-msgid "moves 1–12"
-msgstr "Züge 1–12"
+#: src/routes/stats/cards/HourCard.tsx
+msgid "{hour} UTC · games analysed: {analysed}"
+msgstr "{hour} UTC · analysierte Partien: {analysed}"
 
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
-msgid "moves 13+"
-msgstr "Züge 13+"
+#: src/routes/stats/cards/KindCard.tsx
+msgid "Blunders: {blunders} · mistakes: {mistakes}"
+msgstr "Grobe Patzer: {blunders} · Fehler: {mistakes}"
 
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
-msgid "thin material"
-msgstr "wenig Material"
+#: src/routes/stats/cards/KindCard.tsx
+msgid "Blunders: {blunders} · mistakes: {mistakes} · win chance lost each time: {loss}% on average"
+msgstr "Grobe Patzer: {blunders} · Fehler: {mistakes} · verschenkte Gewinnchance: im Schnitt {loss} %"
 
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
-msgid "opening"
-msgstr "Eröffnung"
+#: src/routes/stats/cards/KindCard.tsx
+msgid "window before: {previous}%"
+msgstr "Zeitraum davor: {previous} %"
 
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
-msgid "middlegame"
-msgstr "Mittelspiel"
+#: src/routes/stats/cards/KindCard.tsx
+msgid "By kind"
+msgstr "Nach Art"
 
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
-msgid "endgame"
-msgstr "Endspiel"
+#: src/routes/stats/cards/KindCard.tsx
+msgid "share of blunders"
+msgstr "Anteil der Patzer"
 
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
-msgid "No blunders in this window. Either you were careful or nothing has been analysed."
-msgstr "Keine groben Patzer in diesem Zeitraum. Entweder warst du sorgfältig, oder es wurde nichts analysiert."
+#: src/routes/stats/cards/KindCard.tsx
+msgid "{unread, plural, one {# blunder has no kind, because its analysis kept no line to read it from.} other {# blunders have no kind, because their analysis kept no line to read it from.}}"
+msgstr "{unread, plural, one {# grober Patzer hat keine Art, weil seine Analyse keine Variante behalten hat, aus der sie sich ablesen ließe.} other {# grobe Patzer haben keine Art, weil ihre Analyse keine Variante behalten hat, aus der sie sich ablesen ließe.}}"
 
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
-msgid "Every blunder in this window fell outside the three phases."
-msgstr "Jeder grobe Patzer in diesem Zeitraum lag außerhalb der drei Phasen."
-
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
-msgid "{share}% of them happen in the {phase}, where the position stops explaining itself."
-msgstr "{share} % davon passieren in dieser Phase: {phase} – dort hört die Stellung auf, sich selbst zu erklären."
-
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
-msgid "Blunders by game phase"
-msgstr "Grobe Patzer nach Partiephase"
-
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
-msgid "{all, plural, one {# blunder} other {# blunders}}"
-msgstr "{all, plural, one {# grober Patzer} other {# grobe Patzer}}"
-
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
-msgid "No analysed moves in this window. Run an analysis pass and the phases fill in."
-msgstr "Keine analysierten Züge in diesem Zeitraum. Starte einen Analyse-Durchlauf, dann füllen sich die Phasen."
-
-#: src/routes/stats/cards/BlundersByPhaseCard.tsx
-msgid "{blunders} blunders in {moves} moves — {rate}% of them"
-msgstr "{blunders} grobe Patzer in {moves} Zügen – {rate} % davon"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "Pawn"
-msgstr "Bauer"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "King"
-msgstr "König"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "pawn"
-msgstr "Bauer"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "knight"
-msgstr "Springer"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "bishop"
-msgstr "Läufer"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "rook"
-msgstr "Turm"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "queen"
-msgstr "Dame"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "king"
-msgstr "König"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "Nothing to blame on any one piece in this window."
-msgstr "In diesem Zeitraum ist keine einzelne Figur schuld."
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "The {piece} costs you most: {blunders} of {all}, {rate}% of the {moves} times you moved it."
-msgstr "Am teuersten kommt dich {piece} zu stehen: {blunders} von {all}, {rate} % der {moves} Züge damit."
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "Blunders by piece"
-msgstr "Grobe Patzer nach Figur"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "count · rate"
-msgstr "Anzahl · Quote"
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "No analysed moves in this window, so nothing has a piece attached to it yet."
-msgstr "Keine analysierten Züge in diesem Zeitraum, also hängt noch nichts an einer Figur."
-
-#: src/routes/stats/cards/BlundersByPieceCard.tsx
-msgid "{count} · {share}% of {played}"
-msgstr "{count} · {share} % von {played}"
-
-#: src/routes/stats/cards/ClockPressureCard.tsx
-msgid "under {seconds}"
-msgstr "unter {seconds}"
-
-#: src/routes/stats/cards/ClockPressureCard.tsx
-msgid "The clock is not what is costing you anything here."
-msgstr "Die Uhr ist hier nicht das, was dich etwas kostet."
-
-#: src/routes/stats/cards/ClockPressureCard.tsx
-msgid "With {band} on the clock you give away {factor}× what you give away at leisure. No surprise, but it is now numbered."
-msgstr "Mit {band} auf der Uhr verschenkst du {factor}× so viel wie in Ruhe. Keine Überraschung, aber jetzt mit einer Zahl dahinter."
-
-#: src/routes/stats/cards/ClockPressureCard.tsx
-msgid "Eval loss by clock remaining"
-msgstr "Bewertungsverlust nach Restbedenkzeit"
-
-#: src/routes/stats/cards/ClockPressureCard.tsx
-msgid "avg win % given away"
-msgstr "Ø verschenkte Gewinnchance"
-
-#: src/routes/stats/cards/ClockPressureCard.tsx
-msgid "{unclocked} moves have no clock and are left out"
-msgstr "{unclocked} Züge tragen keine Uhrzeit und bleiben außen vor"
-
-#: src/routes/stats/cards/ClockPressureCard.tsx
-msgid "None of the {unclocked} analysed moves in this window carry clock times, so there is no time trouble to measure. Lichess and Chess.com exports include them; a plain PGN often does not."
-msgstr "Keiner der {unclocked} analysierten Züge in diesem Zeitraum trägt Uhrzeiten, also gibt es keine Zeitnot zu messen. Exporte von Lichess und Chess.com enthalten sie; ein einfaches PGN oft nicht."
-
-#: src/routes/stats/cards/ClockPressureCard.tsx
+#: src/routes/stats/cards/KindCard.tsx
+#: src/routes/stats/cards/RateCards.tsx
 msgid "No analysed moves in this window."
 msgstr "Keine analysierten Züge in diesem Zeitraum."
 
-#: src/routes/stats/cards/ClockPressureCard.tsx
-msgid "{loss}% over {moves} moves"
-msgstr "{loss} % über {moves} Züge"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "Blunders: {blunders} in {moves} moves · your average: {usual} per 100"
+msgstr "Grobe Patzer: {blunders} in {moves} Zügen · dein Schnitt: {usual} pro 100"
 
-#: src/routes/stats/cards/ProgressCard.tsx
-msgid "Blunders / 100 moves"
-msgstr "Grobe Patzer / 100 Züge"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "window before: {previous}"
+msgstr "Zeitraum davor: {previous}"
 
-#: src/routes/stats/cards/ProgressCard.tsx
-msgid "Average rating"
-msgstr "Durchschnittliche Wertung"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "too few moves to say much"
+msgstr "zu wenige Züge für eine klare Aussage"
 
-#: src/routes/stats/cards/ProgressCard.tsx
-#: src/routes/stats/reports.ts
-msgid "Progress"
-msgstr "Fortschritt"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "per 100 moves"
+msgstr "pro 100 Züge"
 
-#: src/routes/stats/cards/ProgressCard.tsx
-msgid "blunders/100"
-msgstr "Patzer/100"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "moves 1–12"
+msgstr "Züge 1–12"
 
-#: src/routes/stats/cards/ProgressCard.tsx
-msgid "rating"
-msgstr "Wertung"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "moves 13+"
+msgstr "Züge 13+"
 
-#: src/routes/stats/cards/ProgressCard.tsx
-msgid "No games in this window, so there is no trend to draw."
-msgstr "Keine Partien in diesem Zeitraum, also gibt es keine Kurve zu zeichnen."
+#: src/routes/stats/cards/RateCards.tsx
+msgid "thin material"
+msgstr "wenig Material"
 
-#: src/routes/stats/cards/ProgressCard.tsx
-msgid "blunders per 100 moves in {month} — one month is not a trend yet"
-msgstr "grobe Patzer pro 100 Züge in {month} – ein Monat ist noch keine Entwicklung"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "Pawn"
+msgstr "Bauer"
 
-#: src/routes/stats/cards/TimeControlCard.tsx
-msgid "bullet"
-msgstr "Bullet"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "King"
+msgstr "König"
 
-#: src/routes/stats/cards/TimeControlCard.tsx
-msgid "blitz"
-msgstr "Blitz"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "By phase"
+msgstr "Nach Phase"
 
-#: src/routes/stats/cards/TimeControlCard.tsx
-msgid "rapid"
-msgstr "Schnellschach"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "By piece moved"
+msgstr "Nach gezogener Figur"
 
-#: src/routes/stats/cards/TimeControlCard.tsx
-msgid "classical"
-msgstr "Klassisch"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "under {seconds}"
+msgstr "unter {seconds}"
 
-#. Short for "correspondence", inside a sentence
-#: src/routes/stats/cards/TimeControlCard.tsx
-msgid "corr."
-msgstr "Fern."
+#: src/routes/stats/cards/RateCards.tsx
+msgid "By clock left"
+msgstr "Nach Restzeit"
 
-#: src/routes/stats/cards/TimeControlCard.tsx
-msgid "The clock barely changes how many pieces you give away."
-msgstr "Die Bedenkzeit ändert kaum, wie viele Figuren du verschenkst."
+#: src/routes/stats/cards/RateCards.tsx
+msgid "These games carry no clock times."
+msgstr "Diese Partien enthalten keine Uhrzeiten zu den Zügen."
 
-#: src/routes/stats/cards/TimeControlCard.tsx
-msgid "{quick} costs you {extra} more blunders a game than {patient}. Time is the cheapest thing you can buy."
-msgstr "{quick} kostet dich {extra} grobe Patzer pro Partie mehr als {patient}. Zeit ist das Billigste, was du kaufen kannst."
+#: src/routes/stats/cards/SpeedCard.tsx
+msgid "By speed"
+msgstr "Nach Bedenkzeit"
 
-#: src/routes/stats/cards/TimeControlCard.tsx
-msgid "You blunder {extra} more per game at {patient} than at {brisk}, which is the opposite of the usual excuse."
-msgstr "Bei {patient} patzt du pro Partie {extra} mal mehr als bei {brisk} – das Gegenteil der üblichen Ausrede."
+#: src/routes/stats/cards/SpeedCard.tsx
+msgid "blunders per game"
+msgstr "Patzer pro Partie"
 
-#: src/routes/stats/cards/TimeControlCard.tsx
-msgid "Performance by time control"
-msgstr "Leistung nach Bedenkzeit"
-
-#: src/routes/stats/cards/TimeControlCard.tsx
-msgid "score · blunders"
-msgstr "Punkte · grobe Patzer"
-
-#: src/routes/stats/cards/TimeControlCard.tsx
-msgid "No games in this window. Import a few, or widen the window."
-msgstr "Keine Partien in diesem Zeitraum. Importiere ein paar, oder erweitere den Zeitraum."
+#: src/routes/stats/cards/SpeedCard.tsx
+msgid "No games in this window."
+msgstr "Keine Partien in diesem Zeitraum."
 
 #. Table column: the time control a bucket of games was played at
-#: src/routes/stats/cards/TimeControlCard.tsx
+#: src/routes/stats/cards/SpeedCard.tsx
 msgid "Control"
 msgstr "Bedenkzeit"
 
-#. Table column, abbreviated: blunders per game
-#: src/routes/stats/cards/TimeControlCard.tsx
-msgid "Bl/g"
-msgstr "Pat./P"
+#: src/routes/stats/cards/SpeedCard.tsx
+msgid "Won, drawn and lost"
+msgstr "Gewonnen, remis und verloren"
 
-#: src/routes/stats/cards/TimeControlCard.tsx
-msgid "Your most played time control"
-msgstr "Deine meistgespielte Bedenkzeit"
+#. Table column, very narrow: score as a percentage
+#: src/routes/stats/cards/SpeedCard.tsx
+msgctxt "stats by speed"
+msgid "Score%"
+msgstr "Pkt%"
+
+#. Table column, very narrow: blunders per game, which the card's title line spells out
+#: src/routes/stats/cards/SpeedCard.tsx
+msgctxt "stats by speed"
+msgid "Bl/g"
+msgstr "P/P"
 
 #. The initials of win, draw and loss after each count
-#: src/routes/stats/cards/TimeControlCard.tsx
+#: src/routes/stats/cards/SpeedCard.tsx
 msgid "{wins}W · {draws}D · {losses}L"
 msgstr "{wins}S · {draws}R · {losses}N"
 
-#: src/routes/stats/cards/TimeOfDayCard.tsx
-msgid "You are at your loosest around {loosest}:00 UTC ({loosestRate} blunders a game) and at your tightest around {tightest}:00 ({tightestRate})."
-msgstr "Am nachlässigsten bist du gegen {loosest}:00 UTC ({loosestRate} grobe Patzer pro Partie), am konzentriertesten gegen {tightest}:00 ({tightestRate})."
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "Blunders per 100 moves"
+msgstr "Grobe Patzer pro 100 Züge"
 
-#: src/routes/stats/cards/TimeOfDayCard.tsx
-msgid "Performance by time of day"
-msgstr "Leistung nach Tageszeit"
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "{blunders} in all"
+msgstr "{blunders} insgesamt"
 
-#: src/routes/stats/cards/TimeOfDayCard.tsx
-msgid "blunders/game"
-msgstr "Patzer/Partie"
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "Hung pieces per game"
+msgstr "Eingestellte Figuren pro Partie"
 
-#: src/routes/stats/cards/TimeOfDayCard.tsx
-msgid "hour of day, UTC — the API cannot take a timezone offset yet"
-msgstr "Stunde des Tages, UTC – die API kann noch keinen Zeitzonen-Versatz entgegennehmen"
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "mistakes included"
+msgstr "inklusive Fehler"
 
-#: src/routes/stats/cards/TimeOfDayCard.tsx
-msgid "No games with a timestamp in this window."
-msgstr "Keine Partien mit Zeitstempel in diesem Zeitraum."
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "{wins} won, {losses} lost"
+msgstr "{wins} gewonnen, {losses} verloren"
 
-#: src/routes/stats/cards/TimeOfDayCard.tsx
-msgid "{hour}:00 UTC"
-msgstr "{hour}:00 UTC"
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "{analysed} analysed"
+msgstr "{analysed} analysiert"
+
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "dashed: your average"
+msgstr "gestrichelt: dein Schnitt"
+
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "dashed: 50%"
+msgstr "gestrichelt: 50 %"
+
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "What the chart shows"
+msgstr "Was das Diagramm zeigt"
+
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "by week"
+msgstr "nach Woche"
+
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "by month"
+msgstr "nach Monat"
+
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "by year"
+msgstr "nach Jahr"
+
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "Week of {day} · games: {games}, analysed: {read}"
+msgstr "Woche ab {day} · Partien: {games}, analysiert: {read}"
+
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "{day} · games: {games}, analysed: {read}"
+msgstr "{day} · Partien: {games}, analysiert: {read}"
+
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "No rated games in this window."
+msgstr "Keine gewerteten Partien in diesem Zeitraum."
+
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "No analysed games in this window."
+msgstr "Keine analysierten Partien in diesem Zeitraum."
+
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "No dated games in this window."
+msgstr "Keine datierten Partien in diesem Zeitraum."
 
 #: src/routes/stats/kit/analytics.ts
 msgid "the last 7 days"
@@ -9332,31 +9279,3 @@ msgstr "die Anfrage ist fehlgeschlagen"
 #: src/routes/stats/kit/states.tsx
 msgid "Nothing here for this window yet."
 msgstr "Für diesen Zeitraum gibt es hier noch nichts."
-
-#: src/routes/stats/reports.ts
-msgid "Overview"
-msgstr "Übersicht"
-
-#: src/routes/stats/reports.ts
-msgid "phase, time control, time trouble, progress"
-msgstr "Phase, Bedenkzeit, Zeitnot, Fortschritt"
-
-#: src/routes/stats/reports.ts
-msgid "Blunder taxonomy"
-msgstr "Patzer-Typologie"
-
-#: src/routes/stats/reports.ts
-msgid "where they happen and what moves them"
-msgstr "wo sie passieren und was sie beeinflusst"
-
-#: src/routes/stats/reports.ts
-msgid "Clock behaviour"
-msgstr "Verhalten an der Uhr"
-
-#: src/routes/stats/reports.ts
-msgid "time trouble and time of day"
-msgstr "Zeitnot und Tageszeit"
-
-#: src/routes/stats/reports.ts
-msgid "rating over the window"
-msgstr "Wertung über den Zeitraum"

@@ -10,10 +10,11 @@ from enum import Enum
 from typing import Any, NamedTuple
 
 from sqlalchemy import ColumnElement, Integer, and_, case, func, or_, select
-from sqlalchemy.orm import Session, undefer
+from sqlalchemy.orm import Session, aliased, undefer
 
-from backend.db.enums import Classification, Color, EngineKind, RunStatus
+from backend.db.enums import Classification, Color, EngineKind, ErrorKind, RunStatus, Source
 from backend.db.models import (
+    Account,
     AnalysisRun,
     Engine,
     Game,
@@ -22,6 +23,7 @@ from backend.db.models import (
     MoveEval,
     Position,
 )
+from backend.services import error_kinds
 from backend.services import games as games_service
 from backend.services.games import (
     DRAW,
@@ -36,6 +38,7 @@ from backend.services.games import (
 
 # The dimensions `get_stats` knows how to aggregate over.
 DIMENSIONS = (
+    "blunders_by_kind",
     "blunders_by_phase",
     "blunders_by_piece",
     "performance_by_speed",
@@ -51,6 +54,12 @@ PLANNED_DIMENSIONS = ("blunders_by_motif",)
 PHASES = ("opening", "middlegame", "endgame")
 PIECES = ("pawn", "knight", "bishop", "rook", "queen", "king")
 
+# What kind of mistake a mistake was, in the order every answer lists them, and the bucket
+# for the ones nothing could be read off: the last move of a game, mostly, which has no next
+# ply to hold the refutation. `services.error_kinds` is the rule.
+ERROR_KINDS = tuple(str(kind) for kind in ErrorKind)
+UNKNOWN_KIND = "unknown"
+
 # Phase heuristic. Non-pawn material is counted over both sides from the FEN (a full board
 # is 62), so a queenless four-piece position is an endgame on move 15 and a game with both
 # queens on is not one on move 60.
@@ -62,12 +71,22 @@ OPENING_PLIES = 24
 # "time trouble" means here; a caller with a different idea passes its own.
 TIME_TROUBLE_THRESHOLDS: tuple[float, ...] = (10.0, 30.0, 60.0)
 
+# How long a stretch of games the Stats page's trend draws by week, and by month; anything
+# longer is drawn by year. Half a year is 26 points and three years 36, which is about what
+# the chart can hold and still be read.
+WEEKLY_TREND = timedelta(days=183)
+MONTHLY_TREND = timedelta(days=3 * 366)
+
 # How many of a game's own worst moments its summary keeps. The dashboard asks for five and
 # the coach for a handful more, and a moment only reaches that list by being among the worst
 # in the whole library — so a game would have to hold twenty-four of the library's worst
 # moments by itself before the twenty-fifth could ever be wanted. The cap trims the mildest,
 # which are the ones nothing ranks anyway.
 STAT_SUMMARY_WORST_MOMENTS = 24
+
+# How many moves' lines are read at once to name their kinds. A chunk rather than a library's
+# worth in one IN list, and rather than a query a move.
+ERROR_KIND_LOOKUP_CHUNK = 400
 
 # How many games a summary backfill folds before it commits and lets go of the write lock.
 STAT_SUMMARY_BACKFILL_CHUNK = 100
@@ -100,6 +119,9 @@ LOSS_CLASSIFICATIONS = (
 )
 # The same three as they are read off a row and written into a summary: strings.
 LOSS_CLASSIFICATION_NAMES = tuple(str(value) for value in LOSS_CLASSIFICATIONS)
+# The ones bad enough to have a kind. An inaccuracy is too small to have lost anything.
+KIND_CLASSIFICATIONS = (Classification.MISTAKE, Classification.BLUNDER)
+KIND_CLASSIFICATION_NAMES = tuple(str(value) for value in KIND_CLASSIFICATIONS)
 
 # Fields that are a level rather than a count, so summing them across buckets is wrong.
 NON_ADDITIVE = frozenset({"key", "end_rating", "rating"})
@@ -107,7 +129,7 @@ NON_ADDITIVE = frozenset({"key", "end_rating", "rating"})
 # How long a computed payload is handed out again before the library is read afresh.
 #
 # Every aggregation here is a scan: `_eval_rows` hydrates every analysed ply of every game
-# that matches, and the dashboard asks for six dimensions at once. The frontend invalidates
+# that matches, and the dashboard asks for every dimension at once. The frontend invalidates
 # on a three-second cooldown while an analysis batch runs, so those scans were re-running
 # every three seconds to produce the answer they had just produced — and each one holds a
 # pooled connection for as long as it takes. Ten seconds is the trade: during a batch the
@@ -174,6 +196,8 @@ class EvalRow(NamedTuple):
     best_move_uci: str | None
     fen: str | None
     run_id: int
+    # The eval row itself, which is what the lines behind a kind are looked up by.
+    eval_id: int
 
 
 @dataclass(slots=True)
@@ -192,6 +216,10 @@ class GameRow:
     # Read here rather than through a second grouped query over every eval in the library.
     owner_moves: int | None = None
     blunders: int | None = None
+    hung: int | None = None
+    # Whose rating `rating` is: Lichess rapid and chess.com rapid are two different scales.
+    source: Source | None = None
+    account_id: int | None = None
 
 
 def reset_stats_cache() -> None:
@@ -413,15 +441,25 @@ def get_dashboard(
     *,
     days: int | None = None,
     filters: GameFilters | None = None,
+    previous: bool = False,
 ) -> dict[str, Any]:
     """All Stats-page dimensions over one stable, newest-game-anchored window.
 
-    This is deliberately not six calls to :func:`get_stats`: the three game dimensions
-    share one game-row read and the three move dimensions share one summary read. Besides
-    removing five HTTP round trips, that prevents the page from repeating the same scans.
+    `previous` answers for the equally long window before that one, which is what the page
+    sets every number against. The anchor stays the newest game either way, so the two
+    windows always meet; all time has nothing before it.
+
+    `ratings` stands beside the dimensions because it is not one: a line per platform and
+    speed (:func:`_rating_lines`), where `rating_trend` averages whatever was played.
+
+    This is deliberately not one call to :func:`get_stats` per dimension: the three game
+    dimensions share one game-row read and the four move dimensions share one summary read.
+    Besides removing six HTTP round trips, that prevents the page from repeating the same scans.
     """
     if days is not None and days <= 0:
         raise ValueError("days must be positive")
+    if previous and days is None:
+        raise ValueError("all time has no window before it")
 
     base = replace(filters) if filters is not None else GameFilters()
     # The endpoint owns its time window; all the other GameFilters still narrow it.
@@ -441,10 +479,11 @@ def get_dashboard(
         # quietly took those out of every card while the games list, a collection's card
         # and the coach's `get_stats` all counted them. A day window drops them anyway:
         # a game with no date is in no stretch of days.
+        end = anchor - timedelta(days=days) if days is not None and previous else anchor
         scope = replace(
             base,
-            since=None if days is None else anchor - timedelta(days=days),
-            until=None if days is None else anchor,
+            since=None if days is None else end - timedelta(days=days),
+            until=None if days is None else end,
         )
 
         game_rows = _game_rows(session, scope)
@@ -454,7 +493,6 @@ def get_dashboard(
             game_rows, blunders, moves, lambda row: row.speed or "unknown"
         )
         hour = _performance_by_hour_rows(game_rows, moves, blunders, 0.0)
-        trend = _rating_trend_rows(game_rows, moves, blunders, "month")
 
         clock_order = _clock_bucket_order(
             _normalised_thresholds(TIME_TROUBLE_THRESHOLDS)
@@ -467,11 +505,16 @@ def get_dashboard(
                     )
                 )
             )
+            hung = _folded_hung_counts(game_rows)
+            kind = _kinds_from_summaries(summaries)
             phase = _classification_from_summaries(summaries, "phases", PHASES)
             piece = _classification_from_summaries(summaries, "pieces", PIECES)
             clock = _classification_from_summaries(summaries, "clock", clock_order)
         else:
             eval_rows = _eval_rows(session, scope)
+            kinds = _kinds_of(session, eval_rows)
+            hung = _hung_per_game(eval_rows, kinds)
+            kind = _kinds_from_rows(eval_rows, kinds)
             phase = _classification_buckets(
                 eval_rows, PHASES, lambda row: phase_of(row.fen, row.ply)
             )
@@ -490,8 +533,11 @@ def get_dashboard(
                 ),
             )
         clock["thresholds"] = list(TIME_TROUBLE_THRESHOLDS)
+        period = _trend_period(game_rows)
+        trend = _rating_trend_rows(game_rows, moves, blunders, hung, period)
 
         payloads = {
+            "blunders_by_kind": kind,
             "performance_by_speed": speed,
             "blunders_by_phase": phase,
             "blunders_by_piece": piece,
@@ -508,9 +554,10 @@ def get_dashboard(
             "since": _stamp(scope.since),
             "until": _stamp(scope.until),
             "dimensions": payloads,
+            "ratings": _rating_lines(session, game_rows, period),
         }
 
-    return _cached(_cache_key("get_dashboard", days, base), compute)
+    return _cached(_cache_key("get_dashboard", days, base, previous), compute)
 
 
 def compare_periods(
@@ -556,6 +603,7 @@ def get_worst_recent_moments(
     amount: int = 5,
     filters: GameFilters | None = None,
     classifications: Sequence[Classification] = (Classification.BLUNDER,),
+    kind: ErrorKind | str | None = None,
 ) -> list[dict[str, Any]]:
     """Recent blunders ranked by eval swing, with the position and the better move.
 
@@ -570,6 +618,10 @@ def get_worst_recent_moments(
     other games that would have answered it differently. The rest of a bad game is not lost,
     it is one click away on the game itself.
 
+    `kind` ranks only the blunders of one `ErrorKind`, and a game then offers the worst of
+    that kind, which need not be its worst. A kind there is no such thing as is a
+    `ValueError`. Every moment says its own kind, asked for or not.
+
     Cached like the dimensions are, and keyed on `days` rather than on the moment that
     window starts at: the start moves with every call and the ranking does not, so keying
     on the derived timestamp would be a key that never repeats.
@@ -578,24 +630,39 @@ def get_worst_recent_moments(
     games' own stored worst move once the library is folded. Any other set of
     classifications is a question the folds do not answer, and takes the scan.
     """
+    wanted_kind = _error_kind(kind)
     if amount <= 0:
         return []
 
     def compute() -> list[dict[str, Any]]:
         # A game keeps its own worst `STAT_SUMMARY_WORST_MOMENTS` and no more, so a caller
-        # asking for more moments than that could be asking for one the fold trimmed.
-        foldable = (
-            tuple(classifications) == (Classification.BLUNDER,)
-            and amount <= STAT_SUMMARY_WORST_MOMENTS
+        # asking for more moments than that could be asking for one the fold trimmed. The
+        # worst of each kind is kept beside that list, so no cap stands between a kind and
+        # its ranking.
+        foldable = tuple(classifications) == (Classification.BLUNDER,) and (
+            wanted_kind is not None or amount <= STAT_SUMMARY_WORST_MOMENTS
         )
         if foldable and _summaries_ready(session):
-            return _worst_moments_from_summaries(session, days, amount, filters)
-        return _worst_recent_moments(session, days, amount, filters, classifications)
+            return _worst_moments_from_summaries(session, days, amount, filters, wanted_kind)
+        return _worst_recent_moments(
+            session, days, amount, filters, classifications, wanted_kind
+        )
 
     return _cached(
-        _cache_key("get_worst_recent_moments", days, amount, filters, classifications),
+        _cache_key(
+            "get_worst_recent_moments", days, amount, filters, classifications, wanted_kind
+        ),
         compute,
     )
+
+
+def _error_kind(value: ErrorKind | str | None) -> str | None:
+    """The kind a caller named, as it is stored; a `ValueError` for one there is not."""
+    if value is None:
+        return None
+    if value not in ERROR_KINDS:
+        raise ValueError(f"unknown kind {value!r}; known kinds: {', '.join(ERROR_KINDS)}")
+    return str(value)
 
 
 def _worst_recent_moments(
@@ -604,6 +671,7 @@ def _worst_recent_moments(
     amount: int,
     filters: GameFilters | None,
     classifications: Sequence[Classification],
+    kind: str | None = None,
 ) -> list[dict[str, Any]]:
     """The ranking off the evals themselves, for a question the folds cannot answer.
 
@@ -611,7 +679,8 @@ def _worst_recent_moments(
     the number of rows to read is not the number of moments wanted. The window widens until
     it holds `amount` distinct games or the query runs out of rows to give — normally one
     pass, and a game that blundered its way through fifty plies costs a doubling rather
-    than a short answer.
+    than a short answer. Narrowed to a `kind` it widens the same way, since a kind is not
+    something SQL can filter by here; only the rows a wider window added are read for theirs.
     """
     since = None
     if days is not None:
@@ -626,6 +695,7 @@ def _worst_recent_moments(
     if wanted == 0:
         return []
     limit = wanted + WORST_MOMENT_GAME_MARGIN
+    kinds: dict[int, str | None] = {}
     while True:
         rows = _eval_rows(
             session,
@@ -634,25 +704,32 @@ def _worst_recent_moments(
             order_by=WORST_MOMENT_ORDER,
             limit=limit,
         )
-        best = _first_per_game(rows)
+        candidates = rows
+        if kind is not None:
+            kinds.update(_kinds_of(session, [row for row in rows if row.eval_id not in kinds]))
+            candidates = [row for row in rows if kinds.get(row.eval_id) == kind]
+        best = _first_per_game(candidates)
         # Enough distinct games, or there were no more rows to read: either way this is the
         # whole answer and a wider window would return the same one.
         if len(best) >= wanted or len(rows) < limit:
             break
         limit *= 2
+    best = best[:wanted]
     if not best:
         return []
+    if kind is None:
+        kinds = _kinds_of(session, best)
 
     stored = {
         game.id: game
         for game in session.scalars(select(Game).where(Game.id.in_({row.game_id for row in best})))
     }
     moments = []
-    for row in best[:wanted]:
+    for row in best:
         game = stored.get(row.game_id)
         if game is None:
             continue
-        moments.append(_moment_of(game, _worst_entry(row), row.run_id))
+        moments.append(_moment_of(game, _worst_entry(row, kinds.get(row.eval_id)), row.run_id))
     return moments
 
 
@@ -670,7 +747,11 @@ def _first_per_game(rows: Sequence[EvalRow]) -> list[EvalRow]:
 
 
 def _worst_moments_from_summaries(
-    session: Session, days: int | None, amount: int, filters: GameFilters | None
+    session: Session,
+    days: int | None,
+    amount: int,
+    filters: GameFilters | None,
+    kind: str | None = None,
 ) -> list[dict[str, Any]]:
     """The same ranking, off the games' own worst move rather than off every eval there is.
 
@@ -679,26 +760,40 @@ def _worst_moments_from_summaries(
     ordering the games by `(that column desc, id asc)`, the tie-break the ranking itself
     uses, orders the moments, and the first `amount` games hold the whole answer. The margin
     past that costs a few rows and is there for the arithmetic being wrong.
+
+    With a `kind` the same is true of the game's worst blunder of that kind, which its fold
+    keeps under `worst_by_kind`. That one is ranked by reading it out of the JSON, in SQL,
+    so only the games that are the answer are hydrated.
     """
     since = None if days is None else datetime.now(UTC) - timedelta(days=days)
     scope = _scope(filters, since, None)
+    ranked_by: ColumnElement[Any] = Game.stat_worst_win_loss.expression
+    if kind is not None:
+        ranked_by = func.json_extract(Game.stat_summary, f"$.worst_by_kind.{kind}.win_loss")
     statement = (
         select(Game)
         # `stat_summary` is deferred for every other reader; this is the one that wants it,
         # and asking for it here is one fetch for the whole page rather than one per game.
         .options(undefer(Game.stat_summary))
-        .where(Game.stat_worst_win_loss.is_not(None), *game_conditions(scope))
-        .order_by(Game.stat_worst_win_loss.desc(), Game.id.asc())
+        .where(ranked_by.is_not(None), *game_conditions(scope))
+        .order_by(ranked_by.desc(), Game.id.asc())
         .limit(amount + WORST_MOMENT_GAME_MARGIN)
     )
     ranked = []
     for game in session.scalars(statement):
         summary = game.stat_summary or {}
-        blunders = [
-            entry
-            for entry in summary.get("worst", ())
-            if entry["classification"] == str(Classification.BLUNDER)
-        ]
+        if kind is None:
+            blunders = [
+                entry
+                for entry in summary.get("worst", ())
+                if entry["classification"] == str(Classification.BLUNDER)
+            ]
+        else:
+            blunders = [
+                entry
+                for name, entry in summary.get("worst_by_kind", {}).items()
+                if name == kind
+            ]
         if not blunders:
             continue
         # By the ranking's own key rather than by the order the summary happens to be
@@ -718,7 +813,7 @@ def _worst_moment_key(win_loss: float, game_id: int, ply: int) -> tuple[float, i
     return (-win_loss, game_id, ply)
 
 
-def _worst_entry(row: EvalRow) -> dict[str, Any]:
+def _worst_entry(row: EvalRow, kind: str | None) -> dict[str, Any]:
     """One move a game gave something away on, in the fields a summary keeps of it."""
     return {
         "ply": row.ply,
@@ -728,6 +823,7 @@ def _worst_entry(row: EvalRow) -> dict[str, Any]:
         "win_loss": row.win_loss,
         "fen": row.fen,
         "best_move_uci": row.best_move_uci,
+        "kind": kind,
     }
 
 
@@ -751,6 +847,7 @@ def _moment_of(game: Game, entry: Mapping[str, Any], run_id: int) -> dict[str, A
         "fen": entry["fen"],
         "best_move_uci": entry["best_move_uci"],
         "best_move_san": best_move_san(entry["fen"], entry["best_move_uci"]),
+        "kind": entry["kind"],
         "run_id": run_id,
     }
 
@@ -794,6 +891,19 @@ def best_move_san(fen: str | None, uci: str | None) -> str | None:
         return board.san(board.parse_uci(uci))
     except ValueError:
         return None
+
+
+def _blunders_by_kind(
+    session: Session, scope: GameFilters, options: dict[str, Any]
+) -> dict[str, Any]:
+    """The owner's mistakes and blunders by what kind they were (`services.error_kinds`)."""
+    if _summaries_ready(session):
+        statement = select(Game.stat_summary).where(
+            Game.stat_summary.is_not(None), *game_conditions(scope)
+        )
+        return _kinds_from_summaries(session.scalars(statement))
+    rows = _eval_rows(session, scope)
+    return _kinds_from_rows(rows, _kinds_of(session, rows))
 
 
 def _blunders_by_phase(
@@ -921,13 +1031,15 @@ def _rating_trend(
 
     rows = _game_rows(session, scope)
     moves, blunders = _analysed_counts(session, scope, rows)
-    return _rating_trend_rows(rows, moves, blunders, period)
+    hung = _hung_counts(session, scope, rows)
+    return _rating_trend_rows(rows, moves, blunders, hung, period)
 
 
 def _rating_trend_rows(
     rows: Sequence[GameRow],
     moves: dict[int, int],
     blunders: dict[int, int],
+    hung: dict[int, int],
     period: str,
 ) -> dict[str, Any]:
     dated = [row for row in rows if row.played_at is not None]
@@ -947,6 +1059,7 @@ def _rating_trend_rows(
                 "end_rating": None,
                 "owner_moves": 0,
                 "blunders": 0,
+                "hung": 0,
                 "analyzed_games": 0,
             },
         )
@@ -964,6 +1077,7 @@ def _rating_trend_rows(
             bucket["analyzed_games"] += 1
             bucket["owner_moves"] += moves[row.id]
             bucket["blunders"] += blunders.get(row.id, 0)
+            bucket["hung"] += hung.get(row.id, 0)
 
     ordered = []
     for key in sorted(buckets):
@@ -975,12 +1089,63 @@ def _rating_trend_rows(
                 "score": _score(bucket),
                 "avg_rating": _mean(sum(ratings), len(ratings)),
                 "blunders_per_100_moves": _rate(bucket["blunders"] * 100, bucket["owner_moves"]),
+                "hung_per_game": _mean(bucket["hung"], bucket["analyzed_games"]),
             }
         )
-    return {"bucket": period, "buckets": ordered, "total": _totals_of(ordered)}
+    total = _totals_of(ordered)
+    total["hung"] = total.get("hung", 0)
+    total["hung_per_game"] = _mean(total["hung"], total.get("analyzed_games", 0))
+    return {"bucket": period, "buckets": ordered, "total": total}
+
+
+def _trend_period(rows: Sequence[GameRow]) -> str:
+    """How finely a trend over these games is drawn: by week, by month or by year.
+
+    Read off the games and not off the window asked for, so "all time" over a library three
+    months old is a dozen weeks and not one dot for the year.
+    """
+    played = [row.played_at for row in rows if row.played_at is not None]
+    span = max(played) - min(played) if played else timedelta()
+    if span <= WEEKLY_TREND:
+        return "week"
+    return "month" if span <= MONTHLY_TREND else "year"
+
+
+def _rating_lines(
+    session: Session, rows: Sequence[GameRow], period: str
+) -> list[dict[str, Any]]:
+    """The rating each period ended on, one line per platform and speed, most played first.
+
+    A line each because the numbers are not one scale: a mean over blitz and rapid moves
+    when the mix of games does, with neither rating having changed.
+    """
+    accounts = {account.id: account for account in session.scalars(select(Account))}
+    lines: dict[tuple[str, str], dict[str, Any]] = {}
+    for row in rows:
+        platform = games_service.platform_of(row, accounts)
+        if row.played_at is None or row.rating is None or not row.speed or platform is None:
+            continue
+        line = lines.setdefault(
+            (platform, row.speed),
+            {"platform": platform, "speed": row.speed, "games": 0, "ends": {}},
+        )
+        line["games"] += 1
+        line["ends"][_period_key(row.played_at, period)] = row.rating
+    return [
+        {
+            "platform": line["platform"],
+            "speed": line["speed"],
+            "games": line["games"],
+            "points": [{"key": key, "rating": rating} for key, rating in line["ends"].items()],
+        }
+        for line in sorted(
+            lines.values(), key=lambda line: (-line["games"], line["platform"], line["speed"])
+        )
+    ]
 
 
 _HANDLERS = {
+    "blunders_by_kind": _blunders_by_kind,
     "blunders_by_phase": _blunders_by_phase,
     "blunders_by_piece": _blunders_by_piece,
     "performance_by_speed": _performance_by_speed,
@@ -1245,6 +1410,7 @@ def _eval_rows(
             MoveEval.best_move_uci,
             Position.fen,
             AnalysisRun.id,
+            MoveEval.id,
         )
         .select_from(MoveEval)
         .join(AnalysisRun, MoveEval.run_id == AnalysisRun.id)
@@ -1278,9 +1444,101 @@ def _eval_rows(
             best_move_uci=row[6],
             fen=row[7],
             run_id=row[8],
+            eval_id=row[9],
         )
         for row in session.execute(statement)
     ]
+
+
+def _kinds_of(session: Session, rows: Iterable[EvalRow]) -> dict[int, str | None]:
+    """What kind of mistake each mistake and blunder among `rows` was, by eval id.
+
+    None for one nothing can be read off, and a row that was neither is not in the answer.
+
+    The rule wants more than the row it judges: the refutation is the engine's own line on
+    the ply after it in the same run, and the board before the opponent's last move is the
+    ply before. Those lines are the widest thing in the table, so they are fetched for the
+    moves that need them, a chunk at a time, and never for a whole game or a whole scan.
+    The fold and the scan both come through here, which is what keeps them agreeing.
+    """
+    errors = {
+        row.eval_id: row for row in rows if row.classification in KIND_CLASSIFICATION_NAMES
+    }
+    following = aliased(MoveEval)
+    previous = aliased(MoveEval)
+    statement = (
+        select(
+            MoveEval.id,
+            MoveEval.best_lines,
+            following.best_lines,
+            Position.fen,
+            MoveEval.eval_before_mate,
+            MoveEval.eval_after_mate,
+            MoveEval.win_before,
+            MoveEval.win_after,
+        )
+        .select_from(MoveEval)
+        .join(AnalysisRun, MoveEval.run_id == AnalysisRun.id)
+        .outerjoin(
+            following,
+            and_(following.run_id == MoveEval.run_id, following.ply == MoveEval.ply + 1),
+        )
+        .outerjoin(
+            previous,
+            and_(previous.run_id == MoveEval.run_id, previous.ply == MoveEval.ply - 1),
+        )
+        .outerjoin(
+            GamePosition,
+            and_(
+                GamePosition.game_id == AnalysisRun.game_id,
+                GamePosition.ply == MoveEval.ply - 1,
+            ),
+        )
+        .outerjoin(
+            Position,
+            Position.id == func.coalesce(previous.position_id, GamePosition.position_id),
+        )
+    )
+    kinds: dict[int, str | None] = {}
+    ids = list(errors)
+    for start in range(0, len(ids), ERROR_KIND_LOOKUP_CHUNK):
+        chunk = ids[start : start + ERROR_KIND_LOOKUP_CHUNK]
+        for (
+            eval_id,
+            best_lines,
+            next_lines,
+            previous_fen,
+            before_mate,
+            after_mate,
+            win_before,
+            win_after,
+        ) in session.execute(statement.where(MoveEval.id.in_(chunk))):
+            row = errors[eval_id]
+            kind = error_kinds.classify(
+                fen=row.fen,
+                move_uci=row.move_uci,
+                previous_fen=previous_fen,
+                refutation=_first_line(next_lines),
+                best_line=_first_line(best_lines),
+                eval_before_mate=before_mate,
+                eval_after_mate=after_mate,
+                win_before=win_before,
+                win_after=win_after,
+            )
+            kinds[eval_id] = None if kind is None else str(kind)
+    return kinds
+
+
+def _first_line(lines: Any) -> list[str] | None:
+    """The moves of the engine's first choice out of a row's stored lines, if it has one."""
+    if not isinstance(lines, list):
+        return None
+    for line in lines:
+        # A line that does not number itself is the only one there was.
+        if isinstance(line, Mapping) and line.get("multipv", 1) == 1:
+            moves = line.get("pv")
+            return moves if isinstance(moves, list) else None
+    return None
 
 
 # ----------------------------------------------------------- the per-game summaries
@@ -1303,7 +1561,8 @@ def refresh_game_stats(session: Session, game: Game) -> dict[str, Any] | None:
     """
     run_id = primary_run_id(session, game.id)
     rows = [] if run_id is None else _eval_rows(session, GameFilters(), game=game.id)
-    summary = None if run_id is None else _summarise(game, run_id, rows)
+    kinds = _kinds_of(session, rows)
+    summary = None if run_id is None else _summarise(game, run_id, rows, kinds)
     given_away = [
         row.win_loss
         for row in rows
@@ -1314,11 +1573,16 @@ def refresh_game_stats(session: Session, game: Game) -> dict[str, Any] | None:
     game.stat_blunders = (
         None if summary is None else summary["counts"][str(Classification.BLUNDER)]
     )
+    game.stat_hung = (
+        None if summary is None else _hung_per_game(rows, kinds).get(game.id, 0)
+    )
     game.stat_worst_win_loss = max(given_away) if given_away else None
     return summary
 
 
-def _summarise(game: Game, run_id: int, rows: Sequence[EvalRow]) -> dict[str, Any]:
+def _summarise(
+    game: Game, run_id: int, rows: Sequence[EvalRow], kinds: Mapping[int, str | None]
+) -> dict[str, Any]:
     """One game's analysed owner moves, added up every way a dimension asks for.
 
     Every group a dimension buckets by is here — phase, piece, clock band — because the
@@ -1329,6 +1593,10 @@ def _summarise(game: Game, run_id: int, rows: Sequence[EvalRow]) -> dict[str, An
     The clock bands are the default `TIME_TROUBLE_THRESHOLDS` ones. A caller with its own
     idea of time trouble is asking a question these buckets cannot answer, and gets the
     scan.
+
+    `kinds` is `_kinds_of` the same rows. Besides the counts, the worst blunder of each kind
+    is kept on its own (`worst_by_kind`): ranking the library by one kind has to find it
+    even in a game whose two dozen worst moments were all of another.
     """
     clocks = (game.clocks, game.initial_clock)
     counts = dict.fromkeys(LOSS_CLASSIFICATION_NAMES, 0)
@@ -1341,6 +1609,7 @@ def _summarise(game: Game, run_id: int, rows: Sequence[EvalRow]) -> dict[str, An
         "phases": {},
         "pieces": {},
         "clock": {},
+        "kinds": _count_kinds(rows, kinds),
     }
     worst: list[dict[str, Any]] = []
     for row in rows:
@@ -1363,11 +1632,16 @@ def _summarise(game: Game, run_id: int, rows: Sequence[EvalRow]) -> dict[str, An
         ):
             _count_into(summary[group].setdefault(name, _summary_bucket()), row)
         if row.win_loss is not None and row.classification in counts:
-            worst.append(_worst_entry(row))
+            worst.append(_worst_entry(row, kinds.get(row.eval_id)))
     # Ranked the way the library-wide ranking ranks, so the cap trims the moments that
     # ranking would have reached last.
     worst.sort(key=lambda moment: _worst_moment_key(moment["win_loss"], game.id, moment["ply"]))
     summary["worst"] = worst[:STAT_SUMMARY_WORST_MOMENTS]
+    worst_by_kind: dict[str, dict[str, Any]] = {}
+    for entry in worst:
+        if entry["kind"] and entry["classification"] == str(Classification.BLUNDER):
+            worst_by_kind.setdefault(entry["kind"], entry)
+    summary["worst_by_kind"] = worst_by_kind
     return summary
 
 
@@ -1490,6 +1764,10 @@ def _game_rows(
             Game.eco,
             Game.stat_owner_moves,
             Game.stat_blunders,
+            Game.stat_hung,
+            Game.source,
+            Game.white_account_id,
+            Game.black_account_id,
         )
         .where(Game.owner_color.is_not(None), *game_conditions(scope), *where)
         .order_by(Game.played_at.asc().nulls_last(), Game.id.asc())
@@ -1507,6 +1785,10 @@ def _game_rows(
         eco,
         owner_moves,
         blunders,
+        hung,
+        source,
+        white_account_id,
+        black_account_id,
     ) in session.execute(statement):
         owner_white = owner_color == Color.WHITE
         rows.append(
@@ -1521,6 +1803,9 @@ def _game_rows(
                 eco=eco,
                 owner_moves=owner_moves,
                 blunders=blunders,
+                hung=hung,
+                source=source,
+                account_id=white_account_id if owner_white else black_account_id,
             )
         )
     return rows
@@ -1592,6 +1877,38 @@ def _owner_move_counts(
         .group_by(AnalysisRun.game_id)
     )
     return {game_id: count for game_id, count in session.execute(statement)}
+
+
+def _hung_counts(
+    session: Session, scope: GameFilters, rows: Sequence[GameRow]
+) -> dict[int, int]:
+    """Owner mistakes and blunders of kind `hung` per game, folded or scanned.
+
+    Apart from `_analysed_counts`, because the scan behind it is not a grouped count: a kind
+    is worked out in Python from the lines, and only the trend asks for it.
+    """
+    if _summaries_ready(session):
+        return _folded_hung_counts(rows)
+    errors = _eval_rows(
+        session,
+        scope,
+        extra_conditions=(MoveEval.classification.in_(KIND_CLASSIFICATIONS),),
+    )
+    return _hung_per_game(errors, _kinds_of(session, errors))
+
+
+def _folded_hung_counts(rows: Iterable[GameRow]) -> dict[int, int]:
+    return {row.id: row.hung or 0 for row in rows if row.owner_moves}
+
+
+def _hung_per_game(
+    rows: Iterable[EvalRow], kinds: Mapping[int, str | None]
+) -> dict[int, int]:
+    counts: dict[int, int] = {}
+    for row in rows:
+        if kinds.get(row.eval_id) == str(ErrorKind.HUNG):
+            counts[row.game_id] = counts.get(row.game_id, 0) + 1
+    return counts
 
 
 def _clock_index(session: Session, scope: GameFilters) -> dict[int, tuple[Any, int | None]]:
@@ -1709,6 +2026,102 @@ def _finish_classification_bucket(bucket: dict[str, Any]) -> dict[str, Any]:
         "blunder_rate": _rate(counts[str(Classification.BLUNDER)], bucket["moves"]),
         "avg_win_loss": _mean(bucket["loss_sum"], bucket["evaluated"]),
     }
+
+
+def _count_kinds(
+    rows: Iterable[EvalRow], kinds: Mapping[int, str | None]
+) -> dict[str, dict[str, Any]]:
+    """The mistakes and blunders among `rows`, counted by kind. Both paths count here."""
+    buckets: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if row.classification not in KIND_CLASSIFICATION_NAMES:
+            continue
+        name = kinds.get(row.eval_id) or UNKNOWN_KIND
+        bucket = buckets.setdefault(name, _empty_kind_bucket())
+        bucket[row.classification] += 1
+        if row.win_loss is not None:
+            bucket["evaluated"] += 1
+            bucket["loss_sum"] += row.win_loss
+    return buckets
+
+
+def _empty_kind_bucket() -> dict[str, Any]:
+    return {**dict.fromkeys(KIND_CLASSIFICATION_NAMES, 0), "evaluated": 0, "loss_sum": 0.0}
+
+
+def _kinds_from_rows(
+    rows: Sequence[EvalRow], kinds: Mapping[int, str | None]
+) -> dict[str, Any]:
+    return _finish_kind_buckets(
+        _count_kinds(rows, kinds),
+        moves=len(rows),
+        analyzed_games=len({row.game_id for row in rows}),
+    )
+
+
+def _kinds_from_summaries(summaries: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """`_kinds_from_rows`, added up out of the stored folds.
+
+    A folded game with no owner move in its run is not an analysed one, as in
+    `_analysed_counts`: it has no row for the scan to count it by.
+    """
+    buckets: dict[str, dict[str, Any]] = {}
+    moves = analyzed_games = 0
+    for summary in summaries:
+        if summary["owner_moves"]:
+            moves += summary["owner_moves"]
+            analyzed_games += 1
+        for name, counted in summary["kinds"].items():
+            bucket = buckets.setdefault(name, _empty_kind_bucket())
+            for field, value in counted.items():
+                bucket[field] += value
+    return _finish_kind_buckets(buckets, moves=moves, analyzed_games=analyzed_games)
+
+
+def _finish_kind_buckets(
+    buckets: Mapping[str, Mapping[str, Any]], *, moves: int, analyzed_games: int
+) -> dict[str, Any]:
+    """The kinds that turned up, in their own order, with the unread ones last.
+
+    Counted in errors rather than moves, unlike the dimensions beside it: a good move has no
+    kind, so there is no share of the moves of a kind that went wrong. `per_game` is over the
+    analysed games, which is what "hung pieces per game" means.
+    """
+
+    def counted(key: str, mistakes: int, blunders: int) -> dict[str, Any]:
+        errors = mistakes + blunders
+        return {
+            "key": key,
+            str(Classification.MISTAKE): mistakes,
+            str(Classification.BLUNDER): blunders,
+            "errors": errors,
+            "per_game": _mean(errors, analyzed_games),
+        }
+
+    ordered = []
+    mistakes = blunders = 0
+    for name in (*ERROR_KINDS, UNKNOWN_KIND):
+        bucket = buckets.get(name)
+        if bucket is None:
+            continue
+        mistakes += bucket[str(Classification.MISTAKE)]
+        blunders += bucket[str(Classification.BLUNDER)]
+        ordered.append(
+            {
+                **counted(
+                    name,
+                    bucket[str(Classification.MISTAKE)],
+                    bucket[str(Classification.BLUNDER)],
+                ),
+                "avg_win_loss": _mean(bucket["loss_sum"], bucket["evaluated"]),
+            }
+        )
+    total = {
+        **counted("total", mistakes, blunders),
+        "moves": moves,
+        "analyzed_games": analyzed_games,
+    }
+    return {"buckets": ordered, "total": total}
 
 
 def _performance_buckets(

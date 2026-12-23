@@ -848,7 +848,7 @@ def test_a_game_set_up_from_a_position_gets_its_offset_and_loses_its_wrong_folds
             {"now": "2026-09-01 12:00:00"},
         )
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0034_game_ply_offset")
 
     with engine.begin() as connection:
         games = connection.execute(
@@ -873,3 +873,44 @@ def test_a_game_set_up_from_a_position_gets_its_offset_and_loses_its_wrong_folds
 
     command.downgrade(config, "0033_start_position_cards")
     assert "ply_offset" not in _columns(engine, "games")
+
+
+def test_the_kinds_clear_every_stat_fold_and_the_downgrade_keeps_the_folds(
+    settings: Settings,
+) -> None:
+    """0039: no fold written before it says what kind a mistake was, so the sweep has to
+    find them all; going back drops the column and nothing the old code reads."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0038_repertoire_switch")
+    engine = get_engine(settings)
+    assert "stat_hung" not in _columns(engine, "games")
+    with engine.begin() as connection:
+        for summary in ('{"run_id": 1}', "null", None):
+            connection.execute(
+                text(
+                    "INSERT INTO games (source, dedup_hash, white_name, black_name, result, "
+                    "variant, pgn, moves_uci, moves_san, ply_count, imported_at, card, "
+                    "stat_summary, stat_owner_moves, stat_blunders, stat_worst_win_loss) "
+                    "VALUES ('pgn', 'h', 'a', 'b', '*', 'standard', '1. e4', '[]', '[]', 0, "
+                    ":now, '{}', :summary, 4, 2, 40.0)"
+                ),
+                {"summary": summary, "now": "2026-12-01 12:00:00"},
+            )
+
+    command.upgrade(config, "head")
+
+    columns = "card, stat_summary, stat_owner_moves, stat_blunders, stat_worst_win_loss"
+    with engine.begin() as connection:
+        rows = connection.execute(text(f"SELECT {columns}, stat_hung FROM games")).all()
+        connection.execute(
+            text("UPDATE games SET stat_summary = '{}', stat_blunders = 1, stat_hung = 1")
+        )
+    assert [tuple(row) for row in rows] == [("{}", None, None, None, None, None)] * 3
+
+    command.downgrade(config, "0038_repertoire_switch")
+
+    assert "stat_hung" not in _columns(engine, "games")
+    with engine.connect() as connection:
+        kept = connection.execute(text("SELECT stat_summary, stat_blunders FROM games")).all()
+    assert [tuple(row) for row in kept] == [("{}", 1)] * 3

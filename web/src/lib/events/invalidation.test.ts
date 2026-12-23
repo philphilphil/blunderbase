@@ -1,4 +1,4 @@
-import type { QueryKey } from '@tanstack/react-query'
+import { QueryClient, type QueryKey } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
 
 import { queryKeys } from '@/lib/api/keys'
@@ -91,6 +91,22 @@ describe('invalidationsFor — analysis lifecycle', () => {
       expect(has(keys, queryKeys.collectionList())).toBe(false)
       expect(has(keys, queryKeys.collections())).toBe(false)
     }
+  })
+
+  it('reaches the worst moments of every kind, not only the unfiltered ones', () => {
+    const client = new QueryClient()
+    const variants = [
+      queryKeys.worstMoments({ amount: 6, days: 30 }),
+      queryKeys.worstMoments({ amount: 6, days: 30, kind: 'hung' }),
+      queryKeys.worstMoments({ amount: 6, kind: 'tactic' }),
+    ]
+    for (const key of variants) client.setQueryData(key, [])
+    expect(client.getQueryCache().getAll()).toHaveLength(variants.length)
+
+    for (const queryKey of invalidationsFor({ ...base, event: 'analysis.done', status: 'done' })) {
+      void client.invalidateQueries({ queryKey })
+    }
+    for (const key of variants) expect(client.getQueryState(key)?.isInvalidated).toBe(true)
   })
 
   it('keeps progress cheap: the queue only, never the games table', () => {

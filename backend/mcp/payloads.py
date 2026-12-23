@@ -176,6 +176,7 @@ def moment_row(entry: Mapping[str, Any]) -> dict[str, Any]:
 def worst_moment(entry: Mapping[str, Any]) -> dict[str, Any]:
     """A moment from `stats.get_worst_recent_moments`, which carries its own game."""
     row = moment_row(entry)
+    row["kind"] = entry.get("kind")
     row["best_move_san"] = entry.get("best_move_san")
     row["phase"] = entry.get("phase")
     row["piece"] = entry.get("piece")

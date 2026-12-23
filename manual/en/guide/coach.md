@@ -90,7 +90,8 @@ It searches your games, opens one, finds positions, reads the opening explorer a
 Lichess reference databases, reports statistics, writes and searches notes, queues
 analysis and reports on the queue. It can also put a game or a position on the
 [Board](board.md) so you both look at the same thing, and it reads back what you played
-there yourself.
+there yourself. Asked for your worst recent moments, it can keep to one
+[kind of blunder](stats.md#what-kind-of-blunder), such as hung pieces.
 
 Your assistant is only offered the tools of the features you have switched on under
 [Settings › General › Features](settings.md#features). While a feature is off, its tools are not on

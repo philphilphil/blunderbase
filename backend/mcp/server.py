@@ -97,7 +97,11 @@ Answer chess questions from these tools rather than from the board — the engin
 here are the truth, and your job is to read them, plan training and remember.
 Evaluations are in win percentage (0-100) from the mover's side; `win_loss` is how much
 of it a move gave away, and a classification only appears on an inaccuracy, mistake or
-blunder. Start wide (get_last_games, get_worst_recent_moments, get_stats) and drill down
+blunder. Stats and the worst recent moments also say what kind of error a mistake or
+blunder was: `hung` (material gone at once, or mate in one allowed), `tactic` (lost a few
+moves later), `missed` (a win of material, a mate or most of a winning lead not taken) or
+`positional` (nothing lost, just worse).
+Start wide (get_last_games, get_worst_recent_moments, get_stats) and drill down
 (get_game, opening_explorer, find_positions) rather than pulling whole games first.
 A requested analysis is queued, not immediate: request_analysis returns a run id to poll.
 Write what you learn down with save_note, and open a session with search_notes; a note can
@@ -147,7 +151,11 @@ STATS_DESCRIPTION = (
     + ". Windows accept an ISO date or a relative window like '90d'; `rated` keeps to rated "
     "(true) or casual (false) games; `collection` (a name or id from list_collections) "
     "keeps to the owner's games in that collection. Each answer carries "
-    "its buckets and their totals: counts, scores and average win% given away."
+    "its buckets and their totals: counts, scores and average win% given away. "
+    "blunders_by_kind counts mistakes and blunders as hung (material gone at once, or mate "
+    "in one allowed), tactic (lost a few moves later), missed (a win of material, a mate or "
+    "most of a winning lead not taken), positional (nothing lost, just worse) or unknown (no "
+    "line to read it off); rating_trend carries hung per game."
 )
 
 
@@ -258,19 +266,25 @@ def _register_convenience(server: MCPServer, coach: Coach) -> None:
     @server.tool()
     @guarded
     def get_worst_recent_moments(
-        days: int | None = None, amount: int = DEFAULT_MOMENTS
+        days: int | None = None, amount: int = DEFAULT_MOMENTS, kind: str | None = None
     ) -> TextContent:
         """The owner's recent blunders, ranked by the win% they gave away — "what should
         I train?". One moment per game, its worst: a game that collapsed would otherwise
         fill the list with one mistake seen three times. Each carries the position, what was
         played, what was better, the phase and the piece, and the game it happened in.
+        Its `kind` says how it went wrong: `hung` (material gone at once, or mate in one
+        allowed), `tactic` (lost a few moves later), `missed` (a win of material, a mate or
+        most of a winning lead not taken), `positional` (nothing lost, just worse), or null
+        when there was no line to read it off. Pass `kind` to rank only blunders of that
+        kind, one per game: the worst of that kind.
         `days` narrows to games played that recently; `amount` caps the list. The rest of a
         bad game — and every smaller mistake — is on that game's own card."""
         count = args.capped(amount, DEFAULT_MOMENTS, MAX_MOMENTS)
         window = max(1, int(days)) if days is not None else None
+        wanted = args.error_kind(kind)
         with coach.session() as session:
             moments = stats_service.get_worst_recent_moments(
-                session, days=window, amount=count
+                session, days=window, amount=count, kind=wanted
             )
         return payloads.result(
             {

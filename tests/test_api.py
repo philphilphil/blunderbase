@@ -214,7 +214,15 @@ def _seed_run(session: Session, engine_id: int) -> tuple[int, int, int]:
                     Classification.BLUNDER if ply == blundered else Classification.GOOD
                 ),
                 best_move_uci="e2e4",
-                best_lines=[{"multipv": 1, "cp": 20, "mate": None, "pv": ["e2e4"]}],
+                # Playable where the blunder's refutation is read, so that it has a kind.
+                best_lines=[
+                    {
+                        "multipv": 1,
+                        "cp": 20,
+                        "mate": None,
+                        "pv": [game.moves_uci[ply] if ply == blundered + 1 else "e2e4"],
+                    }
+                ],
             )
         )
     session.commit()
@@ -1401,6 +1409,7 @@ def test_the_dashboard_returns_every_dimension_over_one_anchored_window(
     assert body["anchor"] == "2026-03-20T10:45:00Z"
     assert body["since"] == "2025-12-20T10:45:00Z"
     assert set(body["dimensions"]) == {
+        "blunders_by_kind",
         "blunders_by_phase",
         "blunders_by_piece",
         "performance_by_speed",
@@ -1410,6 +1419,22 @@ def test_the_dashboard_returns_every_dimension_over_one_anchored_window(
     }
     assert body["dimensions"]["performance_by_speed"]["total"]["games"] == 6
     assert body["dimensions"]["blunders_by_phase"]["total"]["blunder"] == 1
+    assert body["dimensions"]["blunders_by_kind"]["total"]["blunder"] == 1
+    assert body["dimensions"]["rating_trend"]["total"]["hung"] == 0
+    assert body["dimensions"]["rating_trend"]["bucket"] == "week"
+    assert sum(line["games"] for line in body["ratings"]) == 6
+    assert set(body["ratings"][0]) == {"platform", "speed", "games", "points"}
+
+
+def test_the_dashboard_answers_for_the_window_before(api: TestClient) -> None:
+    before = api.get("/stats/dashboard", params={"days": 90, "previous": True}).json()
+
+    assert before["until"] == "2025-12-20T10:45:00Z"
+    assert before["dimensions"]["performance_by_speed"]["buckets"] == []
+    assert before["ratings"] == []
+    # All time has nothing before it, and says so rather than answering with everything.
+    refused = api.get("/stats/dashboard", params={"previous": True})
+    assert refused.status_code == 422
 
 
 def test_the_speed_filter_repeats_to_name_a_set(api: TestClient) -> None:
@@ -1456,6 +1481,19 @@ def test_the_worst_recent_moments_rank_by_what_was_given_away(api: TestClient) -
     assert moments[0]["classification"] == "blunder"
     assert moments[0]["win_loss"] == 32.0
     assert moments[0]["phase"] in {"opening", "middlegame", "endgame"}
+    assert moments[0]["kind"] == "positional"
+
+
+def test_the_worst_recent_moments_narrow_to_one_kind(api: TestClient) -> None:
+    def ranked(kind: str) -> Any:
+        return api.get("/stats/worst-moments", params={"kind": kind})
+
+    assert [moment["kind"] for moment in ranked("positional").json()] == ["positional"]
+    assert ranked("hung").json() == []
+    for wrong in ("unknown", "blunder"):
+        refused = ranked(wrong)
+        assert refused.status_code == 422
+        assert refused.json()["fields"][0]["field"] == "query.kind"
 
 
 # --- /engines -------------------------------------------------------------

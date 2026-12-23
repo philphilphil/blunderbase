@@ -2,7 +2,7 @@
  * ⌘K: the one box over the whole app.
  *
  * Two halves that never mix. The "Pages" group is client-side and answers instantly —
- * the workspace routes, the stats reports, the owner's saved filters and their collections
+ * the workspace routes, the owner's saved filters and their collections
  * are all things this build (or the app's own query cache) already knows, so asking the
  * backend where the Stats page is would only add a frame of nothing. The other four groups are `GET /search`, which the backend holds
  * back until the query is two characters long.
@@ -65,7 +65,6 @@ import { placeFor } from '@/lib/ui/lastPlace'
 import { carrySort } from '@/routes/games/libraryLinks'
 import { filterLabel, useSavedFilters } from '@/routes/games/savedFilters'
 import { noteHref, oneLine } from '@/routes/notes/presentation'
-import { REPORTS, reportPath } from '@/routes/stats/reports'
 
 import { pageKeyHint } from './pageKeys'
 
@@ -150,9 +149,10 @@ const PAGES: PageRoute[] = [
     icon: RepertoireIcon,
     to: '/repertoire',
   },
+  // The hint names the subjects on the page, since those are what someone types for it.
   {
     label: msg`Stats`,
-    hint: msg`reports over your games`,
+    hint: msg`blunders, rating, score and the clock`,
     icon: StatsIcon,
     to: '/stats',
   },
@@ -242,11 +242,10 @@ const PAGES: PageRoute[] = [
 ]
 
 /**
- * Words that are matched but never printed: a report and a saved cut answer to what they
- * *are* as well as to what they are called, and the owner types that in their own language.
+ * Words that are matched but never printed: a saved cut answers to what it *is* as well as
+ * to what it is called, and the owner types that in their own language.
  * `saved filter` is also the cut's hint, so the one message does both jobs.
  */
-const REPORT_KEYWORD = msg`stats report`
 const SAVED_FILTER = msg`saved filter`
 const COLLECTION = msg`collection`
 
@@ -258,7 +257,7 @@ function matches(query: string, ...fields: (string | undefined)[]): boolean {
 /**
  * Every page-shaped row the query touches.
  *
- * An empty query is deliberately *not* everything: the reports and the saved filters are
+ * An empty query is deliberately *not* everything: the saved filters are
  * only worth the space once they have been asked for, so the resting list is the nine
  * routes and nothing else.
  *
@@ -277,8 +276,6 @@ function pageItems(
   capabilities: RuntimeCapabilities,
   features: Features,
   collections: readonly Collection[] = [],
-  /** The query string of the Stats page the palette was opened over, if it was. */
-  statsSearch?: string,
 ): PaletteItem[] {
   const items: PaletteItem[] = []
 
@@ -303,21 +300,6 @@ function pageItems(
     })
   }
   if (!query) return items
-
-  for (const report of REPORTS) {
-    const label = i18n._(report.label)
-    const hint = i18n._(report.hint)
-    if (!matches(query, label, hint, i18n._(REPORT_KEYWORD))) continue
-    items.push({
-      id: `report:${report.key}`,
-      group: 'Pages',
-      label,
-      hint: i18n._(msg`report · ${hint}`),
-      icon: StatsIcon,
-      // Keeps the collection a Stats page is scoped to, as the rail's report rows do.
-      to: reportPath(report.key, statsSearch),
-    })
-  }
 
   const savedLabel = i18n._(SAVED_FILTER)
   for (const filter of saved) {
@@ -493,7 +475,6 @@ function Dialog({ onClose }: { onClose: () => void }) {
   const [active, setActive] = useState(0)
   const navigate = useNavigate()
   const location = useLocation()
-  const statsSearch = location.pathname === '/stats' ? location.search : undefined
   const saved = useSavedFilters()
   const search = useSearch(query, PER_GROUP)
   const capabilities = useRuntimeCapabilities()
@@ -506,7 +487,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
   const answered = search.data
 
   const items = useMemo(() => {
-    const pages = pageItems(i18n, needle, saved, capabilities, features, collections, statsSearch)
+    const pages = pageItems(i18n, needle, saved, capabilities, features, collections)
     if (needle.length < MIN_QUERY || !answered) return pages
     return [
       ...pages,
@@ -519,7 +500,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
         dateFormat,
       ),
     ]
-  }, [i18n, needle, saved, answered, capabilities, features, collections, statsSearch, dateFormat])
+  }, [i18n, needle, saved, answered, capabilities, features, collections, dateFormat])
 
   // A new set of rows starts at the top: the highlight belongs to the list, not to a
   // position that happened to survive a keystroke. Adjusted during the render that

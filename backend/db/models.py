@@ -453,6 +453,9 @@ class Game(Base):
     # already selects game rows picks them up without parsing anything.
     stat_owner_moves: Mapped[int | None] = mapped_column(Integer)
     stat_blunders: Mapped[int | None] = mapped_column(Integer)
+    # Owner mistakes and blunders of that run that simply hung something
+    # (`ErrorKind.HUNG`), beside the blunders for the same reason: the trend reads both.
+    stat_hung: Mapped[int | None] = mapped_column(Integer)
     # The most win percentage the owner gave away in a single blunder of that run; NULL
     # when it holds none. A real, indexed column because "the worst moments in the library"
     # is then an ordered walk of that index over games rather than a scan of every eval

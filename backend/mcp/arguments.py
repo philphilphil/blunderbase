@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
-from backend.db.enums import Color, Source, Speed
+from backend.db.enums import Color, ErrorKind, Source, Speed
 from backend.mcp.errors import BAD_ARGUMENT, BAD_FEN, CoachError
 
 # "30d" / "6w" / "12m" / "2y": how a coach says a window out loud. Anything else is read
@@ -36,6 +36,10 @@ def member[E: StrEnum](enum_type: type[E], value: str | None, field: str) -> E |
 
 def color(value: str | None) -> Color | None:
     return member(Color, value, "color")
+
+
+def error_kind(value: str | None) -> ErrorKind | None:
+    return member(ErrorKind, value, "kind")
 
 
 MAX_LINES = 5

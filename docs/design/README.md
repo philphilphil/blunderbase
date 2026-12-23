@@ -114,6 +114,19 @@ directory are local snapshots pulled 2026-08-25.
   - **The last track is `minmax(7rem + the row's padding, 1fr)`** (wider when the column's
     own floor is): it takes the spare width and holds the row's delete; a subgrid adds the
     row's padding to its edge tracks, hence the 1.25rem on top.
+- **Stats is one sheet** (owner, 2026-12-23; layout A of three). It replaces design 2d's four
+  reports, whose charts were stretched to fill the frame and could not be read against each
+  other. What holds it together (`routes/stats/`):
+  - **A number is the switch for its own chart.** Five numbers in one strip, one strip-high
+    chart under them; never two series on two axes.
+  - **One unit across the cards.** Phase, clock and piece are blunders per 100 moves with the
+    average marked through every bar. Counts only say what is played most.
+  - **Bars are grey; red is one row**, the worst, when it is more than a tenth over the
+    average and has enough behind it (`FEW_MOVES`, `FEW_GAMES`); thin rows are faint.
+  - **Rating is a line per speed on one platform**, the most played in the accent, the rest
+    grey and named at their ends. The palette has no second hue that stays apart from the
+    accent for a colour-blind reader.
+  - **Cards are the height of their rows** and the page scrolls.
 - **Engines and machines on one page, as list and detail** (owner, 2026-12-10,
   `prototypes/engines-one-page.html`, layout C chosen over A "By machine", B "Settings
   first" and D "One list"). Settings › Engines and Settings › Machines are one page again,
@@ -244,7 +257,7 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
     order, without the fold control.
   - **One "you are here", on the leaf** (clarity). The rail marks the deepest current
     place, and only it: `bg-nav-current` with `text-accent-teal font-medium` and an accent
-    icon. Its parent (Library over Import, Stats over its report, Games over a saved cut)
+    icon. Its parent (Library over Import, Games over a saved cut)
     stays plain `text-ink`; folded to icons, the parent lights instead. Idle rows are
     unchanged (`text-soft`, `size-3.5 text-dim` icons) and hover changes the text only: a
     hover fill was a second lit row. A route fold is at most four rows, the last of them
@@ -291,7 +304,7 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
     is the page's heading" above). Nothing else sets a font size: no `text-[…rem]` and none
     of Tailwind's stock `text-xs` … `text-xl`. `scale.test.ts` fails on either, except for
     the short list of things that are not text in this sense (the captured-piece
-    figurines, the two Stats display numerals), each named there with its reason.
+    figurines, the five Stats headline numerals), each named there with its reason.
     `web/src/lib/utils.ts` extends tailwind-merge with the
     same six names. Without
     that, `cn()` reads `text-meta` as a colour and silently drops it, or the colour
@@ -450,7 +463,7 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
   524px board column `32.75rem`.
   - Media-query breakpoints are deliberately *not* scaled: `rem` inside a media
     query resolves against the browser's initial font size, so `xl:` still means
-    1280 physical pixels and the two-column Stats grid still appears at 1440.
+    1280 physical pixels and the three-column Stats grid still appears at 1440.
   - Recharts is the one thing that does not go through CSS — its axis widths,
     tick margins and chart margins are plain SVG user units. `web/src/lib/ui/scale.ts`
     carries those at the same factor (`scalePx`) and gives chart type the same
@@ -550,7 +563,7 @@ none of them is a layout problem, so none is fixable in `web/`.
 - **`Acc` and `ACPL`** (design 2b's table, 2c's results card and move tree, 2d's
   KPI row, 2a's game cards) — nothing in the pipeline computes an accuracy score
   or centipawn loss; `services/stats.py` aggregates win percentage given away.
-  The slots carry that instead (`Worst`, `Win % given away`, `Blunder rate`), so
+  The slots carry that instead (`Worst`, `Win % given away`, blunders per 100 moves), so
   the columns read in real units rather than invented ones. Needs a backend
   accuracy/ACPL model.
 - **The `Standard · d32` tier name** (design 1a's header, 1c's tier row) — there

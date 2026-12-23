@@ -95,7 +95,9 @@ Er durchsucht deine Partien, öffnet eine, findet Stellungen, liest den Eröffnu
 und die Lichess-Referenzdatenbanken, liefert Statistiken, schreibt und durchsucht Notizen,
 reiht Analysen ein und berichtet über die Warteschlange. Er kann außerdem eine Partie oder
 eine Stellung auf das [Brett](board.md) legen, damit ihr beide dasselbe seht, und liest
-zurück, was du dort selbst gespielt hast.
+zurück, was du dort selbst gespielt hast. Fragst du nach deinen schlimmsten Momenten der
+letzten Zeit, kann er sich auf eine [Art von Patzer](stats.md#what-kind-of-blunder)
+beschränken, etwa auf eingestellte Figuren.
 
 Angeboten bekommt dein Assistent nur die Werkzeuge der Funktionen, die du unter
 [Einstellungen › Allgemein › Funktionen](settings.md#features) eingeschaltet hast. Solange eine

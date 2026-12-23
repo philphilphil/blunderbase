@@ -268,6 +268,7 @@ def reconcile_games(session: Session, account: Account | None = None) -> Reconci
                         Game.stat_summary: None,
                         Game.stat_owner_moves: None,
                         Game.stat_blunders: None,
+                        Game.stat_hung: None,
                         Game.stat_worst_win_loss: None,
                     },
                 )

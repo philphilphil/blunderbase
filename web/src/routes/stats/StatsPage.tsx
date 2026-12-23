@@ -1,22 +1,19 @@
 /**
- * Design 2d — the aggregation dashboards.
+ * Every statistic on one sheet: five numbers over the one chart that draws them, then six
+ * small cards on where the blunders come from.
  *
- * One filter set (window · colour · speed · collection) drives every card: the same `GameFilters`
- * vocabulary `/games` takes, forwarded to each `/stats/{dimension}`. The "vs previous
- * window" switch turns the KPI row into a comparison with the equally long window before
- * it, over `/stats/compare`.
+ * It had been four reports behind the rail, each with two or three charts stretched to fill
+ * the frame, so a comparison between phase and piece meant remembering one of them, and a
+ * line through four monthly points was the largest thing in the app. A card is now the
+ * height of its rows, and the page scrolls when the window is short.
  *
- * The tile row is the design's five, at its anatomy, but two of its metrics do not exist:
- * `/stats` has no accuracy and no aggregate ACPL — `services.stats` aggregates win percentage
- * given away, while the game page derives ACPL from its move evaluations only, and nothing
- * computes an accuracy score. Their
- * slots carry the two numbers the same aggregation does answer, on the same axis: `Win %
- * given away` (`avg_win_loss`, the average a move costs) and `Blunder rate` (the share of
- * moves that were one). Same question — how expensive are your moves — in real units.
+ * One filter set (window · colour · speed · collection) drives everything, forwarded to
+ * `/stats/dashboard`. The "vs previous window" switch asks the same endpoint for the equally
+ * long window before this one, so both sides of a comparison are counted by the same code.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { FileDown } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { CollectionSwatch } from '@/components/collections/CollectionChip'
@@ -29,41 +26,26 @@ import { Segmented } from '@/components/ui/segmented'
 import { Switch } from '@/components/ui/switch'
 import { useCollections, useStatsDashboard } from '@/lib/api/queries'
 import { SPEEDS } from '@/lib/api/types'
-import type { Color, GameFilters, Speed, StatsBucket, StatsResponse } from '@/lib/api/types'
-import { cn } from '@/lib/utils'
+import type { Color, Speed, StatsDashboardResponse } from '@/lib/api/types'
 
-import { BlundersByPhaseCard } from './cards/BlundersByPhaseCard'
-import { BlundersByPieceCard } from './cards/BlundersByPieceCard'
-import { ClockPressureCard } from './cards/ClockPressureCard'
-import { ProgressCard } from './cards/ProgressCard'
-import { TimeControlCard } from './cards/TimeControlCard'
-import { TimeOfDayCard } from './cards/TimeOfDayCard'
+import { HourCard } from './cards/HourCard'
+import { KindCard } from './cards/KindCard'
+import { ClockCard, PhaseCard, PieceCard } from './cards/RateCards'
+import { SpeedCard } from './cards/SpeedCard'
+import { TrendPanel } from './cards/TrendPanel'
 import {
   DEFAULT_WINDOWS,
   WINDOW_LABELS,
-  asPercent,
-  deltaTone,
-  formatCount,
-  formatDelta,
-  num,
+  blundersPer100,
   numOr,
   parseCollectionParam,
-  precedingWindow,
   total,
-  useCompare,
   type WindowKey,
 } from './kit/analytics'
 import { downloadCsv, exportRows, toCsv } from './kit/csv'
-import { DEFAULT_REPORT, REPORTS, reportFrom, reportPath } from './reports'
-import { DeltaText, StatTile, type StatsQuery } from './kit/states'
+import { EmptyBlock, ErrorBlock, type StatsQuery } from './kit/states'
 
 type ColorChoice = 'both' | Color
-
-/** What `/stats/compare` answers with under `delta` — the same buckets, as movements. */
-interface DeltaPayload {
-  buckets?: StatsBucket[]
-  total?: StatsBucket
-}
 
 const WINDOW_DAYS: Record<WindowKey, number | undefined> = {
   '7d': 7,
@@ -73,25 +55,24 @@ const WINDOW_DAYS: Record<WindowKey, number | undefined> = {
   all: undefined,
 }
 
-function dimensionQuery(
-  query: {
-    data?: { dimensions: Record<string, StatsResponse> }
-    isPending: boolean
-    isError: boolean
-    error: Error | null
-    refetch: () => unknown
-  },
-  dimension: string,
-): StatsQuery {
-  return { ...query, data: query.data?.dimensions[dimension] }
-}
+/** The dimensions of the answer, in the order the page reads and the file lists them. */
+const DIMENSIONS = [
+  'rating_trend',
+  'blunders_by_kind',
+  'blunders_by_phase',
+  'time_trouble_loss',
+  'blunders_by_piece',
+  'performance_by_speed',
+  'performance_by_hour',
+] as const
+
+type Dimension = (typeof DIMENSIONS)[number]
 
 export function StatsPage() {
   const [params, setParams] = useSearchParams()
-  const report = reportFrom(params)
   // The one scope in the URL rather than in state: a collection's card links here with it
   // (`collectionStatsPath`), and "Stats for the league" is worth a bookmark where "the
-  // last 90 days, blitz" is not. Every card and the comparison read it through `filters`.
+  // last 90 days, blitz" is not.
   const collections = useCollections()
   const collectionList = collections.data?.collections
   const requested = parseCollectionParam(params.get('collection'))
@@ -106,8 +87,7 @@ export function StatsPage() {
     else updated.set('collection', String(next))
     setParams(updated, { replace: true })
   }
-  const { i18n, t } = useLingui()
-  const reportLabel = i18n._(REPORTS.find((entry) => entry.key === report)!.label)
+  const { t } = useLingui()
   const [windowKey, setWindowKey] = useState<WindowKey>('90d')
   const [color, setColor] = useState<ColorChoice>('both')
   // Every speed on is the same question as no speed filter, so that is what it is sent as:
@@ -117,70 +97,42 @@ export function StatsPage() {
   const [comparing, setComparing] = useState(false)
   const allSpeeds = speeds.length === SPEEDS.length
 
-  const dashboard = useStatsDashboard({
-    ...(WINDOW_DAYS[windowKey] === undefined ? {} : { days: WINDOW_DAYS[windowKey] }),
+  const days = WINDOW_DAYS[windowKey]
+  // All time has nothing before it.
+  const canCompare = days !== undefined
+  const compared = comparing && canCompare
+  const query = {
+    ...(days === undefined ? {} : { days }),
     ...(color === 'both' ? {} : { color }),
     ...(allSpeeds ? {} : { speed: speeds }),
     ...(collection === null ? {} : { collection }),
+  }
+  const dashboard = useStatsDashboard(query)
+  const previous = useStatsDashboard({ ...query, previous: true }, { enabled: compared })
+
+  const data: StatsDashboardResponse | undefined = dashboard.data
+  const card = (dimension: Dimension): StatsQuery => ({
+    ...dashboard,
+    data: data?.dimensions[dimension],
   })
+  /** The same dimension a window earlier; undefined is what tells a card not to compare. */
+  const before = (dimension: Dimension) =>
+    compared
+      ? { data: previous.data?.dimensions[dimension], isPending: previous.isPending }
+      : undefined
 
-  // `speeds` is a fresh array on every toggle, so the memo keys off its content rather than
-  // its identity — a filter object rebuilt each render is a new query key for every
-  // comparison that reads it. Empty means "all of them", which is no filter at all.
-  // The window's two ends as plain strings, so the memo keys off them and not off the whole
-  // response (which the compiler would otherwise infer, rebuilding on every refetch).
-  const speedKey = allSpeeds ? '' : speeds.join(',')
-  const since = dashboard.data?.since
-  const until = dashboard.data?.until
-  const filters = useMemo<GameFilters>(
-    () => ({
-      ...(since ? { since } : {}),
-      ...(until ? { until } : {}),
-      ...(color === 'both' ? {} : { color }),
-      ...(speedKey ? { speed: speedKey.split(',') as Speed[] } : {}),
-      ...(collection === null ? {} : { collection }),
-    }),
-    [since, until, color, speedKey, collection],
-  )
-
-  const speed = dimensionQuery(dashboard, 'performance_by_speed')
-  const phase = dimensionQuery(dashboard, 'blunders_by_phase')
-  const piece = dimensionQuery(dashboard, 'blunders_by_piece')
-  const clock = dimensionQuery(dashboard, 'time_trouble_loss')
-  const hour = dimensionQuery(dashboard, 'performance_by_hour')
-  const trend = dimensionQuery(dashboard, 'rating_trend')
-
-  const canCompare = precedingWindow(filters) !== null
-  const compareSpeed = useCompare('performance_by_speed', filters, {
-    enabled: comparing,
-  })
-  const comparePhase = useCompare('blunders_by_phase', filters, {
-    enabled: comparing,
-  })
-
-  const speedTotal = total(speed.data)
-  const phaseTotal = total(phase.data)
-  const speedDelta = comparing ? (compareSpeed.data?.delta as DeltaPayload | undefined) : undefined
-  const phaseDelta = comparing ? (comparePhase.data?.delta as DeltaPayload | undefined) : undefined
-  const comparePending = compareSpeed.isPending || comparePhase.isPending
-
-  const games = numOr(speedTotal, 'games')
-  const analysed = numOr(speedTotal, 'analyzed_games')
-  const analysedCount = formatCount(analysed)
-  const score = asPercent(num(speedTotal, 'score'))
-  const perGame = num(speedTotal, 'blunders_per_game')
-  const winLoss = num(phaseTotal, 'avg_win_loss')
-  const blunderRate = asPercent(num(phaseTotal, 'blunder_rate'))
+  const average = blundersPer100(total(data?.dimensions.blunders_by_phase))?.toFixed(1)
+  const nothing = data !== undefined && numOr(total(data.dimensions.performance_by_speed), 'games') === 0
 
   function download() {
     const csv = toCsv(
       exportRows([
-        { dimension: 'performance_by_speed', data: speed.data },
-        { dimension: 'blunders_by_phase', data: phase.data },
-        { dimension: 'blunders_by_piece', data: piece.data },
-        { dimension: 'time_trouble_loss', data: clock.data },
-        { dimension: 'performance_by_hour', data: hour.data },
-        { dimension: 'rating_trend', data: trend.data },
+        ...DIMENSIONS.map((dimension) => ({ dimension, data: data?.dimensions[dimension] })),
+        // The rating chart's lines, a "dimension" each so a pivot keeps them apart.
+        ...(data?.ratings ?? []).map((line) => ({
+          dimension: `rating_${line.platform}_${line.speed}`,
+          data: { dimension: 'rating', buckets: line.points },
+        })),
       ]),
     )
     // The name carries every filter the rows were counted under, so two exports taken a
@@ -190,17 +142,6 @@ export function StatsPage() {
         allSpeeds ? '' : `-${speeds.join('-')}`
       }${collection === null ? '' : `-collection-${collection}`}.csv`,
       csv,
-    )
-  }
-
-  /** The small mono clause under a KPI: a movement while comparing, a unit otherwise. */
-  function suffix(value: number | null, unit: string, lowerIsBetter: boolean, digits = 1) {
-    if (!comparing || !canCompare) {
-      return <span className="font-mono text-label text-dim">{unit}</span>
-    }
-    if (comparePending) return <span className="font-mono text-label text-faint">…</span>
-    return (
-      <DeltaText tone={deltaTone(value, lowerIsBetter)}>{formatDelta(value, digits)}</DeltaText>
     )
   }
 
@@ -280,15 +221,13 @@ export function StatsPage() {
       ) : null}
       <Switch
         label={t`vs previous window`}
-        checked={comparing && canCompare}
+        checked={compared}
         onCheckedChange={setComparing}
         disabled={!canCompare}
         title={
           canCompare
             ? t`Show every number against the equally long window before this one`
-            : windowKey === 'all'
-              ? t`All time has nothing before it to compare against`
-              : t`Waiting for the window's dates to compare against`
+            : t`All time has nothing before it to compare against`
         }
         // Words before the track, like Hide engine in the bar: the row reads left to right
         // and the switch ends it.
@@ -300,16 +239,7 @@ export function StatsPage() {
   return (
     <PageBody className="gap-3.5">
       <SetPageChrome
-        // "Stats › Overview": the place, then the report as the title, on every report, so
-        // the bar names the same leaf the rail lights. Stats goes back to the overview of
-        // the same scope, not of the whole library.
-        breadcrumb={[
-          {
-            label: t`Stats`,
-            to: collection === null ? '/stats' : reportPath(DEFAULT_REPORT, params.toString()),
-          },
-          { label: reportLabel },
-        ]}
+        breadcrumb={[{ label: t`Stats` }]}
         manual="guide/stats"
         actions={
           // The bar's one command. No "…": it downloads at once and asks nothing.
@@ -318,8 +248,8 @@ export function StatsPage() {
             size="sm"
             variant="secondary"
             onClick={download}
-            disabled={!speed.data}
-            title={speed.data ? undefined : t`Nothing is counted yet, so there is nothing to export`}
+            disabled={!data}
+            title={data ? undefined : t`Nothing is counted yet, so there is nothing to export`}
           >
             <FileDown aria-hidden />
             <Trans>Export CSV</Trans>
@@ -329,88 +259,44 @@ export function StatsPage() {
 
       {scope}
 
-      {/* Five tiles across is 70px each on a phone, which fits neither a label nor a
-          22px number. Below `md` they go two to a line, and the fifth — the one that
-          would otherwise sit alone in half a row — takes the whole last one. */}
-      <div className="grid flex-none grid-cols-2 gap-2.5 md:flex md:gap-3">
-        <StatTile
-          label={<Trans>Games</Trans>}
-          value={speed.isPending ? '—' : formatCount(games)}
-          // The number is every game in the window; the caption is how many of them an
-          // engine has been over, which is what the four tiles beside it are computed from.
-          // It read "analysed" alone, which named the big number as the analysed count and
-          // made the tile disagree with the coverage on the dashboard for no reason.
-          suffix={suffix(num(speedDelta?.total, 'games'), t`${analysedCount} analysed`, false, 0)}
-        />
-        <StatTile
-          label={<Trans>Score</Trans>}
-          value={score === null ? '—' : `${score.toFixed(1)}%`}
-          suffix={suffix(asPercent(num(speedDelta?.total, 'score')), t`of the point`, false)}
-        />
-        <StatTile
-          label={<Trans>Blunders per game</Trans>}
-          value={perGame === null ? '—' : perGame.toFixed(1)}
-          tone={perGame !== null && perGame > 1 ? 'blunder' : 'ink'}
-          suffix={suffix(num(speedDelta?.total, 'blunders_per_game'), t`per game`, true)}
-        />
-        <StatTile
-          label={<Trans>Win % given away</Trans>}
-          value={winLoss === null ? '—' : winLoss.toFixed(1)}
-          suffix={suffix(num(phaseDelta?.total, 'avg_win_loss'), t`per move`, true)}
-        />
-        <StatTile
-          label={<Trans>Blunder rate</Trans>}
-          value={blunderRate === null ? '—' : `${blunderRate.toFixed(1)}%`}
-          suffix={suffix(asPercent(num(phaseDelta?.total, 'blunder_rate')), t`of your moves`, true)}
-          className="max-md:col-span-2"
-        />
-      </div>
-
-      {/* Design 2d's grid: one report at a time, two by two, filling the frame rather than
-          scrolling. The rows keep a floor so a short window scrolls instead of squeezing
-          a chart to nothing — except the overview's first row, which holds the two compact
-          cards (phase meters, time-control table) and is sized to their content so they
-          read at about half height and hand the spare room to the charts underneath.
-          The blunders report treats the phase card the same way: its stacked row is
-          content-sized, and side by side on xl it self-starts against the piece chart,
-          whose Recharts container needs the row to keep its 1fr height.
-          On a phone the page scrolls instead of the frame being filled, so the grid takes
-          its content's height (`max-md:flex-none`): squeezed into what was left under the
-          tiles, the auto rows fell to their floor and the phase card showed one meter. */}
-      <div
-        className={cn(
-          'grid min-h-0 flex-1 gap-3 grid-cols-1 xl:grid-cols-2 max-md:flex-none',
-          report === 'progress'
-            ? 'grid-rows-[minmax(15rem,1fr)] xl:grid-cols-1'
-            : report === 'overview'
-              ? 'grid-rows-[repeat(2,minmax(7rem,auto))_repeat(2,minmax(15rem,1fr))] xl:grid-rows-[minmax(7rem,auto)_minmax(15rem,1fr)]'
-              : report === 'blunders'
-                ? 'grid-rows-[minmax(7rem,auto)_minmax(15rem,1fr)] xl:grid-rows-[minmax(15rem,1fr)]'
-                : 'grid-rows-[repeat(2,minmax(15rem,1fr))] xl:grid-rows-[minmax(15rem,1fr)]',
-        )}
-      >
-        {report === 'overview' ? (
-          <>
-            <BlundersByPhaseCard query={phase} />
-            <TimeControlCard query={speed} />
-            <ClockPressureCard query={clock} />
-            <ProgressCard query={trend} />
-          </>
-        ) : null}
-        {report === 'blunders' ? (
-          <>
-            <BlundersByPhaseCard query={phase} className="xl:self-start" />
-            <BlundersByPieceCard query={piece} />
-          </>
-        ) : null}
-        {report === 'clock' ? (
-          <>
-            <ClockPressureCard query={clock} />
-            <TimeOfDayCard query={hour} />
-          </>
-        ) : null}
-        {report === 'progress' ? <ProgressCard query={trend} /> : null}
-      </div>
+      {/* One answer feeds the whole page, so it fails and comes up empty once, not in every
+          card. */}
+      {dashboard.isError ? (
+        <ErrorBlock error={dashboard.error} onRetry={() => void dashboard.refetch()} />
+      ) : nothing ? (
+        <EmptyBlock className="flex-none py-12">
+          <Trans>No games match these filters.</Trans>
+        </EmptyBlock>
+      ) : (
+        <>
+          <TrendPanel
+            data={data}
+            before={compared ? { data: previous.data, isPending: previous.isPending } : undefined}
+          />
+          <section className="flex flex-none flex-col gap-2.5">
+            <header className="flex flex-wrap items-baseline justify-between gap-x-4 pt-1">
+              <h2 className="text-heading font-semibold text-ink">
+                <Trans>Where the blunders come from</Trans>
+              </h2>
+              {/* The key to the mark through every bar below, said once. */}
+              {average === undefined ? null : (
+                <span className="inline-flex items-center gap-2 text-label text-dim">
+                  <span aria-hidden className="h-3 w-0.5 bg-ink" />
+                  <Trans>your average, {average} per 100 moves</Trans>
+                </span>
+              )}
+            </header>
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+              <KindCard query={card('blunders_by_kind')} before={before('blunders_by_kind')} />
+              <PhaseCard query={card('blunders_by_phase')} before={before('blunders_by_phase')} />
+              <ClockCard query={card('time_trouble_loss')} before={before('time_trouble_loss')} />
+              <PieceCard query={card('blunders_by_piece')} before={before('blunders_by_piece')} />
+              <SpeedCard query={card('performance_by_speed')} />
+              <HourCard query={card('performance_by_hour')} />
+            </div>
+          </section>
+        </>
+      )}
     </PageBody>
   )
 }

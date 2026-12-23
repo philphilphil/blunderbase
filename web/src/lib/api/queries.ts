@@ -1405,7 +1405,7 @@ export function useStats(
 }
 
 export function useWorstMoments(
-  query: GameFilters & { days?: number; amount?: number } = {},
+  query: api.WorstMomentsQuery = {},
   options?: Options<Awaited<ReturnType<typeof api.getWorstMoments>>>,
 ) {
   return useQuery({

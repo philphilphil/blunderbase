@@ -52,6 +52,9 @@ Win% before the move minus win% after it. The default thresholds:
 The thresholds are set under **Settings › Analysis › Move classification**, see
 [How much work does a pass do?](settings.md#how-much-work-does-a-pass-do)
 
+Stats also sorts your mistakes and blunders by what went wrong, see
+[What kind of blunder?](stats.md#what-kind-of-blunder)
+
 ## What is left to analyse?
 
 **Analysis** says how much of the library an engine has been over and what

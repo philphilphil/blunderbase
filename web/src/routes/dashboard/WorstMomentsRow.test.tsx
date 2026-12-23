@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -45,6 +46,20 @@ function moment(over: Partial<MomentResponse> & { game: MomentResponse['game'] }
   }
 }
 
+/**
+ * Answers by the question asked: `hung/30` is hung pieces in the window, `all/ever` every
+ * kind over the whole library. Anything not named is still in flight.
+ */
+function serve(answers: Record<string, ReturnType<typeof answered>>) {
+  const pending = result<MomentResponse[]>({ isPending: true })
+  useWorstMoments.mockImplementation(
+    (query: { days?: number; kind?: string }) =>
+      answers[`${query.kind ?? 'all'}/${query.days ?? 'ever'}`] ?? pending,
+  )
+}
+
+const picker = () => screen.getByRole('combobox', { name: 'Kind of error' })
+
 function draw() {
   render(
     <MemoryRouter>
@@ -54,7 +69,10 @@ function draw() {
 }
 
 describe('WorstMomentsRow — dashboard moment cards (design 2a)', () => {
-  beforeEach(() => useWorstMoments.mockReset())
+  // Braces: returned from here the mock would be run as the hook's clean-up.
+  beforeEach(() => {
+    useWorstMoments.mockReset()
+  })
 
   it('shows placeholder cards while the grid is in flight', () => {
     useWorstMoments.mockReturnValue(result({ isPending: true }))
@@ -117,11 +135,12 @@ describe('WorstMomentsRow — dashboard moment cards (design 2a)', () => {
   it('falls back to the whole library when the window holds nothing, and relabels', () => {
     // The empty window is a real answer for someone reading an imported archive rather
     // than playing into it, and an empty panel is not.
-    useWorstMoments
-      .mockReturnValueOnce(answered([]))
-      .mockReturnValueOnce(
-        answered([moment({ game: { id: 9, source: 'chesscom', opponent: 'gambiteer' } })]),
-      )
+    serve({
+      'all/30': answered([]),
+      'all/ever': answered([
+        moment({ game: { id: 9, source: 'chesscom', opponent: 'gambiteer' } }),
+      ]),
+    })
     draw()
 
     expect(useWorstMoments).toHaveBeenLastCalledWith({ amount: 6 }, { enabled: true })
@@ -158,5 +177,92 @@ describe('WorstMomentsRow — dashboard moment cards (design 2a)', () => {
     draw()
 
     expect(screen.getByText(/have not blundered/)).toBeInTheDocument()
+  })
+
+  it('names the kind of error beside the phase', () => {
+    useWorstMoments.mockReturnValue(
+      answered([
+        moment({
+          kind: 'hung',
+          phase: 'middlegame',
+          game: { id: 7, source: 'lichess', opponent: 'jazzoz' },
+        }),
+      ]),
+    )
+    draw()
+
+    expect(screen.getByRole('link', { name: /jazzoz/ })).toHaveTextContent('Hung piece · Middlegame')
+  })
+
+  it('names only the phase where no kind could be read', () => {
+    useWorstMoments.mockReturnValue(
+      answered([
+        moment({
+          kind: null,
+          phase: 'middlegame',
+          game: { id: 7, source: 'lichess', opponent: 'jazzoz' },
+        }),
+      ]),
+    )
+    draw()
+
+    expect(screen.getByText('Middlegame')).toBeInTheDocument()
+  })
+
+  describe('the kind picker', () => {
+    const everyKind = answered([
+      moment({ game: { id: 7, source: 'lichess', opponent: 'jazzoz' } }),
+    ])
+
+    it('asks for the chosen kind, and for no kind at all to begin with', async () => {
+      serve({
+        'all/30': everyKind,
+        'hung/30': answered([
+          moment({ kind: 'hung', game: { id: 8, source: 'lichess', opponent: 'gambiteer' } }),
+        ]),
+      })
+      draw()
+      expect(picker()).toHaveValue('all')
+      for (const [query] of useWorstMoments.mock.calls) expect(query).not.toHaveProperty('kind')
+
+      await userEvent.selectOptions(picker(), 'Hung piece')
+      expect(useWorstMoments).toHaveBeenCalledWith({ amount: 6, days: 30, kind: 'hung' })
+      expect(screen.getByRole('link', { name: /gambiteer/ })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /jazzoz/ })).not.toBeInTheDocument()
+    })
+
+    it('keeps the tiles up while the window, and then the whole library, is asked', async () => {
+      serve({ 'all/30': everyKind })
+      draw()
+      await userEvent.selectOptions(picker(), 'Missed chance')
+      expect(screen.getByRole('link', { name: /jazzoz/ })).toBeInTheDocument()
+      expect(screen.queryByTestId('loading')).not.toBeInTheDocument()
+
+      // The window answers with nothing: the second question has no rows of its own yet, and
+      // the row must not blank out between the two.
+      serve({ 'all/30': everyKind, 'missed/30': answered([]), 'positional/30': answered([]) })
+      await userEvent.selectOptions(picker(), 'Positional')
+      expect(useWorstMoments).toHaveBeenCalledWith({ amount: 6, kind: 'positional' }, { enabled: true })
+      expect(screen.getByRole('link', { name: /jazzoz/ })).toBeInTheDocument()
+      expect(screen.queryByTestId('loading')).not.toBeInTheDocument()
+      // Still the answer about the last thirty days, and labelled as that.
+      expect(screen.getByText(/^the last 30 days/)).toBeInTheDocument()
+    })
+
+    it('says which kind found nothing, and stays to be changed back', async () => {
+      serve({
+        'all/30': everyKind,
+        'tactic/30': answered([]),
+        'tactic/ever': answered([]),
+      })
+      draw()
+      await userEvent.selectOptions(picker(), 'Ran into a tactic')
+
+      expect(screen.getByTestId('empty')).toHaveTextContent(
+        'No blunder of the kind “Ran into a tactic”',
+      )
+      await userEvent.selectOptions(picker(), 'All kinds')
+      expect(screen.getByRole('link', { name: /jazzoz/ })).toBeInTheDocument()
+    })
   })
 })

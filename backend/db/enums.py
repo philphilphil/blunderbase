@@ -145,6 +145,23 @@ class Classification(StrEnum):
     BLUNDER = "blunder"
 
 
+class ErrorKind(StrEnum):
+    """What kind of mistake a mistake or a blunder was (`services.error_kinds`).
+
+    In the order every answer lists them. Not a column: it is worked out of a run's stored
+    lines and kept in the game's stat fold.
+    """
+
+    # Material gone at once, or a mate in one allowed.
+    HUNG = "hung"
+    # Material, or a mate, lost a few moves later.
+    TACTIC = "tactic"
+    # A win of material, a mate or most of a winning lead not taken.
+    MISSED = "missed"
+    # Nothing lost, only a worse position.
+    POSITIONAL = "positional"
+
+
 class EngineKind(StrEnum):
     UCI = "uci"
     MAIA = "maia"

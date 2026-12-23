@@ -10,7 +10,7 @@ import pytest
 from mcp import Client
 from mcp.server import MCPServer
 from mcp.types import CallToolResult, TextContent, Tool
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.config import MAIA_DEFAULT_RATING
@@ -30,6 +30,7 @@ from backend.services import collections as collections_service
 from backend.services import engines as engines_service
 from backend.services import live as live_service
 from backend.services import runners as runners_service
+from backend.services import stats as stats_service
 from backend.services.import_service import run_import
 
 OWNER = "blunderbase"
@@ -357,6 +358,24 @@ async def test_get_worst_recent_moments_narrows_by_days(
     assert (await call(coach, "get_worst_recent_moments", days=3650))["count"] == 1
 
 
+async def test_get_worst_recent_moments_says_and_narrows_to_a_kind(
+    coach: MCPServer, analysed: dict[str, Game], session: Session
+) -> None:
+    session.execute(
+        update(MoveEval)
+        .where(MoveEval.ply == 4, MoveEval.win_loss == 45.0)
+        .values(eval_after_mate=-1)
+    )
+    session.commit()
+    everything = await call(coach, "get_worst_recent_moments")
+    assert [moment["kind"] for moment in everything["moments"]] == ["hung"]
+    assert await call(coach, "get_worst_recent_moments", kind="Hung") == everything
+    assert (await call(coach, "get_worst_recent_moments", kind="missed"))["count"] == 0
+    refused = await failure(coach, "get_worst_recent_moments", kind="unknown")
+    assert refused["error"] == "bad_argument"
+    assert refused["allowed"] == ["hung", "tactic", "missed", "positional"]
+
+
 async def test_compare_periods_answers_with_both_windows_and_the_delta(
     coach: MCPServer, analysed: dict[str, Game]
 ) -> None:
@@ -627,7 +646,7 @@ async def test_get_stats_answers_every_dimension_it_advertises(
 ) -> None:
     listing = await tools_of(coach)
     description = next(tool for tool in listing if tool.name == "get_stats").description
-    for dimension in ("blunders_by_phase", "performance_by_speed", "rating_trend"):
+    for dimension in stats_service.DIMENSIONS:
         assert dimension in description
         payload = await call(coach, "get_stats", dimension=dimension)
         assert payload["dimension"] == dimension
