@@ -22,6 +22,7 @@ import { readLocalColumns, writeLocalColumns } from '@/lib/games/demoColumns'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { toast } from '@/lib/toast'
 
+import { featureOn } from './appSettings'
 import { ApiError, type Download } from './client'
 import * as api from './endpoints'
 import { queryKeys } from './keys'
@@ -210,6 +211,10 @@ export function useAppSettings(options?: Options<Awaited<ReturnType<typeof api.g
  * and its default are `GET /correspondence/status` read through the engine list this form
  * writes, so a save that left that key cached would leave the picker offering the order
  * that was just replaced.
+ *
+ * And the notes, when either switch of note sharing moved: a note carries its signed address
+ * (`share_url`) only while both are on. Only then, because a save from any other form
+ * leaves the two alone and has no reason to ask for the notes again.
  */
 export function useSaveAppSettings(
   options?: UseMutationOptions<AppSettings, Error, AppSettingsUpdate>,
@@ -219,7 +224,14 @@ export function useSaveAppSettings(
     mutationFn: (body: AppSettingsUpdate) => api.saveAppSettings(body),
     ...options,
     onSuccess: (...args) => {
+      const before = client.getQueryData<AppSettings>(queryKeys.settings())
       client.setQueryData(queryKeys.settings(), args[0])
+      if (
+        featureOn(before, 'note_sharing_enabled') !== featureOn(args[0], 'note_sharing_enabled') ||
+        featureOn(before, 'note_previews_enabled') !== featureOn(args[0], 'note_previews_enabled')
+      ) {
+        void client.invalidateQueries({ queryKey: queryKeys.notes() })
+      }
       void client.invalidateQueries({ queryKey: queryKeys.auth() })
       void client.invalidateQueries({ queryKey: queryKeys.maia() })
       void client.invalidateQueries({ queryKey: queryKeys.analysis() })
@@ -1774,6 +1786,9 @@ export function useUpdateNote(
  * Forget a note. The answer is a 204, so nothing here knows what the note hung on: every
  * game detail, every line list and the explorer's trees go back to the server rather than
  * the one that held it.
+ *
+ * The note's own entry is removed rather than marked stale: SQLite gives the highest id out
+ * again, and the next note written would be shown this one's link until its own arrived.
  */
 export function useDeleteNote(options?: UseMutationOptions<void, Error, number>) {
   const client = useQueryClient()
@@ -1781,6 +1796,7 @@ export function useDeleteNote(options?: UseMutationOptions<void, Error, number>)
     mutationFn: (id: number) => api.deleteNote(id),
     ...options,
     onSuccess: (...args) => {
+      client.removeQueries({ queryKey: queryKeys.note(args[1]) })
       for (const queryKey of [
         queryKeys.notes(),
         queryKeys.lines(),

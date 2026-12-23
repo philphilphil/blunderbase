@@ -17,6 +17,10 @@ short list of things that are not is here rather than spread across the routers:
 - `/manual`, the built manual. It is where an owner reads how to choose their first
   password and how to get back in, so it is no use behind the password; it is static
   markdown that says nothing about this library, so there is nothing there to guard;
+- `/s`, the links to single notes (`routes/note_links.py`). The person who was sent one has
+  no session, so the signature in the address is what guards it, and with link previews off
+  it says nothing at all. The same rule as above keeps `/settings`, `/stats` and `/search`
+  out of this: only `/s` itself and what is under `/s/` is exempt;
 - the built web app and its `index.html`, because the page has to load in order to show
   the login screen. That one is not a rule here at all — `install_auth` is added to the
   middleware stack *before* `install_web`, so a static file is answered by `WebApp` and
@@ -66,7 +70,7 @@ COOKIE_SAMESITE = "lax"
 LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "[::1]"})
 
 EXEMPT_EXACT = frozenset({"/health", "/lichess/callback"})
-EXEMPT_PREFIXES = ("/auth", "/mcp", "/runner", "/manual")
+EXEMPT_PREFIXES = ("/auth", "/mcp", "/runner", "/manual", "/s")
 
 # 4401 rather than 1008: the 4000 range is the application's, and mirroring HTTP's 401
 # lets the page tell "you are not signed in" from "the server went away".
@@ -188,6 +192,13 @@ class AuthGuard:
                 return UNAUTHORIZED
         auth_service.remember_valid_token(token)
         return AUTHENTICATED
+
+
+def signed_in(request: Request) -> bool:
+    """Whether this caller would have passed the guard, for an exempt route that answers the
+    owner differently from a stranger. Reads the database, so it belongs in a `def` handler."""
+    guard = AuthGuard(request.app, request.app.state.settings)
+    return guard.state(request.cookies.get(COOKIE_NAME)) == AUTHENTICATED
 
 
 async def _deny_socket(receive: Receive, send: Send, state: str) -> None:

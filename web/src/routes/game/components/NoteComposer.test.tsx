@@ -7,9 +7,12 @@
  * unsaved text, keeps `id: null`, and the next blur writes the same note again. That is how
  * one note becomes two and then three.
  */
-import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { queryKeys } from '@/lib/api/keys'
 
 import type { GameNote } from '../gameModel'
 import type { NoteTarget } from '../notesModel'
@@ -41,10 +44,23 @@ function stored(text: string, tags: string[] = []): GameNote {
   } as GameNote
 }
 
-function draw(props: Partial<React.ComponentProps<typeof NoteComposer>> = {}) {
+/** The composer as the page has it: beside a settings answer, which the link icon reads. */
+function draw(
+  props: Partial<React.ComponentProps<typeof NoteComposer>> = {},
+  settings: Record<string, number> = {},
+) {
   const onSave = vi.fn()
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  })
+  client.setQueryData(queryKeys.settings(), { maia_target_elo: 1500, ...settings })
   const view = render(
     <NoteComposer target={TARGET} onSave={onSave} onClose={vi.fn()} {...props} />,
+    {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
   )
   return { onSave, view }
 }
@@ -177,15 +193,7 @@ describe('NoteComposer', () => {
 
   it('rewrites the note it is holding rather than laying a second one beside it', async () => {
     const user = userEvent.setup()
-    const onSave = vi.fn()
-    render(
-      <NoteComposer
-        target={TARGET}
-        note={stored('the bishop is loose here')}
-        onSave={onSave}
-        onClose={vi.fn()}
-      />,
-    )
+    const { onSave } = draw({ note: stored('the bishop is loose here') })
 
     await user.type(screen.getByLabelText('Note text'), ' — and so is the knight')
     await user.click(elsewhere())
@@ -397,5 +405,78 @@ describe('NoteComposer folding', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(box()).toHaveAttribute('data-state', 'closed')
+  })
+})
+
+/**
+ * The link icon beside Delete. What the link is belongs to `CopyNoteLink` and
+ * `presentation.test.ts`; what is tested here is when the box offers it, whose link it is,
+ * and that copying disturbs nothing somebody is in the middle of writing.
+ */
+describe('NoteComposer’s link to the note', () => {
+  const SHARING = { note_sharing_enabled: 1 }
+  const NAME = 'Copy link to this note'
+  const ORIGIN = window.location.origin
+
+  function stubClipboard(writeText?: (text: string) => Promise<void>) {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: writeText ? { writeText } : undefined,
+    })
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'execCommand')
+  })
+
+  it('is on a saved note only, and only while sharing is on', async () => {
+    const user = userEvent.setup()
+    const { view } = draw({ note: stored('the bishop is loose here') })
+    await user.click(screen.getByLabelText('Note text'))
+    expect(screen.queryByRole('button', { name: NAME })).not.toBeInTheDocument()
+    view.unmount()
+
+    draw({}, SHARING)
+    await user.type(screen.getByLabelText('Note text'), 'not saved yet')
+    expect(screen.queryByRole('button', { name: NAME })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['at its move', {}, '/games/10?ply=8&note=77'],
+    ['in its variation', { line_id: 3 }, '/games/10?ply=8&line=3&note=77'],
+    ['for the game entire', { ply: undefined }, '/games/10?note=77'],
+  ])('copies the way to the note in this game, %s', async (_what, anchor, address) => {
+    const user = userEvent.setup()
+    const copied: string[] = []
+    stubClipboard(async (text) => void copied.push(text))
+    // As the game's payload sends it, without the id of the game it is in.
+    draw({ note: { ...stored('the bishop is loose'), game_id: undefined, ...anchor } }, SHARING)
+
+    await user.click(screen.getByLabelText('Note text'))
+    await user.click(screen.getByRole('button', { name: NAME }))
+    await waitFor(() => expect(copied).toEqual([`${ORIGIN}${address}`]))
+  })
+
+  it('keeps a half-written change, its caret and the box, over plain HTTP too', async () => {
+    const user = userEvent.setup()
+    stubClipboard(undefined)
+    const command = vi.fn(() => true)
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: command })
+    const { onSave } = draw({ note: stored('the bishop is loose') }, SHARING)
+
+    const text = screen.getByLabelText<HTMLTextAreaElement>('Note text')
+    await user.click(text)
+    await user.type(text, ' here')
+    text.setSelectionRange(4, 10)
+    await user.click(screen.getByRole('button', { name: NAME }))
+
+    expect(await screen.findByText('Link copied')).toBeInTheDocument()
+    expect(command).toHaveBeenCalledWith('copy')
+    // The fallback borrows the focus, and the box takes losing it for having been left.
+    expect(onSave).not.toHaveBeenCalled()
+    expect(screen.getByTestId('note-composer')).toHaveAttribute('data-state', 'open')
+    expect(text).toHaveValue('the bishop is loose here')
+    expect(text).toHaveFocus()
+    expect([text.selectionStart, text.selectionEnd]).toEqual([4, 10])
   })
 })

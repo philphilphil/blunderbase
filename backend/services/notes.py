@@ -705,6 +705,25 @@ def note_move(note: Note) -> dict[str, Any] | None:
     return move_context(note.game, note.ply)
 
 
+def left_its_line(session: Session, note: Note) -> bool:
+    """Whether a note's `ply` no longer says where it is, because its variation was unpinned.
+
+    Deleting a line clears the note's `line_id` and leaves its `ply`, which then reads
+    against the game's mainline. That is only right where the game stands in the note's own
+    position there; anywhere else the ply names a move the note was never about.
+    """
+    if note.line_id is not None or note.game_id is None:
+        return False
+    if note.ply is None or note.position_id is None:
+        return False
+    played = session.scalar(
+        select(GamePosition.position_id).where(
+            GamePosition.game_id == note.game_id, GamePosition.ply == note.ply
+        )
+    )
+    return played != note.position_id
+
+
 def move_context(game: Game, ply: int | None) -> dict[str, Any] | None:
     """The move that reached `ply`, as the label a note is filed under.
 

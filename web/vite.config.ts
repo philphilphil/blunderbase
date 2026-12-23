@@ -39,6 +39,7 @@ const DOM_LOGIC_TESTS = [
   'src/lib/board/linePreviewPrefs.test.ts',
   'src/lib/board/moveSoundPrefs.test.ts',
   'src/lib/chess/notationPrefs.test.ts',
+  'src/lib/clipboard.test.ts',
   'src/lib/desktop/contextMenu.test.ts',
   'src/lib/desktop/links.test.ts',
   'src/lib/desktop/shell.test.ts',
@@ -99,6 +100,13 @@ export default defineConfig({
         target: BACKEND,
         changeOrigin: true,
         ws: true,
+      },
+      // A copied link to a note, with link previews on: the page and its images are the
+      // backend's. A pattern rather than '/s', which would match by prefix and take
+      // `/settings`, `/stats` and every module under `/src/` with it.
+      '^/s/': {
+        target: BACKEND,
+        changeOrigin: true,
       },
       // The built manual, so `make run` shows the same `/manual/` link the container does.
       // It is there only once `make docs` has built it; before that the backend has no

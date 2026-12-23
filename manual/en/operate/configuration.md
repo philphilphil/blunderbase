@@ -38,7 +38,7 @@ They take effect on the next thing you click, not on the next restart. See
 |---|---|---|
 | `BLUNDERBASE_HOST` | `127.0.0.1` | What `serve` binds. The Docker image starts with `0.0.0.0` |
 | `BLUNDERBASE_PORT` | `8765` | The port `serve` binds, for the web app, the API and `/mcp` alike |
-| `BLUNDERBASE_PUBLIC_URL` | empty | How this installation is reached from outside. Written into the `runner.yaml` the create-runner flow hands over; empty falls back to the requesting origin. Set it to the proxy's URL. See [Deploy](deploy.md) |
+| `BLUNDERBASE_PUBLIC_URL` | empty | How this installation is reached from outside. Written into the `runner.yaml` the create-runner flow hands over; empty falls back to the requesting origin. Also the address used in [link previews](../guide/notes.md#share-a-note). Set it to the proxy's URL. See [Deploy](deploy.md) |
 
 ## Analysis
 

@@ -108,6 +108,7 @@ import {
 import { setMaiaCompare, setMaiaEloPick, useMaiaCompare, useMaiaEloPick } from './maiaPreferences'
 import { PlyOffsetContext } from './plyNumbering'
 import {
+  noteAnchor,
   noteAtTarget,
   noteRows,
   noteTarget,
@@ -1189,6 +1190,10 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   // palette hand a position over, so the two must agree about what a `ply` is: everywhere
   // notes are concerned it is a half-move **count**, and the board's cursor is one less.
   //
+  // `&note=12` names the note itself, which is what a copied link to one ends in (note
+  // sharing): the composer stands on that note where the position carries two, and on the
+  // game entire where the note names no position. See the second effect below.
+  //
   // Read once, applied once — a link is where the reader arrived, not a leash. Everything
   // they do afterwards moves the board freely, and the URL is deliberately not rewritten to
   // follow: this page has no business owning the address bar mid-review.
@@ -1213,18 +1218,27 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const [requested] = useState(() => ({
     ply: intParam(params.get('ply')),
     line: intParam(params.get('line')),
+    note: intParam(params.get('note')),
   }))
   const arrived = useRef(false)
+  /** The note the link named, from the board having landed until the note is found or given up. */
+  const [linkedNote, setLinkedNote] = useState<number | null>(null)
   useEffect(() => {
     if (arrived.current || !detail) return
-    const { ply, line: lineId } = requested
-    if (ply === null && lineId === null) {
+    const { ply, line: lineId, note } = requested
+    // The board was moved while the lines were still on their way: the reader is reading, and
+    // a link that has only now become possible to follow must not pull them off it.
+    if (cursor !== -1 || branch !== null) {
       arrived.current = true
       return
     }
     // A line deep-link cannot be honoured before the lines are in; a bare ply can.
     if (lineId !== null && gameLines.isPending) return
     arrived.current = true
+    // Set with the board below, so the next render has both: the board where the link put
+    // it, and the note still to be found.
+    setLinkedNote(note)
+    if (ply === null && lineId === null) return
 
     const target = lineId === null ? undefined : persisted.find((entry) => entry.id === lineId)
     if (target) {
@@ -1242,7 +1256,48 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     }
     // A line that is no longer pinned still leaves a position worth opening on.
     if (ply !== null) setCursor(Math.max(-1, Math.min(plyCount - 1, ply - 1)))
-  }, [detail, gameLines.isPending, persisted, plyCount, requested])
+  }, [branch, cursor, detail, gameLines.isPending, persisted, plyCount, requested])
+
+  /**
+   * The note a link named, once the board stands where the link put it.
+   *
+   * A second effect because of the game scope: it is held against the position on the board
+   * (`gameScopeAt`), so set together with the arrival's own seek it would belong to the
+   * position being left and be undone by the seek. By this effect the board has landed.
+   *
+   * The note need not be there yet — a game drawn from the cache is refetched, and a note on
+   * a variation comes with the lines — so it is waited for while either is on its way. The
+   * wait ends the moment the reader moves the board or is in the composer: from then on the
+   * box is theirs. A note that is in neither answer does not exist, and one that is here only
+   * because this game reached its position belongs to another game; both are ignored.
+   *
+   * It is shown and not opened: the composer gets no focus, which on a phone would bring up
+   * the keyboard over the board somebody has just been sent. But a phone keeps its notes
+   * behind a tab, so the tab is turned to them unless the reader has already picked another.
+   */
+  const landed = useRef<string | null>(null)
+  const notesLoading = library.isFetching || gameLines.isFetching
+  useEffect(() => {
+    if (linkedNote === null) return
+    const at = targetKey(positionTarget)
+    landed.current ??= at
+    const writing = document
+      .getElementById(COMPOSER_TEXT_ID)
+      ?.closest('[data-testid="note-composer"][data-state="open"]')
+    if (landed.current !== at || writing) {
+      setLinkedNote(null)
+      return
+    }
+    const note = allNotes.find((entry) => entry.id === linkedNote && entry.scope !== 'position')
+    if (!note) {
+      if (!notesLoading) setLinkedNote(null)
+      return
+    }
+    setLinkedNote(null)
+    setPreferredNote(note.id)
+    if (noteAnchor(note, persisted).kind === 'loose') setNoteScope('game')
+    if (mobile) setMobileTab((tab) => (tab === 'moves' ? 'notes' : tab))
+  }, [allNotes, linkedNote, mobile, notesLoading, persisted, positionTarget, setNoteScope])
 
   /**
    * A note in the Notes tab is a bookmark: jump to its ply, or into the line it pinned —

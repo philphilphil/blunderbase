@@ -54,6 +54,36 @@ foot. On a line of the list: **Open this note** in place, **Rewrite this note**,
 this note**, **Open where this note was written**, and **Show only notes on games against …** with the opponent's name. Over selected text, or in
 the note you are rewriting, a right-click keeps its usual **Copy** and **Paste**.
 
+## Share a note
+
+With **Note sharing** switched on under [Features](settings.md#features), a note has a link
+icon beside the pencil: **Copy link to this note**. The icon then says **Link copied**, and
+you paste the link wherever you want it. In the list view, open the note first. A note on
+the game screen has the same icon, see [Analysing a game](game.md#write-a-note). The
+explorer, the Board and correspondence games have none, and neither has the desktop app.
+
+The link opens the note where you copied it: copied on the notes page, the notes page with
+that note; copied in a game, that game at the note's move or variation. It needs your
+password, like the rest of Blunderbase.
+
+### Link previews
+
+Switch **Link previews** on as well, and the same icon copies a different link. Chat apps
+show it as a card with the board, the move and the start of the note; a note about a whole
+game has no board. If you open the link while signed in, you land on the note or the game as
+before. Anyone else gets a small read-only page with that note, its move and its position.
+It names no players and leads to nothing else.
+
+Keep in mind:
+
+- Anyone who has the link can read the note, and sees it as it is now, later edits included.
+- One link cannot be withdrawn, except by deleting the note. Switching **Link previews**
+  off covers all of them.
+- A chat app may keep a card it has already fetched, even after that.
+- Previews only work if your server can be reached from the internet. On an installation
+  behind a proxy, set [`BLUNDERBASE_PUBLIC_URL`](../operate/deploy.md#settings-worth-knowing):
+  copied links then start with that address, even when you copy them on your home network.
+
 ## Export notes
 
 **Export** at the top right exports everything the current filters show. Pick

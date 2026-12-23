@@ -26,6 +26,11 @@ export function detectPlatform(nav: NavigatorLike): DesktopPlatform | null {
   return null
 }
 
+/** Whether this page is the desktop app's window, read off the mark `installDesktopShell` left. */
+export function inDesktopShell(target: Document = document): boolean {
+  return target.documentElement.dataset.shell === 'desktop'
+}
+
 /**
  * Desktop mode: the page running inside the Tauri shell rather than a browser tab.
  *

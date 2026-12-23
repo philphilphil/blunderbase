@@ -5,16 +5,17 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Query, Request, Response, status
 from sqlalchemy.orm import Session
 
-from backend.api.deps import SessionDep, not_found
+from backend.api.deps import SessionDep, not_found, public_url
 from backend.api.schemas import (
     NoteCreate,
     NoteResponse,
     NoteUpdate,
     TagCount,
 )
+from backend.services import note_links
 from backend.services import notes as notes_service
 
 router = APIRouter(prefix="/notes", tags=["notes"])
@@ -26,6 +27,7 @@ EXPORT_LIMIT = notes_service.SCAN_LIMIT
 
 @router.get("", response_model=list[NoteResponse], summary="Search notes")
 def search_notes(
+    request: Request,
     session: SessionDep,
     query: Annotated[str | None, Query(description="free text over the note")] = None,
     tags: Annotated[list[str] | None, Query(description="notes carrying every tag")] = None,
@@ -65,13 +67,13 @@ def search_notes(
         source=source,
         limit=limit,
     )
-    return notes_service.note_payloads(session, found)
+    return _linked(request, session, found)
 
 
 @router.post(
     "", response_model=NoteResponse, status_code=status.HTTP_201_CREATED, summary="Write a note"
 )
-def save_note(session: SessionDep, body: NoteCreate) -> Any:
+def save_note(request: Request, session: SessionDep, body: NoteCreate) -> Any:
     note = notes_service.save_note(
         session,
         body.text,
@@ -84,7 +86,7 @@ def save_note(session: SessionDep, body: NoteCreate) -> Any:
         source=body.source,
         from_live=body.from_live,
     )
-    return notes_service.note_payload(session, note)
+    return _linked(request, session, [note])[0]
 
 
 @router.get("/tags", response_model=list[TagCount], summary="Every tag in use")
@@ -151,17 +153,19 @@ def export_notes(
 
 
 @router.get("/{note_id}", response_model=NoteResponse, summary="One note")
-def get_note(session: SessionDep, note_id: int) -> Any:
+def get_note(request: Request, session: SessionDep, note_id: int) -> Any:
     note = notes_service.get_note(session, note_id)
     if note is None:
         raise not_found("unknown_note", f"no note with id {note_id}")
-    return notes_service.note_payload(session, note)
+    return _linked(request, session, [note])[0]
 
 
 @router.patch("/{note_id}", response_model=NoteResponse, summary="Rewrite a note")
-def update_note(session: SessionDep, note_id: int, body: NoteUpdate) -> Any:
+def update_note(
+    request: Request, session: SessionDep, note_id: int, body: NoteUpdate
+) -> Any:
     note = notes_service.update_note(session, note_id, text=body.text, tags=body.tags)
-    return notes_service.note_payload(session, note)
+    return _linked(request, session, [note])[0]
 
 
 @router.delete("/{note_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Forget a note")
@@ -169,6 +173,25 @@ def delete_note(session: SessionDep, note_id: int) -> Response:
     if not notes_service.delete_note(session, note_id):
         raise not_found("unknown_note", f"no note with id {note_id}")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _linked(request: Request, session: Session, notes: list[Any]) -> list[dict[str, Any]]:
+    """The notes as payloads, each with its public link.
+
+    Put on here rather than in `note_payload`, because that payload also goes to the coach
+    over MCP, onto `/events` and into every other answer a note is embedded in, and a link
+    that opens without the password belongs in none of them.
+
+    It starts with the public address where one is configured, because the owner may be
+    copying it on an address only their own network knows. Otherwise it is a bare path and
+    the browser puts its own origin in front, which it knows better than a server behind a
+    proxy does.
+    """
+    base = public_url(request)
+    payloads = notes_service.note_payloads(session, notes)
+    for payload, path in zip(payloads, note_links.share_paths(session, notes), strict=True):
+        payload["share_url"] = f"{base}{path}" if path is not None else None
+    return payloads
 
 
 def _found(

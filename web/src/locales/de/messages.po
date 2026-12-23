@@ -866,6 +866,23 @@ msgstr "Diese Lichess-Anmeldung ist abgelaufen. Drück noch einmal auf „Mit Li
 msgid "Lichess could not complete the sign-in. Try again."
 msgstr "Lichess konnte die Anmeldung nicht abschließen. Versuch es noch einmal."
 
+#: src/components/notes/CopyNoteLink.tsx
+#: src/routes/game/components/MoveList.tsx
+msgid "No clipboard to copy to"
+msgstr "Keine Zwischenablage zum Kopieren"
+
+#: src/components/notes/CopyNoteLink.tsx
+msgid "Link copied"
+msgstr "Link kopiert"
+
+#: src/components/notes/CopyNoteLink.tsx
+msgid "Copy link to this note"
+msgstr "Link zu dieser Notiz kopieren"
+
+#: src/components/notes/CopyNoteLink.tsx
+msgid "The link is not ready yet"
+msgstr "Der Link ist noch nicht bereit"
+
 #: src/components/position-knowledge/PositionKnowledge.tsx
 msgid "What you know here"
 msgstr "Was du hier schon weißt"
@@ -6365,10 +6382,6 @@ msgid "PGN copied"
 msgstr "PGN kopiert"
 
 #: src/routes/game/components/MoveList.tsx
-msgid "No clipboard to copy to"
-msgstr "Keine Zwischenablage zum Kopieren"
-
-#: src/routes/game/components/MoveList.tsx
 msgid "Copy PGN"
 msgstr "PGN kopieren"
 
@@ -9024,6 +9037,22 @@ msgstr "Lässt Claude oder jeden MCP-Client diese Datenbank so lesen wie die App
 #: src/routes/settings/FeaturesSettings.tsx
 msgid "One tree of the openings you mean to play as White and one as Black, built by playing the moves, with a comment on each; adds Repertoire to the sidebar and to the Board's position panel. It has no drills."
 msgstr "Ein Baum der Eröffnungen, die du mit Weiß spielen willst, und einer für Schwarz, aufgebaut, indem du die Züge spielst, mit einem Kommentar zu jedem; bringt Repertoire in die Seitenleiste und in das Stellungsfeld auf dem Brett. Abfragen oder Training gibt es nicht."
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Note sharing"
+msgstr "Notizen teilen"
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Adds an icon to your saved notes that copies a link. It opens the note where you copied it, on the Notes page or in its game, and reading it there takes your password."
+msgstr "Gibt gespeicherten Notizen ein Symbol, das einen Link kopiert. Er öffnet die Notiz dort, wo du ihn kopiert hast, auf der Notizseite oder in ihrer Partie, und zum Lesen braucht man dort dein Passwort."
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Link previews"
+msgstr "Linkvorschau"
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Copied links show the board and the start of the note in chat apps. Anyone who has a copied link can see that note and its position without the password, and nothing else."
+msgstr "Kopierte Links zeigen in Chat-Apps das Brett und den Anfang der Notiz. Wer einen kopierten Link hat, kann diese Notiz und ihre Stellung ohne das Passwort sehen, und sonst nichts."
 
 #: src/routes/settings/GeneralSettings.tsx
 msgid "Display"

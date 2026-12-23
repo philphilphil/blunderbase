@@ -5,18 +5,20 @@ two 0/1 flags over the Maia pass itself, the analysis pass's node budget and lin
 the three classification thresholds, whether new games arrive with the engine hidden, the
 machine's engine cap, and the five that correspondence mode is configured with — whether it
 exists at all, how many lines a search keeps, a task's budget and line count, and the depth
-below which a verdict is stale — and the two other switches of Settings › Features, the live
-board and the AI assistant. They
+below which a verdict is stale — and the other switches of Settings › Features: the AI
+assistant, the repertoire, note sharing and its link previews. They
 are stored settings rather than environment variables
 because they are the ones an owner changes as their play changes, and a restart is not a
 thing to ask of them for that. `services/app_settings.py` owns what they mean; this is the
 form's two calls over it.
 
 A PUT is the whole of the settings, not a patch: a field sent as null — or left out, or an
-empty body — clears that setting back to its default. A value outside what a setting can
-mean is clamped rather than refused, so the answer to a PUT is what is actually in force,
-which is not always what was sent. The exception is a set of classification thresholds
-that does not rise, which is refused whole with a 422 the page shows against the form.
+empty body — clears that setting back to its default. Only the two switches of note sharing
+stay as they are when left out, so that a stale page cannot reopen links. A value outside
+what a setting can mean is clamped rather than refused, so the answer to a PUT is what is
+actually in force, which is not always what was sent. The exception is a set of
+classification thresholds that does not rise, which is refused whole with a 422 the page
+shows against the form.
 
 `/settings/tour` is here too, and is none of that: one flag saying whether the owner has
 been through the orientation tour. It hangs off this prefix because it is stored the way
@@ -71,9 +73,9 @@ def put_settings(session: SessionDep, body: AppSettingsUpdate, request: Request)
     does everywhere — `get_analysis_concurrency` resolves it — so a pinned deployment is
     resized to the number it was already running on.
     """
-    values = body.model_dump()
-    thresholds = {key: values.get(key) for key in app_settings_service.KEYS}
-    stored = app_settings_service.replace(session, thresholds)
+    # Only what the body named: `replace` tells a key left out from one sent as null.
+    values = body.model_dump(include=set(app_settings_service.KEYS), exclude_unset=True)
+    stored = app_settings_service.replace(session, values)
     if body.maia_elos is not None:
         app_settings_service.set_maia_elos(session, body.maia_elos)
     elif body.maia_target_elo is not None:

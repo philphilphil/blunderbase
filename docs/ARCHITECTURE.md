@@ -915,6 +915,7 @@ exemption list is short and all in one place:
 | `/health` | the container's healthcheck has no cookie jar, and runs before setup |
 | `/auth/*` | a locked door needs a handle |
 | `/mcp` | its own bearer guard, in front of the protocol itself |
+| `/s/*` | links to single notes, sent to people with no session; the signature in the address guards each one |
 | the built web app and `index.html` | the page has to load in order to show the login screen |
 
 An unauthenticated call is always JSON, never a redirect — the client is a `fetch`, and a
@@ -922,6 +923,22 @@ An unauthenticated call is always JSON, never a redirect — the client is a `fe
 chosen a password the body says `setup_required` rather than `unauthorized`, which is how
 the UI knows which screen to show. The check is a database read, so it goes out to a
 worker thread rather than blocking the loop, the same place a `def` handler's queries run.
+
+**`/s` is the one public door to the library, and it opens on one note at a time.** Two
+switches of Settings › Features stand in front of it, both off by default. They are the one
+exception to `PUT /settings` being a replace: left out they keep their value, so a stale
+settings page cannot reopen links, and sharing switched off clears the previews. A link is
+`/s/<note id>-<signature>`; `services/note_links.py` signs the id *and* `created_at` with a
+random secret in its own `app_settings` row (`note_link_secret`), because SQLite reuses the
+id of a deleted note. There is no table of shares, so nothing revokes a single link short
+of deleting the note. A bad signature is a 404 for everyone; a good one redirects the owner
+into the app, and everybody else too unless previews are on, in which case they get
+`api/note_page.py`: script-free HTML with a hash-only content policy, showing exactly the
+fields of `SharedNote`. The board beside it is laid out of ready-made tiles by
+`services/board_image.py`, which writes the PNG itself, so there is no image library to carry. `share_url` is put on notes by the `/notes` routes alone, so
+MCP, `/events` and embedded notes never carry a link. The secret is copied with the
+database, so links keep working after a restore, and a backup holds the key to them like it
+holds the owner's Lichess token.
 
 **MCP accepts dedicated keys, never the owner's password.** Create a key per client on
 Settings › AI / MCP. Keys (`services/mcp_keys.py`, the `mcp_keys` table) follow the runner-token

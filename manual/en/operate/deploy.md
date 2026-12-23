@@ -9,11 +9,15 @@ no TLS at all is the one case for
 
 ```
 browser    ─┐
-            ├─▶ proxy :443 ──▶ blunderbase :8765 ──▶ /  /api  /events  /mcp
+            ├─▶ proxy :443 ──▶ blunderbase :8765 ──▶ /  /api  /events  /mcp  /s/
 MCP client ─┘
 ```
 
 Publish the container's port on loopback only, and let the proxy reach it there.
+
+`/s/` holds the links of [note sharing](../guide/notes.md#share-a-note). With link previews
+on they answer without the password, so a proxy that puts its own sign-in in front of
+everything has to let `/s/` through, or chat apps get no card.
 
 ## Three rules
 
@@ -181,7 +185,8 @@ The full list is [Configuration](configuration.md); three of them matter here.
 
 `BLUNDERBASE_PUBLIC_URL` is how this installation is reached from outside. It is written
 into the `runner.yaml` the create-runner flow hands over; without it the server can only
-guess from the request it is answering. Set it to the proxy's URL. The runner link carries
+guess from the request it is answering. It is also the address used in
+[link previews](../guide/notes.md#share-a-note). Set it to the proxy's URL. The runner link carries
 a bearer token on every frame, so it should be `https://`, and the runner derives `wss://`
 from it. See [Remote runners](runners.md). A server bound to loopback — a source checkout
 on the default `BLUNDERBASE_HOST` with the proxy on the same machine — also takes its

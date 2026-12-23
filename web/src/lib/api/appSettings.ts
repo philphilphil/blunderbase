@@ -29,6 +29,8 @@ export const SETTING_DEFAULTS = {
   correspondence_enabled: 0,
   assistant_enabled: 0,
   repertoire_enabled: 0,
+  note_sharing_enabled: 0,
+  note_previews_enabled: 0,
   correspondence_multipv: 3,
   correspondence_task_nodes: 40_000_000,
   correspondence_task_multipv: 3,
@@ -36,7 +38,12 @@ export const SETTING_DEFAULTS = {
 } as const
 
 /** The switches of Settings › General › Features, each 0 or 1 and off by default. */
-export type FeatureKey = 'correspondence_enabled' | 'assistant_enabled' | 'repertoire_enabled'
+export type FeatureKey =
+  | 'correspondence_enabled'
+  | 'assistant_enabled'
+  | 'repertoire_enabled'
+  | 'note_sharing_enabled'
+  | 'note_previews_enabled'
 
 /**
  * Whether one optional feature is on: the stored flag, else its default — which is off, so
@@ -60,7 +67,13 @@ export function settingText(settings: AppSettings | undefined, key: keyof AppSet
   return value === null || value === undefined || Array.isArray(value) ? '' : String(value)
 }
 
-/** Every setting as it stands, so a page that changes one does not clear the others. */
+/**
+ * Every setting as it stands, so a page that changes one does not clear the others.
+ *
+ * All but the two switches of note sharing, which the server keeps when a save leaves them
+ * out. These values are as old as the page, and links closed on another device since then
+ * must not come open again because somebody saved a node budget here.
+ */
 export function completeUpdate(settings: AppSettings): AppSettingsUpdate {
   return {
     maia_target_elo: null,

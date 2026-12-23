@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { completeUpdate, featureOn, type FeatureKey } from '@/lib/api/appSettings'
 import { useAppSettings, useSaveAppSettings } from '@/lib/api/queries'
+import { inDesktopShell } from '@/lib/desktop/shell'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 
 import { SettingCard } from './SettingCard'
@@ -16,6 +17,8 @@ interface Feature {
   /** The switch's accessible name: the card's title says the same to a sighted reader. */
   label: string
   description: ReactNode
+  /** A step of the feature above it, drawn set in under that one. */
+  step?: boolean
 }
 
 /**
@@ -37,6 +40,12 @@ interface Feature {
  *
  * The assistant's row is there only where this installation serves MCP at all; the public
  * demo does not, and a switch for a door that does not exist would be a lie.
+ *
+ * Note sharing is two steps, because they are two different decisions. The first only adds an
+ * icon, and what it copies still asks for the password; the second lets anyone holding a
+ * copied link read that note without it. So the second is a row of its own, set in under the
+ * first and there only while the first is on, and its sentence says who can then see what.
+ * Neither is offered in the desktop app, where a link would open on that machine alone.
  */
 export function FeaturesSettings() {
   const { t } = useLingui()
@@ -69,6 +78,12 @@ export function FeaturesSettings() {
   }
 
   const stored = settings.data
+  // While a save is on its way the switch shows where it is going, so a click is answered
+  // at once rather than when the server is.
+  const pending = save.isPending ? save.variables : undefined
+  const on = (key: FeatureKey) =>
+    pending && pending[key] !== undefined ? pending[key] === 1 : featureOn(stored, key)
+
   const features: Feature[] = [
     {
       key: 'correspondence_enabled',
@@ -109,13 +124,40 @@ export function FeaturesSettings() {
         </Trans>
       ),
     },
+    ...(inDesktopShell()
+      ? []
+      : [
+          {
+            key: 'note_sharing_enabled' as const,
+            title: <Trans>Note sharing</Trans>,
+            label: t`Note sharing`,
+            description: (
+              <Trans>
+                Adds an icon to your saved notes that copies a link. It opens the note where you
+                copied it, on the Notes page or in its game, and reading it there takes your
+                password.
+              </Trans>
+            ),
+          },
+        ]),
+    ...(!inDesktopShell() && on('note_sharing_enabled')
+      ? [
+          {
+            key: 'note_previews_enabled' as const,
+            title: <Trans>Link previews</Trans>,
+            label: t`Link previews`,
+            step: true,
+            description: (
+              <Trans>
+                Copied links show the board and the start of the note in chat apps. Anyone who
+                has a copied link can see that note and its position without the password, and
+                nothing else.
+              </Trans>
+            ),
+          },
+        ]
+      : []),
   ]
-
-  // While a save is on its way the switch shows where it is going, so a click is answered
-  // at once rather than when the server is.
-  const pending = save.isPending ? save.variables : undefined
-  const on = (key: FeatureKey) =>
-    pending && pending[key] !== undefined ? pending[key] === 1 : featureOn(stored, key)
 
   return (
     <>
@@ -125,6 +167,7 @@ export function FeaturesSettings() {
         <div
           key={feature.key}
           data-tour={feature.key === 'assistant_enabled' ? 'assistant' : undefined}
+          className={feature.step ? 'ml-6' : undefined}
         >
           <SettingCard title={feature.title} description={feature.description}>
             <Switch

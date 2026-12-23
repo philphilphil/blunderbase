@@ -1,7 +1,8 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Loader2, Trash2, X } from 'lucide-react'
+import { Check, Loader2, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { CopyNoteLink } from '@/components/notes/CopyNoteLink'
 import { Button } from '@/components/ui/button'
 import { FIELD } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -260,7 +261,7 @@ export function NoteComposer({
       data-testid="note-composer"
       data-state={open ? 'open' : 'closed'}
       className={cn(
-        'flex min-h-0 flex-col rounded-md',
+        '@container flex min-h-0 flex-col rounded-md',
         // Open: today's box — its own raised surface, and a shadow because it now lies over
         // the pane above rather than in a slot of its own. `COMPOSER_OPEN` is the height it
         // asks for; the pane may hand it less, and the text box is what gives.
@@ -389,7 +390,9 @@ export function NoteComposer({
             </div>
           ) : null}
 
-          <h2 className="shrink-0 font-mono text-label text-dim">
+          {/* Free to break onto two lines, which the row has the height for: on a narrow pane
+              that is what keeps Delete in the box beside the link. */}
+          <h2 className="font-mono text-label leading-tight text-dim">
             {/* The one place the box names what it is about: on the game entire the board
                 above it says nothing about that, and a filled-in box hides the placeholder. */}
             {target.kind === 'game' ? (
@@ -411,56 +414,64 @@ export function NoteComposer({
             ) : null}
           </h2>
 
-          {tags.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => {
-                // The chip goes, so the keyboard goes back to the text first: a focused
-                // element that is unmounted takes focus to the page without a blur in every
-                // browser, and the box would think it still had somebody in it.
-                textRef.current?.focus()
-                setTags((current) => current.filter((entry) => entry !== tag))
+          {/* The tags and their field scroll sideways within what the buttons leave, so a
+              note with several cannot push the link and Delete out of the box. The padding,
+              taken back by the margin, is room for the focus ring. */}
+          <div className="-my-1 -ml-1 flex min-w-[3rem] flex-1 items-center gap-1.5 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {tags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => {
+                  // The chip goes, so the keyboard goes back to the text first: a focused
+                  // element that is unmounted takes focus to the page without a blur in every
+                  // browser, and the box would think it still had somebody in it.
+                  textRef.current?.focus()
+                  setTags((current) => current.filter((entry) => entry !== tag))
+                }}
+                title={t`Remove “${tag}”`}
+                className="flex flex-none items-center gap-1 rounded-sm border border-edge bg-chip-info px-1.5 py-0.5 font-mono text-label text-soft hover:text-ink"
+              >
+                {tag}
+                <X className="size-2.5" aria-hidden />
+              </button>
+            ))}
+            <input
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onFocus={() => setTagging(true)}
+              onBlur={() => setTagging(false)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ',') {
+                  event.preventDefault()
+                  addTag(draft)
+                  return
+                }
+                // Backspace on an empty box takes the last chip back, as a chip list should.
+                if (event.key === 'Backspace' && draft === '')
+                  setTags((current) => current.slice(0, -1))
               }}
-              title={t`Remove “${tag}”`}
-              className="flex items-center gap-1 rounded-sm border border-edge bg-chip-info px-1.5 py-0.5 font-mono text-label text-soft hover:text-ink"
-            >
-              {tag}
-              <X className="size-2.5" aria-hidden />
-            </button>
-          ))}
-          <input
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onFocus={() => setTagging(true)}
-            onBlur={() => setTagging(false)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ',') {
-                event.preventDefault()
-                addTag(draft)
-                return
-              }
-              // Backspace on an empty box takes the last chip back, as a chip list should.
-              if (event.key === 'Backspace' && draft === '')
-                setTags((current) => current.slice(0, -1))
-            }}
-            placeholder={t`tag…`}
-            aria-label={t`Tags`}
-            // A field like the text box above it (FIELD: sunk, its own fill), at the row's
-            // h-6.
-            className={cn(
-              FIELD,
-              'h-6 w-24 min-w-[4rem] flex-1 px-2 font-mono text-label text-ink',
-            )}
-          />
+              placeholder={t`tag…`}
+              aria-label={t`Tags`}
+              // A field like the text box above it (FIELD: sunk, its own fill), at the row's
+              // h-6.
+              className={cn(
+                FIELD,
+                'h-6 w-24 min-w-[4rem] flex-1 px-2 font-mono text-label text-ink',
+              )}
+            />
+          </div>
 
           {/* The standard buttons at the control row's size: Save is the region's one
               primary action, so the filled accent (the one disabled look — no face — until
               there is something to save, with a title saying so); Delete is the tool
-              button's square beside it, red only under the pointer. */}
+              button's square beside it, red only under the pointer. In a narrow box (the
+              move list of a 1280-pixel window) Save is its check alone: the words, longer
+              still in German, would push the link and Delete out of the box. */}
           <Button
             type="button"
             size="sm"
+            aria-label={t`Save note`}
             disabled={!ready}
             title={
               pending
@@ -471,11 +482,29 @@ export function NoteComposer({
             }
             onClick={save}
           >
-            {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-            <Trans>Save note</Trans>
+            {pending ? (
+              <Loader2 className="animate-spin" aria-hidden />
+            ) : (
+              <Check className="@[22rem]:hidden" aria-hidden />
+            )}
+            <span className="@max-[22rem]:hidden">
+              <Trans>Save note</Trans>
+            </span>
           </Button>
           {/* ⌘↵ saves and Escape leaves the box; the box itself is always there, so there
               is no Cancel to press. */}
+          {/* The saved note's link: its own anchor, and not the board's or the draft's. The
+              game's payload leaves the game's id out of its notes, so it is put back here. */}
+          {editing !== null && note?.id === editing ? (
+            <CopyNoteLink
+              key={editing}
+              note={{ ...note, game_id: target.gameId }}
+              place="game"
+              variant="secondary"
+              size="icon-sm"
+              className="text-soft"
+            />
+          ) : null}
           {editing !== null && onDelete ? (
             <Button
               type="button"
