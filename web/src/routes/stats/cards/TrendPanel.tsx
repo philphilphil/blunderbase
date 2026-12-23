@@ -37,7 +37,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart'
-import type { Platform, RatingLine, StatsDashboardResponse } from '@/lib/api/types'
+import type { RatingLine, StatsDashboardResponse } from '@/lib/api/types'
 import { useDateFormat } from '@/lib/i18n/dateFormat'
 import { rem, scaleMargin, scalePx } from '@/lib/ui/scale'
 import { SOURCE_LABELS, SPEED_LABELS } from '@/routes/games/format'
@@ -92,10 +92,14 @@ interface Numbers {
 function numbersOf(data: StatsDashboardResponse | undefined): Numbers {
   const games = total(data?.dimensions.performance_by_speed)
   const moves = total(data?.dimensions.blunders_by_phase)
+  const kinds = data?.dimensions.blunders_by_kind
+  const hung = buckets(kinds).find((bucket) => bucket.key === 'hung')
   return {
     per100: blundersPer100(moves),
     blunders: numOr(moves, 'blunder'),
-    hung: num(total(data?.dimensions.rating_trend), 'hung_per_game'),
+    // Not the trend's own total, which has no undated games in it. A kind that never turned
+    // up has no bucket: that is none a game, unless nothing was analysed at all.
+    hung: num(hung, 'per_game') ?? (numOr(total(kinds), 'analyzed_games') > 0 ? 0 : null),
     score: asPercent(num(games, 'score')),
     wins: numOr(games, 'wins'),
     losses: numOr(games, 'losses'),
@@ -108,7 +112,7 @@ function change(now: number | null, before: number | null): number | null {
   return now === null || before === null ? null : now - before
 }
 
-const platformName = (platform: Platform) =>
+const platformName = (platform: RatingLine['platform']) =>
   SOURCE_LABELS[platform === 'otb' ? 'manual' : platform]
 
 const lastRating = (line: RatingLine | undefined) => line?.points.at(-1)?.rating ?? null

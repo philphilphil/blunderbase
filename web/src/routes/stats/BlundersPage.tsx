@@ -102,7 +102,9 @@ export function BlundersPage() {
 
   const open = (index: number) => {
     const blunder = rows[index]
-    if (!blunder) return
+    // Rows on their way out have no place in the list the address now names, so a trail
+    // made from one would lead nowhere.
+    if (!blunder || list.isPlaceholderData) return
     rememberBlunders({
       query,
       offset: (page - 1) * BLUNDERS_PER_PAGE + index,
@@ -213,7 +215,13 @@ export function BlundersPage() {
             </EmptyBlock>
           ) : (
             <div className="grid flex-none grid-cols-[minmax(0,1fr)_minmax(16rem,25rem)] items-start gap-4 max-lg:grid-cols-1 max-lg:gap-3">
-              {selected ? <Selected blunder={selected} onOpen={() => open(at)} /> : null}
+              {selected ? (
+                <Selected
+                  blunder={selected}
+                  busy={list.isPlaceholderData}
+                  onOpen={() => open(at)}
+                />
+              ) : null}
               <div className="@container col-start-1 row-start-1 flex min-w-0 flex-col gap-2.5 max-lg:row-start-2">
                 <BlunderRows
                   ref={listRef}
@@ -353,7 +361,15 @@ function BlunderRows({
  * It stays in view down a long list, and on a phone it is a small board over the list with
  * the facts beside it, so the next row can be pressed with the board still showing.
  */
-function Selected({ blunder, onOpen }: { blunder: BlunderResponse; onOpen: () => void }) {
+function Selected({
+  blunder,
+  busy,
+  onOpen,
+}: {
+  blunder: BlunderResponse
+  busy: boolean
+  onOpen: () => void
+}) {
   const { t, i18n } = useLingui()
   const notate = useNotation()
   const dateFormat = useDateFormat()
@@ -399,7 +415,7 @@ function Selected({ blunder, onOpen }: { blunder: BlunderResponse; onOpen: () =>
           <span className="min-w-0 truncate text-data text-dim">
             {blunder.game.opponent ?? t`unknown`} · {fullDate(blunder.game.played_at, dateFormat)}
           </span>
-          <Button size="sm" onClick={onOpen}>
+          <Button size="sm" onClick={onOpen} disabled={busy}>
             <Trans>Open game</Trans>
           </Button>
         </div>

@@ -1338,6 +1338,7 @@ class RatingPoint(BaseModel):
 class RatingLine(BaseModel):
     """One platform and speed's rating over a window, in `rating_trend`'s periods."""
 
+    # A game's source where no account or site says the platform: `iccf`, `pgn`, `manual`.
     platform: str
     speed: str
     games: int

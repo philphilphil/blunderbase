@@ -87,6 +87,9 @@ STAT_SUMMARY_WORST_MOMENTS = 24
 # How many moves' lines are read at once to name their kinds. A chunk rather than a library's
 # worth in one IN list, and rather than a query a move.
 ERROR_KIND_LOOKUP_CHUNK = 400
+# How many positions back a run of captures is followed to where it began. Three captures
+# each is as long as a trade gets short of a pile-up on one square.
+ERROR_KIND_LOOKBACK_PLIES = 6
 
 # How many games a summary backfill folds before it commits and lets go of the write lock.
 STAT_SUMMARY_BACKFILL_CHUNK = 100
@@ -1341,17 +1344,18 @@ def _rating_lines(
     """The rating each period ended on, one line per platform and speed, most played first.
 
     A line each because the numbers are not one scale: a mean over blitz and rapid moves
-    when the mix of games does, with neither rating having changed.
+    when the mix of games does, with neither rating having changed. A game no account claims
+    and no site vouches for (ICCF, a PGN, one typed in) goes by its source instead.
     """
     accounts = {account.id: account for account in session.scalars(select(Account))}
     lines: dict[tuple[str, str], dict[str, Any]] = {}
     for row in rows:
-        platform = games_service.platform_of(row, accounts)
+        platform = games_service.platform_of(row, accounts) or row.source
         if row.played_at is None or row.rating is None or not row.speed or platform is None:
             continue
         line = lines.setdefault(
-            (platform, row.speed),
-            {"platform": platform, "speed": row.speed, "games": 0, "ends": {}},
+            (str(platform), row.speed),
+            {"platform": str(platform), "speed": row.speed, "games": 0, "ends": {}},
         )
         line["games"] += 1
         line["ends"][_period_key(row.played_at, period)] = row.rating
@@ -1680,68 +1684,70 @@ def _kinds_of(session: Session, rows: Iterable[EvalRow]) -> dict[int, str | None
     None for one nothing can be read off, and a row that was neither is not in the answer.
 
     The rule wants more than the row it judges: the refutation is the engine's own line on
-    the ply after it in the same run, and the board before the opponent's last move is the
-    ply before. Those lines are the widest thing in the table, so they are fetched for the
-    moves that need them, a chunk at a time, and never for a whole game or a whole scan.
+    the ply after it in the same run, and the boards a trade is followed back over are the
+    game's own few plies before. Those lines are the widest thing in the table, so they are
+    fetched for the moves that need them, a chunk at a time, and never for a whole game or a
+    whole scan.
     The fold and the scan both come through here, which is what keeps them agreeing.
     """
     errors = {
         row.eval_id: row for row in rows if row.classification in KIND_CLASSIFICATION_NAMES
     }
     following = aliased(MoveEval)
-    previous = aliased(MoveEval)
     statement = (
         select(
             MoveEval.id,
             MoveEval.best_lines,
             following.best_lines,
-            Position.fen,
             MoveEval.eval_before_mate,
             MoveEval.eval_after_mate,
             MoveEval.win_before,
             MoveEval.win_after,
         )
         .select_from(MoveEval)
-        .join(AnalysisRun, MoveEval.run_id == AnalysisRun.id)
         .outerjoin(
             following,
             and_(following.run_id == MoveEval.run_id, following.ply == MoveEval.ply + 1),
         )
-        .outerjoin(
-            previous,
-            and_(previous.run_id == MoveEval.run_id, previous.ply == MoveEval.ply - 1),
-        )
-        .outerjoin(
+    )
+    boards = (
+        select(MoveEval.id, MoveEval.ply - GamePosition.ply, Position.fen)
+        .select_from(MoveEval)
+        .join(AnalysisRun, MoveEval.run_id == AnalysisRun.id)
+        .join(
             GamePosition,
             and_(
                 GamePosition.game_id == AnalysisRun.game_id,
-                GamePosition.ply == MoveEval.ply - 1,
+                GamePosition.ply >= MoveEval.ply - ERROR_KIND_LOOKBACK_PLIES,
+                GamePosition.ply < MoveEval.ply,
             ),
         )
-        .outerjoin(
-            Position,
-            Position.id == func.coalesce(previous.position_id, GamePosition.position_id),
-        )
+        .join(Position, Position.id == GamePosition.position_id)
     )
     kinds: dict[int, str | None] = {}
     ids = list(errors)
     for start in range(0, len(ids), ERROR_KIND_LOOKUP_CHUNK):
         chunk = ids[start : start + ERROR_KIND_LOOKUP_CHUNK]
+        earlier: dict[int, dict[int, str]] = {}
+        for eval_id, back, fen in session.execute(boards.where(MoveEval.id.in_(chunk))):
+            earlier.setdefault(eval_id, {})[back] = fen
         for (
             eval_id,
             best_lines,
             next_lines,
-            previous_fen,
             before_mate,
             after_mate,
             win_before,
             win_after,
         ) in session.execute(statement.where(MoveEval.id.in_(chunk))):
             row = errors[eval_id]
+            fens = earlier.get(eval_id, {})
             kind = error_kinds.classify(
                 fen=row.fen,
                 move_uci=row.move_uci,
-                previous_fen=previous_fen,
+                previous_fens=[
+                    fens.get(back) for back in range(1, ERROR_KIND_LOOKBACK_PLIES + 1)
+                ],
                 refutation=_first_line(next_lines),
                 best_line=_first_line(best_lines),
                 eval_before_mate=before_mate,

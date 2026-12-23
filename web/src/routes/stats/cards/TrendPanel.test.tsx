@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { cloneElement, type ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { RatingLine, StatsDashboardResponse } from '@/lib/api/types'
+import type { RatingLine, StatsBucket, StatsDashboardResponse } from '@/lib/api/types'
 
 import { TrendPanel } from './TrendPanel'
 
@@ -34,6 +34,11 @@ function data(over: Partial<StatsDashboardResponse> = {}): StatsDashboardRespons
       blunders_by_phase: {
         dimension: 'blunders_by_phase',
         total: { key: 'total', moves: 1000, blunder: 72 },
+      },
+      blunders_by_kind: {
+        dimension: 'blunders_by_kind',
+        buckets: [{ key: 'hung', errors: 8, per_game: 0.4 }],
+        total: { key: 'total', errors: 90, analyzed_games: 20 },
       },
       rating_trend: {
         dimension: 'rating_trend',
@@ -73,13 +78,44 @@ describe('TrendPanel', () => {
   it('leads with five numbers, blunders pressed and drawn', () => {
     draw(data())
     expect(number(/^Blunders/)).toHaveTextContent('Blunders per 100 moves7.272 in all')
-    expect(number(/^Hung/)).toHaveTextContent('Hung pieces per game0.33mistakes included')
+    expect(number(/^Hung/)).toHaveTextContent('Hung pieces per game0.40mistakes included')
     expect(number(/^Score/)).toHaveTextContent('Score45.0%12 won, 15 lost')
     expect(number(/^Rating/)).toHaveTextContent('Rating1498Lichess · Rapid')
     expect(number(/^Games/)).toHaveTextContent('Games3020 analysed')
     expect(number(/^Blunders/)).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('heading')).toHaveTextContent('Blunders per 100 moves')
     expect(screen.getByText('by week')).toBeInTheDocument()
+  })
+
+  it('counts hung pieces as By kind does, undated games and a clean window included', () => {
+    const kinds = (buckets: StatsBucket[], analysed: number) => {
+      const value = data()
+      value.dimensions.blunders_by_kind = {
+        dimension: 'blunders_by_kind',
+        buckets,
+        total: { key: 'total', analyzed_games: analysed },
+      }
+      // What the trend says when none of the games has a date.
+      value.dimensions.rating_trend = {
+        dimension: 'rating_trend',
+        buckets: [],
+        total: { key: 'total', hung: 0, hung_per_game: null },
+      }
+      return value
+    }
+    const { unmount } = draw(kinds([{ key: 'hung', per_game: 3 }], 2))
+    expect(number(/^Hung/)).toHaveTextContent('Hung pieces per game3.00')
+    unmount()
+    const clean = draw(kinds([], 2))
+    expect(number(/^Hung/)).toHaveTextContent('Hung pieces per game0.00')
+    clean.unmount()
+    draw(kinds([], 0))
+    expect(number(/^Hung/)).toHaveTextContent('Hung pieces per game—')
+  })
+
+  it('names a rating line by its source where no account claims the games', () => {
+    draw(data({ ratings: [line('correspondence', [['2026-W38', 1800]], 'iccf')] }))
+    expect(number(/^Rating/)).toHaveTextContent('Rating1800ICCF · Corr.')
   })
 
   it('breaks the line where nothing was analysed and marks a week left on its own', () => {

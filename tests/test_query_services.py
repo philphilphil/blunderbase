@@ -2187,6 +2187,20 @@ def test_the_dashboard_draws_a_rating_line_per_platform_and_speed(analysed: Libr
     )
 
 
+def test_a_rated_game_no_account_claims_has_a_line_by_its_source(analysed: Library) -> None:
+    session = analysed.session
+    game = analysed["qg000001"]
+    game.source = Source.ICCF
+    game.white_account_id = game.black_account_id = None
+    session.commit()
+    stats.reset_stats_cache()
+
+    lines = stats.get_dashboard(session)["ratings"]
+    [iccf] = [line for line in lines if line["platform"] == "iccf"]
+    assert (iccf["speed"], iccf["games"]) == ("blitz", 1)
+    assert [point["rating"] for point in iccf["points"]] == [games_service.owner_rating(game)]
+
+
 @pytest.mark.parametrize("folded", [False, True])
 def test_an_undated_game_counts_on_all_time_but_in_no_day_window(
     analysed: Library, folded: bool

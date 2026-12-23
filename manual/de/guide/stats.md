@@ -59,7 +59,9 @@ Die Wertung einer Partie ist die, die du nach ihrem Ende hattest. Lichess und ch
 liefern beide, was eine Partie an der Wertung geändert hat, und eine PGN mit
 `WhiteRatingDiff`-Tags ebenso; jeder Punkt einer Wertungslinie enthält also schon alle
 Ergebnisse bis dahin. Eine ungewertete Partie oder eine PGN ohne diese Tags behält die
-Wertung, mit der du in sie gegangen bist.
+Wertung, mit der du in sie gegangen bist. Gewertete Partien, die zu keinem deiner Konten
+gehören, etwa ICCF-Partien oder eine importierte PGN, bekommen eigene Linien unter ICCF, PGN
+oder OTB.
 
 ## Woher die groben Patzer kommen { #where-the-blunders-come-from }
 

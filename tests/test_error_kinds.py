@@ -23,6 +23,13 @@ FORKED = ["b4c2", "e1d2", "c2a1", "d2d3", "a1b3", "d3c3", "b3c5"]
 # Black's bishop has just taken a knight on d4, which the e3 pawn can take back.
 BEFORE_THE_CAPTURE = "6k1/7p/8/8/3N4/2b1P3/7P/6K1 b - - 0 1"
 AFTER_THE_CAPTURE = "6k1/7p/8/8/3b4/4P3/7P/6K1 w - - 0 2"
+# White's bishop took a bishop on d5 and the queen took back; e2-c3 now wins that queen.
+TRADE = [
+    "4k3/8/8/3q4/8/8/4N2P/4K3 w - - 0 1",
+    "4k3/3q4/8/3B4/8/8/4N2P/4K3 b - - 0 1",
+    "4k3/3q4/8/3b4/8/5B2/4N2P/4K3 w - - 0 1",
+    "4k3/3q4/4b3/8/8/5B2/4N2P/4K3 b - - 0 1",
+]
 # Two rooks facing each other, each covered by its king.
 ROOKS = "3rk3/7p/8/8/8/8/7P/3RK3 w - - 0 1"
 
@@ -43,7 +50,7 @@ CASES: dict[str, tuple[dict[str, Any], ErrorKind | None]] = {
     "a piece not taken back": (
         {
             "fen": AFTER_THE_CAPTURE,
-            "previous_fen": BEFORE_THE_CAPTURE,
+            "previous_fens": [BEFORE_THE_CAPTURE],
             "move_uci": "h2h3",
             "refutation": ["d4e5", "g1f2", "h7h6"],
             "best_line": ["e3d4"],
@@ -58,6 +65,31 @@ CASES: dict[str, tuple[dict[str, Any], ErrorKind | None]] = {
             "best_line": ["e3d4"],
         },
         ErrorKind.MISSED,
+    ),
+    "a win missed right after an even trade": (
+        {
+            "fen": TRADE[0],
+            "previous_fens": TRADE[1:],
+            "move_uci": "h2h3",
+            "refutation": ["d5h5"],
+            "best_line": ["e2c3", "e8e7", "c3d5"],
+        },
+        ErrorKind.MISSED,
+    ),
+    # Knight takes knight, bishop takes, bishop takes: the e3 pawn has the last word.
+    "a trade the other side started, left a piece short": (
+        {
+            "fen": AFTER_THE_CAPTURE,
+            "previous_fens": [
+                "6k1/7p/8/8/3B4/2b1P3/7P/6K1 b - - 0 1",
+                "6k1/B6p/8/8/3n4/2b1P3/7P/6K1 w - - 0 1",
+                "6k1/B6p/8/1n6/3N4/2b1P3/7P/6K1 b - - 0 1",
+            ],
+            "move_uci": "h2h3",
+            "refutation": ["d4e5", "g1f2", "h7h6"],
+            "best_line": ["e3d4"],
+        },
+        ErrorKind.HUNG,
     ),
     "an even trade": (
         {
@@ -168,9 +200,11 @@ def _swapped(arguments: dict[str, Any]) -> dict[str, Any]:
         return "".join(str(9 - int(sign)) if sign.isdigit() else sign for sign in uci)
 
     turned = dict(arguments)
-    for name in ("fen", "previous_fen"):
-        if name in turned:
-            turned[name] = chess.Board(turned[name]).mirror().fen()
+    turned["fen"] = chess.Board(turned["fen"]).mirror().fen()
+    if "previous_fens" in turned:
+        turned["previous_fens"] = [
+            chess.Board(fen).mirror().fen() for fen in turned["previous_fens"]
+        ]
     for name in ("refutation", "best_line"):
         if name in turned:
             turned[name] = [flip(uci) for uci in turned[name]]
@@ -220,7 +254,7 @@ def test_a_move_that_was_not_playable_has_no_kind(move: str | None) -> None:
 
 def test_a_broken_ply_before_counts_as_none() -> None:
     arguments, expected = CASES["the same capture with no ply before it to measure from"]
-    assert classify(**arguments, previous_fen="not a board") is expected
+    assert classify(**arguments, previous_fens=["not a board"]) is expected
 
 
 @pytest.mark.parametrize("castling", ["e1g1", "e1h1"])

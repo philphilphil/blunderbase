@@ -56,7 +56,9 @@ chart for a date's number and how many games are behind it.
 The rating a game carries is the one you had when it ended. Lichess and chess.com both say
 what a game did to your rating, and a PGN that carries `WhiteRatingDiff` tags does too, so
 each point on a rating line already includes the results up to then. A casual game, or a
-PGN without those tags, keeps the rating you brought to it.
+PGN without those tags, keeps the rating you brought to it. Rated games that belong to none
+of your accounts, such as ICCF games or an imported PGN, get lines of their own under ICCF,
+PGN or OTB.
 
 ## Where the blunders come from
 

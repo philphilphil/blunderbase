@@ -914,3 +914,29 @@ def test_the_kinds_clear_every_stat_fold_and_the_downgrade_keeps_the_folds(
     with engine.connect() as connection:
         kept = connection.execute(text("SELECT stat_summary, stat_blunders FROM games")).all()
     assert [tuple(row) for row in kept] == [("{}", 1)] * 3
+
+
+def test_a_changed_kind_rule_clears_the_folds_the_old_one_wrote(settings: Settings) -> None:
+    """0040: a fold does not say which rule wrote it, so the sweep has to find them all."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0039_error_kinds")
+    engine = get_engine(settings)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO games (source, dedup_hash, white_name, black_name, result, "
+                "variant, pgn, moves_uci, moves_san, ply_count, imported_at, card, "
+                "stat_summary, stat_owner_moves, stat_blunders, stat_hung, "
+                "stat_worst_win_loss) "
+                "VALUES ('pgn', 'h', 'a', 'b', '*', 'standard', '1. e4', '[]', '[]', 0, "
+                "'2026-12-01 12:00:00', '{}', '{\"run_id\": 1}', 4, 2, 1, 40.0)"
+            )
+        )
+
+    command.upgrade(config, "head")
+
+    columns = "card, stat_summary, stat_owner_moves, stat_blunders, stat_hung"
+    with engine.connect() as connection:
+        [row] = connection.execute(text(f"SELECT {columns}, stat_worst_win_loss FROM games"))
+    assert tuple(row) == ("{}", None, None, None, None, None)

@@ -47,7 +47,7 @@ def classify(
     *,
     fen: str | None,
     move_uci: str | None,
-    previous_fen: str | None = None,
+    previous_fens: Sequence[str | None] = (),
     refutation: Sequence[str] | None = None,
     best_line: Sequence[str] | None = None,
     eval_before_mate: int | None = None,
@@ -57,9 +57,11 @@ def classify(
 ) -> ErrorKind | None:
     """The kind of a move already judged a mistake or a blunder; None when it cannot be read.
 
-    `fen` is the position the move was played in and `previous_fen` the one before the
-    opponent's last move. `refutation` starts after the move, `best_line` before it, both in
-    UCI. Every number is the mover's. The first rule that matches names the kind:
+    `fen` is the position the move was played in and `previous_fens` the ones before it, the
+    latest first: the board before the opponent's last move, then before the mover's own, and
+    so on for as far as the caller has them. `refutation` starts after the move, `best_line`
+    before it, both in UCI. Every number is the mover's. The first rule that matches names
+    the kind:
 
     1. The move walked into a forced mate: `hung` for mate in one, `tactic` for a longer one.
     2. There is no refutation to read (the game's last move): no kind.
@@ -71,7 +73,8 @@ def classify(
 
     Loss is measured from the better of the board before the move and the board before the
     opponent's last one. Without the second, failing to take back would read as losing
-    nothing: the piece was already off the board when the move was played.
+    nothing: the piece was already off the board when the move was played. Where that last
+    move only answered a capture of the mover's, the trade is measured from its start.
 
     Never raises for what it is given. A line stops at the first move that cannot be played,
     and a board that cannot be set up has no kind.
@@ -92,8 +95,7 @@ def classify(
         # A line whose first move is not playable here says no more than a missing one.
         return None
 
-    previous = _board(previous_fen)
-    base = before if previous is None else max(before, _balance(previous, mover))
+    base = max(before, _balance_to_keep(previous_fens, before, mover))
     settled = lost[-1]
     # An empty best line leaves the balance where it started.
     best = (_walk(board, best_line or (), mover) or [before])[-1]
@@ -112,6 +114,28 @@ def classify(
     ):
         return ErrorKind.MISSED
     return ErrorKind.POSITIONAL
+
+
+def _balance_to_keep(
+    previous_fens: Sequence[str | None], before: int, mover: chess.Color
+) -> int:
+    """What the mover had before the opponent's last move, less what they were about to repay.
+
+    Halfway through a trade the side that took first is a piece up, and that piece was never
+    theirs to lose: a finished trade would read as a piece hung on the next mistake. So the
+    captures are followed back to the board they started from, a move that took nothing
+    being where they stop, and the lower of the two balances counts.
+    """
+    balances = [before]
+    for fen in previous_fens:
+        board = _board(fen)
+        if board is None:
+            break
+        balance = _balance(board, mover)
+        if balance == balances[-1]:
+            break
+        balances.append(balance)
+    return before if len(balances) == 1 else min(balances[1], balances[-1])
 
 
 def _gone_at_once(balances: Sequence[int], base: int) -> bool:

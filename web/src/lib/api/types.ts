@@ -1538,7 +1538,8 @@ export interface StatsDashboardResponse extends Extra {
 
 /** One rating over a window, in the periods `rating_trend` is bucketed by. */
 export interface RatingLine extends Extra {
-  platform: Platform
+  /** The game's source where no account or site says the platform, as for ICCF or a PGN. */
+  platform: Platform | Source
   speed: string
   games: number
   /** The rating each period ended on. */

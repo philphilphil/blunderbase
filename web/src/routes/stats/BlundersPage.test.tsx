@@ -30,6 +30,8 @@ const ROWS = [blunder(7, 'Qh5', 'Ada'), blunder(8, 'Qg4', 'Ben', true), blunder(
 
 let asked: URL[] = []
 let total = 66
+/** Holds back the answer for this sort until it is let go. */
+let held: { sort: string; until: Promise<void> } | null = null
 
 class FakeSocket {
   close() {}
@@ -68,6 +70,7 @@ const current = () => rows().findIndex((row) => row.getAttribute('aria-current')
 beforeEach(() => {
   asked = []
   total = 66
+  held = null
   resetTrail()
   setEngineHidden(false)
   vi.stubGlobal('WebSocket', FakeSocket)
@@ -75,7 +78,10 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input), 'http://localhost')
-      if (url.pathname.endsWith('/stats/blunders')) asked.push(url)
+      if (url.pathname.endsWith('/stats/blunders')) {
+        asked.push(url)
+        if (held?.sort === url.searchParams.get('sort')) await held.until
+      }
       const body = url.pathname.endsWith('/stats/blunders')
         ? { total, blunders: ROWS }
         : { collections: [] }
@@ -167,6 +173,24 @@ describe('BlundersPage', () => {
     await user.click(screen.getByRole('radio', { name: 'Newest' }))
     await waitFor(() => expect(asked.at(-1)!.searchParams.get('sort')).toBe('newest'))
     expect(where()).toBe('/stats/blunders?phase=endgame&sort=newest')
+  })
+
+  it('opens nothing from the old rows while a new order is on its way', async () => {
+    const user = userEvent.setup()
+    let release = () => {}
+    held = { sort: 'newest', until: new Promise((resolve) => (release = resolve)) }
+    draw('/stats/blunders?kind=hung')
+    await screen.findByRole('heading', { name: '66 blunders' })
+    await user.click(screen.getByRole('radio', { name: 'Newest' }))
+    expect(screen.getByRole('button', { name: 'Open game' })).toBeDisabled()
+    await user.dblClick(rows()[1]!)
+    await user.keyboard('{Enter}')
+    expect(where()).toBe('/stats/blunders?kind=hung&sort=newest')
+
+    release()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Open game' })).toBeEnabled())
+    await user.dblClick(rows()[1]!)
+    expect(where()).toBe('/games/8?ply=2')
   })
 
   it('stands on the blunder the reader got to on the game page', async () => {
