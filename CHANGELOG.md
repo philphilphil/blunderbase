@@ -4,6 +4,15 @@ One line per change, newest first. Written by hand when a release is cut — see
 
 ## Unreleased
 
+## v1.17.0 — 2026-12-23
+
+- Added kinds of error: hung piece, tactic, missed chance, positional (#54)
+- Added a list of the blunders behind each Stats row
+- Added links to notes, with optional link previews (#63)
+- Changed Stats to a single page
+- Changed the notes list to fit narrow windows, with rewrite and delete
+- Fixed Stats not recounting games claimed by a new account
+
 ## v1.16.0 — 2026-12-15
 
 - Added replies you have not prepared to the repertoire
