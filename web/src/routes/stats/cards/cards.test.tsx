@@ -188,6 +188,8 @@ describe('SpeedCard', () => {
     )
     const [, first, second] = screen.getAllByRole('row')
     expect(first).toHaveTextContent('Rapid98W · 0D · 1L50.02.0')
+    // On the row, where the link stretched over the bar cannot cover it.
+    expect(first).toHaveAttribute('title', '8W · 0D · 1L')
     // Nothing analysed is a dash and not a clean game.
     expect(second).toHaveTextContent('Blitz32W · 0D · 1L50.0—')
   })

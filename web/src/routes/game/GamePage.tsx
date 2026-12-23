@@ -1738,8 +1738,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   // it replaces the address so Back still leads out of the game.
   const blunderTrail = useBlunderTrail(gameId)
   const goToBlunder = useCallback(
-    (delta: number, to: BlunderPlace) => {
-      advanceBlunders(delta, to)
+    (offset: number, to: BlunderPlace) => {
+      advanceBlunders(offset, to)
       const here = to.gameId === gameId
       if (here) seek(to.ply - 1)
       navigate(`/games/${to.gameId}?ply=${to.ply}`, { replace: here })
@@ -1753,7 +1753,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     const side = delta === -1 ? 'previous' : 'next'
     if (blunderTrail) {
       const to = blunderTrail[side]
-      return to ? () => goToBlunder(delta, to) : null
+      // `place` counts from 1 and the list from 0.
+      return to ? () => goToBlunder(blunderTrail.place - 1 + delta, to) : null
     }
     const id = trail?.[side] ?? null
     return id === null ? null : () => goToGame(delta, id)

@@ -212,12 +212,24 @@ describe('the run of blunders', () => {
     })
     expect(asked[0]!.pathname + asked[0]!.search).toContain('/stats/blunders?kind=hung')
 
-    advanceBlunders(1, { gameId: 12, ply: 22 })
+    advanceBlunders(2, { gameId: 12, ply: 22 })
     await waitFor(() => expect(result.current?.next).toEqual({ gameId: 13, ply: 7 }))
     expect(result.current).toMatchObject({ place: 3, address: '/stats/blunders?kind=hung&page=2' })
     // What the list stands on when the reader comes back to it, on whichever page.
     expect(blunderLeftAt('page=2&kind=hung')).toEqual({ gameId: 12, ply: 22 })
     expect(blunderLeftAt('kind=tactic')).toBeNull()
+  })
+
+  it('finds its place again when new blunders have landed above it', async () => {
+    // Opened as the first of the list, before the two games above it were analysed.
+    rememberBlunders({ query: {}, offset: 0, gameId: 12, ply: 22, list: LIST })
+    const { result } = renderHook(() => useBlunderTrail(12), { wrapper })
+    await waitFor(() => expect(result.current?.next).toEqual({ gameId: 13, ply: 7 }))
+    expect(result.current).toMatchObject({
+      previous: { gameId: 12, ply: 18 },
+      place: 3,
+      address: '/stats/blunders?kind=hung&page=2',
+    })
   })
 
   it('is one run with the games: the last list a game was opened from wins', async () => {

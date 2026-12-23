@@ -188,10 +188,14 @@ export function rememberBlunders(next: BlunderTrail): void {
   announce()
 }
 
-/** Follow the list one blunder along, as the game screen moves to it. */
-export function advanceBlunders(delta: number, to: BlunderPlace): void {
+/**
+ * Follow the list to another of its blunders, as the game screen moves to it. `offset` is
+ * where that one sits now (`useBlunderTrail` counts it), not a step from where the list was
+ * opened: that count is stale once an analysis has put a blunder above it.
+ */
+export function advanceBlunders(offset: number, to: BlunderPlace): void {
   if (!blunders) return
-  blunders = { ...blunders, ...to, offset: Math.max(0, blunders.offset + delta) }
+  blunders = { ...blunders, ...to, offset: Math.max(0, offset) }
   announce()
 }
 
@@ -222,16 +226,23 @@ export interface BlunderTrailPosition {
 }
 
 /**
+ * How many rows either side of a blunder are asked for. The arrows need one; the rest is
+ * how far the list can move, as analyses finish while a game is being read, before the
+ * blunder is no longer among the rows that come back.
+ */
+const BLUNDER_REACH = 12
+
+/**
  * The blunders either side of the one this game was opened on, or null when the game was not
- * opened from a list of them. Asked for three at a time, as `useGameTrail` asks for games.
+ * opened from a list of them.
  */
 export function useBlunderTrail(gameId: number | null): BlunderTrailPosition | null {
   const read = useCallback(() => blunders, [])
   const here = useSyncExternalStore(subscribe, read, read)
   const on = here !== null && gameId !== null && here.gameId === gameId
 
-  const from = on ? Math.max(0, here.offset - 1) : 0
-  const query = { ...here?.query, limit: 3, offset: from }
+  const from = on ? Math.max(0, here.offset - BLUNDER_REACH) : 0
+  const query = { ...here?.query, limit: 2 * BLUNDER_REACH + 1, offset: from }
   const window = useQuery({
     queryKey: queryKeys.blunders(query),
     queryFn: () => api.listBlunders(query),
@@ -239,16 +250,17 @@ export function useBlunderTrail(gameId: number | null): BlunderTrailPosition | n
   })
   if (!on) return null
 
-  const params = new URLSearchParams(here.list.search)
-  writePageParam(params, Math.floor(here.offset / here.list.rowsPerPage) + 1)
-  const search = params.toString()
   const places = (window.data?.blunders ?? []).map(({ game, ply }) => ({ gameId: game.id, ply }))
   // By game and ply rather than by the offset, for `useGameTrail`'s reason.
   const at = places.findIndex((each) => each.gameId === here.gameId && each.ply === here.ply)
+  const offset = at === -1 ? here.offset : from + at
+  const params = new URLSearchParams(here.list.search)
+  writePageParam(params, Math.floor(offset / here.list.rowsPerPage) + 1)
+  const search = params.toString()
   return {
     address: `/stats/blunders?${search}`,
     search,
-    place: here.offset + 1,
+    place: offset + 1,
     total: window.data?.total ?? null,
     previous: at === -1 ? null : (places[at - 1] ?? null),
     next: at === -1 ? null : (places[at + 1] ?? null),

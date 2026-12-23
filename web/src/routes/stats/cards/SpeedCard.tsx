@@ -63,7 +63,7 @@ export function SpeedCard({
               <th scope="col" className="pl-2 font-normal">
                 <Trans>Games</Trans>
               </th>
-              {/* The bar takes what the figures leave; its counts are in its title. */}
+              {/* The bar takes what the figures leave; its counts are in the row's title. */}
               <th scope="col" className="w-full min-w-6 pl-2">
                 <span className="sr-only">
                   <Trans>Won, drawn and lost</Trans>
@@ -95,6 +95,8 @@ export function SpeedCard({
               return (
                 <tr
                   key={row.key}
+                  // On the row and not the bar: the link lies over the bar and takes its hover.
+                  title={tally}
                   className={cn(
                     'relative h-[1.5625rem] border-t border-hairline text-right',
                     to && ROW,
@@ -111,7 +113,7 @@ export function SpeedCard({
                     )}
                   </th>
                   <td className="pl-2 text-body">{formatCount(row.games)}</td>
-                  <td className="pl-2" title={tally}>
+                  <td className="pl-2">
                     <span className="sr-only">{tally}</span>
                     <span aria-hidden className="flex h-1.5 gap-0.5">
                       {(
