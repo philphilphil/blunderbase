@@ -16,6 +16,8 @@ interface Seeking {
   onSeek: (cursor: number) => void
   /** The page's own stepper, which knows about branches; preferred where it is given. */
   onStep?: (delta: number) => void
+  /** Off, the wheel is left alone and scrolls whatever it always scrolled. On by default. */
+  enabled?: boolean
 }
 
 /**
@@ -53,7 +55,7 @@ export function useWheelStep(ref: RefObject<HTMLElement | null>, seeking: Seekin
     if (!node) return
     function onWheel(event: WheelEvent) {
       // A pinch-zoom is a wheel event too, and is not a request for the next move.
-      if (event.ctrlKey) return
+      if (event.ctrlKey || live.current.enabled === false) return
       event.preventDefault()
       // `deltaMode` is lines or pages on some browsers; both become rough pixels.
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1

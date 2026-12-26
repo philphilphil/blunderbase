@@ -575,6 +575,8 @@ export interface MoveRow extends Extra {
   win_after?: number | null
   win_loss?: number | null
   classification?: Classification | null
+  /** What kind of mistake it was: on the owner's own mistakes and blunders, where it can be told. */
+  error_kind?: ErrorKind | null
   best_move_uci?: string | null
   best_lines?: EngineLine[] | null
   maia?: MaiaPolicy | null

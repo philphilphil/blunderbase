@@ -137,6 +137,50 @@ reported as ambiguous until you add the file. `↵` plays what is typed when the
 waiting for more, `Esc` closes it. While the box has the cursor, the arrow keys move the
 caret rather than the game.
 
+## Retry your mistakes
+
+**Retry mistakes**, above the move list, or `R`, takes you back to every mistake and blunder
+you made in this game, one after the other, and asks for something better. On a phone the
+button is in the row under the board. It is there on any game you played a side of, once it is
+analysed, whether or not the engine is hidden. On a game whose verdict was
+[held back](#read-a-game-without-the-engine), it is a way to look for your mistakes before you
+are told about them.
+
+**All** and **Blunders**, at the top of the strip, choose what you are asked about: every
+mistake and blunder, or the blunders alone. The choice is remembered for the next game in this
+browser. You can change it in the middle of a round, and what you have already solved stays
+solved. If a game has mistakes but no blunder, the strip says so and offers you the mistakes
+for that one game.
+
+The board stands where you went wrong, with an arrow for the move you played. The moves after
+it are gone from the list, and so are the evaluation, the engine, Maia and the graph. A note or
+a line you kept on that position waits too: it is often the answer. Play a move on the board
+or type it with `M`.
+
+A move counts when it gives away less than the **inaccuracy** threshold in
+[Settings › Analysis](settings.md#how-much-work-does-a-pass-do), so it need not be the
+engine's first choice. A move that does not count goes back, and the strip says what it cost
+in win chance. **Their reply** shows how it would have been answered; `Esc` goes back to the
+question. For a move the analysis of the game never looked at, the live engine searches for a
+few seconds. If no engine can answer, the strip says so and the try is not counted.
+
+- **Hint** circles the piece that should move.
+- **Show the answer** gives the move away.
+- **Skip** leaves the mistake for later.
+
+A move that counts stays on the board, and `→` walks on into what follows it. Once you have
+found a move or asked for the answer, the strip shows the best line, yours and the one from the
+game. Pointing at a line previews it the way you have set it for the
+[engine's lines](#engine-lines-and-the-preview), and a click on a move in it takes the board
+there. Below that is the [kind of mistake](stats.md#what-kind-of-blunder), what it cost and how
+long you thought.
+**Try again** asks the same position once more, **Next** goes on. The numbers at the top of
+the strip are the mistakes: green for found at the first try, yellow for found later, a dash
+for shown or skipped. Click one to go to it.
+
+The round ends on a list of how each one went, where **Retry the … you missed** asks those
+again. **Stop**, or `R`, ends it at any time. The result is not stored.
+
 ## Practise from a position
 
 **Practise…**, in the row under the board, or `P`, plays the position on the board out against

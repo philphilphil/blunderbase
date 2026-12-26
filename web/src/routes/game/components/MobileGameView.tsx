@@ -20,7 +20,7 @@ import { PaneTab, PaneTabList } from './PaneTabList'
  * (see `MoveList`'s `showTitleStrip`); the rest are the panels that have nowhere else to live
  * once the second column is gone.
  */
-export type MobileTab = 'moves' | 'eval' | 'engine' | 'notes'
+export type MobileTab = 'retry' | 'moves' | 'eval' | 'engine' | 'notes'
 
 /**
  * Reading order, not grouping order: Moves, then the two panels that describe the position
@@ -40,7 +40,17 @@ const MOBILE_TABS: readonly MobileTab[] = ['moves', 'eval', 'engine', 'notes']
  */
 const UNAIDED_TABS: readonly MobileTab[] = ['moves', 'notes']
 
+/**
+ * The strip while mistakes are being retried: the round first, because it is what the screen
+ * is for just then, and the same two unaided tabs behind it. A tab rather than a strip over
+ * the board, as practice has: the round's text grows and shrinks with every try, and above
+ * the board it would move the board with it.
+ */
+const RETRY_TABS: readonly MobileTab[] = ['retry', ...UNAIDED_TABS]
+
 const TAB_LABEL: Record<MobileTab, MessageDescriptor> = {
+  // A context of its own: everywhere else "Retry" means asking for something that failed.
+  retry: msg({ message: 'Retry', context: 'phone tab with the Retry mistakes round' }),
   moves: msg`Moves`,
   notes: msg`Notes`,
   eval: msg`Eval`,
@@ -94,6 +104,8 @@ export interface MobileGameViewProps {
    * book the desktop sees the same panel.
    */
   notesTrack: ReactNode
+  /** `RetryBar`, while a round of Retry mistakes is on; its tab exists only with it. */
+  retry?: ReactNode
 }
 
 /**
@@ -133,12 +145,13 @@ export function MobileGameView({
   flaggedMoments,
   maiaPanel,
   notesTrack,
+  retry,
 }: MobileGameViewProps) {
   // The strip is told which tabs exist; which one is *shown* is the page's state, and it can
   // name a tab that has just gone (⇧E pressed while Engine was open). Resolved here rather
   // than pushed back up as a state change: the page's tab is still the reader's choice and
   // it comes back the moment the engine does.
-  const tabs = engineHidden ? UNAIDED_TABS : MOBILE_TABS
+  const tabs = retry ? RETRY_TABS : engineHidden ? UNAIDED_TABS : MOBILE_TABS
   const shown: MobileTab = tabs.includes(tab) ? tab : 'moves'
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -206,6 +219,8 @@ export function MobileGameView({
           </div>
         ) : shown === 'engine' ? (
           <div className="min-h-0 flex-1 overflow-y-auto p-2">{maiaPanel}</div>
+        ) : shown === 'retry' ? (
+          <div className="min-h-0 flex-1 overflow-y-auto">{retry}</div>
         ) : shown === 'notes' ? (
           /*
             The desktop's notes track, whole: Book when the position has one, the game's

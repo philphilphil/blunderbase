@@ -1861,6 +1861,27 @@ def kinded(library: Library, engine_row: Engine) -> Library:
     return library
 
 
+def test_a_game_names_the_kinds_of_the_owners_errors_when_asked(kinded: Library) -> None:
+    """The game page reads the kind Stats counts, and nobody else pays for it."""
+    game_id = kinded["qg000001"].id
+    detail = games_service.get_game_detail(kinded.session, game_id, include_kinds=True)
+    assert detail is not None
+    kinds = {move["ply"]: move["error_kind"] for move in detail["moves"] if "error_kind" in move}
+    listed = stats.list_blunders(kinded.session, limit=50)["blunders"]
+    counted = {
+        row["ply"]: str(row["kind"])
+        for row in listed
+        if row["game"]["id"] == game_id and row["kind"] is not None
+    }
+    # Ply 8 is a blunder too, with nothing after it to say what it allowed.
+    assert kinds == {2: "hung", 4: "tactic", 6: "hung"}
+    assert counted and counted.items() <= kinds.items()
+
+    plain = games_service.get_game_detail(kinded.session, game_id)
+    assert plain is not None
+    assert not any("error_kind" in move for move in plain["moves"])
+
+
 def test_blunders_by_kind(kinded: Library) -> None:
     payload = stats.get_stats(kinded.session, "blunders_by_kind")
     assert payload["dimension"] == "blunders_by_kind"

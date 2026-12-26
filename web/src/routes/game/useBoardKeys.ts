@@ -38,6 +38,8 @@ export interface BoardKeyHandlers {
   analyse?: () => void
   /** Open the practice dialog, or end the practice game that is on. */
   practice?: () => void
+  /** Start retrying this game's mistakes, or stop. */
+  retry?: () => void
   copyPgn?: () => void
   /** Maia's compare grid on or off. */
   maiaCompare?: () => void
@@ -207,6 +209,8 @@ function run(action: BoardAction, keys: BoardKeyHandlers): boolean {
       return call(keys.analyse)
     case 'practice':
       return call(keys.practice)
+    case 'retry':
+      return call(keys.retry)
     case 'copy-pgn':
       return call(keys.copyPgn)
     case 'maia-compare':

@@ -293,7 +293,7 @@ msgid "Dismiss"
 msgstr "Dismiss"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
-#: src/routes/game/components/MaiaPanel.tsx
+#: src/routes/game/components/PeekBoard.tsx
 msgid "Peek at the line"
 msgstr "Peek at the line"
 
@@ -484,6 +484,7 @@ msgstr "Running"
 #: src/components/badges/RunBadge.tsx
 #: src/components/tour/TourCoachmark.tsx
 #: src/routes/engines/CreateRunnerForm.tsx
+#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/BookFiltersDialog.tsx
 #: src/routes/game/components/GameCollectionsDialog.tsx
 #: src/routes/import/SyncHistory.tsx
@@ -1682,7 +1683,9 @@ msgstr "Open the navigation"
 msgid "{position} of {total}"
 msgstr "{position} of {total}"
 
+#. Button in Retry mistakes that leaves this mistake for later
 #: src/components/tour/TourCoachmark.tsx
+#: src/routes/game/components/RetryBar.tsx
 msgid "Skip"
 msgstr "Skip"
 
@@ -1690,9 +1693,11 @@ msgstr "Skip"
 msgid "Back"
 msgstr "Back"
 
+#. Button in Retry mistakes that goes to the next mistake
 #: src/components/tour/TourCoachmark.tsx
 #: src/routes/board/BoardPage.tsx
 #: src/routes/game/components/BoardPanel.tsx
+#: src/routes/game/components/RetryBar.tsx
 msgid "Next"
 msgstr "Next"
 
@@ -1763,6 +1768,7 @@ msgid "interesting"
 msgstr "interesting"
 
 #: src/lib/chess/classification.ts
+#: src/routes/game/components/RetryBar.tsx
 msgid "best"
 msgstr "best"
 
@@ -2241,6 +2247,10 @@ msgid "Practise from this position against the computer, or stop"
 msgstr "Practise from this position against the computer, or stop"
 
 #: src/lib/ui/shortcuts.ts
+msgid "Retry your mistakes in this game, or stop"
+msgstr "Retry your mistakes in this game, or stop"
+
+#: src/lib/ui/shortcuts.ts
 msgid "Copy the PGN"
 msgstr "Copy the PGN"
 
@@ -2328,6 +2338,7 @@ msgstr "The coverage could not be read."
 #: src/routes/engines/MachineList.tsx
 #: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/game/components/PracticeBar.tsx
+#: src/routes/game/components/RetryBar.tsx
 #: src/routes/games/components/CollectionDialog.tsx
 #: src/routes/games/components/GamesTable.tsx
 #: src/routes/repertoire/RepertoirePage.tsx
@@ -3556,6 +3567,7 @@ msgstr "Pause"
 #: src/routes/correspondence/components/EnginePane.tsx
 #: src/routes/engines/BrowserRunnerPane.tsx
 #: src/routes/game/components/PracticeBar.tsx
+#: src/routes/game/components/RetryBar.tsx
 #: src/routes/import/JobProgress.tsx
 msgid "Stop"
 msgstr "Stop"
@@ -5917,6 +5929,15 @@ msgid "The game payload was empty."
 msgstr "The game payload was empty."
 
 #: src/routes/game/GamePage.tsx
+msgid "Go back to your mistakes in this game and find something better (R)"
+msgstr "Go back to your mistakes in this game and find something better (R)"
+
+#: src/routes/game/GamePage.tsx
+#: src/routes/game/components/RetryBar.tsx
+msgid "Retry mistakes"
+msgstr "Retry mistakes"
+
+#: src/routes/game/GamePage.tsx
 msgid "Play this position out against the computer (P)"
 msgstr "Play this position out against the computer (P)"
 
@@ -5944,6 +5965,14 @@ msgstr "Notes hang off a game in your library. Add this one and it can be annota
 #: src/routes/game/GamePage.tsx
 msgid "Add this game to your library to write notes on it."
 msgstr "Add this game to your library to write notes on it."
+
+#: src/routes/game/GamePage.tsx
+msgid "You have a note here. It shows once you have answered."
+msgstr "You have a note here. It shows once you have answered."
+
+#: src/routes/game/GamePage.tsx
+msgid "The rest of the game shows when you stop."
+msgstr "The rest of the game shows when you stop."
 
 #: src/routes/game/GamePage.tsx
 msgid "Moves column width"
@@ -6322,12 +6351,18 @@ msgstr "Play {san} on the analysis board"
 
 #. Chip marking the engine row for the move the game actually played
 #: src/routes/game/components/MaiaPanel.tsx
+#: src/routes/game/components/RetryBar.tsx
 msgid "played"
 msgstr "played"
 
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "likely continuation"
 msgstr "likely continuation"
+
+#: src/routes/game/components/MobileGameView.tsx
+msgctxt "phone tab with the Retry mistakes round"
+msgid "Retry"
+msgstr "Retry"
 
 #: src/routes/game/components/MobileGameView.tsx
 msgid "Eval"
@@ -6716,6 +6751,182 @@ msgstr "Masters games"
 #: src/routes/game/components/ReferenceBook.tsx
 msgid "Lichess games"
 msgstr "Lichess games"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Which mistakes to retry"
+msgstr "Which mistakes to retry"
+
+#: src/routes/game/components/RetryBar.tsx
+msgctxt "mistakes and blunders, in Retry mistakes"
+msgid "All"
+msgstr "All"
+
+#: src/routes/game/components/RetryBar.tsx
+#: src/routes/games/savedFilters.ts
+#: src/routes/stats/BlundersPage.tsx
+msgid "Blunders"
+msgstr "Blunders"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Stop and show the whole game again (R)"
+msgstr "Stop and show the whole game again (R)"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "First try"
+msgstr "First try"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Found later"
+msgstr "Found later"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Shown"
+msgstr "Shown"
+
+#: src/routes/game/components/RetryBar.tsx
+#: src/routes/import/SyncHistory.tsx
+msgid "Skipped"
+msgstr "Skipped"
+
+#. placeholder {0}: label(outcome)
+#: src/routes/game/components/RetryBar.tsx
+msgid "Mistake {number}: {0}"
+msgstr "Mistake {number}: {0}"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Mistake {number}"
+msgstr "Mistake {number}"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "The position after {tried}."
+msgstr "The position after {tried}."
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "After {tried} the reply is {answer}."
+msgstr "After {tried} the reply is {answer}."
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Step on to see where it leads."
+msgstr "Step on to see where it leads."
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Back to the question"
+msgstr "Back to the question"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "You played {move} here. Find a better move for White."
+msgstr "You played {move} here. Find a better move for White."
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "You played {move} here. Find a better move for Black."
+msgstr "You played {move} here. Find a better move for Black."
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Checking {checking}…"
+msgstr "Checking {checking}…"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "{failed} could not be checked, so it does not count."
+msgstr "{failed} could not be checked, so it does not count."
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "{failed} could not be checked, so it does not count: {reason}"
+msgstr "{failed} could not be checked, so it does not count: {reason}"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Moves you tried"
+msgstr "Moves you tried"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "You are looking back."
+msgstr "You are looking back."
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Circle the piece that should move"
+msgstr "Circle the piece that should move"
+
+#. Button in Retry mistakes that circles the piece to move
+#: src/routes/game/components/RetryBar.tsx
+msgid "Hint"
+msgstr "Hint"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Show the answer"
+msgstr "Show the answer"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "The move from the game"
+msgstr "The move from the game"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Close, but there is better"
+msgstr "Close, but there is better"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Better than the game, not enough"
+msgstr "Better than the game, not enough"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Look again"
+msgstr "Look again"
+
+#. Button beside a tried move that shows the opponent's best answer to it
+#: src/routes/game/components/RetryBar.tsx
+msgid "Their reply"
+msgstr "Their reply"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "yours"
+msgstr "yours"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "The best move was {best}."
+msgstr "The best move was {best}."
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "{own} is the best move."
+msgstr "{own} is the best move."
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "{own} works. The engine likes {best} a little more."
+msgstr "{own} works. The engine likes {best} a little more."
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "The game move cost {cost} win chance"
+msgstr "The game move cost {cost} win chance"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "Played in {spent}"
+msgstr "Played in {spent}"
+
+#. Button in Retry mistakes that ends on the result of the round
+#: src/routes/game/components/RetryBar.tsx
+msgid "Summary"
+msgstr "Summary"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "There is no blunder of yours to retry in this game."
+msgstr "There is no blunder of yours to retry in this game."
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "There is no mistake or blunder of yours to retry in this game."
+msgstr "There is no mistake or blunder of yours to retry in this game."
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "You found a better move in {found} of {total} positions, {first} at the first try."
+msgstr "You found a better move in {found} of {total} positions, {first} at the first try."
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "You found a better move in {found} of {total} positions."
+msgstr "You found a better move in {found} of {total} positions."
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "{missed, plural, one {Retry the one you missed} other {Retry the # you missed}}"
+msgstr "{missed, plural, one {Retry the one you missed} other {Retry the # you missed}}"
+
+#: src/routes/game/components/RetryBar.tsx
+msgid "{leftOut, plural, one {Retry the one mistake} other {Retry the # mistakes}}"
+msgstr "{leftOut, plural, one {Retry the one mistake} other {Retry the # mistakes}}"
 
 #: src/routes/game/components/RowMenu.tsx
 msgid "More for this game"
@@ -7437,11 +7648,6 @@ msgstr "Draw"
 msgid "Losses as black"
 msgstr "Losses as black"
 
-#: src/routes/games/savedFilters.ts
-#: src/routes/stats/BlundersPage.tsx
-msgid "Blunders"
-msgstr "Blunders"
-
 #: src/routes/import/AccountCard.tsx
 msgid "Walks the NDJSON archive from the last cursor. The first sync of a long account takes minutes."
 msgstr "Walks the NDJSON archive from the last cursor. The first sync of a long account takes minutes."
@@ -7876,10 +8082,6 @@ msgstr "Seen"
 #: src/routes/import/SyncHistory.tsx
 msgid "Imported"
 msgstr "Imported"
-
-#: src/routes/import/SyncHistory.tsx
-msgid "Skipped"
-msgstr "Skipped"
 
 #: src/routes/import/SyncHistory.tsx
 msgid "Deleted"

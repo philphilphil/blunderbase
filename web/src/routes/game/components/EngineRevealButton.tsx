@@ -35,6 +35,8 @@ export function EngineRevealButton({
   gameId,
   hidden,
   modeHidden,
+  variant = 'secondary',
+  onRevealed,
   className,
 }: {
   gameId: number
@@ -42,16 +44,23 @@ export function EngineRevealButton({
   hidden: boolean | undefined
   /** Whether ⇧E is on as well, so the tooltip can say the screen will stay quiet. */
   modeHidden: boolean
+  /**
+   * `default` where showing the engine is the next step rather than one tool among several:
+   * the end of a round of Retry mistakes, which closes itself through `onRevealed`.
+   */
+  variant?: 'secondary' | 'default'
+  onRevealed?: () => void
   className?: string
 }) {
   const { t } = useLingui()
   const reveal = useSetGameEngineHidden({
     onError: (error) => toast.error(error.message),
+    onSuccess: () => onRevealed?.(),
   })
   if (!hidden) return null
   return (
     <Button
-      variant="secondary"
+      variant={variant}
       size="sm"
       onClick={() => reveal.mutate({ gameId, hidden: false })}
       disabled={reveal.isPending}

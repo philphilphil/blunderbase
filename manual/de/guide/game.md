@@ -154,6 +154,53 @@ Linie dazuschreibst. `↵` spielt das Getippte, wenn das Feld noch auf mehr wart
 schließt es. Solange das Feld den Cursor hat, bewegen die Pfeiltasten den Cursor und nicht
 die Partie.
 
+## Die eigenen Fehler verbessern { #retry-your-mistakes }
+
+**Fehler verbessern** über der Zugliste, oder `R`, führt dich nacheinander zu jedem Fehler und
+jedem groben Patzer zurück, der dir in dieser Partie unterlaufen ist, und fragt nach etwas
+Besserem. Auf dem Telefon steht die Schaltfläche in der Leiste unter dem Brett. Das geht bei
+jeder analysierten Partie, in der du selbst gespielt hast, ob die Engine ausgeblendet ist oder
+nicht. Bei einer Partie, deren Urteil noch
+[zurückgehalten](#read-a-game-without-the-engine) wird, suchst du deine Fehler so, bevor sie
+dir jemand verrät.
+
+**Alle** und **Grobe Patzer** oben in der Leiste legen fest, wonach gefragt wird: nach allen
+Fehlern und groben Patzern oder nur nach den groben Patzern. Die Wahl gilt in diesem Browser
+auch für die nächste Partie. Du kannst sie mitten in der Runde ändern; was du schon gelöst hast,
+bleibt gelöst. Hat eine Partie Fehler, aber keinen groben Patzer, sagt die Leiste das und bietet
+dir für diese eine Partie die Fehler an.
+
+Auf dem Brett steht die Stellung vor dem Fehler, ein Pfeil zeigt den Zug, den du gespielt hast.
+Die Züge danach fehlen in der Liste, ebenso Bewertung, Engine, Maia und Verlauf. Auch eine
+Notiz oder eine Variante, die du dir zu dieser Stellung gemerkt hast, wartet so lange, denn oft
+steht die Lösung darin. Spiel einen Zug auf dem Brett oder tipp ihn mit `M`.
+
+Ein Zug zählt, wenn er weniger verschenkt als die Schwelle für **Ungenauigkeit** unter
+[Einstellungen › Analyse](settings.md#how-much-work-does-a-pass-do); die erste Wahl der Engine
+muss es also nicht sein. Ein Zug, der nicht zählt, geht zurück, und die Leiste sagt, wie viel
+Gewinnchance er gekostet hat. **Antwort zeigen** führt vor, was darauf gefolgt wäre; `Esc`
+bringt dich zur Aufgabe zurück. Hat die Analyse der Partie einen Zug nie betrachtet, rechnet
+die Engine ein paar Sekunden live. Kann keine Engine antworten, sagt die Leiste das, und der
+Versuch zählt nicht.
+
+- **Tipp** kreist die Figur ein, die ziehen sollte.
+- **Lösung zeigen** verrät den Zug.
+- **Überspringen** hebt den Fehler für später auf.
+
+Ein Zug, der zählt, bleibt auf dem Brett stehen, und `→` geht weiter in die Fortsetzung. Hast du
+einen Zug gefunden oder dir die Lösung zeigen lassen, stehen in der Leiste die beste Variante,
+deine und die aus der Partie. Zeigst du auf eine davon, erscheint die Vorschau so, wie du sie für
+die [Engine-Varianten](#engine-lines-and-the-preview) eingestellt hast; ein Klick auf einen Zug
+darin bringt das Brett dorthin. Darunter stehen die [Art des Fehlers](stats.md#what-kind-of-blunder), was er gekostet
+hat und wie lange du überlegt hast. **Erneut versuchen** fragt dieselbe Stellung noch einmal,
+**Weiter** geht zur nächsten. Die Zahlen oben in der Leiste sind die Fehler: grün für im ersten
+Versuch gefunden, gelb für später gefunden, ein Strich für gezeigt oder übersprungen. Ein Klick
+führt hin.
+
+Am Ende steht eine Liste, wie es bei jedem gelaufen ist; von dort kannst du die verpassten noch
+einmal angehen. **Stoppen**, oder `R`, beendet die Runde jederzeit. Gespeichert wird das
+Ergebnis nicht.
+
 ## Von einer Stellung aus üben { #practise-from-a-position }
 
 **Üben …** in der Leiste unter dem Brett, oder `P`, spielt die Stellung auf dem Brett gegen

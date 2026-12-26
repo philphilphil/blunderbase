@@ -320,6 +320,11 @@ function overlayShapes(replay: LineReplay, prefs: LinePreviewPrefs, startPly: nu
   return [...crosses, ...trails, ...ghosts]
 }
 
+/** Whether a wheel over a row has anywhere to step: only the modes that stand on a ply. */
+export function canStep(prefs: LinePreviewPrefs): boolean {
+  return prefs.row === 'play' || prefs.row === 'peek' || prefs.scrub
+}
+
 /** The transient position to show instead of the board's, or null to keep the real one. */
 export function previewFen(
   replay: LineReplay,

@@ -10,12 +10,7 @@ import { PickerSelect } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatNps, formatVariation, liveLineId, type StreamSessionApi } from '@/lib/analysis'
 import type { StreamEndReason, StreamLine } from '@/lib/api/types'
-import {
-  cachedReplay,
-  peekCaption,
-  peekFen,
-  type LinePreviewPrefs,
-} from '@/lib/board/linePreview'
+import { cachedReplay, canStep, peekCaption, peekFen } from '@/lib/board/linePreview'
 import { useLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
 import type { HoveredLine } from '@/lib/board/useLinePreview'
 import { formatNodes, formatScore } from '@/lib/chess/evaluation'
@@ -60,17 +55,6 @@ export interface InfiniteAnalysisPanelProps {
   /** Which way up the peek board is drawn — the surface's own board, not the engine's. */
   orientation?: 'white' | 'black'
   className?: string
-}
-
-/**
- * Wheel travel that counts as one step along a line — the same threshold the board and the
- * eval curve step the *game* by, because all three gestures land on the same page and a
- * wheel that moved one at a different speed would read as several different wheels.
- */
-
-/** Whether a wheel over a row has anywhere to step: only the modes that stand on a ply. */
-function canStep(prefs: LinePreviewPrefs): boolean {
-  return prefs.row === 'play' || prefs.row === 'peek' || prefs.scrub
 }
 
 /**
