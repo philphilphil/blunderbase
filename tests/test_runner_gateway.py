@@ -12,6 +12,7 @@ work, and leaving it running would only make the tests slower to read.
 
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Iterator
 from datetime import timedelta
@@ -547,12 +548,22 @@ def test_a_claim_in_flight_when_the_socket_goes_does_not_take_the_run_back(
     the run straight back out for a link that has gone — is one a loaded machine hits and a
     quick one does not. Slowing the claim to the width of the whole disconnect makes it the
     ordering every time.
+
+    The first claim after the dispatch is the slowest, and it is the socket's own: closing
+    the socket cancels the task it was made from, which must not end the round. Slower than
+    any claim started beside it, it lands last if anything went ahead without waiting.
     """
     real = analysis.claim_next_run
+    dispatched = threading.Event()
+    in_flight = threading.Lock()
 
     def slow_claim(session: Any, **kwargs: Any) -> Any:
-        time.sleep(SLOW_CLAIM_SECONDS)
-        return real(session, **kwargs)
+        last = dispatched.is_set() and in_flight.acquire(blocking=False)
+        time.sleep(SLOW_CLAIM_SECONDS * (2 if last else 1))
+        run = real(session, **kwargs)
+        if run is not None:
+            dispatched.set()
+        return run
 
     monkeypatch.setattr(analysis, "claim_next_run", slow_claim)
     _runner_id, token = register(settings)

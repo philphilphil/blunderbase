@@ -487,7 +487,22 @@ async def test_a_ping_is_answered_with_the_stamp_it_carried(tmp_path: Path) -> N
     assert pong == {"type": protocol.PONG, "t": 1756209600.5}
 
 
-async def test_a_run_is_computed_and_answered_with_its_evaluations(tmp_path: Path) -> None:
+async def test_a_run_is_computed_and_answered_with_its_evaluations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Progress doubles as the run's heartbeat, so it goes out while nothing has moved.
+
+    The search is held until a beat has been seen. A run that is over within one heartbeat
+    owes nobody any progress, and on a loaded machine this one sometimes was.
+    """
+    real = analysis.analyse_plan
+    beaten = threading.Event()
+
+    def held(*args: Any, **kwargs: Any) -> Any:
+        assert beaten.wait(10.0), "no beat went out while the search was held"
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(analysis, "analyse_plan", held)
     sockets = Sockets()
     client = scripted_client(tmp_path, sockets)
 
@@ -496,12 +511,13 @@ async def test_a_run_is_computed_and_answered_with_its_evaluations(tmp_path: Pat
         await socket.wait_for(protocol.HELLO)
         socket.push(welcome())
         socket.push(dispatch(12, "9f3c1a"))
+        beat = await socket.wait_for(protocol.RUN_PROGRESS)
+        beaten.set()
         answer = await socket.wait_for(protocol.RUN_COMPLETE)
 
+    assert (beat["run_id"], beat["attempt_token"], beat["done"]) == (12, "9f3c1a", 0)
     assert (answer["run_id"], answer["attempt_token"]) == (12, "9f3c1a")
     assert answer["evals"][0]["best_move_uci"] == "e2e4"
-    # Progress doubles as the run's heartbeat, so it goes out before the answer does.
-    assert socket.of_type(protocol.RUN_PROGRESS)
 
 
 async def test_a_fill_with_no_maia_to_ask_is_failed_rather_than_answered(tmp_path: Path) -> None:
