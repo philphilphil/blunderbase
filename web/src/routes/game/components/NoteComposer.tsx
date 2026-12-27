@@ -42,6 +42,8 @@ export interface NoteComposerProps {
   pinned?: readonly string[]
   onPin?: (sign: string) => void
   onSaveOwn?: (own: OwnSymbol[]) => void
+  /** Whether the two lists above are what is stored, rather than not read yet. */
+  symbolsLoaded?: boolean
   savingOwn?: boolean
   ownError?: Error | null
   onWrite: (patch: Partial<NoteContent>) => void
@@ -123,6 +125,7 @@ export function NoteComposer({
   pinned = [],
   onPin,
   onSaveOwn,
+  symbolsLoaded = true,
   savingOwn,
   ownError,
   onWrite,
@@ -244,8 +247,9 @@ export function NoteComposer({
     ...new Set([...pinned, ...content.symbols.filter((mark) => !QUICK_MARKS.includes(mark))]),
   ]
   const drawn = shapeSummary(content.shapes)
-  /** A tag is no note by itself, so it is not stored yet, and the row says so. */
+  /** Tags do not start a note, so on a new one they are not stored yet, and the row says so. */
   const looseTag =
+    content.id === null &&
     (tags.length > 0 || draft.trim().length > 0) &&
     !text.trim() &&
     content.symbols.length === 0 &&
@@ -529,6 +533,7 @@ export function NoteComposer({
           onPin={(mark) => onPin?.(mark)}
           onToggle={onToggleSymbol}
           onSaveOwn={(own) => onSaveOwn?.(own)}
+          loaded={symbolsLoaded}
           saving={savingOwn}
           error={ownError}
           onClose={() => setPicking(false)}

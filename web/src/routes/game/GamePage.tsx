@@ -1439,13 +1439,14 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const { mutateAsync: putOwn } = saveOwn
   const saveOwnSymbols = useCallback(
     (own: OwnSymbol[]) => {
+      // Each save replaces the whole list, so none goes out before the lists have been read.
+      if (!ownSymbols || !pinnedSymbols) return
       // Somebody who makes a sign means to use it, so a new one is pinned as well.
       const made = own.map((entry) => entry.sign).filter(
-        (sign) => !ownSymbols?.some((entry) => entry.sign === sign),
+        (sign) => !ownSymbols.some((entry) => entry.sign === sign),
       )
-      const held = pinnedSymbols ?? []
       const sent = putOwn(
-        made.length > 0 ? { own, pinned: [...held, ...made].slice(0, MAX_PINS) } : { own },
+        made.length > 0 ? { own, pinned: [...pinnedSymbols, ...made].slice(0, MAX_PINS) } : { own },
       )
       addingOwn.current = sent
       const done = () => {
@@ -1458,9 +1459,11 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const { mutate: putPins } = savePins
   const togglePin = useCallback(
     (sign: string) => {
-      const held = pinnedSymbols ?? []
+      if (!pinnedSymbols) return
       putPins({
-        pinned: held.includes(sign) ? held.filter((pin) => pin !== sign) : [...held, sign],
+        pinned: pinnedSymbols.includes(sign)
+          ? pinnedSymbols.filter((pin) => pin !== sign)
+          : [...pinnedSymbols, sign],
       })
     },
     [pinnedSymbols, putPins],
@@ -1484,7 +1487,6 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   /** The note is about the board as it stands, so its drawing belongs on it. */
   const noteAboutBoard =
     canNote && !noteHeldBack && !aboutPlayed && !practiceGame && target.kind !== 'game'
-  const noteOnBoard = noteBox && noteAboutBoard
   const notePlace = targetPlace(target)
   /**
    * Where the touch switch for drawing was turned on. It ends with the move it was for, and on
@@ -1493,6 +1495,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    */
   const [drawingAt, setDrawingAt] = useState<string | null>(null)
   const boxInSight = noteBox && (!mobile || mobileTab === (round ? 'retry' : 'notes'))
+  /** What is drawn now goes to the note. Only with the box in sight, or it is written unseen. */
+  const noteOnBoard = boxInSight && noteAboutBoard
   if (drawingAt !== null && (drawingAt !== notePlace || !boxInSight)) setDrawingAt(null)
 
   // What this page wrote stands in for the payload until the payload has been read again.
@@ -2349,9 +2353,10 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       note: canNote ? writePositionNote : undefined,
       // ⇧N: the same box, pointed at the game entire — what the Notes tab's *game* row does.
       gameNote: canNote ? writeGameNote : undefined,
-      // The marks on the box, in its order. Only on a move: a position is not good or bad.
+      // The marks on the box, in its order, while it is in sight. Only on a move: a position
+      // is not good or bad.
       mark:
-        noteBox && !noteHeldBack && targetHasMove(target)
+        boxInSight && !noteHeldBack && targetHasMove(target)
           ? (index) => toggleMark(QUICK_MARKS[index]!)
           : undefined,
       // Only while there is a line to leave: off one, Escape is the browser's again — and,
@@ -2994,8 +2999,11 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       pinned={pinnedSymbols}
       onPin={togglePin}
       onSaveOwn={saveOwnSymbols}
+      symbolsLoaded={noteSymbols.data !== undefined}
       savingOwn={saveOwn.isPending}
-      ownError={saveOwn.error ?? savePins.error}
+      ownError={
+        saveOwn.error ?? savePins.error ?? (noteSymbols.data ? null : noteSymbols.error)
+      }
       onWrite={writeNote}
       onToggleSymbol={toggleMark}
       onDelete={forgetNote}

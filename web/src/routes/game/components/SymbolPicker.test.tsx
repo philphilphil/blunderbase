@@ -95,6 +95,18 @@ describe('SymbolPicker', () => {
     expect(meaningField()).toHaveValue('')
   })
 
+  it('changes no list before the stored ones have been read, and still marks the move', async () => {
+    const { user, calls, onPin, onToggle } = setup({ own: [], pinned: [], loaded: false })
+    await user.type(signField(), 'E')
+    await user.type(meaningField(), 'Endgame{Enter}')
+    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled()
+    expect(calls).toEqual([])
+    expect(screen.getByRole('button', { name: 'Pin →' })).toBeDisabled()
+    expect(onPin).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Attack' }))
+    expect(onToggle).toHaveBeenCalledExactlyOnceWith('→')
+  })
+
   it('does not take a sign off the note by adding it', async () => {
     // Removed from the list earlier, and still on this note.
     const { user, calls } = setup({ symbols: ['E'] })

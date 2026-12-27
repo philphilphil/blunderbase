@@ -3300,6 +3300,21 @@ describe('the game view below md', () => {
     expect(screen.queryByRole('separator', { name: 'Moves column width' })).not.toBeInTheDocument()
   })
 
+  it('marks a move with 1 to 6 only while the note box is in sight', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole('tab', { name: 'Moves' })
+    const written = () => posted.filter((call) => call.url.endsWith('/notes'))
+    await user.keyboard('.{ArrowRight}')
+    await user.keyboard('5')
+    expect(written()).toEqual([])
+
+    await user.click(tab(/^Notes/))
+    await user.keyboard('5')
+    await waitFor(() => expect(written()).toHaveLength(1))
+    expect(written()[0]!.body).toMatchObject({ symbols: ['?'] })
+  })
+
   it('has the clock or evaluation switch behind the ⋯', async () => {
     const user = userEvent.setup()
     renderPage()

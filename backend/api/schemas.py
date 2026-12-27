@@ -1706,7 +1706,7 @@ class NoteCreate(Input):
 
 class NoteUpdate(Input):
     """What is left out stays as it was; an empty string or list clears it. Clearing the
-    last thing a note says is a 422: that is a DELETE."""
+    last thing on a note, its tags included, is a 422: that is a DELETE."""
 
     text: str | None = None
     tags: list[str] | None = None

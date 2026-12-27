@@ -12,7 +12,8 @@
  * been answered, by which time the note has an id. Until the game's own payload has caught up,
  * the entry is what the screen reads (`view`), which is why a press shows at once.
  *
- * A note with nothing left on it is deleted rather than stored empty. One that failed to save
+ * A note with nothing left on it is deleted rather than stored empty. Tags are something: a
+ * reader who empties the text to write it anew keeps them, and the note. One that failed to save
  * keeps what was written and says so; the next write on it sends everything again.
  *
  * Kept free of React and of the query client, so the order of things is testable with plain
@@ -53,6 +54,8 @@ interface Entry {
   place: string
   target: NoteTarget
   id: number | null
+  /** Whether the note's move is gone (`GameNote.stray`), when tags alone do not keep it. */
+  stray: boolean
   /** The note this place had until it was deleted; the payload may still carry it. */
   gone: number | null
   /** What the server holds, as last heard. */
@@ -77,7 +80,7 @@ const contentOf = (note: SavedNote | GameNote | null): NoteContent =>
       }
     : EMPTY
 
-/** Tags alone say nothing about a move, so they do not make a note. */
+/** Tags alone say nothing about a move, so they do not start a note. They do keep one. */
 export const isBlank = (content: NoteContent): boolean =>
   !content.text.trim() && content.symbols.length === 0 && content.shapes.length === 0
 
@@ -158,6 +161,7 @@ export class NoteWriter {
         place: targetPlace(target),
         target,
         id: note?.id ?? null,
+        stray: false,
         gone: null,
         base: contentOf(note),
         wanted: {},
@@ -176,6 +180,7 @@ export class NoteWriter {
       entry.base = base
     }
     entry.target = target
+    entry.stray = note?.stray ?? false
     entry.wanted = { ...entry.wanted, ...changed }
     entry.created = created
     this.changed()
@@ -225,7 +230,7 @@ export class NoteWriter {
     entry.error = null
     this.changed()
     try {
-      if (isBlank(full)) {
+      if (isBlank(full) && (full.tags.length === 0 || entry.stray)) {
         await this.api.remove(id!).catch((error: unknown) => {
           // Deleted somewhere else already, which is what was asked for.
           if (!isMissing(error)) throw error

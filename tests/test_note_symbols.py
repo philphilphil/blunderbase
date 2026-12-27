@@ -370,7 +370,7 @@ def test_a_rewrite_touches_only_what_it_names(session: Session, game: Game) -> N
 
 
 def test_clearing_the_last_thing_a_note_says_is_refused(session: Session, game: Game) -> None:
-    note = notes.save_note(session, "", ["plan"], game_id=game.id, ply=5, symbols=["!"])
+    note = notes.save_note(session, "", game_id=game.id, ply=5, symbols=["!"])
     with pytest.raises(ValueError, match="a note needs text"):
         notes.update_note(session, note.id, symbols=[])
     session.expire_all()
@@ -379,6 +379,41 @@ def test_clearing_the_last_thing_a_note_says_is_refused(session: Session, game: 
     notes.update_note(session, note.id, symbols=[], text="good")
     with pytest.raises(ValueError, match="a note needs text"):
         notes.update_note(session, note.id, text=" ")
+
+
+def test_a_note_whose_text_is_taken_away_keeps_its_tags(session: Session, game: Game) -> None:
+    note = notes.save_note(session, "the plan", ["endgame"], game_id=game.id, ply=5)
+    notes.update_note(session, note.id, text="")
+    assert (note.text, note.tags) == ("", ["endgame"])
+
+    # It is still there wherever its own game is read, and nowhere else.
+    assert [row["id"] for row in games_service.game_notes(session, game.id)] == [note.id]
+    assert games_service.note_counts(session, [game.id]) == {game.id: 1}
+    assert notes.search_notes(session, tags=["endgame"]) == [note]
+    assert notes.list_tags(session) == [{"tag": "endgame", "notes": 1}]
+    assert notes.search_notes(session, fen=notes.note_payload(session, note)["fen"]) == []
+    assert "#endgame" in exported(session, fmt="md")
+    assert "[endgame]" in exported(session)
+
+    with pytest.raises(ValueError, match="a note needs text"):
+        notes.update_note(session, note.id, tags=[])
+
+
+def test_a_note_of_tags_goes_with_its_line_and_cannot_be_made_of_a_stray(
+    session: Session, game: Game
+) -> None:
+    line = {"game_id": game.id, "base_ply": 3, "moves": ["d7d6"]}
+    bare = notes.save_note(session, "solid", ["plan"], line=line)
+    words = notes.save_note(session, "solid", ["plan"], line=line)
+    notes.update_note(session, bare.id, text="")
+    bare_id = bare.id
+    assert words.line_id is not None
+    notes.delete_line(session, words.line_id)
+    session.expire_all()
+
+    assert notes.get_note(session, bare_id) is None
+    with pytest.raises(ValueError, match="a note needs text"):
+        notes.update_note(session, words.id, text="")
 
 
 def test_a_note_without_a_move_or_a_position_cannot_be_given_what_needs_one(

@@ -35,8 +35,8 @@ export interface NoteEditorProps {
 /**
  * The box a note is rewritten in: its text, its tags, and the two ways out.
  *
- * A note with a sign or a drawing may be left without words, since those are still a note.
- * Neither is sent, so both stay as they are: they are put on and taken off where the board
+ * A note with a sign, a drawing or a tag may be left without words, since those keep it.
+ * Neither of the first two is sent, so both stay as they are: they are put on and taken off where the board
  * is, on the game's own page.
  */
 export function NoteEditor({ note, onDone, tagSuggestions = [] }: NoteEditorProps) {
@@ -46,7 +46,7 @@ export function NoteEditor({ note, onDone, tagSuggestions = [] }: NoteEditorProp
   const update = useUpdateNote()
 
   const trimmed = text.trim()
-  const savable = trimmed !== '' || hasMarks(note)
+  const savable = trimmed !== '' || hasMarks(note) || (tags.length > 0 && !note.stray)
 
   function save() {
     if (!savable) return

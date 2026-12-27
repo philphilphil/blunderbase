@@ -316,8 +316,8 @@ Das Feld nennt den Zug, um den es geht. Geht das Brett weiter, zeigt es, was du 
 geschrieben hast. Gespeichert wird mit **Enter**, mit einem Klick irgendwo anders und wenn du zu einem
 anderen Zug gehst, immer bei dem Zug, zu dem du geschrieben hast. Schlägt das Speichern fehl,
 sagt das Feld es und behält deinen Text; **Notiz speichern** versucht es noch einmal. Die
-Schlagwörter stehen unter dem Text, und der Papierkorb löscht die ganze Notiz samt Symbolen und
-Pfeilen. Bei einer Partie, die nicht in deiner Bibliothek ist, fehlt die Schaltfläche
+Schlagwörter stehen unter dem Text. Leerst du den Text, bleiben Symbole, Pfeile und Schlagwörter
+stehen; der Papierkorb löscht die ganze Notiz mit allem, was dazugehört. Bei einer Partie, die nicht in deiner Bibliothek ist, fehlt die Schaltfläche
 **Kommentieren**, und der Reiter **Notizen** erklärt, warum. Auf dem Handy musst du nichts
 einschalten: Das Feld steht oben im Reiter **Notizen**, und **Notiz** unter dem Brett bringt
 dich dorthin.

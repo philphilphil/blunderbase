@@ -111,7 +111,9 @@ function Written({
           {note.text}
         </p>
       ) : (
-        <p className="text-data text-dim">{wordless(note)}</p>
+        <p className="text-data text-dim">
+          {wordless(note) ?? note.tags.map((tag) => `#${tag}`).join(' ')}
+        </p>
       )}
       <div className="flex items-center gap-2">
         <Readout num>{relative(note.created_at)}</Readout>

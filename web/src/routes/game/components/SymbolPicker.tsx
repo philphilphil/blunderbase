@@ -21,6 +21,11 @@ export interface SymbolPickerProps {
   onPin: (sign: string) => void
   /** The owner's whole list, as it should be from now on. */
   onSaveOwn: (own: OwnSymbol[]) => void
+  /**
+   * Whether `own` and `pinned` are what is stored. A save replaces the whole list, so until
+   * they have been read, adding or pinning one would throw the others away.
+   */
+  loaded?: boolean
   saving?: boolean
   error?: Error | null
   onClose: () => void
@@ -122,6 +127,7 @@ export function SymbolPicker({
   pinned,
   onPin,
   onSaveOwn,
+  loaded = true,
   saving = false,
   error,
   onClose,
@@ -163,7 +169,7 @@ export function SymbolPicker({
   }
 
   function add() {
-    if (saving) return
+    if (saving || !loaded) return
     const entry = { sign: sign.trim(), meaning: meaning.trim() }
     const no = refusal(entry.sign, entry.meaning, own)
     setRefused(no)
@@ -261,6 +267,7 @@ export function SymbolPicker({
                 onToggle={onToggle}
                 pinned={pinned.includes(entry.sign)}
                 onPin={onPin}
+                pinnable={loaded}
               />
             ))}
           </Group>
@@ -300,7 +307,7 @@ export function SymbolPicker({
             type="button"
             variant="secondary"
             size="sm"
-            disabled={saving}
+            disabled={saving || !loaded}
             onClick={add}
             className="max-md:h-9"
           >
@@ -342,6 +349,7 @@ function Entry({
   onToggle,
   pinned,
   onPin,
+  pinnable = true,
   onRemove,
   removing,
 }: {
@@ -351,6 +359,7 @@ function Entry({
   onToggle: (sign: string) => void
   pinned: boolean
   onPin: (sign: string) => void
+  pinnable?: boolean
   onRemove?: () => void
   removing?: boolean
 }) {
@@ -373,6 +382,7 @@ function Entry({
         <span className="truncate">{meaning}</span>
       </ButtonGroupItem>
       <ButtonGroupItem
+        disabled={!pinnable}
         aria-label={pinned ? t`Unpin ${sign}` : t`Pin ${sign}`}
         title={pinned ? t`Take ${sign} out of the row` : t`Keep ${sign} in the row`}
         onClick={() => onPin(sign)}

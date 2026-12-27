@@ -518,15 +518,21 @@ function NoteList({
 /**
  * What a note says: its text with what was drawn under it, or, where there is no text, what
  * it holds instead. The drawing is counted because the board is not in the row; the signs
- * are spelled out only when there is nothing else, since they already stand by the label.
+ * are spelled out only when there is nothing else, since they already stand by the label. The
+ * tags are what is left of a note whose text was taken away.
  */
 function NoteWords({ row }: { row: NoteRow }) {
-  const { text, symbols, shapes } = row.note
+  const { text, symbols, shapes, tags } = row.note
   const drawn = shapeSummary(shapes)
   if (text.trim() === '') {
     return (
       <span className="line-clamp-2 min-w-0 flex-1 text-data text-dim">
-        {drawn ?? <Meanings symbols={symbols ?? []} />}
+        {drawn ??
+          (symbols?.length ? (
+            <Meanings symbols={symbols} />
+          ) : (
+            (tags ?? []).map((tag) => `#${tag}`).join(' ')
+          ))}
       </span>
     )
   }

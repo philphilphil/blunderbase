@@ -175,7 +175,7 @@ def delete_line(session: Session, line_id: int) -> bool:
     `ply` now reads against the game, which played another one there. Decided here because
     only here are both moves still known — a line that transposes back into the game stands
     in the game's position with a different last move. A note that was nothing but symbols
-    has nothing left to say and goes with the line.
+    or tags has nothing left to say and goes with the line.
     """
     line = session.get(Line, int(line_id))
     if line is None:
@@ -183,9 +183,10 @@ def delete_line(session: Session, line_id: int) -> bool:
     payload = line_payload(session, line)
     emptied: list[int] = []
     for note in list(line.notes):
-        if not note.symbols or _is_game_move(line, payload["moves"], note.ply):
+        if _is_game_move(line, payload["moves"], note.ply):
             continue
-        note.symbols = []
+        if note.symbols:
+            note.symbols = []
         if not note.text and not note.shapes:
             emptied.append(note.id)
             session.delete(note)
@@ -293,7 +294,8 @@ def save_note(
     `ply` after a move of it. `shapes` are drawn on a position, so they need one. With
     either, a `ply` of a game or a line decides the note's position whatever `fen` says: a
     note standing at one move and drawn on another board would be a stray from birth
-    (`strays`). Either is enough without text; tags alone are not a note.
+    (`strays`). Either is enough without text; tags alone do not start a note, though they
+    keep one whose text is taken away (`update_note`).
     """
     body = text_body.strip()
     marks = note_symbols.clean_symbols(session, symbols)
@@ -541,9 +543,11 @@ def update_note(
 ) -> Note:
     """Rewrite any part of a note. `updated_at` moves; `created_at` does not.
 
-    What is None stays as it was; an empty value clears it. Clearing the last thing the note
-    says is refused, because that is deleting it and there is a call for that. Everything is
-    checked before anything is assigned, so a refused rewrite leaves the row alone.
+    What is None stays as it was; an empty value clears it. Clearing the last thing on the
+    note is refused, because that is deleting it and there is a call for that. Its tags count
+    here: somebody who empties the text to write it anew has not thrown the note away.
+    Everything is checked before anything is assigned, so a refused rewrite leaves the row
+    alone.
 
     A note whose move is gone (`strays`) keeps its text open to editing and takes no new
     symbols or shapes: they would be stored and shown nowhere on its game.
@@ -567,16 +571,16 @@ def update_note(
         raise ValueError(SYMBOLS_NEED_A_MOVE)
     if shapes and note.position_id is None:
         raise ValueError(SHAPES_NEED_A_POSITION)
-    # Not asked of a change of tags alone, which takes nothing away. A stray's symbols are
-    # shown nowhere, so they are not something it still says.
-    rewritten = text is not None or symbols is not None or shapes is not None
-    if rewritten and not (body or drawn or (marks and not stray)):
+    labels = list(note.tags or ()) if tags is None else normalize_tags(tags)
+    # A stray without words or a drawing is shown nowhere (`_says_something`), so its symbols
+    # and tags do not keep it.
+    if not (body or drawn or ((marks or labels) and not stray)):
         raise ValueError(EMPTY_NOTE)
 
     if text is not None:
         note.text = body
     if tags is not None:
-        note.tags = normalize_tags(tags)
+        note.tags = labels
     if symbols is not None:
         note.symbols = marks
     if shapes is not None:
@@ -806,9 +810,9 @@ def strays(session: Session, notes: Sequence[Note]) -> set[int]:
 def shows_on_its_game() -> ColumnElement[bool]:
     """The notes a game's own page lists, for a count beside the game to agree with it.
 
-    Words always; symbols and drawings only while the game has the board they were put on.
+    Words always; the rest only while the game has the board it was put on.
     """
-    marked = or_(_has(Note.symbols), _has(Note.shapes))
+    marked = or_(_has(Note.symbols), _has(Note.shapes), _has(Note.tags))
     return or_(Note.text != "", and_(marked, _is_in_place()))
 
 
@@ -816,8 +820,9 @@ def says_something_anywhere() -> ColumnElement[bool]:
     """The notes worth showing where only the position is shared: ones with text or a drawing.
 
     A note that is only symbols judges a move of its own game and says nothing in another
-    game, the explorer or the Board. Every list and every count at a position asks this, so
-    that a count and the list behind it cannot disagree.
+    game, the explorer or the Board, and one that is only tags has nothing there to read.
+    Every list and every count at a position asks this, so that a count and the list behind
+    it cannot disagree.
     """
     return or_(Note.text != "", _has(Note.shapes))
 
@@ -951,8 +956,9 @@ def _is_in_place() -> ColumnElement[bool]:
 
 
 def _says_something() -> ColumnElement[bool]:
-    """The notes with anything to show at all: not the ones whose only symbols are hidden."""
-    return or_(says_something_anywhere(), and_(_has(Note.symbols), _is_in_place()))
+    """The notes with anything to show at all: symbols and tags alone only where the move is."""
+    kept = or_(_has(Note.symbols), _has(Note.tags))
+    return or_(says_something_anywhere(), and_(kept, _is_in_place()))
 
 
 def _has(marks: Any) -> ColumnElement[bool]:
@@ -1170,7 +1176,8 @@ def _grouped(
     positions: list[Note] = []
     free: list[Note] = []
     for note in notes:
-        if not note.text and not note.shapes and (note.id in gone or not note.symbols):
+        kept = (note.symbols or note.tags) and note.id not in gone
+        if not (note.text or note.shapes or kept):
             continue
         game = note.game
         if note.shapes and note.line_id is None and (note.id in gone or note.ply is None):

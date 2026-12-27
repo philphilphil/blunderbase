@@ -154,6 +154,26 @@ describe('NoteWriter', () => {
     expect(api.save).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps a note and its tags when only the text is taken away', async () => {
+    const { api, answer } = server()
+    const writer = writerOn(api)
+    const stored = note({ text: 'Plan: b4-b5', tags: ['endgame'] })
+    writer.write(TARGET, stored, { text: '', tags: ['endgame'] })
+    expect(api.update).toHaveBeenCalledExactlyOnceWith(77, { text: '' })
+    await answer()
+    expect(api.remove).not.toHaveBeenCalled()
+    // The bin takes the tags as well, and with them the note.
+    writer.clear(TARGET, note({ tags: ['endgame'], updated_at: '2026-12-28T10:00:00Z' }))
+    expect(api.remove).toHaveBeenCalledExactlyOnceWith(77)
+  })
+
+  it('deletes an emptied note whose move is gone, tags or not', () => {
+    const { api } = server()
+    const writer = writerOn(api)
+    writer.write(TARGET, note({ text: 'solid', tags: ['plan'], stray: true }), { text: '' })
+    expect(api.remove).toHaveBeenCalledExactlyOnceWith(77)
+  })
+
   it('holds a tag back until there is something to tag', () => {
     const { api } = server()
     const writer = writerOn(api)

@@ -484,6 +484,7 @@ describe('NotesPage', () => {
 
   it('will not save a note emptied of everything', async () => {
     const user = userEvent.setup()
+    listed = [{ ...NOTES[1]!, tags: [] }]
     draw()
     await screen.findByText('Loose thought about rook endings.')
     const card = within(document.querySelector<HTMLElement>('[data-note-id="2"]')!)
