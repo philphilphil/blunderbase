@@ -511,7 +511,7 @@
         <p style="margin-top:0">A single app for macOS and Windows with the backend inside. No terminal, no container, no account. Your library lives in the normal application-data folder. Point it at a Stockfish on your machine, or let the browser's WebAssembly build do the work.</p>
         <!--
           The installers carry the version in their names, so a fixed URL cannot point at
-          them; `__BB_VERSION__` is filled in by scripts/site.sh from pyproject.toml when the
+          them; `__BB_VERSION__` is filled in by scripts/site.sh from site/version when the
           page is assembled, which `make release` moves and the push then republishes. Two
           buttons rather than one: the pair is what says, without a sentence, that there is
           a build for the machine you are on.

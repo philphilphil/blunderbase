@@ -17,11 +17,12 @@ out="${1:-$root/site/dist}"
 
 # The download buttons link the installers by name, and the names carry the version
 # (scripts/publish.sh uploads them that way), so the version has to be written into the
-# page. It is read from pyproject.toml, the manifest `make release` moves, anchored to the
-# [project] table because the file has other `version =` keys under other tables. The push
-# of a release commit is what rebuilds the site, so the buttons move with the version.
-version=$(perl -0ne 'print $1 if /\[project\][^\[]*\nversion = "([^"]*)"/' "$root/pyproject.toml")
-[ -n "$version" ] || { echo "site: could not read the version from pyproject.toml" >&2; exit 1; }
+# page. It is read from `site/version`, which `make release` moves with the manifests. The
+# file is there rather than the number being read from pyproject.toml because Cloudflare
+# builds the site only for a push that touches the site itself: a release commit without a
+# change under `site/` built nothing, and the buttons stayed on the release before.
+version=$(cat "$root/site/version")
+[ -n "$version" ] || { echo "site: site/version is empty" >&2; exit 1; }
 
 rm -rf "$out"
 mkdir -p "$out/assets" "$out/de"

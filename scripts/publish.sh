@@ -40,7 +40,7 @@ changelog_section() {
 # renamed to carry the version and the platform in one readable name — a file that says
 # which Blunderbase it is once it is sitting in somebody's Downloads folder, and does not
 # collide with the last one they kept. The site's download buttons link these names
-# directly: scripts/site.sh writes the version from pyproject.toml into the page, and the
+# directly: scripts/site.sh writes the version from site/version into the page, and the
 # push below is what rebuilds blunderbase.org, so the two names here and the two URLs
 # there have to agree. The name is built from the tag, and the file it is built from is
 # found by version, so a stale build from the last release cannot ride along under this

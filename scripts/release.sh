@@ -8,8 +8,10 @@
 #   $@      the `vX.Y.Z` goals make swallowed, zero or one of them
 #
 # The number lives in the backend, web, and desktop package manifests. Their lockfiles
-# restate it. Everything else reads one of those: the backend via importlib.metadata, the
-# sidebar footer via Vite's `define`, and the native About dialog via Cargo.
+# restate it, and `site/version` does for the download buttons on blunderbase.org, whose build
+# runs only for a push that touches `site/`. Everything else reads one of those: the backend
+# via importlib.metadata, the sidebar footer via Vite's `define`, and the native About dialog
+# via Cargo.
 #
 # CHANGELOG.md is written by hand before cutting a version (see CLAUDE.md), not here.
 #
@@ -78,6 +80,10 @@ read_desktop_lock_version() {
 	perl -0ne 'print $1 if /\[\[package\]\]\nname = "blunderbase-desktop"\nversion = "([^"]*)"/' desktop/src-tauri/Cargo.lock
 }
 
+read_site_version() {
+	cat site/version
+}
+
 write_versions() {
 	BB_VERSION="$version" perl -0pi \
 		-e 's/(\[project\][^\[]*\nversion = ")[^"]*(")/$1$ENV{BB_VERSION}$2/' pyproject.toml
@@ -91,6 +97,7 @@ write_versions() {
 		-e 's/^(  "version": ")[^"]*(")/$1$ENV{BB_VERSION}$2/' desktop/src-tauri/tauri.conf.json
 	BB_VERSION="$version" perl -0pi \
 		-e 's/(\[\[package\]\]\nname = "blunderbase-desktop"\nversion = ")[^"]*(")/$1$ENV{BB_VERSION}$2/' desktop/src-tauri/Cargo.lock
+	echo "$version" >site/version
 	# A regex that silently matched nothing would otherwise tag an unmoved version.
 	[ "$(read_py_version)" = "$version" ] || die "pyproject.toml's version key did not move"
 	[ "$(read_web_version)" = "$version" ] || die "web/package.json's version key did not move"
@@ -111,6 +118,7 @@ was_desktop=$(read_desktop_version)
 was_desktop_cargo=$(read_desktop_cargo_version)
 was_desktop_tauri=$(read_desktop_tauri_version)
 was_desktop_lock=$(read_desktop_lock_version)
+was_site=$(read_site_version)
 
 if [ -n "${BB_DRY:-}" ]; then
 	echo "release: dry run for $tag — nothing written"
@@ -120,6 +128,7 @@ if [ -n "${BB_DRY:-}" ]; then
 	echo "  desktop/src-tauri/Cargo.toml    $was_desktop_cargo -> $version"
 	echo "  desktop/src-tauri/tauri.conf.json $was_desktop_tauri -> $version"
 	echo "  desktop/src-tauri/Cargo.lock      $was_desktop_lock -> $version"
+	echo "  site/version      $was_site -> $version"
 	echo "  uv.lock           relocked"
 	echo "  git commit -m \"chore: release $tag\" && git tag -a $tag"
 	exit 0
@@ -128,7 +137,7 @@ fi
 write_versions
 git add pyproject.toml web/package.json uv.lock desktop/package.json \
 	desktop/src-tauri/Cargo.toml desktop/src-tauri/Cargo.lock \
-	desktop/src-tauri/tauri.conf.json
+	desktop/src-tauri/tauri.conf.json site/version
 if git diff --cached --quiet; then
 	echo "release: already at $version; tagging the commit that set it"
 else

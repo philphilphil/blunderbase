@@ -143,9 +143,10 @@ make release v=0.2.0        # bump, commit, tag
 make release v=0.2.0 DRY=1  # print what that would do, change nothing
 ```
 
-The version lives in two places, `pyproject.toml` and `web/package.json`, and the target
-moves both plus `uv.lock` in one `chore: release vX.Y.Z` commit, then adds an annotated
-`vX.Y.Z` tag. Everything else reads one of those two: `blunderbase --version` via
+The version lives in `pyproject.toml`, `web/package.json`, the desktop manifests and
+`site/version`, and the target moves them all plus the lockfiles in one
+`chore: release vX.Y.Z` commit, then adds an annotated `vX.Y.Z` tag. Everything else reads
+one of those: `blunderbase --version` via
 `importlib.metadata`, the sidebar footer via Vite's `define`.
 
 It refuses to run on a dirty tree, off `main`, on a version that is not `X.Y.Z`
@@ -161,11 +162,13 @@ GitHub release and uploads the desktop installers `make desktop` left under `des
 as `Blunderbase-<version>-macOS-arm64.dmg` and `Blunderbase-<version>-Windows-x64-setup.exe`.
 The version is in the name so a downloaded file still says which Blunderbase it is, and does
 not collide with the last one somebody kept. blunderbase.org's two download buttons link
-those names directly: `scripts/site.sh` writes the version from `pyproject.toml` into the
+those names directly: `scripts/site.sh` writes the version from `site/version` into the
 page (the `__BB_VERSION__` placeholder in `site/index.html` and `site/de/index.html`, in the
 download buttons and in the JSON-LD block the two pages keep in step), and
 the push of the release commit is what rebuilds the site, so the buttons move with every
-release without anyone editing the page. They point at nothing for the few minutes between
+release without anyone editing the page. Cloudflare builds it only for a push that touches
+`site/`, `scripts/site.sh`, the screenshots or the brand assets, which is why the version
+has a file of its own there. They point at nothing for the few minutes between
 that push and the upload at the end of `make publish`. `/changelog` on the site is a
 redirect to `CHANGELOG.md` on GitHub, declared in `site/_redirects`.
 Publishing refuses to run without both installers for the version being released unless
