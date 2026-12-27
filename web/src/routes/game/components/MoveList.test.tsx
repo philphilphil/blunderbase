@@ -1,7 +1,9 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { queryKeys } from '@/lib/api/keys'
 import type { MoveRow } from '@/lib/api/types'
 
 import { pairMoves } from '../gameModel'
@@ -23,6 +25,12 @@ function renderList(moves: MoveRow[], props: Partial<Parameters<typeof MoveList>
   const onSelectPly = vi.fn()
   const onSelectVariationMove = vi.fn()
   const onSelectKeptMove = vi.fn()
+  // A move's signs ask what the owner's own ones mean.
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
+  client.setQueryData(queryKeys.noteSymbols(), {
+    own: [{ sign: '★', meaning: 'Look at again' }],
+    used: [],
+  })
   const view = render(
     <MoveList
       pairs={pairMoves(moves)}
@@ -35,6 +43,11 @@ function renderList(moves: MoveRow[], props: Partial<Parameters<typeof MoveList>
       onSelectKeptMove={onSelectKeptMove}
       {...props}
     />,
+    {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
   )
   return { onSelectPly, onSelectVariationMove, onSelectKeptMove, ...view }
 }
@@ -572,5 +585,83 @@ describe('MoveList', () => {
     const line = within(screen.getByTestId('kept-variation'))
     expect(line.getByRole('button', { name: /d4/ })).toHaveAttribute('title', 'The Caro-Kann plan.')
     expect(line.getByRole('button', { name: 'c6' })).not.toHaveAttribute('title')
+  })
+
+  describe('the owner’s signs', () => {
+    const cellOf = (san: string) => screen.getByText(san).closest('button')!
+    const blunder = { classification: 'blunder' as const, clock: 95 }
+
+    it('puts the owner’s verdict in the engine’s place, colour and all', () => {
+      renderList([move(0, 'e4'), move(1, 'Qb6', blunder)], {
+        moveSymbols: new Map([[1, ['★', '?']]]),
+      })
+      expect(cellOf('Qb6')).toHaveTextContent('Qb6?★1:35')
+      expect(screen.getByRole('img', { name: 'Mistake, Look at again' })).toBeInTheDocument()
+      expect(screen.queryByLabelText('blunder')).not.toBeInTheDocument()
+      expect(screen.getByText('Qb6')).not.toHaveClass('text-blunder')
+      // The colour of the word, whoever said it, on the move and on the mark.
+      expect(screen.getByText('Qb6')).toHaveClass('text-mistake')
+      expect(screen.getByText('?')).toHaveClass('text-mistake')
+      expect(screen.getByText('★')).toHaveClass('text-dim')
+    })
+
+    it('leaves a move plain that the owner calls good, whatever the engine says', () => {
+      renderList([move(0, 'e4'), move(1, 'Qb6', blunder)], {
+        moveSymbols: new Map([[1, ['!']]]),
+      })
+      expect(screen.getByText('Qb6')).not.toHaveClass('text-blunder')
+      expect(screen.getByText('Qb6')).not.toHaveClass('font-medium')
+    })
+
+    it('stands any other sign beside the engine’s mark', () => {
+      renderList([move(0, 'e4'), move(1, 'Qb6', blunder)], {
+        moveSymbols: new Map([[1, ['→']]]),
+      })
+      expect(cellOf('Qb6')).toHaveTextContent('Qb6??→1:35')
+      expect(screen.getByText('Qb6')).toHaveClass('text-blunder')
+    })
+
+    it('draws three of them and counts the rest', () => {
+      renderList([move(0, 'e4')], { moveSymbols: new Map([[0, ['!', '=', '→', '⊕', '★']]]) })
+      expect(cellOf('e4')).toHaveTextContent('e4!=→+2')
+    })
+
+    it('draws no note icon and no tooltip for a note without words', () => {
+      renderList([move(0, 'e4'), move(1, 'd5')], {
+        moveSymbols: new Map([[0, ['!']]]),
+        notedMoves: new Map([
+          [0, ['']],
+          [1, ['', 'Too slow here.']],
+        ]),
+      })
+      expect(cellOf('e4').querySelector('svg')).toBeNull()
+      expect(cellOf('e4')).not.toHaveAttribute('title')
+      expect(cellOf('d5').querySelector('svg')).not.toBeNull()
+      expect(cellOf('d5')).toHaveAttribute('title', 'Too slow here.')
+    })
+
+    it('draws them on a line’s moves, with the icon only where there are words', () => {
+      renderList([move(0, 'e4'), move(1, 'd5')], {
+        variations: [
+          {
+            id: null,
+            lineId: 7,
+            base: 1,
+            sans: ['c6', 'd4', 'd5'],
+            cursor: null,
+            noted: [0, 1],
+            noteTexts: new Map([
+              [0, ['']],
+              [1, ['The Caro-Kann plan.']],
+            ]),
+            symbols: new Map([[0, ['!', '⇆', '★']]]),
+          },
+        ],
+      })
+      const [c6, d4] = within(screen.getByTestId('kept-variation')).getAllByRole('button')
+      expect(c6).toHaveTextContent('c6!⇆★')
+      expect(c6!.querySelector('svg')).toBeNull()
+      expect(d4!.querySelector('svg')).not.toBeNull()
+    })
   })
 })

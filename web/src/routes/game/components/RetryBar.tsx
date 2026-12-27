@@ -36,6 +36,7 @@ import { Readout } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ROW } from '@/components/ui/row'
 import { Segmented } from '@/components/ui/segmented'
+import { Switch } from '@/components/ui/switch'
 import { sanLine } from '@/lib/analysis'
 import { cachedReplay, canStep, peekCaption, peekFen } from '@/lib/board/linePreview'
 import { useLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
@@ -99,6 +100,11 @@ export interface RetryBarProps {
   onMissedAgain: () => void
   /** Ask about every mistake, or the blunders alone, from here on. */
   onOnly: (only: RetryOnly) => void
+  /** The note box is there while the round is on, with what the reader has written. */
+  notes: boolean
+  onNotes: (on: boolean) => void
+  /** What is written on the game's moves, by move index; empty for a note without words. */
+  written: ReadonlyMap<number, string>
   /** Ask about the mistakes too, in this one round: it has no blunder to ask about. */
   onIncludeMistakes: () => void
   onStop: () => void
@@ -123,7 +129,7 @@ export interface RetryBarProps {
 }
 
 export function RetryBar(props: RetryBarProps) {
-  const { round, fen, onOpen, onOnly, onStop, className } = props
+  const { round, fen, onOpen, onOnly, notes, onNotes, onStop, className } = props
   const { t } = useLingui()
   const mistake = currentMistake(round)
   const asked = askedIndices(round)
@@ -186,6 +192,12 @@ export function RetryBar(props: RetryBarProps) {
             ]}
           />
         ) : null}
+        <Switch
+          checked={notes}
+          onCheckedChange={onNotes}
+          label={t`Notes`}
+          title={t`Show the note box and your notes while you retry`}
+        />
         <Button
           variant="secondary"
           size="xs"
@@ -696,6 +708,7 @@ function Summary({
   onOpen,
   onMissedAgain,
   onIncludeMistakes,
+  written,
   finish,
 }: RetryBarProps) {
   const { i18n } = useLingui()
@@ -706,6 +719,7 @@ function Summary({
   const missed = missedIndices(round).length
   /** Only blunders were asked for, and this game has mistakes alone. */
   const leftOut = total === 0 ? round.mistakes.length : 0
+  const noted = askedIndices(round).filter((index) => written.has(round.mistakes[index]!.ply)).length
 
   return (
     <div className={BODY}>
@@ -724,6 +738,12 @@ function Summary({
           </Trans>
         )}
       </p>
+
+      {noted > 0 ? (
+        <p className="text-data text-dim">
+          <Trans>You wrote a note on {noted}.</Trans>
+        </p>
+      ) : null}
 
       {total > 0 ? (
         <div className="flex max-h-56 min-h-0 flex-col overflow-y-auto">
@@ -751,8 +771,9 @@ function Summary({
                   {notate(mistake.san)}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-soft">
-                  {/* A skipped mistake has not been answered, so its kind is still a hint. */}
-                  {outcome === 'skipped' ? null : errorKindLabel(mistake.kind, i18n)}
+                  {/* The reader's own words say more than the kind does. A skipped mistake has not been answered, so its kind is still a hint. */}
+                  {written.get(mistake.ply) ||
+                    (outcome === 'skipped' ? null : errorKindLabel(mistake.kind, i18n))}
                 </span>
                 <span className="flex-none text-dim">{label(outcome)}</span>
               </button>

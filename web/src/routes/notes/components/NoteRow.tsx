@@ -28,9 +28,12 @@ import { ArrowUpRight, ChevronRight, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
+import { shapeSummary } from '@/components/notes/shapeSummary'
+import { SymbolMarks } from '@/components/notes/SymbolMarks'
 import { Readout } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { COLUMN_HEAD, ROW } from '@/components/ui/row'
+import { useNoteSymbols } from '@/lib/api/queries'
 import type { NoteResponse } from '@/lib/api/types'
 import { useRowContextMenu } from '@/lib/desktop/nativeMenu'
 import { useDateFormat, writeDateTime } from '@/lib/i18n/dateFormat'
@@ -155,7 +158,11 @@ export function NoteRow({
   const move = originLabel(note)
   const game = note.game
   const when = writeDateTime(new Date(note.created_at), dateFormat)
-  const line = oneLine(note, 400)
+  const own = useNoteSymbols().data?.own
+  const line = oneLine(note, 400, own)
+  // A note without words already says its drawings in the line itself.
+  const worded = note.text.trim() !== ''
+  const drawn = worded ? shapeSummary(note.shapes) : null
 
   // The row's right-click menu in the desktop app: what the row itself offers — open it in
   // place, rewrite, forget, go where it was written, narrow to the opponent. An open row
@@ -209,8 +216,9 @@ export function NoteRow({
               className={cn('size-3 flex-none text-faint transition-transform', open && 'rotate-90')}
               aria-hidden
             />
-            <span className="truncate">{line}</span>
+            <span className={cn('truncate', !worded && 'text-dim')}>{line}</span>
           </button>
+          {drawn ? <span className="flex-none text-label text-dim">{drawn}</span> : null}
           {note.tags.length ? (
             <span className="flex h-5 max-w-[45%] flex-none flex-wrap gap-1 overflow-hidden">
               {note.tags.map((tag) => (
@@ -226,6 +234,8 @@ export function NoteRow({
           {move ? (
             <span className="truncate font-mono text-label tabular text-soft-2">{move}</span>
           ) : null}
+          {/* The column is narrow: three signs, and the hover names every one. */}
+          <SymbolMarks symbols={note.symbols} max={3} className="text-label" />
         </span>
 
         <span className="flex min-w-0 items-center gap-1.5">

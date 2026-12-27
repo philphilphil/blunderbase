@@ -179,6 +179,13 @@ describe('MoveTreeTable', () => {
     expect(screen.queryByText('2 blunders from here')).not.toBeInTheDocument()
   })
 
+  it('says what was drawn where a note has no words', () => {
+    const note = { id: 12, text: '', shapes: [{ orig: 'e2', dest: 'e4', brush: 'green' }] }
+    const tree = { ...TREE, moves: [{ ...TREE.moves[0]!, note }] } as unknown as ExplorerResponse
+    render(<MoveTreeTable tree={tree} ply={1} loading={false} onPlay={vi.fn()} />)
+    expect(screen.getByText('1 arrow')).toBeInTheDocument()
+  })
+
   it('leaves the Note column empty on a continuation nobody has written about', () => {
     render(<MoveTreeTable tree={TREE} ply={1} loading={false} onPlay={vi.fn()} />)
     // Nf3 carries a null note: its opening name shows and its Note cell says nothing at

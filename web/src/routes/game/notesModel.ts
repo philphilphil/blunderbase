@@ -17,6 +17,7 @@ import { t } from '@lingui/core/macro'
 
 import type { LineResponse, MoveRow, NoteSource } from '@/lib/api/types'
 import { notateEnglish, type Notate } from '@/lib/chess/notation'
+import { sortSymbols } from '@/lib/chess/noteSymbols'
 import { explorerHref, gameHref, gameLabel } from '@/routes/notes/presentation'
 
 import { movesOffset, plyLabel, type GameNote } from './gameModel'
@@ -362,6 +363,55 @@ export function noteTarget(input: {
   }
 }
 
+/**
+ * The place a target names, as one string: which move of which line of which game (the page
+ * stays mounted from one game to the next), and nothing about how far
+ * the walk goes on. `targetKey` below also changes when the line grows past the board, which
+ * is right for "has the reader moved" and wrong for "is this the same note".
+ */
+export function targetPlace(target: NoteTarget): string {
+  const { line, ply } = target
+  const walked = line && ply !== null ? line.moves.slice(0, ply - line.base_ply).join(',') : ''
+  return `${target.gameId}:${target.kind}:${ply}:${line ? `${line.base_ply}/${walked}` : ''}`
+}
+
+/** Whether a target names a move, which is what a symbol is put on. */
+export function targetHasMove(target: NoteTarget): boolean {
+  return target.ply !== null && target.ply > (target.line?.base_ply ?? 0)
+}
+
+/** The signs on the game's own moves, by move index: what the move list draws after each. */
+export function moveSymbolIndices(
+  notes: readonly GameNote[],
+  lines: readonly LineResponse[],
+): Map<number, string[]> {
+  const signs = new Map<number, string[]>()
+  for (const note of notes) {
+    if (note.scope === 'position' || !note.symbols?.length) continue
+    const anchor = noteAnchor(note, lines)
+    if (anchor.kind !== 'mainline' || anchor.count <= 0) continue
+    signs.set(anchor.count - 1, sortSymbols([...(signs.get(anchor.count - 1) ?? []), ...note.symbols]))
+  }
+  return signs
+}
+
+/** The same for the moves of the kept lines, keyed by line id and then by index into it. */
+export function lineSymbolIndices(
+  lines: readonly LineResponse[],
+): Map<number, Map<number, string[]>> {
+  const byLine = new Map<number, Map<number, string[]>>()
+  for (const line of lines) {
+    const signs = new Map<number, string[]>()
+    for (const note of line.notes ?? []) {
+      const index = typeof note.ply === 'number' ? note.ply - line.base_ply - 1 : -1
+      if (index < 0 || !note.symbols?.length) continue
+      signs.set(index, sortSymbols([...(signs.get(index) ?? []), ...note.symbols]))
+    }
+    if (signs.size > 0) byLine.set(line.id, signs)
+  }
+  return byLine
+}
+
 // --- editing one ----------------------------------------------------------
 
 /**
@@ -431,6 +481,9 @@ function anchoredAt(
  * to a position means. `preferId` overrides that for the one case where the reader named a
  * note rather than a position — picking it out of the Notes tab — and is ignored the moment
  * that note is not on this target any more, so a stale id is harmless.
+ *
+ * A stray (`GameNote.stray`) is only ever picked by name. It counts to this ply but was
+ * written on another move, so a mark pressed here would go onto a remark about that one.
  */
 export function noteAtTarget(input: {
   target: NoteTarget
@@ -443,7 +496,10 @@ export function noteAtTarget(input: {
 }): GameNote | null {
   const { target, notes, lines, lineId = null, preferId = null } = input
   const here = notes.filter(
-    (note) => ownNote(note, target) && anchoredAt(note, lines, target, lineId),
+    (note) =>
+      ownNote(note, target) &&
+      anchoredAt(note, lines, target, lineId) &&
+      (!note.stray || note.id === preferId),
   )
   if (here.length === 0) return null
   const asked = preferId === null ? null : (here.find((note) => note.id === preferId) ?? null)

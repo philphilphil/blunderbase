@@ -46,7 +46,7 @@ import { relative } from '@/lib/mcp/status'
 import { cn } from '@/lib/utils'
 import { formatLineParam } from '@/routes/explorer/line'
 import { formatGameDate, formatResult, outcomeTone } from '@/routes/games/format'
-import { explorerHref, gameHref, gameLabel } from '@/routes/notes/presentation'
+import { explorerHref, gameHref, gameLabel, wordless } from '@/routes/notes/presentation'
 
 export function PositionKnowledge({
   fen,
@@ -183,7 +183,7 @@ function NotesSection({ notes }: { notes: NoteResponse[] }) {
 }
 
 /**
- * One note: its words, its tags, and where it was written as the link back. A note that
+ * One note: its words (or what was drawn, where it has none), its tags, and where it was written as the link back. A note that
  * names no game — written on the position itself — links to itself on the Notes page.
  */
 function NoteRow({ note }: { note: NoteResponse }) {
@@ -197,9 +197,13 @@ function NoteRow({ note }: { note: NoteResponse }) {
 
   return (
     <li className="flex flex-col gap-1 rounded-md bg-elevated px-2 py-1.5">
-      <p className="bb-selectable line-clamp-3 whitespace-pre-wrap text-data leading-[1.5] text-body-2">
-        {note.text}
-      </p>
+      {note.text ? (
+        <p className="bb-selectable line-clamp-3 whitespace-pre-wrap text-data leading-[1.5] text-body-2">
+          {note.text}
+        </p>
+      ) : (
+        <p className="text-data text-dim">{wordless(note)}</p>
+      )}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         {origin && from ? (
           <TextLink

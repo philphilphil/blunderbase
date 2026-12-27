@@ -232,6 +232,7 @@ export const queryKeys = {
   noteList: (query: NoteQuery = {}): QueryKey => ['notes', 'list', query],
   note: (id: number): QueryKey => ['notes', 'detail', id],
   noteTags: (): QueryKey => ['notes', 'tags'],
+  noteSymbols: (): QueryKey => ['notes', 'symbols'],
 
   /**
    * Kept variations. Their own prefix rather than a corner of `['games']`: pinning a line

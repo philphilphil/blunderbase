@@ -85,11 +85,15 @@ def render(shared: SharedNote, *, server: str, path: str, app_path: str, lang: s
     title = (
         words["title_move"].format(move=shared.move) if shared.move is not None else words["title"]
     )
+    # A note may be only a symbol, which the title already shows: then there is no paragraph,
+    # and a preview card, which wants some description, repeats the title.
+    said = shared.text or shared.gist
+    body = f"<p>{escape(said)}</p>\n" if said else ""
     meta = [
         ("property", "og:type", "article"),
         ("property", "og:site_name", "Blunderbase"),
         ("property", "og:title", title),
-        ("property", "og:description", excerpt(shared.text)),
+        ("property", "og:description", excerpt(said or title)),
         ("name", "twitter:card", "summary_large_image" if shared.placement else "summary"),
     ]
     board = ""
@@ -123,8 +127,7 @@ def render(shared: SharedNote, *, server: str, path: str, app_path: str, lang: s
 <body>
 <main>
 {board}<h1>{escape(title)}</h1>
-<p>{escape(shared.text)}</p>
-<a href="{escape(app_path)}">{escape(words["open"])}</a>
+{body}<a href="{escape(app_path)}">{escape(words["open"])}</a>
 </main>
 </body>
 </html>

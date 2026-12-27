@@ -165,13 +165,8 @@ describe('ReferenceGamePage', () => {
     // Nor the key that opens the dialog: a model game has no row a run could hang off.
     await userEvent.keyboard('a')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Note/ })).not.toBeInTheDocument()
-    // The composer's one-line slot says what to do instead, and the Notes tab's empty state
-    // says why in full — visible text, since a title never shows on a phone.
-    expect(
-      screen.getByText('Add this game to your library to write notes on it.'),
-    ).toBeInTheDocument()
-    expect(screen.getByTitle(/Notes hang off a game in your library/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Note|Annotate/ })).not.toBeInTheDocument()
+    // The Notes tab's empty state says what to do instead, and why.
     expect(screen.getByText(/Notes hang off a game in your library/)).toBeInTheDocument()
     expect(screen.queryByText('No notes in this game yet.')).not.toBeInTheDocument()
 

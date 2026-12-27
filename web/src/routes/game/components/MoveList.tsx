@@ -2,10 +2,12 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { Check, Copy, Pin, PinOff, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
+import { SymbolMarks } from '@/components/notes/SymbolMarks'
 import type { Classification, MoveRow } from '@/lib/api/types'
-import { GLYPHS, glyphFor, isFlagged } from '@/lib/chess/classification'
+import { GLYPHS, glyphFor } from '@/lib/chess/classification'
 import { formatScore, formatWinLoss, type Score } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
+import { glyphOfSign, moveMarkOf, sortSymbols } from '@/lib/chess/noteSymbols'
 import { cn } from '@/lib/utils'
 
 import { formatRemaining, moveNumberOf, type MovePair } from '../gameModel'
@@ -75,6 +77,8 @@ export interface MoveListVariation {
   noted?: readonly number[]
   /** What those notes say, by the same index — the mark's tooltip. A pinned line's only. */
   noteTexts?: ReadonlyMap<number, readonly string[]>
+  /** The owner's signs on its moves (`lib/chess/noteSymbols`), by the same index. */
+  symbols?: ReadonlyMap<number, readonly string[]>
 }
 
 export interface MoveListProps {
@@ -105,9 +109,12 @@ export interface MoveListProps {
   onSelectPly: (ply: number) => void
   /**
    * Mainline move indices that carry a note, each with its text (`notesModel.notedMoveIndices`):
-   * the move is marked, and pointing at it reads the note.
+   * the move is marked, and pointing at it reads the note. A note without words is an empty
+   * string here, and draws no mark: its signs, if it has any, are in `moveSymbols`.
    */
   notedMoves?: ReadonlyMap<number, readonly string[]>
+  /** The owner's signs on the game's own moves (`lib/chess/noteSymbols`), by move index. */
+  moveSymbols?: ReadonlyMap<number, readonly string[]>
   /**
    * A line under the last row, where the table stops short of the game: retrying a mistake
    * cuts it off at the question, and a list that simply ends there reads as the end of the
@@ -124,11 +131,6 @@ export interface MoveListProps {
    * and since the PGN affordance lives in this one, it has to place `PgnButton` itself.
    */
   showTitleStrip?: boolean
-  /**
-   * Added to the box the table scrolls in: the desktop passes the clearance that keeps the
-   * rows reachable under the note composer when it opens over the table (`./composerDock`).
-   */
-  scrollerClassName?: string
   className?: string
 }
 
@@ -180,10 +182,10 @@ export function MoveList({
   onUnpinVariation,
   onSelectPly,
   notedMoves,
+  moveSymbols,
   footer,
   tool,
   showTitleStrip = true,
-  scrollerClassName,
   className,
 }: MoveListProps) {
   const [expanded, setExpanded] = useState(false)
@@ -256,21 +258,36 @@ export function MoveList({
   // scrolling every scrollable ancestor as well — on this page that means the studio's own
   // columns and the window, so stepping through a game dragged the whole screen about.
   // The scroller is the row's offset parent (it is `relative`), so the arithmetic is local.
-  // Its bottom padding is room the open note composer lies over (`scrollerClassName`), so
-  // the row is kept above that rather than merely inside the box.
   useEffect(() => {
     const box = scroller.current
     const row = activeRow.current
     if (!box || !row) return
-    const covered = parseFloat(getComputedStyle(box).paddingBottom) || 0
-    const visible = box.clientHeight - covered
     const top = row.offsetTop
     const bottom = top + row.offsetHeight
     if (top < box.scrollTop) box.scrollTop = top
-    else if (bottom > box.scrollTop + visible) box.scrollTop = bottom - visible
+    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight
     // Walking a variation moves nothing in the table, but the row it hangs off — which is
     // the row it is drawn under — is what has to stay in view while it does.
   }, [cursor, walked?.cursor, walked?.sans.length])
+
+  // The box also gets shorter under the reader, when the note box opens below it. A row that
+  // was in view stays in view; one that had been scrolled away from is left alone.
+  useEffect(() => {
+    const box = scroller.current
+    if (!box || typeof ResizeObserver === 'undefined') return
+    let height = box.clientHeight
+    const observer = new ResizeObserver(() => {
+      const before = height
+      height = box.clientHeight
+      const row = activeRow.current
+      if (!row || height >= before) return
+      const bottom = row.offsetTop + row.offsetHeight
+      const wasInView = row.offsetTop >= box.scrollTop && bottom <= box.scrollTop + before
+      if (wasInView && bottom > box.scrollTop + height) box.scrollTop = bottom - height
+    })
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <div data-testid="move-list" className={cn('flex min-h-0 flex-col', className)}>
@@ -315,10 +332,7 @@ export function MoveList({
       </div>
       ) : null}
 
-      <div
-        ref={scroller}
-        className={cn('relative min-h-0 flex-1 overflow-y-auto py-0.5', scrollerClassName)}
-      >
+      <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto py-0.5">
         {folded ? (
           <button
             type="button"
@@ -368,6 +382,7 @@ export function MoveList({
                     cursor={cursor}
                     clock={clocks ? (clocks.get(pair.white?.ply ?? -1) ?? null) : undefined}
                     note={pair.white ? notedMoves?.get(pair.white.ply) : undefined}
+                    symbols={pair.white ? moveSymbols?.get(pair.white.ply) : undefined}
                     onSelectPly={onSelectPly}
                   />
                   <MoveCell
@@ -375,6 +390,7 @@ export function MoveList({
                     cursor={cursor}
                     clock={clocks ? (clocks.get(pair.black?.ply ?? -1) ?? null) : undefined}
                     note={pair.black ? notedMoves?.get(pair.black.ply) : undefined}
+                    symbols={pair.black ? moveSymbols?.get(pair.black.ply) : undefined}
                     onSelectPly={onSelectPly}
                     black
                   />
@@ -416,6 +432,14 @@ function clocksAtMove(pairs: MovePair[]): Map<number, number> | null {
     }
   }
   return at.size > 0 ? at : null
+}
+
+/** How many of a move's signs the table draws; `SymbolMarks` counts the rest. */
+const MAX_SIGNS = 3
+
+/** The words of a move's notes, for its tooltip, or null where no note on it has any. */
+function writtenIn(notes: readonly string[] | undefined): string | null {
+  return notes?.filter((text) => text.trim() !== '').join('\n\n') || null
 }
 
 /** Under twenty seconds is time trouble — the band the late blunders fall in. */
@@ -538,12 +562,24 @@ export function PgnButton({ pgn }: { pgn?: string }) {
  * (owner's call, 2026-10-06). It used to repeat the move — "12.Nxd4" over a cell that
  * already says 12 and Nxd4 — which told nobody anything; what the mark cannot show is what
  * was written, and that is now one hover away.
+ *
+ * The owner's own signs follow the move (`SymbolMarks`), three of them at most. A verdict
+ * among them, `!` or `??`, takes the engine's place, and the move is coloured by it as it
+ * would be by the engine's: two marks after one move read as one odd mark, and in their own
+ * notes the reader's is the one that counts. Any other sign says something the engine does
+ * not, so it stands beside the engine's mark.
+ *
+ * A cell with signs can hold more than the narrowest track has room for. There the clock
+ * leaves before the move is cut short: it is laid out as a wrapping item of a one-line cell,
+ * so where it does not fit it goes to a second line that is clipped. After that the SAN
+ * truncates, as it does in every cell.
  */
 function MoveCell({
   move,
   cursor,
   clock,
   note,
+  symbols,
   onSelectPly,
   black = false,
 }: {
@@ -552,6 +588,8 @@ function MoveCell({
   clock?: number | null
   /** What is written on the position this move produced, if anything: marked, and read on hover. */
   note?: readonly string[]
+  /** The owner's signs on this move. */
+  symbols?: readonly string[]
   onSelectPly: (ply: number) => void
   black?: boolean
 }) {
@@ -559,30 +597,22 @@ function MoveCell({
   const edge = black ? 'border-l border-hairline' : undefined
   if (!move?.san) return <span className={cn('h-full', edge)} />
   const san = notate(move.san)
-  const glyph = glyphFor(move.classification)
-  const flagged = isFlagged(move.classification)
+  const signs = sortSymbols(symbols ?? [])
+  const signed = signs.length > 0
+  const verdict = moveMarkOf(signs)
+  // The engine's mark, where the reader has not put their own in its place.
+  const glyph = verdict === null ? glyphFor(move.classification) : null
+  const colour = verdict === null ? glyph : glyphOfSign(verdict)
+  const flagged = colour === 'blunder' || colour === 'mistake' || colour === 'inaccuracy'
   const active = move.ply === cursor
-  const noted = note !== undefined && note.length > 0
+  const written = writtenIn(note)
 
-  return (
-    <button
-      type="button"
-      onClick={() => onSelectPly(move.ply)}
-      title={noted ? note.join('\n\n') : undefined}
-      className={cn(
-        // `min-w-0` so the row can never push past the track: at the 250px band the cells
-        // are what has to give, and the san truncates rather than the glyph or the clock
-        // being shoved off the edge. The current move is the app's one selected fill and
-        // keeps it under the pointer. SAN is primary data, so `ink` at rest.
-        'flex h-full min-w-0 items-center gap-[0.1875rem] pr-1.5 pl-2 text-left',
-        edge,
-        active ? 'bg-selected text-bright' : 'text-ink hover:bg-raised hover:text-bright',
-      )}
-    >
+  const said = (
+    <>
       <span
         className={cn(
           'truncate',
-          flagged && !active && cn(GLYPHS[glyph!].textClass, 'font-medium'),
+          flagged && !active && cn(GLYPHS[colour].textClass, 'font-medium'),
         )}
       >
         {san}
@@ -596,7 +626,32 @@ function MoveCell({
           {GLYPHS[glyph].glyph}
         </span>
       ) : null}
-      {noted ? <NoteMark /> : null}
+      {signed ? <SymbolMarks symbols={signs} max={MAX_SIGNS} /> : null}
+      {written ? <NoteMark /> : null}
+    </>
+  )
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelectPly(move.ply)}
+      title={written ?? undefined}
+      className={cn(
+        // `min-w-0` so the row can never push past the track: at the 250px band the cells
+        // are what has to give, and the san truncates rather than the glyph or the clock
+        // being shoved off the edge. The current move is the app's one selected fill and
+        // keeps it under the pointer. SAN is primary data, so `ink` at rest.
+        'flex h-full min-w-0 items-center gap-x-[0.1875rem] pr-1.5 pl-2 text-left',
+        signed && 'flex-wrap content-start overflow-hidden',
+        edge,
+        active ? 'bg-selected text-bright' : 'text-ink hover:bg-raised hover:text-bright',
+      )}
+    >
+      {signed ? (
+        <span className="flex h-6 max-w-full min-w-0 items-center gap-[0.1875rem]">{said}</span>
+      ) : (
+        said
+      )}
       {clock !== undefined ? <ClockCell seconds={clock ?? undefined} /> : null}
     </button>
   )
@@ -696,7 +751,11 @@ function Variation({
           const active = !quiet && cursor === index + 1
           // As on the game's own moves (`MoveCell`): a tooltip only where a note is, and
           // then what it says.
-          const title = noted.has(index) ? variation.noteTexts?.get(index)?.join('\n\n') : undefined
+          const texts = variation.noteTexts?.get(index)
+          const written = noted.has(index) ? writtenIn(texts) : null
+          // Marked without its words where they were not handed over; not where there are none.
+          const marked = noted.has(index) && (texts === undefined || written !== null)
+          const signs = sortSymbols(variation.symbols?.get(index) ?? [])
           return (
             <span key={`${index}-${san}`} className="inline-flex items-baseline gap-1">
               {numbering.side(ply) === 'white' || index === 0 ? (
@@ -709,7 +768,7 @@ function Variation({
                 type="button"
                 disabled={!onSelectMove}
                 onClick={() => onSelectMove?.(index)}
-                title={title}
+                title={written ?? undefined}
                 className={cn(
                   'inline-flex items-center gap-0.5 rounded-sm px-0.5',
                   active
@@ -722,7 +781,8 @@ function Variation({
                 )}
               >
                 {notate(san)}
-                {noted.has(index) ? <NoteMark /> : null}
+                {signs.length > 0 ? <SymbolMarks symbols={signs} max={MAX_SIGNS} /> : null}
+                {marked ? <NoteMark /> : null}
               </button>
             </span>
           )

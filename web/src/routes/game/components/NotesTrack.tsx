@@ -1,12 +1,11 @@
 /**
  * The right column's second track: Notes and Book behind a tab.
  *
- * THE NOTE COMPOSER IS NOT IN THE TAB PANE. It belongs to the position on the board, not to
- * what the reader is looking up, so switching tabs never moves the box somebody is typing
- * in. On the desktop it is not in this track at all: it sits at the foot of the move table
- * (#45), so the book and the notes have the track's whole height. On the phone, where the
- * moves are a tab of their own, this is the Notes tab and the composer is passed in and
- * docked at its floor (`./composerDock`), one line until it is used.
+ * THE ANNOTATION BOX IS NOT IN THIS TRACK. It belongs to the position on the board, not to
+ * what the reader is looking up, so it is a pane of its own (`NoteComposer`) and switching
+ * tabs never moves the box somebody is typing in. On the desktop the track fills what it is
+ * given and its pane scrolls. On the phone it stands in a page that scrolls already, and
+ * `flex-none` makes it as tall as its rows, so there is one scroll and not two.
  *
  * Book and Notes share one pane because they answer the same question at two scopes — what
  * happened here before, and what you wrote about it — and because they are never both
@@ -17,7 +16,7 @@
  * rest of the visit.
  *
  * Notes lead because they are the track's reason to exist: they matter at every ply, the
- * composer under the strip writes into them, and a game opened to read what you wrote
+ * annotation box writes into them, and a game opened to read what you wrote
  * should show it without a click. The book used to open itself when the position had one,
  * which meant the first thing on screen changed from game to game and hid the notes on
  * exactly the games with an opening worth annotating.
@@ -34,10 +33,14 @@ import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { ArrowUpRight, Library, SlidersHorizontal } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { shapeSummary } from '@/components/notes/shapeSummary'
+import { SymbolMarks } from '@/components/notes/SymbolMarks'
 import { PickerSelect } from '@/components/ui/native-select'
+import { useNoteSymbols } from '@/lib/api/queries'
+import { symbolMeaning } from '@/lib/chess/noteSymbols'
 import { cn } from '@/lib/utils'
 import { SOURCES, type ExplorerSource } from '@/routes/explorer/reference'
 
@@ -46,8 +49,6 @@ import type { NoteRow } from '../notesModel'
 import { useDebounced } from '../useLiveMaia'
 import { BookFiltersDialog } from './BookFiltersDialog'
 import { BookPanel, type BookEntry, type BookMove } from './BookPanel'
-import { DOCK, DOCK_CLEARANCE } from './composerDock'
-import { ComposerSlot } from './ComposerSlot'
 import { PANE_TOOL, STRIP_FACTS, STRIP_RULE, TAB_ROW } from './paneTabs'
 import { PaneTab, PaneTabList } from './PaneTabList'
 import { ReferenceBook } from './ReferenceBook'
@@ -113,16 +114,9 @@ export interface NotesTrackProps {
 
   /**
    * What the Notes tab says when it has no rows, in place of "No notes in this game yet." —
-   * a game nobody can write on says *why*, which the one-line composer slot only has room
-   * to hint at.
+   * a game nobody can write on says *why*.
    */
   emptyNotes?: string
-  /**
-   * The `<NoteComposer/>` for the position on the board, docked at the track's floor and
-   * never wrapped in a tab — the phone's. The desktop docks it under the move table instead
-   * and passes none.
-   */
-  composer?: ReactNode
   /** The open tab, when the page holds it. */
   tab?: NotesTrackTab
   onTabChange?: (tab: NotesTrackTab) => void
@@ -144,7 +138,6 @@ export function NotesTrack({
   gameNoteActive = false,
   originState,
   emptyNotes,
-  composer,
   tab,
   onTabChange,
   className,
@@ -198,7 +191,7 @@ export function NotesTrack({
   return (
     <section
       data-testid="notes-track"
-      className={cn('flex min-h-0 min-w-0 flex-col', composer !== undefined && DOCK, className)}
+      className={cn('flex min-h-0 min-w-0 flex-col', className)}
     >
       <div className={cn(TAB_ROW, '@container')}>
         <PaneTabList label={t`Book and notes`}>
@@ -288,15 +281,14 @@ export function NotesTrack({
       </div>
 
       {/*
-        The pane shrinks and scrolls; it never grows. What takes the room the panes do not
-        want is the spacer below, which is what keeps a docked composer on the floor of the
-        track rather than floating up under a short list.
+        The pane is as tall as its rows, and shrinks and scrolls where the track is shorter
+        than that. A `flex-none` track is never shorter, so there it does not scroll.
       */}
       <div
         role="tabpanel"
         id="notes-track-pane"
         aria-labelledby={active === 'book' ? 'notes-track-tab-book' : 'notes-track-tab-notes'}
-        className={cn('min-h-0 overflow-y-auto', composer !== undefined && DOCK_CLEARANCE)}
+        className="min-h-0 overflow-y-auto"
       >
         {active === 'book' && reference ? (
           fen ? (
@@ -347,10 +339,6 @@ export function NotesTrack({
         )}
       </div>
 
-      <div className="min-h-0 flex-1" />
-
-      {composer !== undefined ? <ComposerSlot composer={composer} /> : null}
-
       {filtering ? <BookFiltersDialog onClose={() => setFiltering(false)} /> : null}
     </section>
   )
@@ -358,6 +346,10 @@ export function NotesTrack({
 
 /**
  * This game's notes, one row each: where it hangs, then its text clamped to two lines.
+ *
+ * The signs on the move follow its label, wrapping under a long one. A note need not have
+ * words: one that is only a sign or a drawing says so in dim (`NoteWords`), since an empty
+ * line beside a label reads as something that failed to load.
  *
  * Two lines rather than one elided one because a note is a sentence, and the first eight
  * words of one are rarely the point. The row for the note the composer is on lights up, so
@@ -479,15 +471,14 @@ function NoteList({
                 {/* A note that names no position is about the game entire; it still needs a
                     label, and "game" is what it is. */}
                 {row.context ?? gameLabel}
+                {row.note.symbols?.length ? (
+                  <>
+                    {' '}
+                    <SymbolMarks symbols={row.note.symbols} />
+                  </>
+                ) : null}
               </span>
-              <span
-                className={cn(
-                  'line-clamp-2 min-w-0 flex-1 text-data',
-                  row.elsewhere ? 'text-dim' : 'text-body',
-                )}
-              >
-                {row.note.text}
-              </span>
+              <NoteWords row={row} />
             </button>
             {row.elsewhere ? (
               // Indented to the text column: the row's padding, the label's width, the gap.
@@ -522,6 +513,39 @@ function NoteList({
       })}
     </div>
   )
+}
+
+/**
+ * What a note says: its text with what was drawn under it, or, where there is no text, what
+ * it holds instead. The drawing is counted because the board is not in the row; the signs
+ * are spelled out only when there is nothing else, since they already stand by the label.
+ */
+function NoteWords({ row }: { row: NoteRow }) {
+  const { text, symbols, shapes } = row.note
+  const drawn = shapeSummary(shapes)
+  if (text.trim() === '') {
+    return (
+      <span className="line-clamp-2 min-w-0 flex-1 text-data text-dim">
+        {drawn ?? <Meanings symbols={symbols ?? []} />}
+      </span>
+    )
+  }
+  return (
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span
+        className={cn('line-clamp-2 text-data', row.elsewhere ? 'text-dim' : 'text-body')}
+      >
+        {text}
+      </span>
+      {drawn ? <span className="text-label text-dim">{drawn}</span> : null}
+    </span>
+  )
+}
+
+/** A component of its own so that only a note that is nothing but signs asks what they mean. */
+function Meanings({ symbols }: { symbols: readonly string[] }) {
+  const own = useNoteSymbols().data?.own
+  return symbols.map((sign) => symbolMeaning(sign, own)).join(', ')
 }
 
 /**

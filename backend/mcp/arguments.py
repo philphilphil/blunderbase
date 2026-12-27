@@ -7,11 +7,16 @@ from enum import StrEnum
 
 from backend.db.enums import Color, ErrorKind, Source, Speed
 from backend.mcp.errors import BAD_ARGUMENT, BAD_FEN, CoachError
+from backend.services.note_symbols import BRUSHES
 
 # "30d" / "6w" / "12m" / "2y": how a coach says a window out loud. Anything else is read
 # as an ISO 8601 date or timestamp.
 RELATIVE = re.compile(r"^(\d+)\s*([dwmy])$", re.IGNORECASE)
 RELATIVE_DAYS = {"d": 1, "w": 7, "m": 30, "y": 365}
+
+# "e2e4", "e2e4:red", or one square for a circle.
+ARROW = re.compile(r"([a-h][1-8])([a-h][1-8])?(?:\s*:\s*(\w+))?")
+DEFAULT_BRUSH = "green"
 
 # `Platform.OTB` is where a hand-entered game is played; `Source.MANUAL` is how it got in.
 PLATFORM_SOURCES = {"otb": Source.MANUAL}
@@ -298,6 +303,28 @@ def tags(value: Sequence[str] | None) -> list[str]:
 def moves(value: Sequence[str] | None) -> list[str]:
     """A variation as UCI strings. Legality is the service's to check against the game."""
     return [str(uci).strip() for uci in (value or ()) if str(uci).strip()]
+
+
+def arrows(value: Sequence[str] | None) -> list[dict[str, str | None]]:
+    """Arrows as a model writes them, as the shapes a note stores: "e2e4" is a green arrow,
+    "e2e4:red" a red one, and a single square a circle."""
+    shapes: list[dict[str, str | None]] = []
+    for entry in value or ():
+        text = str(entry).strip().casefold()
+        if not text:
+            continue
+        match = ARROW.fullmatch(text)
+        if match is None:
+            raise CoachError(
+                BAD_ARGUMENT, f'an arrow is "e2e4" or "e2e4:red" and a circle "e4", not {entry!r}'
+            )
+        orig, dest, brush = match.groups()
+        if brush is not None and brush not in BRUSHES:
+            raise CoachError(
+                BAD_ARGUMENT, f"unknown arrow colour {brush!r}", allowed=list(BRUSHES)
+            )
+        shapes.append({"orig": orig, "dest": dest, "brush": brush or DEFAULT_BRUSH})
+    return shapes
 
 
 def period(start: str | None, end: str | None, field: str) -> tuple[datetime, datetime]:

@@ -26,3 +26,22 @@ export function writeRetryOnly(only: RetryOnly): void {
     // Quota or a private window: the choice still holds for this round.
   }
 }
+
+export const RETRY_NOTES_KEY = 'blunderbase.retryNotes'
+
+/** Whether the note box and the reader's notes are there while they retry. Off until asked for. */
+export function readRetryNotes(): boolean {
+  try {
+    return window.localStorage.getItem(RETRY_NOTES_KEY) === 'on'
+  } catch {
+    return false
+  }
+}
+
+export function writeRetryNotes(on: boolean): void {
+  try {
+    window.localStorage.setItem(RETRY_NOTES_KEY, on ? 'on' : 'off')
+  } catch {
+    // As above: it holds for this round.
+  }
+}

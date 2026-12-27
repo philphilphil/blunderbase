@@ -7,6 +7,10 @@ every game of yours that reaches that position, whatever the move order was. A n
 carry tags, and a note written while walking a model game or a reference line is still
 yours and is kept.
 
+A note is text, a [symbol](game.md#symbols) on the move, [arrows](game.md#arrows-and-circles)
+on the board, or any of these together. Text and arrows come back with the position. A symbol
+judges one move of one game and stays there.
+
 Or to a game entire, with no position at all: the *game* row at the top of the game
 screen's **Notes** tab (`⇧N`), or **This game** in a correspondence game. Those come back under
 that one game only — see [Analysing a game](game.md#write-a-note).
@@ -33,7 +37,8 @@ note with the tags that fit and where it came from: the move, the opponent and t
 result and, where there is room, when the game was played. In a narrow window each note
 takes two lines. The page remembers the view you picked.
 
-After it come the filters, each a button that opens a small panel: **Tags**, **About**
+After it come the filters, each a button that opens a small panel: **Tags**, **Symbols**
+(notes that carry every sign you pick), **About**
 (what the note is pinned to), **Opponent** and **Result** of the game it was written on,
 **Game**, **Written** (when) and **Written by** (you in the app, your assistant over MCP,
 or the Board). A filter that is set turns blue and reads *Tags: endgame*; its **×**
@@ -88,5 +93,6 @@ Keep in mind:
 
 **Export** at the top right exports everything the current filters show. Pick
 **Markdown** for a file to read, or **PGN** for a file a chess program opens, in which
-notes are comments and saved lines are variations. The button is greyed out while no note
-matches.
+notes are comments and saved lines are variations. Symbols and arrows are in both. In the PGN
+they are written the way other chess programs read them; only symbols of your own are spelled
+out in the comment. The button is greyed out while no note matches.

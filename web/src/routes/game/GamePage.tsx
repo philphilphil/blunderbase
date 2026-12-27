@@ -2,7 +2,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import type { DrawShape } from '@lichess-org/chessground/draw'
 import { charToRole } from 'chessops/util'
 import { Swords, Target } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { AnalyseDialog } from '@/components/analysis/AnalyseDialog'
@@ -12,6 +12,7 @@ import { SetPageChrome } from '@/components/shell/PageChrome'
 import { PageBody } from '@/components/shell/PageHeader'
 import { Button } from '@/components/ui/button'
 import { liveBest, liveScore, useStreamSession } from '@/lib/analysis'
+import { Segmented } from '@/components/ui/segmented'
 import { SETTING_DEFAULTS } from '@/lib/api/appSettings'
 import {
   useAppSettings,
@@ -20,15 +21,17 @@ import {
   useGame,
   useGameLines,
   useMaiaElos,
+  useNoteSymbols,
   useNoteTags,
   usePositionBook,
   usePracticeOpponents,
   useReferenceGame,
   useSaveLine,
   useSaveNote,
+  useSaveNoteSymbols,
   useUpdateNote,
 } from '@/lib/api/queries'
-import type { LineResponse, MoveRow, ReferenceSource } from '@/lib/api/types'
+import type { LineResponse, MoveRow, OwnSymbol, ReferenceSource } from '@/lib/api/types'
 import { cachedReplay } from '@/lib/board/linePreview'
 import { useLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
 import { useMoveSound } from '@/lib/board/moveSound'
@@ -36,6 +39,7 @@ import { useLinePreview, type HoveredLine } from '@/lib/board/useLinePreview'
 import { isFlagged } from '@/lib/chess/classification'
 import { whiteWinPercent } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
+import { MAX_PINS, QUICK_MARKS, toggleSymbol } from '@/lib/chess/noteSymbols'
 import { useLibraryPlace } from '@/lib/libraryPlace'
 import { readUci } from '@/lib/runner/board'
 import { terminalScore } from '@/lib/runner/plan'
@@ -74,9 +78,7 @@ import {
   type MoveAnnotation,
   type MoveListVariation,
 } from './components/MoveList'
-import { DOCK, DOCK_CLEARANCE } from './components/composerDock'
-import { ComposerSlot } from './components/ComposerSlot'
-import { COMPOSER_REST, COMPOSER_TEXT_ID, NoteComposer } from './components/NoteComposer'
+import { COMPOSER_TEXT_ID, NoteComposer, type ComposerFocus } from './components/NoteComposer'
 import { NotesTrack, type NotesTrackTab } from './components/NotesTrack'
 import { PracticeBar } from './components/PracticeBar'
 import { PracticeDialog } from './components/PracticeDialog'
@@ -103,6 +105,7 @@ import {
   pairMoves,
   previousFlaggedPly,
   runFor,
+  plyLabel,
   sameMove,
   sanVariation,
   scoreAfter,
@@ -116,16 +119,22 @@ import {
 import { setMaiaCompare, setMaiaEloPick, useMaiaCompare, useMaiaEloPick } from './maiaPreferences'
 import { PlyOffsetContext } from './plyNumbering'
 import {
+  lineSymbolIndices,
+  moveSymbolIndices,
   noteAnchor,
   noteAtTarget,
   noteRows,
   noteTarget,
   notedLineIndices,
   notedMoveIndices,
+  targetHasMove,
   targetKey,
+  targetPlace,
   type NoteRow,
+  type NoteTarget,
   type WalkedLine,
 } from './notesModel'
+import { NoteWriter, type NotePatch } from './noteWriter'
 import { buildPgn } from './pgn'
 import { referenceDetail } from './referenceGame'
 import {
@@ -140,7 +149,12 @@ import {
   storedVerdict,
   type RetryVerdict,
 } from './retry'
-import { readRetryOnly, writeRetryOnly } from './retryPreferences'
+import {
+  readRetryNotes,
+  readRetryOnly,
+  writeRetryNotes,
+  writeRetryOnly,
+} from './retryPreferences'
 import { useSessionVariations } from './sessionVariations'
 import { variationRows } from './variationRows'
 import { useAnalysisRequest } from './useAnalysisRequest'
@@ -419,36 +433,25 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const saveNote = useSaveNote()
   const updateNote = useUpdateNote()
   const removeNote = useDeleteNote()
-  const tags = useNoteTags()
-  /**
-   * The composer is always on screen under the board — a note is read in the same glance
-   * as the position it is about, with no click in between. The Note button, the move
-   * list's "add" and a Notes-tab row all just put the keyboard in it.
-   */
-  /**
-   * On the phone the composer is only mounted while the Notes tab is open, so focusing it
-   * means going there first — and the focus has to wait for the tab to render, which is
-   * what the counter and its effect below are for. The desktop path is unchanged and stays
-   * synchronous: the composer is always on screen there, and a click straight into it
-   * should not have to wait a render.
-   */
-  const [composerFocus, setComposerFocus] = useState(0)
-  const focusComposer = useCallback(() => {
-    if (mobile) {
-      setMobileTab('notes')
-      setComposerFocus((request) => request + 1)
-      return
-    }
-    document.getElementById(COMPOSER_TEXT_ID)?.focus()
-  }, [mobile])
+  /** Every write to a note goes through it, one at a time for each place (`./noteWriter`). */
+  const [writer] = useState(() => new NoteWriter())
+  useSyncExternalStore(writer.subscribe, writer.snapshot)
+  const { mutateAsync: postNote } = saveNote
+  const { mutateAsync: patchNote } = updateNote
+  const { mutateAsync: dropNote } = removeNote
   useEffect(() => {
-    if (composerFocus === 0) return
-    document.getElementById(COMPOSER_TEXT_ID)?.focus()
-  }, [composerFocus])
-  const blurComposer = useCallback(() => {
-    const box = document.getElementById(COMPOSER_TEXT_ID)
-    if (box && box === document.activeElement) box.blur()
-  }, [])
+    writer.connect({
+      save: (body) => postNote(body),
+      update: (id, body) => patchNote({ id, body }),
+      remove: (id) => dropNote(id),
+    })
+  }, [dropNote, patchNote, postNote, writer])
+  const noteSymbols = useNoteSymbols()
+  const ownSymbols = noteSymbols.data?.own
+  const pinnedSymbols = noteSymbols.data?.pinned
+  const saveOwn = useSaveNoteSymbols()
+  const savePins = useSaveNoteSymbols()
+  const tags = useNoteTags()
   /**
    * A note the reader named rather than a position they walked to — the Notes tab hands one
    * over, and where a position carries two notes it decides which of them the composer is
@@ -595,12 +598,74 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * have been rewritten into the answer.
    */
   const question = asking ? round.at : null
+  /**
+   * The strip's Notes switch: the note box and the reader's notes stay while they retry, so a
+   * mistake can be written about as it is worked through. Off, a round is only the question.
+   */
+  const [retryNotes, setRetryNotes] = useState(readRetryNotes)
+  const writingRound = round !== null && retryNotes
+
+  /**
+   * Whether this game is being annotated: the note box over the moves, its keys, and what is
+   * drawn on the board kept. A mode, off when a game is opened, because the box takes rows off
+   * the move table that somebody only reading the game wants back (the owner, 2026-12-27). Off,
+   * the notes are still read where they always were: the Notes tab, the move list's marks and
+   * the arrows on the board.
+   *
+   * The desktop's alone. On the phone the box is in the Notes tab, which is already a place
+   * one goes to and leaves, and a round of Retry mistakes has its own switch.
+   */
+  const [annotating, setAnnotating] = useState(false)
+  /**
+   * Put the keyboard in the note box, turning the mode on where it is off: `N`, `⇧N`, a row of
+   * the Notes tab.
+   *
+   * The box may not be there yet, on the phone because it is in another tab, so the focus
+   * waits for the render, which is what the counter and its effect below are for. A box that
+   * is there takes it at once, and hands it on to the next one if the same press has also
+   * moved it to another place (`composerCarry`).
+   */
+  const carried = useRef<ComposerFocus | null>(null)
+  useEffect(() => {
+    // Handed on within a commit or not at all: a box that opens later was not being typed in.
+    carried.current = null
+  })
+  const composerCarry = useMemo(
+    () => ({
+      take: () => carried.current,
+      leave: (focus: ComposerFocus) => {
+        carried.current = focus
+      },
+    }),
+    [],
+  )
+  const [composerFocus, setComposerFocus] = useState(0)
+  const focusComposer = useCallback(() => {
+    // Retrying without the Notes switch there is no box, and nowhere to go for one.
+    if (retrying && !retryNotes) return
+    // The round's own tab carries the box while there is one.
+    if (!retrying) setAnnotating(true)
+    if (mobile) setMobileTab(retrying ? 'retry' : 'notes')
+    else document.getElementById(COMPOSER_TEXT_ID)?.focus()
+    setComposerFocus((request) => request + 1)
+  }, [mobile, retrying, retryNotes])
+  useEffect(() => {
+    if (composerFocus === 0) return
+    document.getElementById(COMPOSER_TEXT_ID)?.focus()
+  }, [composerFocus])
+  const blurComposer = useCallback(() => {
+    const box = document.getElementById(COMPOSER_TEXT_ID)
+    if (box && box === document.activeElement) box.blur()
+  }, [])
   const [written, setWritten] = useState<{ question: number | null; ids: number[] }>({
     question: null,
     ids: [],
   })
   // Adjusted as the render sees the question change, before anything is derived from it.
   if (written.question !== question) setWritten({ question, ids: [] })
+  /** The same for a note on the whole game, which is held back until the round's result. */
+  const [writtenOnGame, setWrittenOnGame] = useState<number[]>([])
+  if (round === null && writtenOnGame.length > 0) setWrittenOnGame([])
   const settings = useAppSettings({ enabled: retrying })
   const thresholds = useMemo<Thresholds>(() => {
     const read = (key: 'inaccuracy_threshold' | 'mistake_threshold' | 'blunder_threshold') =>
@@ -669,26 +734,31 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const allNotes = useMemo(() => {
     if (!round) return everyNote
     return everyNote.filter((note) => {
-      if (written.ids.includes(note.id)) return true
+      if (written.ids.includes(note.id) || writtenOnGame.includes(note.id)) return true
       const anchor = noteAnchor(note, allLines)
-      const count =
-        anchor.kind === 'mainline' ? anchor.count : anchor.kind === 'line' ? anchor.base : null
-      return mayRead(round, count)
+      // A note on a line waits with the line: that one is the answer, whatever the switch says.
+      if (anchor.kind === 'line') return mayRead(round, anchor.base)
+      return mayRead(round, anchor.kind === 'mainline' ? anchor.count : null, retryNotes)
     })
-  }, [allLines, everyNote, round, written])
+  }, [allLines, everyNote, retryNotes, round, written, writtenOnGame])
   // The reader's notation, for every label this page builds out of a move. The move list
   // and the panels apply it themselves; this one is for the note rows and the composer.
   const notate = useNotation()
   // Placed against every line, held back or not: a note that may be read hangs where it hangs.
   const noteList = useMemo<NoteRow[]>(
-    () => noteRows(allNotes, allLines, moves, notate),
-    [allLines, allNotes, moves, notate],
+    // Named off the whole game: the rows stop at a question, and the note about the move that
+    // was played there is one move past them.
+    () => noteRows(allNotes, allLines, detail?.moves ?? [], notate),
+    [allLines, allNotes, detail, notate],
   )
   /** Every tag the owner has ever used, for the composer's suggestions. */
   const tagNames = useMemo(() => (tags.data ?? []).map((row) => row.tag), [tags.data])
   /** Which mainline moves carry a note, and which move of which line does. */
   const notedMoves = useMemo(() => notedMoveIndices(allNotes, allLines), [allLines, allNotes])
   const notedByLine = useMemo(() => notedLineIndices(persisted), [persisted])
+  /** The reader's signs, on the game's moves and on the lines' (`SymbolMarks`). */
+  const moveSymbols = useMemo(() => moveSymbolIndices(allNotes, allLines), [allLines, allNotes])
+  const symbolsByLine = useMemo(() => lineSymbolIndices(persisted), [persisted])
   // The opening is never folded away: a move list that hides moves 1–18 behind a
   // "collapsed" rule cost a click on every game, and the Notes tab now does the job of
   // pointing at where the game got interesting.
@@ -1017,21 +1087,6 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   )
 
   /**
-   * The wheel's step. Every other way off a position takes the keyboard with it — a click
-   * moves focus, and the arrow keys are not shortcuts while a field has it — so the composer
-   * saves itself on the way out. A wheel over the board moves nothing but the board, and a
-   * note half-written on this position would otherwise follow the reader to the next one.
-   * Blurring first writes it where it was meant, then the board moves.
-   */
-  const stepFromBoard = useCallback(
-    (delta: number) => {
-      blurComposer()
-      step(delta)
-    },
-    [blurComposer, step],
-  )
-
-  /**
    * Every line of this session's reading, as the move list draws them: SAN, replayed against
    * *this* game, so a stored line can never disagree with the position it hangs off (one
    * that no longer replays at all simply drops out).
@@ -1080,8 +1135,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         // What the marked moves' notes say, for their tooltips. Only a pinned line has any:
         // a note on a line is what pins it.
         noteTexts: row.lineId !== null ? notedByLine.get(row.lineId) : undefined,
+        symbols: row.lineId !== null ? symbolsByLine.get(row.lineId) : undefined,
       })),
-    [notedByLine, rows],
+    [notedByLine, rows, symbolsByLine],
   )
   /**
    * The row the board is standing in, which is the one a pin or a note would act on. A round
@@ -1200,33 +1256,55 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     [gameId, removeLine],
   )
 
+  /** Retrying, the board stands on the question itself, with nothing tried on it. */
+  const atQuestion = asking && !exploring && tried === null && boardIndex === mistake?.ply
+  /**
+   * Retrying, the note is about the move that was *played*, which is not on the board: while
+   * the question stands, while a try or the reply to one is up, and on the question again once
+   * the answer has been shown. Anywhere else the note is about what the board shows, as always.
+   */
+  const aboutPlayed =
+    mistake !== null &&
+    (exploring ? asking && analysis?.base === mistake.ply : boardIndex === mistake.ply)
   /**
    * What a new note would hang on: the position on the board, and off the game's own line
    * the whole walk as a variation to pin. Derived rather than chosen — see `./notesModel` —
    * with the one exception of the Notes tab's *game* row (and `⇧N`), which makes it the
    * game entire.
    */
-  const positionTarget = useMemo(
-    () =>
-      noteTarget({
-        // Only ever read where a note can actually be written, which is a library game.
+  const positionTarget = useMemo<NoteTarget>(() => {
+    if (aboutPlayed && mistake) {
+      const played = noteTarget({
         gameId: gameId ?? 0,
-        moves,
-        boardIndex,
-        fen: boardPosition.fen,
+        moves: detail?.moves ?? [],
+        boardIndex: mistake.ply + 1,
+        fen: '',
+        branch: null,
         notate,
-        branch:
-          analysis && analysis.cursor > 0
-            ? {
-                base: analysis.base,
-                moves: analysis.moves,
-                sans: analysis.sans,
-                cursor: analysis.cursor,
-              }
-            : null,
-      }),
-    [analysis, boardIndex, boardPosition, gameId, moves, notate],
-  )
+      })
+      // The board never stood there in this round; the server knows the position by its ply.
+      return { ...played, fen: null }
+    }
+    return noteTarget({
+      // Only ever read where a note can actually be written, which is a library game.
+      gameId: gameId ?? 0,
+      moves,
+      boardIndex,
+      fen: boardPosition.fen,
+      notate,
+      branch:
+        analysis && analysis.cursor > 0
+          ? {
+              base: analysis.base,
+              // In a round the line on the board goes on with the engine's play after the
+              // reader's move. What they write is about the move, so that is what is kept.
+              moves: round ? analysis.moves.slice(0, analysis.cursor) : analysis.moves,
+              sans: analysis.sans,
+              cursor: analysis.cursor,
+            }
+          : null,
+    })
+  }, [aboutPlayed, analysis, boardIndex, boardPosition, detail, gameId, mistake, moves, notate, round])
   const wholeGame = gameScopeAt !== null && gameScopeAt === targetKey(positionTarget)
   const target = useMemo(
     () =>
@@ -1263,6 +1341,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   }, [focusComposer, setNoteScope])
 
   /**
+   * The mode's switch. It leaves the keyboard with the board, unlike `N`: going through a game
+   * with the arrows and marking moves with 1 to 6 is what the mode is for. Off, the box forgets
+   * that it was pointed at the game, or the board would hide this position's drawing.
+   */
+  const toggleAnnotating = useCallback(() => {
+    setAnnotating((on) => !on)
+    setNoteScope('position')
+  }, [setNoteScope])
+
+  /**
    * The note already hanging where the composer is pointed, which it rewrites rather than
    * laying a second one beside. Only this game's own: a note that came here because some
    * other game reached the same position belongs to that game (`./notesModel`).
@@ -1283,70 +1371,120 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * that says so: drawn empty it would claim there is none, and what was typed into it would
    * be saved as a second note on the same position.
    *
-   * Never while a note is being saved: the note can be back over `/events` before the save has
-   * said which one it is (`written`), and the box would be taken from under the reader's hands.
+   * Never where something written just now is still on its way: the note can be back over
+   * `/events` before the save has said which one it is (`written`), and the box would be taken
+   * from under the reader's hands.
    */
-  const savingNote = saveNote.isPending
+  const noteHeld = writer.holds(target)
   const noteHeldBack = useMemo(
     () =>
       round !== null &&
       editedNote === null &&
-      !savingNote &&
+      !noteHeld &&
       noteAtTarget({
         target,
         notes: everyNote,
         lines: allLines,
         lineId: walkedRow?.lineId ?? null,
       }) !== null,
-    [allLines, editedNote, everyNote, round, savingNote, target, walkedRow],
+    [allLines, editedNote, everyNote, noteHeld, round, target, walkedRow],
   )
+  const noteView = writer.view(target, editedNote)
 
-  /** Forget the note the composer is on. The composer goes with it. */
-  const forgetNote = useCallback(
-    (id: number) => removeNote.mutate(id),
-    [removeNote],
-  )
-
+  /** Change the note the box is on, or start it. One write for a sign, a sentence or an arrow. */
   const writeNote = useCallback(
-    (text: string, noteTags: string[], id: number | null) => {
+    (patch: NotePatch) => {
       if (gameId === null) return
-      if (id !== null) {
-        // A rewrite of the note that is already there: it keeps the anchor it was written
-        // with — the ply, the FEN, the line it pinned — and only the words change.
-        updateNote.mutate({ id, body: { text, tags: noteTags } })
-        return
-      }
-      saveNote.mutate(
-        {
-          text,
-          tags: noteTags,
-          game_id: gameId,
-          // Both absent on a note about the game entire — that is what makes it one.
-          fen: target.fen ?? undefined,
-          ply: target.ply ?? undefined,
-          line: target.line,
-          source: 'web',
-        },
-        {
-          onSuccess: (saved) => {
-            // Only while its question is still up; a save on the way out of one comes too late.
-            if (question !== null) {
-              setWritten((current) =>
-                current.question === question
-                  ? { question, ids: [...current.ids, saved.id] }
-                  : current,
-              )
-            }
-            // The note has just pinned the walk, so the session's copy of it is redundant.
-            if (target.line && walkedRow?.keptId !== null && walkedRow?.keptId !== undefined) {
-              drop(walkedRow.keptId)
-            }
-          },
-        },
-      )
+      writer.write(target, editedNote, patch, (saved) => {
+        if (round && target.kind === 'game') setWrittenOnGame((ids) => [...ids, saved.id])
+        // Only while its question is still up; a save on the way out of one comes too late.
+        if (question !== null) {
+          setWritten((current) =>
+            current.question === question
+              ? { question, ids: [...current.ids, saved.id] }
+              : current,
+          )
+        }
+        // The note has just pinned the walk, so the session's copy of it is redundant. Not in a
+        // round, where only the noted move is kept and the copy still has the rest of the line.
+        if (target.line && !round && walkedRow?.keptId != null) drop(walkedRow.keptId)
+      })
     },
-    [drop, gameId, question, saveNote, target, updateNote, walkedRow],
+    [drop, editedNote, gameId, question, round, target, walkedRow, writer],
   )
+  const forgetNote = useCallback(
+    () => writer.clear(target, editedNote),
+    [editedNote, target, writer],
+  )
+  /**
+   * A sign of the owner's own being added right now. It is put on the move in the same gesture
+   * (`SymbolPicker`), and the server refuses a sign it has not heard of, so the note waits.
+   */
+  const addingOwn = useRef<Promise<unknown> | null>(null)
+  const { mutateAsync: putOwn } = saveOwn
+  const saveOwnSymbols = useCallback(
+    (own: OwnSymbol[]) => {
+      // Somebody who makes a sign means to use it, so a new one is pinned as well.
+      const made = own.map((entry) => entry.sign).filter(
+        (sign) => !ownSymbols?.some((entry) => entry.sign === sign),
+      )
+      const held = pinnedSymbols ?? []
+      const sent = putOwn(
+        made.length > 0 ? { own, pinned: [...held, ...made].slice(0, MAX_PINS) } : { own },
+      )
+      addingOwn.current = sent
+      const done = () => {
+        if (addingOwn.current === sent) addingOwn.current = null
+      }
+      sent.then(done, done)
+    },
+    [ownSymbols, pinnedSymbols, putOwn],
+  )
+  const { mutate: putPins } = savePins
+  const togglePin = useCallback(
+    (sign: string) => {
+      const held = pinnedSymbols ?? []
+      putPins({
+        pinned: held.includes(sign) ? held.filter((pin) => pin !== sign) : [...held, sign],
+      })
+    },
+    [pinnedSymbols, putPins],
+  )
+  const toggleMark = useCallback(
+    (sign: string) => {
+      const put = () =>
+        writeNote((current) => ({ symbols: toggleSymbol(current.symbols, sign) }))
+      // Refused, the picker says why and the move is left as it was.
+      if (addingOwn.current) addingOwn.current.then(put, () => {})
+      else put()
+    },
+    [writeNote],
+  )
+
+  /** Whether the note box is there: by the mode, and in a round by the round's own switch. */
+  const noteBox =
+    !readOnly && (round === null ? mobile || annotating : writingRound && round.at !== null)
+  /** Whether a note can be asked for here, which opens the box where it is not up yet. */
+  const canNote = noteBox || (!readOnly && round === null)
+  /** The note is about the board as it stands, so its drawing belongs on it. */
+  const noteAboutBoard =
+    canNote && !noteHeldBack && !aboutPlayed && !practiceGame && target.kind !== 'game'
+  const noteOnBoard = noteBox && noteAboutBoard
+  const notePlace = targetPlace(target)
+  /**
+   * Where the touch switch for drawing was turned on. It ends with the move it was for, and on
+   * the phone with the tab its switch is on: a board that draws with no switch in sight is one
+   * whose pieces have stopped moving.
+   */
+  const [drawingAt, setDrawingAt] = useState<string | null>(null)
+  const boxInSight = noteBox && (!mobile || mobileTab === (round ? 'retry' : 'notes'))
+  if (drawingAt !== null && (drawingAt !== notePlace || !boxInSight)) setDrawingAt(null)
+
+  // What this page wrote stands in for the payload until the payload has been read again.
+  const notesLoading = library.isFetching || gameLines.isFetching
+  useEffect(() => {
+    if (!notesLoading) writer.caughtUp()
+  }, [notesLoading, writer])
 
   // --- arriving from somewhere else ----------------------------------------
   //
@@ -1442,14 +1580,14 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * behind a tab, so the tab is turned to them unless the reader has already picked another.
    */
   const landed = useRef<string | null>(null)
-  const notesLoading = library.isFetching || gameLines.isFetching
   useEffect(() => {
     if (linkedNote === null) return
     const at = targetKey(positionTarget)
     landed.current ??= at
     const writing = document
       .getElementById(COMPOSER_TEXT_ID)
-      ?.closest('[data-testid="note-composer"][data-state="open"]')
+      ?.closest('[data-testid="note-composer"]')
+      ?.contains(document.activeElement)
     if (landed.current !== at || writing) {
       setLinkedNote(null)
       return
@@ -1460,6 +1598,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       return
     }
     setLinkedNote(null)
+    // The box is what tells two notes on one position apart, so a link to one opens it.
+    setAnnotating(true)
     setPreferredNote(note.id)
     if (noteAnchor(note, persisted).kind === 'loose') setNoteScope('game')
     if (mobile) setMobileTab((tab) => (tab === 'moves' ? 'notes' : tab))
@@ -1848,8 +1988,6 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     if (analysis && exploring && analysis.cursor < analysis.moves.length) step(1)
   }, [alongLine, analysis, boardPvs, exploring, playLine, step])
 
-  /** Retrying, the board stands on the question itself, with nothing tried on it. */
-  const atQuestion = asking && !exploring && tried === null && boardIndex === mistake?.ply
   useRetryJudge({
     retry,
     thresholds,
@@ -2168,9 +2306,14 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           ? () => setLiveSearch(!stream.enabled)
           : undefined,
       // A note hangs off a game row, so a model game nobody has added has none to write.
-      note: readOnly ? undefined : writePositionNote,
+      note: canNote ? writePositionNote : undefined,
       // ⇧N: the same box, pointed at the game entire — what the Notes tab's *game* row does.
-      gameNote: readOnly ? undefined : writeGameNote,
+      gameNote: canNote ? writeGameNote : undefined,
+      // The marks on the box, in its order. Only on a move: a position is not good or bad.
+      mark:
+        noteBox && !noteHeldBack && targetHasMove(target)
+          ? (index) => toggleMark(QUICK_MARKS[index]!)
+          : undefined,
       // Only while there is a line to leave: off one, Escape is the browser's again — and,
       // more to the point, whatever is open on top of the page keeps it.
       // Practising, Escape ends the game and leaves its moves on the board as a line; a
@@ -2185,7 +2328,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
             : backToQuestion
           : exploring
             ? exitLine
-            : undefined,
+            : annotating && round === null && !mobile
+              ? toggleAnnotating
+              : undefined,
       playBest: concealed || asking ? undefined : playEngineBest,
       // Open the typed-move box, or put the caret back in it: the same key either way, so
       // a reader whose hand left the box for the mouse has one thing to press.
@@ -2365,6 +2510,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const offQuestion = exploring && analysis && analysis.base === mistake?.ply ? analysis : null
   const lineGoesOn = offQuestion !== null && offQuestion.cursor < offQuestion.moves.length
 
+  /** What the reader has written on each move they are asked about, for the round's result. */
+  const writtenOn = new Map(
+    allNotes.flatMap((note): [number, string][] => {
+      const anchor = noteAnchor(note, allLines)
+      return note.scope !== 'position' && anchor.kind === 'mainline'
+        ? [[anchor.count - 1, note.text.trim()]]
+        : []
+    }),
+  )
+
   const retryBar = round ? (
     <RetryBar
       round={round}
@@ -2390,6 +2545,12 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         writeRetryOnly(only)
         leavingAnswer(() => retry.narrow(only))()
       }}
+      notes={retryNotes}
+      onNotes={(on) => {
+        writeRetryNotes(on)
+        setRetryNotes(on)
+      }}
+      written={writtenOn}
       // For this game alone: somebody who asked for blunders only still means it next time.
       onIncludeMistakes={() => retry.narrow('all')}
       onStop={endRound}
@@ -2507,7 +2668,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       onSeek={seek}
       nextFlagged={nextFlagged}
       previousFlagged={previousFlagged}
-      onStep={stepFromBoard}
+      onStep={step}
       lineGoesOn={asking && offQuestion ? lineGoesOn : undefined}
       finishedRun={best}
       activeRun={analysisRequest.activeRun}
@@ -2525,7 +2686,24 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       toolsInRow={mobile}
       // A note hangs off a game row, so there is nothing to write one against until the
       // model game has been added to the library.
-      onNote={readOnly ? undefined : focusComposer}
+      // On the desktop it is the mode's own switch, and in a round the strip has that one.
+      onNote={
+        mobile
+          ? noteBox
+            ? focusComposer
+            : undefined
+          : !readOnly && round === null
+            ? toggleAnnotating
+            : undefined
+      }
+      noting={mobile ? undefined : annotating}
+      // A note's drawing is on the board whether or not the box is up; what is drawn now stays
+      // with the note only while it is. Neither while a question stands, nor in a practice
+      // game, where an arrow is a thought about the next move and would keep the whole game
+      // as a line.
+      drawings={noteAboutBoard ? noteView.shapes : undefined}
+      onDraw={noteOnBoard ? (shapes) => writeNote({ shapes }) : undefined}
+      drawing={noteOnBoard && drawingAt === notePlace}
       // "Add to library" and "Back to explorer" ride in the control row under the board
       // rather than in the titlebar: they are decisions about the game being read, and the
       // titlebar is the one strip on this screen nobody's eye goes to.
@@ -2621,6 +2799,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // than a share of the row: the row above it is the one that should take the slack,
       // because a move table is a list and a curve is a shape — a taller curve is the same
       // handful of turning points drawn bigger.
+      // While annotating on a window under about 1000 pixels tall it gives up what it can to
+      // that table, which the note box has taken rows from; 9.5rem is what the two players'
+      // tallies need.
       //
       // Phone: a compact box, since the rest of the Eval tab goes to `FlaggedMoments`,
       // which is the part of "the story of the game" a finger can actually hit. 10rem so
@@ -2629,7 +2810,12 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       className={
         mobile
           ? 'h-[10rem]'
-          : 'col-span-2 h-[11.5rem] border-t border-edge-strong xl:h-[12.75rem]'
+          : cn(
+              'col-span-2 border-t border-edge-strong',
+              noteBox
+                ? 'h-[clamp(9.5rem,50dvh-14rem,11.5rem)] xl:h-[clamp(9.5rem,50dvh-14rem,12.75rem)]'
+                : 'h-[11.5rem] xl:h-[12.75rem]',
+            )
       }
       // A drag along the curve walks the game. Only here: see `EvalGraph`'s own note.
       scrub={mobile}
@@ -2641,69 +2827,139 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const flaggedMoments = <FlaggedMoments moves={moves} cursor={cursor} onSelect={seek} />
 
   /*
-   * The composer's slot, for a game that is not in the library.
+   * What stands in the note box's place where there is nothing to write on.
    *
-   * The slot reserves the one-line height for whatever it is handed (`ComposerSlot`), so
-   * leaving it empty would open a hole rather than close it. What goes there is the one
-   * sentence that explains the state, at the composer's own resting height so the slot is
-   * the same on every game — and it is deliberately not a second "Add to library" button:
-   * that decision has one place, the control row under the board, and two of them would be
-   * two places to look for the same thing. One line holds the short form. The reason (no
-   * statistic counts a game you did not play) is the title, and — because a title never
-   * shows on a phone — it is also the Notes tab's empty state (`readOnlyNotes`), where the
-   * pane has room for the whole sentence on either layout.
+   * On a game that is not in the library it is the one sentence that explains the state, and
+   * deliberately not a second "Add to library" button: that decision has one place, the
+   * control row under the board. The reason (no statistic counts a game you did not play) is
+   * the title, and, because a title never shows on a phone, also the Notes tab's empty state
+   * (`readOnlyNotes`).
    */
   const readOnlyNotes = t`Notes hang off a game in your library. Add this one and it can be annotated like any other — counted in no statistic, since you did not play it.`
+  const composerRule = mobile ? 'border-b border-line' : 'col-span-2 border-t border-edge-strong'
+  const COMPOSER_NOTICE = 'min-w-0 truncate bg-surface px-3.5 py-2.5 text-data text-dim'
   const referenceComposer = (
-    <div
-      title={readOnlyNotes}
-      className={cn(
-        COMPOSER_REST,
-        'flex min-w-0 items-center rounded-md border border-dashed border-edge-strong px-3 text-data text-dim',
-      )}
-    >
-      <span className="truncate">
-        <Trans>Add this game to your library to write notes on it.</Trans>
-      </span>
-    </div>
+    <p title={readOnlyNotes} className={cn(COMPOSER_NOTICE, composerRule)}>
+      <Trans>Add this game to your library to write notes on it.</Trans>
+    </p>
   )
-
   /** In the composer's place where a round is holding a note back (`noteHeldBack`). */
   const heldBackComposer = (
-    <div
-      className={cn(
-        COMPOSER_REST,
-        'flex min-w-0 items-center rounded-md border border-dashed border-edge-strong px-3 text-data text-dim',
-      )}
-    >
-      <span className="truncate">
+    <p className={cn(COMPOSER_NOTICE, composerRule)}>
+      {target.kind === 'game' ? (
+        <Trans>You have a note on this game. It shows at the end of the round.</Trans>
+      ) : (
         <Trans>You have a note here. It shows once you have answered.</Trans>
-      </span>
-    </div>
+      )}
+    </p>
   )
+
+  /*
+   * An answered mistake is two moves, and there is something to say about each: why the one
+   * was played, and why the other is better. So the box's title becomes the choice between
+   * them, and choosing moves the board, which keeps the one rule the box has: it is about the
+   * move you see. On the question itself no move is on the board, and it is about yours.
+   */
+  const betterMove =
+    round && mistake && !asking
+      ? (round.answers[round.at!]?.verdict?.uci ?? mistake.lines[0]!.pv[0]!)
+      : null
+  const nameOf = (uci: string) =>
+    mistake ? sanVariation(line, mistake.ply, [uci], 1)[0] : undefined
+  const named = (san: string | null | undefined) =>
+    mistake && san ? `${plyLabel(mistake.ply, line.offset)}${notate(san)}` : ''
+  const playedName = named(mistake?.san)
+  const betterName = betterMove ? named(nameOf(betterMove)) : ''
+  const onBetter =
+    betterMove !== null &&
+    exploring &&
+    analysis?.base === mistake?.ply &&
+    analysis?.cursor === 1 &&
+    sameMove(analysis.moves[0]!, betterMove)
+  const onPlayed =
+    mistake !== null && !exploring && (aboutPlayed || boardIndex === mistake.ply + 1)
+  const showBetter = () => {
+    if (!round || !mistake || !betterMove) return
+    const reply = round.answers[round.at!]?.verdict?.reply ?? mistake.lines[0]!.pv.slice(1)
+    playAnswerLine([betterMove, ...reply], 0)
+  }
+  const showPlayed = leavingAnswer(() => placeForRetry(mistake!.ply + 1))
 
   const noteComposer = (
     <NoteComposer
+      // One box for each place, so what is typed stays with the move it was typed on.
+      key={notePlace}
       target={target}
+      content={noteView}
       note={editedNote}
+      lead={
+        betterMove ? (
+          <Segmented
+            label={t`Which move the note is about`}
+            value={onBetter ? 'better' : onPlayed ? 'played' : 'neither'}
+            onChange={(move) => (move === 'better' ? showBetter() : showPlayed())}
+            options={[
+              {
+                value: 'played',
+                label: (
+                  <Trans>
+                    Your move <span className="font-mono">{playedName}</span>
+                  </Trans>
+                ),
+              },
+              {
+                value: 'better',
+                label: (
+                  <Trans>
+                    Better <span className="font-mono">{betterName}</span>
+                  </Trans>
+                ),
+              },
+            ]}
+          />
+        ) : undefined
+      }
+      placeholder={
+        target.kind === 'game'
+          ? undefined
+          : onBetter
+            ? t`Why is ${betterName} better?`
+            : round && (aboutPlayed || onPlayed)
+              ? t`Why did you play ${playedName}?`
+              : undefined
+      }
       knownTags={tagNames}
-      pending={saveNote.isPending || updateNote.isPending}
-      error={saveNote.error ?? updateNote.error ?? removeNote.error}
-      onSave={writeNote}
+      ownSymbols={ownSymbols}
+      pinned={pinnedSymbols}
+      onPin={togglePin}
+      onSaveOwn={saveOwnSymbols}
+      savingOwn={saveOwn.isPending}
+      ownError={saveOwn.error ?? savePins.error}
+      onWrite={writeNote}
+      onToggleSymbol={toggleMark}
       onDelete={forgetNote}
       onClose={blurComposer}
-      // It sizes itself — one line at rest, the open box on focus — and its slot pins it to
-      // the floor of the pane it is docked to and lets it grow upward over that pane rather
-      // than into the column (`ComposerSlot`), so nothing moves when it opens.
-      className="min-w-0"
+      onDone={!mobile && round === null ? toggleAnnotating : undefined}
+      opensUp={!mobile}
+      canDraw={noteOnBoard}
+      drawing={drawingAt === notePlace}
+      onDrawing={(on) => setDrawingAt(on ? notePlace : null)}
+      carry={composerCarry}
+      className={composerRule}
     />
   )
-  const composer = readOnly ? referenceComposer : noteHeldBack ? heldBackComposer : noteComposer
+  const composer = readOnly
+    ? mobile
+      ? referenceComposer
+      : null
+    : !noteBox
+      ? null
+      : noteHeldBack
+        ? heldBackComposer
+        : noteComposer
 
   /*
-    The right column's second track: Book and Notes behind one tab row. On the phone the
-    composer is docked at its floor; on the desktop it is under the move table instead
-    (`movesCell`), so this track has its whole height for the book and the notes.
+    The right column's second track: Book and Notes behind one tab row.
 
     `book` is keyed by the half-move count on the board, which is `cursor + 1` — the same
     number the payload was built with — and it is only asked for while the board is on the
@@ -2745,14 +3001,14 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       notes={noteList}
       activeNoteId={editedNote?.id ?? null}
       onSelectNote={selectNote}
-      onWriteGameNote={readOnly ? undefined : writeGameNote}
+      onWriteGameNote={canNote ? writeGameNote : undefined}
       originState={leaving}
       gameNoteActive={target.kind === 'game'}
       emptyNotes={readOnly ? readOnlyNotes : undefined}
-      composer={mobile ? composer : undefined}
       tab={notesTab}
       onTabChange={setNotesTab}
-      className={mobile ? 'flex-1' : undefined}
+      // On the phone the whole tab scrolls, the box and this under it (`MobileGameView`).
+      className={mobile ? 'flex-none' : undefined}
     />
   )
 
@@ -2782,24 +3038,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       onUnpinVariation={readOnly ? undefined : unpinVariation}
       onSelectPly={selectPly}
       notedMoves={notedMoves}
+      moveSymbols={moveSymbols}
       // The phone's own strip names this pane, so the list's title strip is switched off
       // there — that strip is also where the PGN affordance lives, which is why the phone
       // header carries one.
       showTitleStrip={!mobile}
-      // Desktop: the table scrolls clear of the note composer when it opens over it.
-      scrollerClassName={mobile ? undefined : DOCK_CLEARANCE}
       className="min-h-0 flex-1"
     />
   )
 
   /*
-    The desktop's move cell: the table, and the note composer docked at its foot (#45) — one
-    line at rest, growing up over the table when it is used. It used to be a fixed 9rem slot
-    under the Book and Notes beside it, which left the book about three rows on a laptop;
-    here it costs the table one line, and the book and the notes get their track's whole
-    height. It belongs under the moves anyway: a note is about the position the board is on,
-    and the table is what the board is stepping through.
-
     The moves/notes rule, in the same weight as every other boundary between panes: the
     workspace is a matrix of panes divided by rules, and a boundary that is quieter than its
     neighbours reads as an accident rather than as a division.
@@ -2807,10 +3055,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const movesCell = (
     <div
       data-testid="moves-cell"
-      className={cn(DOCK, 'flex min-h-0 min-w-0 flex-col border-r border-edge-strong')}
+      className="flex min-h-0 min-w-0 flex-col border-r border-edge-strong"
     >
       {moveList}
-      <ComposerSlot composer={composer} />
     </div>
   )
 
@@ -2926,6 +3173,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           flaggedMoments={flaggedMoments}
           maiaPanel={maiaPanel}
           notesTrack={notesTrack}
+          composer={composer}
           retry={retryBar}
         />
       </PlyOffsetContext>
@@ -3023,16 +3271,18 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         />
 
         {/*
-          ONE grid, two tracks, three rows — not a stack of panels each arranging itself.
+          ONE grid, two tracks — not a stack of panels each arranging itself.
           That is what puts the moves/notes rule and the engine band's own gap on the same
           geometry, and it is why the column reads as a column rather than as three boxes:
 
             row 1  the engine band, spanning both tracks (Maia 25 % / Stockfish 75 %, two
                    panes divided by a rule; the live search is a tab of the Stockfish pane)
             row 2  the move table | the notes track, the one boundary that draws a line
-            row 3  the eval graph, spanning both tracks
+            row 3  while annotating, the note box, under the moves it is about: there it
+                   takes its rows off the table's end, and nothing above it moves
+            row 4  the eval graph, spanning both tracks
 
-          Row 2 is the only `1fr`: it is the row that should take the slack, because the move
+          The moves are the only `1fr`: it is the row that should take the slack, because the move
           table is a list and the two panels around it are fixed things. The live search
           used to be a fourth row, a footer under the graph; it is in the engine band now,
           behind a Run | Live switch, so one position has one list of lines on this screen.
@@ -3052,12 +3302,6 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           className={cn(
             'grid min-h-0 min-w-[26.875rem] grow-0',
             'grid-cols-[15.625rem_minmax(0,1fr)]',
-            // A practice strip is one more row above the band. With the answers hidden the
-            // band and the graph are gone and the strip stands in the band's place; shown,
-            // it sits over them and the move table is still the row that takes the slack.
-            practiceBar && !quiet
-              ? 'grid-rows-[auto_auto_minmax(0,1fr)_auto]'
-              : 'grid-rows-[auto_minmax(0,1fr)_auto]',
             // The middle band starts at 1440 rather than at 1280. At exactly 1280 — a very
             // common laptop — the rail (200), the board column's floor (420) and this
             // column's 508 come to 1271, which fits; the 1280 band asked for 508 more than
@@ -3073,13 +3317,22 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
             // way instead. Dragged, the reader's width wins and the board column flexes.
             movesWidth === null ? 'flex-1' : 'grow-0',
           )}
-          style={movesWidth === null ? undefined : { flexBasis: `${movesWidth}rem` }}
+          style={{
+            // Whatever stands above the moves takes its own height (the engine band, a practice
+            // or a retry strip), and so do the note box and the graph below. The move table is always the row that takes
+            // the slack, so the rows are counted rather than written out for each mode.
+            gridTemplateRows: `${'auto '.repeat(
+              [practiceBar, retryBar, maiaPanel].filter(Boolean).length,
+            )}minmax(0,1fr) ${composer ? 'auto ' : ''}auto`,
+            ...(movesWidth === null ? {} : { flexBasis: `${movesWidth}rem` }),
+          }}
         >
           {practiceBar}
           {retryBar}
           {maiaPanel}
           {movesCell}
           {notesTrack}
+          {composer}
           {evalGraph}
         </div>
       </div>

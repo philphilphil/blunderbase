@@ -1,7 +1,8 @@
 """The coach's memory: notes, the variations they hang off, and getting both back out.
 
 Three things live here, and they are one module because they are one feature. A **note** is
-free text plus tags with up to three anchors (a game, a position, a variation); a **line**
+text, symbols on a move, arrows on its board, or any of these together, plus tags, with up
+to three anchors (a game, a position, a variation); a **line**
 is a variation off a stored game, which exists so that a note about one has something
 durable to point at; and the **export** turns either into Markdown or PGN, which is how the
 memory leaves this program for a coach, a printout or another tool.
@@ -16,7 +17,11 @@ The rules worth knowing before reading the code:
   the head of a stored one into it, the same rule the move list applies to the variations
   it keeps for the session.
 * Free-text search goes through FTS5 where the SQLite has it and falls back to a scan where
-  it does not; tags are always matched in Python (see `SCAN_LIMIT`).
+  it does not; tags and symbols are always matched in Python (see `SCAN_LIMIT`).
+* A symbol is a verdict on one move of one game, where text and drawings are about a
+  position. So symbols are shown and exported on that move alone: never in another game
+  that reaches the position, never in the explorer, and not in the note's own game once it
+  no longer has the move there (`strays`).
 * Every write announces itself on the `/events` stream after the commit, never before.
 """
 
@@ -24,12 +29,13 @@ from __future__ import annotations
 
 import io
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from weakref import WeakKeyDictionary
 
-from sqlalchemy import ColumnElement, case, func, select, text
+from sqlalchemy import ColumnElement, and_, case, func, or_, select, text
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session
 
@@ -39,6 +45,7 @@ from backend.db.models import Game, GamePosition, Line, Note, Position
 from backend.db.types import utcnow
 from backend.services import events as events_service
 from backend.services import games as games_service
+from backend.services import note_symbols
 from backend.services.explorer import find_position, get_or_create_position, normalize_fen
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -57,6 +64,12 @@ EVENT_NOTE_UPDATED = "note.updated"
 EVENT_NOTE_DELETED = "note.deleted"
 EVENT_LINE_CREATED = "line.created"
 EVENT_LINE_DELETED = "line.deleted"
+
+# Why a note is refused, said the same way by the write and by the rewrite.
+EMPTY_NOTE = "a note needs text, a symbol or something drawn on the board"
+SYMBOLS_NEED_A_MOVE = "symbols belong to a move: name the game and the ply after the move"
+SHAPES_NEED_A_POSITION = "arrows and circles need a position to be drawn on"
+STRAY_NOTE = "this note's move is no longer in its game; write a new note on the move you mean"
 
 # What "worth re-reading" means. A position note whose position turned up in a game
 # imported inside the window is news; any note nobody has touched in three weeks is a
@@ -156,13 +169,37 @@ def get_lines(session: Session, game_id: int) -> list[Line]:
 
 
 def delete_line(session: Session, line_id: int) -> bool:
-    """Unpin a line. Its notes survive with `line_id` cleared — see the model."""
+    """Unpin a line. Its notes survive with `line_id` cleared — see the model.
+
+    Their symbols do not: they judged a move that is no longer kept anywhere, and the note's
+    `ply` now reads against the game, which played another one there. Decided here because
+    only here are both moves still known — a line that transposes back into the game stands
+    in the game's position with a different last move. A note that was nothing but symbols
+    has nothing left to say and goes with the line.
+    """
     line = session.get(Line, int(line_id))
     if line is None:
         return False
     payload = line_payload(session, line)
+    emptied: list[int] = []
+    for note in list(line.notes):
+        if not note.symbols or _is_game_move(line, payload["moves"], note.ply):
+            continue
+        note.symbols = []
+        if not note.text and not note.shapes:
+            emptied.append(note.id)
+            session.delete(note)
     session.delete(line)
     session.commit()
+    for note_id in emptied:
+        events_service.emit(
+            {
+                "event": EVENT_NOTE_DELETED,
+                "note_id": note_id,
+                "game_id": payload["game_id"],
+                "line_id": payload["id"],
+            }
+        )
     events_service.emit(
         {"event": EVENT_LINE_DELETED, "line_id": payload["id"], "game_id": payload["game_id"]}
     )
@@ -236,6 +273,8 @@ def save_note(
     line: dict[str, Any] | None = None,
     source: NoteSource | str = NoteSource.WEB,
     from_live: bool = False,
+    symbols: Sequence[str] = (),
+    shapes: Sequence[Mapping[str, Any]] = (),
 ) -> Note:
     """Write a coach note, against as much of a position as the caller could name.
 
@@ -249,10 +288,18 @@ def save_note(
     `from_live` snapshots the board the coach and the owner are looking at: the FEN, the
     game it is following, and the moves played beyond it as a line. It fills in only what
     the caller did not name.
+
+    `symbols` (`services.note_symbols`) judge a move, so they need a game or a line and a
+    `ply` after a move of it. `shapes` are drawn on a position, so they need one. With
+    either, a `ply` of a game or a line decides the note's position whatever `fen` says: a
+    note standing at one move and drawn on another board would be a stray from birth
+    (`strays`). Either is enough without text; tags alone are not a note.
     """
     body = text_body.strip()
-    if not body:
-        raise ValueError("a note needs text")
+    marks = note_symbols.clean_symbols(session, symbols)
+    drawn = note_symbols.clean_shapes(shapes)
+    if not (body or marks or drawn):
+        raise ValueError(EMPTY_NOTE)
 
     kind = NoteSource(source)
     if from_live:
@@ -260,6 +307,18 @@ def save_note(
 
     stored_line: Line | None = None
     if line is not None:
+        if marks or drawn:
+            # The tip of the line as it was given. `_line_ply` takes the stored one's, which
+            # is another move when this line is folded into a longer one: tolerable for a
+            # sentence about the variation, wrong for a mark on a move. Checked before
+            # `save_line`, which commits: a refused note must not leave a line behind.
+            base = int(line.get("base_ply") or 0)
+            tip = base + len(_clean_moves(line.get("moves") or ()))
+            ply = tip if ply is None else int(ply)
+            if not base <= ply <= tip:
+                raise ValueError(f"ply {ply} is outside the line, which covers {base}..{tip}")
+            if marks and ply == base:
+                raise ValueError(SYMBOLS_NEED_A_MOVE)
         stored_line = save_line(
             session,
             int(line["game_id"]),
@@ -282,17 +341,22 @@ def save_note(
             raise ValueError(f"ply {ply} is outside game {game.id}")
         ply = int(ply)
 
-    position_id = None
-    if fen:
-        position_id = get_or_create_position(session, fen).id
-    elif ply is not None:
+    if marks and not _is_on_a_move(stored_line, game_id, ply):
+        raise ValueError(SYMBOLS_NEED_A_MOVE)
+
+    anchor = fen or None
+    # `game_id` is the line's own by now, where there is a line.
+    if ply is not None and game_id is not None and (marks or drawn or anchor is None):
         anchor = _fen_at(session, stored_line, game_id, ply)
-        if anchor is not None:
-            position_id = get_or_create_position(session, anchor).id
+    if drawn and anchor is None:
+        raise ValueError(SHAPES_NEED_A_POSITION)
+    position_id = get_or_create_position(session, anchor).id if anchor is not None else None
 
     note = Note(
         text=body,
         tags=normalize_tags(tags),
+        symbols=marks,
+        shapes=drawn,
         game_id=game_id,
         position_id=position_id,
         line_id=stored_line.id if stored_line is not None else None,
@@ -311,15 +375,17 @@ def get_note(session: Session, note_id: int) -> Note | None:
 
 
 def latest_note_by_fen(session: Session, fens: Iterable[str]) -> dict[str, Note]:
-    """The newest note on each of a batch of positions, keyed by the FEN it was asked for.
+    """The newest note to read on each of a batch of positions, keyed by the FEN asked for.
 
     One query for the whole batch rather than one per position: the caller is the explorer
     annotating a page of twenty continuations at once, and a lookup per row would be twenty
     round trips over one small table.
 
     Which notes belong to a position is the same rule `search_notes(fen=…)` applies — the
-    note's `position_id`, newest by `(created_at, id)` — because the move table and the
-    notes card show the same position and must never name different notes for it. A FEN
+    note's `position_id`, newest by `(created_at, id)`, and never one that is only symbols
+    (`says_something_anywhere`), which must not hide an older one with words — because the
+    move table and the notes card show the same position and must never name different
+    notes for it. A FEN
     nobody has written about, one no `Position` row exists for, and one that is not a
     position at all are all simply absent from the answer.
     """
@@ -346,7 +412,7 @@ def latest_note_by_fen(session: Session, fens: Iterable[str]) -> dict[str, Note]
     newest: dict[int, Note] = {}
     statement = (
         select(Note)
-        .where(Note.position_id.in_(ids.values()))
+        .where(Note.position_id.in_(ids.values()), says_something_anywhere())
         .order_by(Note.created_at.desc(), Note.id.desc())
     )
     for note in session.scalars(statement):
@@ -366,6 +432,7 @@ def search_notes(
     *,
     query: str | None = None,
     tags: Sequence[str] = (),
+    symbols: Sequence[str] = (),
     since: datetime | None = None,
     until: datetime | None = None,
     game_id: int | None = None,
@@ -381,14 +448,19 @@ def search_notes(
     """Notes matching any combination of text, tags, date, game, position and scope.
 
     Newest first. Tags are AND-ed: asking for `["opening", "sicilian"]` means notes
-    carrying both, which is what makes tags worth writing. `scope` narrows by which
-    anchors a note has rather than by their values — see `SCOPES`.
+    carrying both, which is what makes tags worth writing, and symbols work the same way.
+    `scope` narrows by which anchors a note has rather than by their values — see `SCOPES`.
+
+    `fen` asks what was written about a position, so a note that is only symbols on a move
+    leading there is not an answer; list such notes with `note_payloads(at_position=True)`.
+    A note whose only symbols are hidden because its move is gone is never listed: it would
+    be a blank row. It is kept, and is back when the move is.
 
     `opponent` and `outcome` are about the game a note was written on, and mean exactly
     what they mean in the library (`games.opponent_condition`, `games.outcome_condition`),
     so a note with no game matches neither. `source` is who wrote it: web, mcp or live.
     """
-    conditions: list[ColumnElement[bool]] = []
+    conditions: list[ColumnElement[bool]] = [_says_something()]
     if query:
         conditions.append(_matches_text(session, query))
     if since is not None:
@@ -419,6 +491,11 @@ def search_notes(
         if position is None:
             return []
         conditions.append(Note.position_id == position.id)
+        conditions.append(says_something_anywhere())
+    signs = {sign for sign in map(note_symbols.spelled, symbols) if sign}
+    if signs:
+        # A symbol no surface shows any more is not one to find a note by.
+        conditions.append(_is_in_place())
 
     statement = (
         select(Note)
@@ -432,6 +509,8 @@ def search_notes(
     found: list[Note] = []
     for note in session.scalars(statement):
         if folded and not folded <= {tag.casefold() for tag in note.tags or ()}:
+            continue
+        if not signs <= set(note.symbols or ()):
             continue
         found.append(note)
         if limit and len(found) >= limit:
@@ -457,18 +536,51 @@ def update_note(
     *,
     text: str | None = None,
     tags: Sequence[str] | None = None,
+    symbols: Sequence[str] | None = None,
+    shapes: Sequence[Mapping[str, Any]] | None = None,
 ) -> Note:
-    """Rewrite a note's text or tags. `updated_at` moves; `created_at` does not."""
+    """Rewrite any part of a note. `updated_at` moves; `created_at` does not.
+
+    What is None stays as it was; an empty value clears it. Clearing the last thing the note
+    says is refused, because that is deleting it and there is a call for that. Everything is
+    checked before anything is assigned, so a refused rewrite leaves the row alone.
+
+    A note whose move is gone (`strays`) keeps its text open to editing and takes no new
+    symbols or shapes: they would be stored and shown nowhere on its game.
+    """
     note = session.get(Note, note_id)
     if note is None:
         raise NoteNotFoundError(f"no note with id {note_id}")
+    body = note.text if text is None else text.strip()
+    marks = had_marks = list(note.symbols or ())
+    if symbols is not None:
+        marks = note_symbols.clean_symbols(session, symbols, carried=had_marks)
+    drawn = had_drawn = list(note.shapes or ())
+    if shapes is not None:
+        drawn = note_symbols.clean_shapes(shapes)
+
+    stray = left_its_line(session, note)
+    # What it already had may come back unchanged: an editor sends every field.
+    if stray and ((marks and marks != had_marks) or (drawn and drawn != had_drawn)):
+        raise ValueError(STRAY_NOTE)
+    if symbols and marks and not _is_on_a_move(note.line, note.game_id, note.ply):
+        raise ValueError(SYMBOLS_NEED_A_MOVE)
+    if shapes and note.position_id is None:
+        raise ValueError(SHAPES_NEED_A_POSITION)
+    # Not asked of a change of tags alone, which takes nothing away. A stray's symbols are
+    # shown nowhere, so they are not something it still says.
+    rewritten = text is not None or symbols is not None or shapes is not None
+    if rewritten and not (body or drawn or (marks and not stray)):
+        raise ValueError(EMPTY_NOTE)
+
     if text is not None:
-        body = text.strip()
-        if not body:
-            raise ValueError("a note needs text")
         note.text = body
     if tags is not None:
         note.tags = normalize_tags(tags)
+    if symbols is not None:
+        note.symbols = marks
+    if shapes is not None:
+        note.shapes = drawn
     session.commit()
     _announce(session, EVENT_NOTE_UPDATED, note)
     return note
@@ -477,12 +589,25 @@ def update_note(
 def list_tags(session: Session) -> list[dict[str, Any]]:
     """Every tag in use with how often, so a new session can see what it wrote about."""
     counts: dict[str, int] = {}
-    for (stored,) in session.execute(select(Note.tags)):
+    for (stored,) in session.execute(select(Note.tags).where(_says_something())):
         for tag in stored or ():
             counts[tag] = counts.get(tag, 0) + 1
     return [
         {"tag": tag, "notes": count}
         for tag, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    ]
+
+
+def list_symbols(session: Session) -> list[dict[str, Any]]:
+    """Every symbol a note shows with how many do, most used first — what a filter offers."""
+    counts: dict[str, int] = {}
+    statement = select(Note.symbols).where(_has(Note.symbols), _is_in_place())
+    for (stored,) in session.execute(statement):
+        for sign in stored:
+            counts[sign] = counts.get(sign, 0) + 1
+    return [
+        {"symbol": sign, "notes": count}
+        for sign, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))
     ]
 
 
@@ -521,7 +646,9 @@ def export_library_pgn(session: Session) -> str:
     games = list(session.scalars(select(Game).order_by(Game.played_at, Game.id)))
     found = list(session.scalars(select(Note).order_by(Note.id)))
     kept = list(session.scalars(select(Line).order_by(Line.game_id, Line.base_ply, Line.id)))
-    by_game, positions, free = _grouped(found)
+    by_game, positions, free = _grouped(session, found)
+    marks = _marks(session, found)
+    adrift: list[Note] = []
     annotations = {game.id: rows for game, rows in by_game}
     lines: dict[int, list[Line]] = {}
     for line in kept:
@@ -529,13 +656,18 @@ def export_library_pgn(session: Session) -> str:
 
     exported = [
         _pgn_for_library_game(
-            session, game, annotations.get(game.id, ()), lines=lines.get(game.id, ())
+            session,
+            game,
+            annotations.get(game.id, ()),
+            marks,
+            adrift,
+            lines=lines.get(game.id, ()),
         )
         for game in games
     ]
-    exported.extend(_pgn_for_position(note) for note in positions)
+    exported.extend(_pgn_for_position(note, marks) for note in (*adrift, *positions))
     if free:
-        exported.append(_pgn_for_free_notes(free))
+        exported.append(_pgn_for_free_notes(free, marks))
     return _write_pgn(exported)
 
 
@@ -544,9 +676,11 @@ def export_markdown(session: Session, notes: Sequence[Note]) -> str:
 
     Written to be read by a person and by a chat model, which is the same document: the
     move each note is about is spelled in SAN, the variation under it is spelled as a line
-    of SAN, and every game heading carries the app path that opens it.
+    of SAN, and every game heading carries the app path that opens it. Symbols stand on the
+    move as they do in a book; a note that is only a drawing says how much was drawn.
     """
-    by_game, positions, free = _grouped(notes)
+    by_game, positions, free = _grouped(session, notes)
+    symbols = symbols_of(session, notes)
     out: list[str] = ["# Blunderbase notes", ""]
     out.append(f"_{len(notes)} note{'s' if len(notes) != 1 else ''}, exported {_day(utcnow())}_")
     out.append("")
@@ -557,13 +691,13 @@ def export_markdown(session: Session, notes: Sequence[Note]) -> str:
         out.append(f"[/games/{game.id}](/games/{game.id})")
         out.append("")
         for note in rows:
-            out.extend(_markdown_note(note, game))
+            out.extend(_markdown_note(note, game, symbols.get(note.id, ())))
         out.append("")
 
     if positions:
         out.extend(["## Positions", ""])
         for note in positions:
-            out.append(f"- {note.text}{_markdown_meta(note)}")
+            out.append(f"- {_markdown_body(note)}{_markdown_meta(note)}")
             if note.position is not None:
                 out.append(f"  - `{note.position.fen}`")
         out.append("")
@@ -585,16 +719,21 @@ def export_pgn(session: Session, notes: Sequence[Note]) -> str:
     one-position game with `[SetUp "1"]` and the note as its comment, and a note anchored
     to nothing at all is a headerless game carrying only the comment — losing it on the way
     out would make an export a lossy backup, which is the one thing it must not be.
+
+    Symbols are NAGs on their move and drawings the `[%cal]`/`[%csl]` every board program
+    reads; one of the owner's own symbols has no NAG and is written out in the comment.
     """
-    by_game, positions, free = _grouped(notes)
+    by_game, positions, free = _grouped(session, notes)
+    marks = _marks(session, notes)
     games: list[chess.pgn.Game] = []
+    adrift: list[Note] = []
 
     for game, rows in by_game:
-        games.append(_pgn_for_game(session, game, rows))
-    for note in positions:
-        games.append(_pgn_for_position(note))
+        games.append(_pgn_for_game(session, game, rows, marks, adrift))
+    for note in (*adrift, *positions):
+        games.append(_pgn_for_position(note, marks))
     if free:
-        games.append(_pgn_for_free_notes(free))
+        games.append(_pgn_for_free_notes(free, marks))
     return _write_pgn(games)
 
 
@@ -613,15 +752,74 @@ def note_payload(session: Session, note: Note) -> dict[str, Any]:
     reached some other way can still name its origin; `position_games` and
     `position_reference_games` are how many games in the library pass through the position,
     which is the count behind the way back to the explorer.
+
+    `symbols` is what the note may show (`symbols_of`), which is not always what it stores.
     """
-    return _payload(session, note, reach_by_position(session, [note.position_id]))
+    return note_payloads(session, [note])[0]
 
 
-def note_payloads(session: Session, notes: Sequence[Note]) -> list[dict[str, Any]]:
+def note_payloads(
+    session: Session, notes: Sequence[Note], *, at_position: bool = False
+) -> list[dict[str, Any]]:
     """A page of notes, with the reach of every position counted in one query rather than
-    one per note — this is what a list endpoint calls."""
+    one per note — this is what a list endpoint calls.
+
+    `at_position` is for a list read beside a position rather than beside a move: symbols
+    judge the move of another game there, so they stay off."""
     reach = reach_by_position(session, [note.position_id for note in notes])
-    return [_payload(session, note, reach) for note in notes]
+    gone = strays(session, notes)
+    rows = []
+    for note in notes:
+        stray = note.id in gone
+        symbols = [] if stray or at_position else list(note.symbols or ())
+        rows.append(_payload(session, note, reach, symbols=symbols, stray=stray))
+    return rows
+
+
+def symbols_of(session: Session, notes: Sequence[Note]) -> dict[int, list[str]]:
+    """The symbols each of a batch of notes shows on its own move, keyed by note id.
+
+    A note with none to show is absent: it carries none, or its move is gone (`strays`).
+    """
+    gone = strays(session, notes)
+    return {note.id: list(note.symbols) for note in notes if note.symbols and note.id not in gone}
+
+
+def strays(session: Session, notes: Sequence[Note]) -> set[int]:
+    """The ids of the notes whose game no longer stands in their position at their `ply`.
+
+    Its variation was unpinned, which clears `line_id` and leaves a `ply` that now reads
+    against the game, or the move was taken back in a correspondence game. A fact about the
+    anchor and not about what the note says: a note of words alone is asked the same way,
+    because it is the one an editor would otherwise put a symbol on. One query for a batch.
+    """
+    anchored = [
+        note.id
+        for note in notes
+        if note.line_id is None and note.game_id is not None and note.ply is not None
+    ]
+    if not anchored:
+        return set()
+    return set(session.scalars(select(Note.id).where(Note.id.in_(anchored), ~_is_in_place())))
+
+
+def shows_on_its_game() -> ColumnElement[bool]:
+    """The notes a game's own page lists, for a count beside the game to agree with it.
+
+    Words always; symbols and drawings only while the game has the board they were put on.
+    """
+    marked = or_(_has(Note.symbols), _has(Note.shapes))
+    return or_(Note.text != "", and_(marked, _is_in_place()))
+
+
+def says_something_anywhere() -> ColumnElement[bool]:
+    """The notes worth showing where only the position is shared: ones with text or a drawing.
+
+    A note that is only symbols judges a move of its own game and says nothing in another
+    game, the explorer or the Board. Every list and every count at a position asks this, so
+    that a count and the list behind it cannot disagree.
+    """
+    return or_(Note.text != "", _has(Note.shapes))
 
 
 def reach_by_position(
@@ -706,22 +904,8 @@ def note_move(note: Note) -> dict[str, Any] | None:
 
 
 def left_its_line(session: Session, note: Note) -> bool:
-    """Whether a note's `ply` no longer says where it is, because its variation was unpinned.
-
-    Deleting a line clears the note's `line_id` and leaves its `ply`, which then reads
-    against the game's mainline. That is only right where the game stands in the note's own
-    position there; anywhere else the ply names a move the note was never about.
-    """
-    if note.line_id is not None or note.game_id is None:
-        return False
-    if note.ply is None or note.position_id is None:
-        return False
-    played = session.scalar(
-        select(GamePosition.position_id).where(
-            GamePosition.game_id == note.game_id, GamePosition.ply == note.ply
-        )
-    )
-    return played != note.position_id
+    """Whether a note's `ply` names a move the note was never about: `strays`, for one note."""
+    return note.id in strays(session, [note])
 
 
 def move_context(game: Game, ply: int | None) -> dict[str, Any] | None:
@@ -742,18 +926,77 @@ def move_context(game: Game, ply: int | None) -> dict[str, Any] | None:
 # --- internals -------------------------------------------------------------
 
 
-def _payload(session: Session, note: Note, reach: dict[int, dict[str, int]]) -> dict[str, Any]:
-    """The note payload proper, over reach counts somebody else has already fetched."""
+def _is_in_place() -> ColumnElement[bool]:
+    """Not a stray, as a condition: the note's game stands in its position at its ply.
+
+    Correlated by name, because it is also asked inside queries over games that may read
+    `game_positions` themselves.
+    """
+    here = (
+        select(GamePosition.id)
+        .where(
+            GamePosition.game_id == Note.game_id,
+            GamePosition.ply == Note.ply,
+            GamePosition.position_id == Note.position_id,
+        )
+        .correlate(Note)
+    )
+    return or_(
+        Note.line_id.is_not(None),
+        Note.game_id.is_(None),
+        Note.ply.is_(None),
+        Note.position_id.is_(None),
+        here.exists(),
+    )
+
+
+def _says_something() -> ColumnElement[bool]:
+    """The notes with anything to show at all: not the ones whose only symbols are hidden."""
+    return or_(says_something_anywhere(), and_(_has(Note.symbols), _is_in_place()))
+
+
+def _has(marks: Any) -> ColumnElement[bool]:
+    """Whether a JSON list column holds anything."""
+    return func.json_array_length(marks) > 0
+
+
+def _is_on_a_move(line: Line | None, game_id: int | None, ply: int | None) -> bool:
+    """Whether an anchor names a move a symbol can judge, rather than a game or its start."""
+    if ply is None or (line is None and game_id is None):
+        return False
+    return ply > (line.base_ply if line is not None else 0)
+
+
+def _is_game_move(line: Line, moves: Sequence[str], ply: int | None) -> bool:
+    """Whether the line had not left its game by `ply`, so that the move there is the game's."""
+    if line.game is None or ply is None or ply <= line.base_ply:
+        return False
+    played = list(line.game.moves_uci or ())[line.base_ply : ply]
+    return played == list(moves)[: ply - line.base_ply]
+
+
+def _payload(
+    session: Session,
+    note: Note,
+    reach: dict[int, dict[str, int]],
+    *,
+    symbols: list[str],
+    stray: bool,
+) -> dict[str, Any]:
+    """The note payload proper, over what `note_payloads` has looked up for the whole page."""
     line = note.line
     through = reach.get(note.position_id) if note.position_id is not None else None
     return {
         "id": note.id,
         "text": note.text,
         "tags": list(note.tags or ()),
+        "symbols": symbols,
+        "shapes": list(note.shapes or ()),
         "game_id": note.game_id,
         "position_id": note.position_id,
         "line_id": note.line_id,
         "ply": note.ply,
+        "stray": stray,
         "source": str(note.source),
         "fen": note.position.fen if note.position is not None else None,
         "move": note_move(note),
@@ -914,15 +1157,25 @@ def _fts_ready(session: Session) -> bool:
 
 
 def _grouped(
-    notes: Sequence[Note],
+    session: Session, notes: Sequence[Note]
 ) -> tuple[list[tuple[Game, list[Note]]], list[Note], list[Note]]:
-    """An export's notes as its sections: per game, loose positions, then free ones."""
+    """An export's notes as its sections: per game, loose positions, then free ones.
+
+    A drawing is only right on the board it was drawn on, so a note with one goes under its
+    position where its game has no such board: the move is gone (`strays`), or the note
+    names the game and a FEN but no ply. One left with nothing to say at all is skipped.
+    """
+    gone = strays(session, notes)
     games: dict[int, tuple[Game, list[Note]]] = {}
     positions: list[Note] = []
     free: list[Note] = []
     for note in notes:
+        if not note.text and not note.shapes and (note.id in gone or not note.symbols):
+            continue
         game = note.game
-        if game is not None:
+        if note.shapes and note.line_id is None and (note.id in gone or note.ply is None):
+            positions.append(note)
+        elif game is not None:
             games.setdefault(game.id, (game, []))[1].append(note)
         elif note.position_id is not None:
             positions.append(note)
@@ -939,7 +1192,12 @@ def _sort_key(game: Game) -> tuple[int, datetime | int]:
     return (0, game.played_at) if game.played_at is not None else (1, game.id)
 
 
-def _markdown_note(note: Note, game: Game) -> list[str]:
+def _markdown_body(note: Note) -> str:
+    """What a note says in Markdown, where a drawing can only be counted."""
+    return note.text or note_symbols.shapes_summary(note.shapes or ())
+
+
+def _markdown_note(note: Note, game: Game, symbols: Sequence[str]) -> list[str]:
     """One note under a game heading: its move, its text, its line, its metadata.
 
     A note on a variation is labelled by the variation's own move rather than by whatever
@@ -952,8 +1210,10 @@ def _markdown_note(note: Note, game: Game) -> list[str]:
     else:
         context = move_context(game, note.ply)
         label = context["label"] if context is not None else None
-    head = f"**{label}** — " if label else ""
-    rows = [f"- {head}{note.text}{_markdown_meta(note)}"]
+    move = note_symbols.annotated(label or "", symbols).strip()
+    head = f"**{move}**" if move else ""
+    said = " — ".join(part for part in (head, _markdown_body(note)) if part)
+    rows = [f"- {said}{_markdown_meta(note)}"]
     if sans and line is not None:
         rows.append(f"  - line: {_san_line(line.base_ply, sans, game.ply_offset)}")
     return rows
@@ -1001,10 +1261,34 @@ def _san_line(base_ply: int, sans: Sequence[str], shift: int = 0) -> str:
     return " ".join(out)
 
 
+@dataclass(frozen=True, slots=True)
+class _Marks:
+    """What a PGN needs to write an export's symbols: who shows which, and what the owner's
+    own ones mean. Looked up once for the whole document."""
+
+    by_note: dict[int, list[str]]
+    meanings: dict[str, str]
+
+    def words(self, note: Note, *, on_move: bool) -> str:
+        """The symbols a comment has to carry: the owner's own, which have no NAG, by their
+        meaning, and the shared ones as signs where there is no move to hang a NAG on."""
+        return ", ".join(
+            self.meanings.get(sign, sign)
+            for sign in self.by_note.get(note.id, ())
+            if not on_move or sign not in note_symbols.STANDARD
+        )
+
+
+def _marks(session: Session, notes: Sequence[Note]) -> _Marks:
+    return _Marks(symbols_of(session, notes), note_symbols.meanings(session))
+
+
 def _pgn_for_game(
     session: Session,
     game: Game,
     notes: Sequence[Note],
+    marks: _Marks,
+    adrift: list[Note],
     *,
     lines: Sequence[Line] | None = None,
 ) -> Any:
@@ -1032,11 +1316,17 @@ def _pgn_for_game(
         except ValueError:
             break
         node = node.add_main_variation(move)
-    return _annotate_pgn(session, game, notes, pgn_game, lines=lines)
+    return _annotate_pgn(session, game, notes, marks, adrift, pgn_game, lines=lines)
 
 
 def _pgn_for_library_game(
-    session: Session, game: Game, notes: Sequence[Note], *, lines: Sequence[Line]
+    session: Session,
+    game: Game,
+    notes: Sequence[Note],
+    marks: _Marks,
+    adrift: list[Note],
+    *,
+    lines: Sequence[Line],
 ) -> Any:
     """A stored PGN with Blunderbase's annotations layered onto it.
 
@@ -1051,31 +1341,48 @@ def _pgn_for_library_game(
     except Exception:
         parsed = None
     if parsed is None or parsed.errors:
-        return _pgn_for_game(session, game, notes, lines=lines)
-    return _annotate_pgn(session, game, notes, parsed, lines=lines)
+        return _pgn_for_game(session, game, notes, marks, adrift, lines=lines)
+    return _annotate_pgn(session, game, notes, marks, adrift, parsed, lines=lines)
 
 
 def _annotate_pgn(
     session: Session,
     game: Game,
     notes: Sequence[Note],
+    marks: _Marks,
+    adrift: list[Note],
     pgn_game: Any,
     *,
     lines: Sequence[Line] | None = None,
 ) -> Any:
-    """Add notes and kept variations to a PGN whose main line is the stored game."""
+    """Add notes and kept variations to a PGN whose main line is the stored game.
+
+    A note whose move this document does not reach — its line no longer replays, or the game
+    ends before it — becomes a comment on the nearest thing there is. One with a drawing
+    cannot: it is added to `adrift`, for the caller to write on a board of its own.
+    """
     nodes = [pgn_game, *pgn_game.mainline()]
+
+    def without_a_node(near: Any, note: Note) -> None:
+        if note.shapes:
+            adrift.append(note)
+        else:
+            near.comment = _joined(near.comment, _pgn_comment(note, marks, on_move=False))
 
     on_lines: dict[int, list[Note]] = {}
     for note in notes:
         if note.line_id is not None:
             on_lines.setdefault(note.line_id, []).append(note)
             continue
-        target = nodes[note.ply] if note.ply is not None and note.ply < len(nodes) else pgn_game
-        target.comment = _joined(target.comment, _pgn_comment(note))
+        if note.ply is not None and note.ply < len(nodes):
+            _annotate_node(nodes[note.ply], note, marks)
+        else:
+            without_a_node(pgn_game, note)
 
     for line in lines if lines is not None else get_lines(session, game.id):
         if line.base_ply >= len(nodes):
+            for note in on_lines.get(line.id, ()):
+                without_a_node(pgn_game, note)
             continue
         branch: Any = nodes[line.base_ply]
         variation_nodes = [branch]
@@ -1088,13 +1395,55 @@ def _annotate_pgn(
             variation_nodes.append(branch)
         for note in on_lines.get(line.id, ()):
             offset = (note.ply or line.base_ply) - line.base_ply
-            inside = 0 <= offset < len(variation_nodes)
-            target = variation_nodes[offset] if inside else variation_nodes[-1]
-            target.comment = _joined(target.comment, _pgn_comment(note))
+            if 0 <= offset < len(variation_nodes):
+                _annotate_node(variation_nodes[offset], note, marks)
+            else:
+                without_a_node(variation_nodes[-1], note)
     return pgn_game
 
 
-def _pgn_for_free_notes(notes: Sequence[Note]) -> Any:
+def _annotate_node(node: Any, note: Note, marks: _Marks) -> None:
+    """One note on the PGN node it is about: comment, NAGs and drawing.
+
+    Whatever an imported PGN already had there stays, with one exception: a move is good or
+    bad but not both, so the owner's verdict takes the place of the document's.
+    """
+    on_move = node.parent is not None
+    node.comment = _joined(node.comment, _pgn_comment(note, marks, on_move=on_move))
+    if note.shapes:
+        _draw_on_node(node, note.shapes)
+    if not on_move:
+        return
+    white_moved = not node.turn()
+    for sign in marks.by_note.get(note.id, ()):
+        symbol = note_symbols.STANDARD.get(sign)
+        if symbol is None:
+            continue
+        if note_symbols.is_move_mark(sign):
+            node.nags -= note_symbols.MOVE_NAGS
+        node.nags.add(symbol.white if white_moved else symbol.black)
+
+
+def _draw_on_node(node: Any, shapes: Sequence[Mapping[str, Any]]) -> None:
+    """Add a drawing to the ones already in a node's comment.
+
+    `set_arrows` replaces every arrow of the comment and leaves its words, so what was there
+    is handed back to it; the owner's wins between the same two squares.
+    """
+    import chess
+    import chess.svg
+
+    drawn: dict[tuple[int, int], Any] = {
+        (arrow.tail, arrow.head): arrow for arrow in node.arrows()
+    }
+    for shape in shapes:
+        tail = chess.parse_square(shape["orig"])
+        head = chess.parse_square(shape["dest"]) if shape["dest"] is not None else tail
+        drawn[tail, head] = chess.svg.Arrow(tail, head, color=shape["brush"])
+    node.set_arrows(drawn.values())
+
+
+def _pgn_for_free_notes(notes: Sequence[Note], marks: _Marks) -> Any:
     """Unanchored notes as a PGN entry, so a library export never drops them."""
     import chess.pgn
 
@@ -1103,7 +1452,7 @@ def _pgn_for_free_notes(notes: Sequence[Note]) -> Any:
     loose.headers["White"] = "?"
     loose.headers["Black"] = "?"
     loose.headers["Result"] = "*"
-    loose.comment = "  ".join(_pgn_comment(note) for note in notes)
+    loose.comment = "  ".join(_pgn_comment(note, marks, on_move=False) for note in notes)
     return loose
 
 
@@ -1120,7 +1469,7 @@ def _write_pgn(games: Sequence[Any]) -> str:
     return "\n\n".join(written(game) for game in games).rstrip() + "\n"
 
 
-def _pgn_for_position(note: Note) -> Any:
+def _pgn_for_position(note: Note, marks: _Marks) -> Any:
     """A position note as a PGN game that is only its position and the note."""
     import chess
     import chess.pgn
@@ -1132,19 +1481,20 @@ def _pgn_for_position(note: Note) -> Any:
     game.headers["Result"] = "*"
     if note.position is not None:
         game.setup(_board_from(note.position.fen))
-    game.comment = _pgn_comment(note)
+    _annotate_node(game, note, marks)
     return game
 
 
-def _pgn_comment(note: Note) -> str:
+def _pgn_comment(note: Note, marks: _Marks, *, on_move: bool) -> str:
     """A note as PGN comment text. Braces are the one character a comment cannot carry."""
-    tags = f" [{', '.join(note.tags)}]" if note.tags else ""
-    body = note.text.replace("{", "(").replace("}", ")")
-    return f"{body}{tags}"
+    said = ": ".join(part for part in (marks.words(note, on_move=on_move), note.text) if part)
+    body = said.replace("{", "(").replace("}", ")")
+    tags = f"[{', '.join(note.tags)}]" if note.tags else ""
+    return " ".join(part for part in (body, tags) if part)
 
 
 def _joined(existing: str, addition: str) -> str:
-    return f"{existing}  {addition}" if existing else addition
+    return "  ".join(part for part in (existing, addition) if part)
 
 
 def _board_from(fen: str) -> chess.Board:

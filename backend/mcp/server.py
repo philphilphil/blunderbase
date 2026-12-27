@@ -976,7 +976,7 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
     @server.tool()
     @guarded
     def save_note(
-        text: str,
+        text: str = "",
         tags: list[str] | None = None,
         game_id: int | None = None,
         fen: str | None = None,
@@ -984,6 +984,8 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
         line: list[str] | None = None,
         base_ply: int = 0,
         from_live: bool = False,
+        symbols: list[str] | None = None,
+        arrows: list[str] | None = None,
     ) -> TextContent:
         """Write something down: what you worked on, a plan, a weakness, a session
         summary. Tags are how you find it again, so use consistent ones. A note can hang
@@ -992,9 +994,18 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
         on the move it is about. `line` is a variation in UCI played from `base_ply` of
         that game — it is kept as a real line, so the note has something to point at.
         `from_live` writes the note against the board you and the owner are looking at
-        right now, moves you have played on it included; nothing else needs to be given."""
+        right now, moves you have played on it included; nothing else needs to be given.
+        `symbols` annotate the move that led to `ply`, so they need a game and a ply above
+        0 — a move get_game lists at ply 4 is reached at 5 here. One of `!` `!!` `!?` `?!`
+        `?` `??` `□` (only move), one of `=` `∞` (unclear) `⩲` `⩱` `±`
+        `∓` `+-` `-+` for the position, any of `↑` (initiative) `→` (attack) `⇆`
+        (counterplay) `∆` (with the idea) `=∞` (compensation) `⨀` (zugzwang) `⊕` (time
+        trouble) `N` (novelty), or a sign of the owner's own. `arrows` are drawn on the
+        position after `ply`: "e2e4", or "e2e4:red" (green, red, blue, yellow); a single
+        square is a circle. Text may be left out when there is a symbol or an arrow."""
         position = args.fen(fen, required=False)
         moves = args.moves(line)
+        shapes = args.arrows(arrows)
         with coach.session() as session:
             if game_id is not None and games_service.get_game(session, int(game_id)) is None:
                 raise CoachError(
@@ -1016,6 +1027,8 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
                 ),
                 source=NoteSource.MCP,
                 from_live=bool(from_live),
+                symbols=args.tags(symbols),
+                shapes=shapes,
             )
             payload = notes_service.note_payload(session, note)
         return payloads.result(payloads.note_row(payload))
@@ -1033,7 +1046,7 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
         with coach.session() as session:
             line = notes_service.save_line(session, int(game_id), int(base_ply), wanted)
             payload = notes_service.line_payload(session, line, with_notes=True)
-        return payloads.result(payload)
+        return payloads.result(payloads.line_row(payload))
 
     @server.tool()
     @guarded
@@ -1047,7 +1060,7 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
                     UNKNOWN_GAME, f"no game with id {game_id}", game_id=int(game_id)
                 )
             rows = [
-                notes_service.line_payload(session, line, with_notes=True)
+                payloads.line_row(notes_service.line_payload(session, line, with_notes=True))
                 for line in notes_service.get_lines(session, int(game_id))
             ]
         return payloads.result({"lines": rows, "count": len(rows)})
@@ -1066,10 +1079,12 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
         opponent: str | None = None,
         outcome: str | None = None,
         limit: int = MAX_EXPORT_NOTES,
+        symbols: list[str] | None = None,
     ) -> TextContent:
         """The notes the same filters as search_notes would find, as one document:
         'md' for Markdown to hand over or paste into a summary, 'pgn' for a file a board
-        program opens, with each note as a comment at the move it is about. Returns the
+        program opens, with each note as a comment at the move it is about and its symbols
+        and arrows the way PGN writes them. Returns the
         document itself, so ask for a narrow filter unless you want everything."""
         wanted = str(format).strip().casefold()
         if wanted not in notes_service.EXPORT_FORMATS:
@@ -1093,6 +1108,7 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
                 opponent=opponent,
                 outcome=outcome,
                 limit=count,
+                symbols=args.tags(symbols),
             )
             document = notes_service.export_notes(session, found, fmt=wanted)
         return TextContent(type="text", text=document)
@@ -1111,15 +1127,21 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
         opponent: str | None = None,
         outcome: str | None = None,
         limit: int = DEFAULT_NOTES,
+        symbols: list[str] | None = None,
     ) -> TextContent:
         """What was written down before — start a session with this. Free text, tags
         (all of them must match), a date window ('30d' works), a game or a position;
-        newest first. `scope` narrows by what a note is attached to rather than to what:
+        newest first. `symbols` like ["??"] or ["!?", "⊕"] finds the moves annotated with
+        every one of them, and a note shows its own as `symbols` and `shapes` (arrows, or a
+        circle where there is no `dest`); asked by `fen`, symbols stay off, because they
+        judge the move of one game and not the position. `scope` narrows by what a note is
+        attached to rather than to what:
         'game', 'position', 'line' or 'free'. `opponent` (part of a name) and `outcome`
         ('win', 'loss', 'draw') narrow to notes on games against that player or that went
         that way; `game.opponent` and `game.outcome` say it per note. With no arguments it
         returns the most recent notes and every tag in use. Each note says where it was
-        written — `move` is the move, `game` the game it was on, and `game.is_owner_game`
+        written — `move` is the move, `game` the game it was on, `stray` that the game no
+        longer has the move the note was about, and `game.is_owner_game`
         false means a model game the owner only studied — and how far the position
         reaches: `position_games` is how many of their own games pass through it,
         `position_reference_games` how many model games do."""
@@ -1139,14 +1161,17 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
                 opponent=opponent,
                 outcome=outcome,
                 limit=count,
+                symbols=args.tags(symbols),
             )
             rows = [
                 payloads.note_row(payload)
-                for payload in notes_service.note_payloads(session, found)
+                for payload in notes_service.note_payloads(
+                    session, found, at_position=position is not None
+                )
             ]
             payload = {"notes": rows, "count": len(rows)}
             filtered = (query, tags, since, until, game_id, fen, scope, line_id, opponent, outcome)
-            if not any(filtered):
+            if not any(filtered) and not symbols:
                 payload["tags"] = notes_service.list_tags(session)
         return payloads.result(payload)
 

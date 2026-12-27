@@ -108,6 +108,15 @@ def test_demo_database_copies_chess_facts_but_no_personal_data(
         assert session.scalar(select(func.count(AnalysisRun.id))) == 1
         assert session.scalar(select(func.count(MoveEval.id))) == 1
         assert session.scalar(select(func.count(Note.id))) == 9
+        # Two of them mark the mistake itself, and one draws the move that was better.
+        written = session.scalars(select(Note).order_by(Note.id)).all()
+        assert [(note.ply, note.symbols) for note in written if note.symbols] == [
+            (1, ["?"]),
+            (1, ["?", "⊕"]),
+        ]
+        assert [(note.ply, note.shapes) for note in written if note.shapes] == [
+            (0, [{"orig": "d2", "dest": "d4", "brush": "green"}])
+        ]
         assert session.scalar(select(func.count(Credential.id))) == 0
 
     # Reading the source does not rewrite or remove anything in it.

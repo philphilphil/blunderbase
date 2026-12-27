@@ -1243,6 +1243,8 @@ export interface ExplorerMove extends Extra {
 export interface ExplorerMoveNote extends Extra {
   id: number
   text: string
+  /** What stands in for the words of a note that is only a drawing. */
+  shapes?: NoteShape[]
 }
 
 /**
@@ -1859,6 +1861,27 @@ export interface LineCreate {
   moves: string[]
 }
 
+/** An arrow drawn on the board and kept with a note, or a circle where `dest` is null. */
+export interface NoteShape {
+  orig: string
+  dest: string | null
+  brush: 'green' | 'red' | 'blue' | 'yellow'
+}
+
+/** A sign of the owner's own beside the ones every chess book shares, and what it stands for. */
+export interface OwnSymbol {
+  sign: string
+  meaning: string
+}
+
+/** `GET /notes/symbols`: the owner's own signs, and every sign any note carries. */
+export interface NoteSymbols {
+  own: OwnSymbol[]
+  /** The signs on the note box beside `!` to `??`, in the order they were pinned. */
+  pinned: string[]
+  used: { symbol: string; notes: number }[]
+}
+
 /**
  * A note with its anchors resolved: the FEN of the position, the whole line and a small
  * summary of the game ride along, so nothing that renders a note has to fetch them.
@@ -1869,8 +1892,12 @@ export interface LineCreate {
  */
 export interface NoteResponse extends Extra {
   id: number
+  /** May be empty: a note can be only a symbol, or only what was drawn. */
   text: string
   tags: string[]
+  /** The signs on the move (`lib/chess/noteSymbols`). Empty away from the move's own game. */
+  symbols?: string[]
+  shapes?: NoteShape[]
   game_id?: number | null
   position_id?: number | null
   line_id?: number | null
@@ -1906,6 +1933,8 @@ export interface NoteResponse extends Extra {
 export interface NoteCreate {
   text: string
   tags?: string[]
+  symbols?: string[]
+  shapes?: NoteShape[]
   game_id?: number | null
   fen?: string | null
   /** The mainline ply the note is about, or the index into `line` (`base_ply + k`). */
@@ -1922,9 +1951,12 @@ export interface NoteCreate {
   from_live?: boolean
 }
 
+/** What is left out stays as it was; an empty list or string clears it. */
 export interface NoteUpdate {
   text?: string
   tags?: string[]
+  symbols?: string[]
+  shapes?: NoteShape[]
 }
 
 export interface TagCount {

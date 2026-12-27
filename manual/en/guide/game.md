@@ -14,7 +14,7 @@ above the board, carries the three things that change what the board *shows* —
 and the keyboard for typing a move, each lit while it is on — and, last, after a thin rule,
 the board settings, whose **⌄** says it opens a panel. The row with your own name, below
 the board, carries where you are in the game and what the position is worth. The row under
-that is what you do to the game — **Note**, **Practise…** — and, hard right, two sets of
+that is what you do to the game — **Annotate**, **Practise…** — and, hard right, two sets of
 joined buttons: **⏮ ◀ ▶ ⏭** step through the game, and **‹⚐ ⚐›** jump to the previous and
 next flagged move. A button that has nowhere to go (⏮ at the start) loses its face and says
 why when you point at it. What this game rarely needs, such as the way back to the
@@ -58,7 +58,8 @@ move the board is on fills its cell in blue, and its row's number turns blue too
 The move column marks a move `??`, `?`, `?!` or `!` and tints the flagged moves. To get from
 one to the next, use ↑ and ↓ or the transport buttons under the board, or click a mark on the
 evaluation graph; on a phone the **Eval** tab also lists them, with their count on the tab.
-What earns each badge is in [Analysis](analysis.md). The column's title strip, **Moves**,
+What earns each badge is in [Analysis](analysis.md). A mark you gave a move
+[yourself](#symbols) replaces the engine's. The column's title strip, **Moves**,
 says how many plies the game has and, at its right end, carries **Copy PGN** (the copy
 icon, or `C`), which puts the whole game on the clipboard as PGN; the icon turns into a
 tick when it has.
@@ -152,6 +153,14 @@ browser. You can change it in the middle of a round, and what you have already s
 solved. If a game has mistakes but no blunder, the strip says so and offers you the mistakes
 for that one game.
 
+Switch on **Notes** in the strip to write while you work through your mistakes. The
+[note box](#write-a-note) then stands under the moves (on a phone, under the strip), on the
+move you played, and shows what
+you already wrote about it. Once the mistake is answered, **Your move** and **Better** above
+the text choose which of the two moves you are writing about: why you played the one, and why
+the other is better. The board goes with your choice, and the better move is kept with the
+game as a variation. The switch is remembered in this browser.
+
 The board stands where you went wrong, with an arrow for the move you played. The moves after
 it are gone from the list, and so are the evaluation, the engine, Maia and the graph. A note or
 a line you kept on that position waits too: it is often the answer. The **Book** tab still
@@ -181,7 +190,7 @@ what it cost and how long you thought.
 the strip are the mistakes: green for found at the first try, yellow for found later, a dash
 for shown or skipped. Click one to go to it.
 
-The round ends on a list of how each one went, where **Retry the … you missed** asks those
+The round ends on a list of how each one went, with what you wrote about it, where **Retry the … you missed** asks those
 again. **Stop**, or `R`, ends it at any time. The result is not stored.
 
 ## Practise from a position
@@ -259,33 +268,64 @@ Read the game, then press it — that game speaks from then on, and the others a
 
 ## Write a note
 
-`N` writes a note about the position on the board; **Enter** saves it, **Shift+Enter** is a
+Press **Annotate** under the board, or `N`, to write notes on the game as you go through it.
+The note box then stands under the moves until you press the button again, the box's **×** or
+`Esc`. The button leaves the keyboard on the board, so you can step with the arrows and mark
+moves with `1` to `6`; `N` puts the cursor in the text. **Enter** saves, **Shift+Enter** is a
 new line. Notes come back in every game that reaches that position — see [Notes](notes.md).
 
-The note box sits at the foot of the move list, so **Book** and **Notes** beside it have
-their whole height. At rest it is one line — **Add a note…**, or the first line of the note
-already on this position. Click into it, or press `N` or the **Note** button, and it opens
-upward over the move list, with the tags and **Save note** under the text; nothing else on
-the screen moves. Click anywhere else, or press Escape, and what you wrote is saved and the
-box folds back to one line. A note it could not save — an earlier save still on its way, or
-one that failed — keeps the box open until it is saved or cleared; a failed save's message
-goes once you step to another move. On a game that is not in your library the box is a
-line saying so instead, and the **Notes** tab says why. On a phone the box is at the foot
-of the **Notes** tab.
+The box names the move it is about. The board moves, and the box shows what you wrote there.
+What you typed is saved when you press **Enter**, click somewhere else or step to another move, always
+on the move you typed it on. If a save fails, the box says so and keeps your text; **Save
+note** tries again. The tags stand under the text, and the bin takes the whole note away with
+its symbols and arrows. A game that is not in your library has no **Annotate** button, and
+its **Notes** tab says why. On a phone there is nothing to switch on: the box is at the top of
+the **Notes** tab, and **Note** under the board takes you there.
 
-Where the box is narrow, **Save note** is only its check mark. With **Note sharing** switched on, the open box of a saved note has a link icon beside the
-bin. It copies a link to this game at that exact move or variation — see
+With **Note sharing** switched on, a saved note has a link icon beside the bin. It copies a
+link to this game at that exact move or variation, see
 [Share a note](notes.md#share-a-note).
+
+### Symbols
+
+The six marks above the text judge the move on the board: `!` good, `!!` brilliant, `!?`
+interesting, `?!` dubious, `?` mistake, `??` blunder. Click one, or press `1` to `6`; the same
+press again takes it off. A move has one of them at a time. In the move list your mark takes
+the place of the engine's, in the same colours. The keys work while the box is showing.
+
+Beside them are the symbols you pinned, to begin with `□` only move, `=` equal, `∞` unclear and
+`⊕` time trouble. The **+** after them opens all the others with what each one means. Click one
+to put it on the move, or click the pin on its right to keep it beside the six marks; another
+click on the pin takes it away again. The pins are the same on all your devices. Below the list
+you can add **symbols of your own**, which are pinned from the start: up to three characters and
+what they mean to you, for example `★` for *look at this again*. Removing one from the list
+leaves it on the notes that carry it.
+
+A symbol needs no text beside it. It belongs to this move in this game, so another game that
+reaches the same position shows your text and your arrows but not the symbol. If you unpin a
+variation, the symbols on its moves go with it.
+
+### Arrows and circles
+
+Drag with the right mouse button to draw an arrow on the board, or right-click a square to
+circle it. `Shift`, `Alt` or both change the colour, and drawing the same thing again removes
+it. What you draw is saved with the note and is back whenever the board stands on that
+position in this game. On a phone or tablet, turn on **Draw** in the note box first; a finger
+then draws instead of moving pieces, until you step to another move.
+
+While you are [practising](#practise-from-a-position), and on a question of
+[Retry mistakes](#retry-your-mistakes), arrows are only for thinking and are not saved.
+
+### A note about the whole game
 
 Not every thought is about a square. "Played this on no sleep", "the plan was wrong from
 the opening" — that is about the game, and written on move one it would come back under
 every game that opened the same way. So the first row of the **Notes** tab is always this
 game's own: its note about the whole game, under the label *game*, or — while it has none —
-an empty row asking what the game was about. Click it (or press `⇧N`) and the note box is
-about the game; it says **about the game** above the tags. A game note names no position,
-so it stays with this game. Whatever you had already typed moves with it rather than being
-lost. Stepping the board, clicking a move's note or pressing `N` points the box back at the
-position.
+an empty row asking what the game was about. Click it (or press `⇧N`) and the note box opens
+about **the whole game**. A game note names no position, so it stays with this game, and has
+no symbols or arrows. Stepping the board, clicking a move's note or pressing `N` points the
+box back at the position.
 
 A note that came in from another game, because that game reached the same position, says
 so under its text: **from** that game (**from the model game** for one that isn't yours),

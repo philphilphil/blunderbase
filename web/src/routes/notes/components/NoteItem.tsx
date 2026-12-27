@@ -36,9 +36,12 @@ import { useNavigate } from 'react-router-dom'
 
 import { MiniBoard } from '@/components/board/MiniBoard'
 import { CopyNoteLink } from '@/components/notes/CopyNoteLink'
+import { shapeSummary } from '@/components/notes/shapeSummary'
+import { SymbolMarks } from '@/components/notes/SymbolMarks'
 import { Readout } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { TextLink } from '@/components/ui/text-link'
+import { useNoteSymbols } from '@/lib/api/queries'
 import type { NoteResponse } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { useRowContextMenu } from '@/lib/desktop/nativeMenu'
@@ -55,6 +58,7 @@ import {
   reachLabel,
   SCOPE_BADGES,
   scopeOf,
+  wordless,
 } from '../presentation'
 import { DeleteConfirm, NoteEditor } from './NoteEditor'
 import { TagChip } from './TagChip'
@@ -109,6 +113,10 @@ export function NoteItem({
     if (highlighted) host.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [highlighted])
 
+  const own = useNoteSymbols().data?.own
+  // Under the words, what was drawn; in their place, the signs as well.
+  const unsaid = note.text ? shapeSummary(note.shapes) : wordless(note, own)
+
   const scope = scopeOf(note)
   const move = originLabel(note)
   const sheet = layout === 'sheet'
@@ -143,6 +151,13 @@ export function NoteItem({
       // the tags under them, and a tag is the one thing on the card that can be pressed.
       <div className="flex flex-wrap items-center gap-1.5">
         <Readout className="text-meta">{i18n._(SCOPE_BADGES[scope])}</Readout>
+        {/* The move is named up here only for a sign to stand beside; the foot has it too. */}
+        {note.symbols?.length ? (
+          <span className="inline-flex min-w-0 items-baseline gap-1 text-label">
+            {move ? <span className="font-mono tabular text-soft-2">{move}</span> : null}
+            <SymbolMarks symbols={note.symbols} />
+          </span>
+        ) : null}
         {note.game?.is_owner_game === false ? (
           <Readout className="text-meta" title={t`Written on a model game, not one of yours`}>
             <Trans>model game</Trans>
@@ -207,16 +222,21 @@ export function NoteItem({
     body: editing ? (
       <NoteEditor note={note} tagSuggestions={tagSuggestions} onDone={() => setEditing(false)} />
     ) : (
-      <p
-        className={cn(
-          'bb-selectable text-data leading-[1.55] text-body-2',
-          // Clamped in the sheet and never in the stream, and that is the trade the two
-          // views are: a tile is a way in, a row is the place you read.
-          sheet ? 'line-clamp-5 whitespace-pre-wrap' : 'whitespace-pre-wrap',
-        )}
-      >
-        {note.text}
-      </p>
+      <>
+        {note.text ? (
+          <p
+            className={cn(
+              'bb-selectable text-data leading-[1.55] text-body-2',
+              // Clamped in the sheet and never in the stream, and that is the trade the two
+              // views are: a tile is a way in, a row is the place you read.
+              sheet ? 'line-clamp-5 whitespace-pre-wrap' : 'whitespace-pre-wrap',
+            )}
+          >
+            {note.text}
+          </p>
+        ) : null}
+        {unsaid ? <p className="text-data text-dim">{unsaid}</p> : null}
+      </>
     ),
 
     tags:
@@ -238,6 +258,7 @@ export function NoteItem({
   const board = note.fen ? (
     <MiniBoard
       fen={note.fen}
+      drawings={note.shapes}
       label={move ? t`The position at ${move}` : t`The position this note is about`}
       // `MiniBoard` sets its width inline, so the responsive case has to be part of the
       // value rather than a class over it. In the sheet the board is the tile's whole width

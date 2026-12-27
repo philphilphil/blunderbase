@@ -1308,8 +1308,9 @@ class ExplorerResponse(Payload):
         "is reported only when that child position is itself in the book, never inherited "
         "from the parent, because the book stops naming positions three to five plies in "
         "and inheriting would repeat the same string down every row after that. `note` is "
-        "the owner's own newest note on that same child position — `{id, text}`, the text "
-        "whole rather than shortened, and null where they have written nothing",
+        "the owner's own newest note on that same child position — `{id, text, shapes}`, the "
+        "text whole rather than shortened and empty on a note that is only a drawing, and "
+        "null where they have written and drawn nothing",
     )
     main_line: list[dict[str, Any]] = Field(default_factory=list)
     book_depth: int = Field(
@@ -1621,6 +1622,14 @@ class LineCreate(Input):
     moves: list[str] = Field(min_length=1)
 
 
+class NoteShape(Input):
+    """An arrow drawn on a note's board, or a circle where `dest` is null."""
+
+    orig: str = Field(description="the square it starts on, e.g. `e2`")
+    dest: str | None = None
+    brush: Literal["green", "red", "blue", "yellow"]
+
+
 class NoteResponse(Payload):
     """`services.notes.note_payload`.
 
@@ -1630,12 +1639,20 @@ class NoteResponse(Payload):
     """
 
     id: int
+    #: Empty on a note that is only symbols or only a drawing.
     text: str
     tags: list[str] = Field(default_factory=list)
+    #: The signs on the move it was written on (`services.note_symbols`), which belong to
+    #: that move alone: empty in a list asked for by position.
+    symbols: list[str] = Field(default_factory=list)
+    shapes: list[NoteShape] = Field(default_factory=list)
     game_id: int | None = None
     position_id: int | None = None
     line_id: int | None = None
     ply: int | None = None
+    #: Its variation was unpinned or its move taken back: `ply` names another move of the
+    #: game now (`services.notes.strays`), and the note takes no symbols or shapes.
+    stray: bool = False
     source: str = "web"
     fen: str | None = None
     line: LineResponse | None = None
@@ -1669,10 +1686,15 @@ class NoteCreate(Input):
 
     Every anchor is optional and they compose; `from_live` fills in whatever the caller did
     not name from the board the coach and the owner are looking at.
+
+    Text, a symbol or a shape, any one of them is enough; symbols need a move to stand on
+    and shapes a position (`services.notes.save_note`).
     """
 
-    text: str = Field(min_length=1)
+    text: str = ""
     tags: list[str] = Field(default_factory=list)
+    symbols: list[str] = Field(default_factory=list)
+    shapes: list[NoteShape] = Field(default_factory=list)
     game_id: int | None = None
     fen: str | None = None
     ply: int | None = Field(default=None, ge=0)
@@ -1683,13 +1705,46 @@ class NoteCreate(Input):
 
 
 class NoteUpdate(Input):
-    text: str | None = Field(default=None, min_length=1)
+    """What is left out stays as it was; an empty string or list clears it. Clearing the
+    last thing a note says is a 422: that is a DELETE."""
+
+    text: str | None = None
     tags: list[str] | None = None
+    symbols: list[str] | None = None
+    shapes: list[NoteShape] | None = None
 
 
 class TagCount(BaseModel):
     tag: str
     notes: int
+
+
+class OwnSymbol(Input):
+    """A sign of the owner's own beside the shared ones, and what it stands for."""
+
+    sign: str = Field(description="1 to 3 characters without a space")
+    meaning: str = Field(description="1 to 40 characters")
+
+
+class SymbolCount(BaseModel):
+    symbol: str
+    notes: int
+
+
+class NoteSymbols(BaseModel):
+    own: list[OwnSymbol] = Field(description="the owner's own signs, in the order they were added")
+    pinned: list[str] = Field(description="the signs on the note box beside `!` to `??`")
+    used: list[SymbolCount] = Field(
+        description="every symbol a note carries, most used first; one removed from `own` "
+        "stays here while a note still has it"
+    )
+
+
+class NoteSymbolsUpdate(Input):
+    """Either list, whole; one left out stays as it is. Notes keep a sign removed from `own`."""
+
+    own: list[OwnSymbol] | None = None
+    pinned: list[str] | None = None
 
 
 # --- reference explorer ----------------------------------------------------

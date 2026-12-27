@@ -946,6 +946,10 @@ struct NoteResponse: Decodable, Sendable, Equatable, Identifiable {
     let id: Int
     var text: String
     var tags: [String]?
+    /// The signs on the move (`!`, `??`, the owner's own), and how many arrows and circles are
+    /// drawn on its board. A note may be only these, with an empty `text`.
+    var symbols: [String] = []
+    var drawings: Int = 0
     var gameID: Int?
     var ply: Int?
     var lineID: Int?
@@ -962,6 +966,8 @@ struct NoteResponse: Decodable, Sendable, Equatable, Identifiable {
         case id
         case text
         case tags
+        case symbols
+        case shapes
         case gameID = "game_id"
         case ply
         case lineID = "line_id"
@@ -979,6 +985,8 @@ struct NoteResponse: Decodable, Sendable, Equatable, Identifiable {
         id = try container.decode(Int.self, forKey: .id)
         text = try container.decodeIfPresent(String.self, forKey: .text) ?? ""
         tags = try container.decodeIfPresent([String].self, forKey: .tags)
+        symbols = try container.decodeIfPresent([String].self, forKey: .symbols) ?? []
+        drawings = try container.decodeIfPresent([Shape].self, forKey: .shapes)?.count ?? 0
         gameID = try container.decodeIfPresent(Int.self, forKey: .gameID)
         ply = try container.decodeIfPresent(Int.self, forKey: .ply)
         lineID = try container.decodeIfPresent(Int.self, forKey: .lineID)
@@ -990,6 +998,17 @@ struct NoteResponse: Decodable, Sendable, Equatable, Identifiable {
         game = try container.decodeIfPresent(GameBrief.self, forKey: .game)
         move = try container.decodeIfPresent(MoveBrief.self, forKey: .move)
     }
+
+    /// What a row shows for it: the signs, then the words. The app does not draw a note's
+    /// arrows, so a note that is nothing else says that they are there.
+    var summary: String {
+        let said = (symbols + [text]).filter { !$0.isEmpty }.joined(separator: " ")
+        guard said.isEmpty, drawings > 0 else { return said }
+        return String(localized: "Drawn on the board")
+    }
+
+    /// Only counted here, so nothing about an arrow can fail the whole note.
+    private struct Shape: Decodable {}
 }
 
 // MARK: - Stats

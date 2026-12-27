@@ -214,6 +214,26 @@ describe('PositionNotes', () => {
     expect(screen.getByText('the open games, when I want a fight')).toBeInTheDocument()
   })
 
+  it('says what was drawn for a note with no words', async () => {
+    stored = [note({ text: '', shapes: [{ orig: 'e2', dest: 'e4', brush: 'green' }] })]
+    draw()
+
+    expect(await screen.findByText('1 arrow')).toBeInTheDocument()
+  })
+
+  it('lets a note with a drawing be emptied of its words', async () => {
+    stored = [note({ shapes: [{ orig: 'e2', dest: 'e4', brush: 'green' }] })]
+    const user = userEvent.setup()
+    draw()
+
+    await user.click(await screen.findByLabelText('Edit this note'))
+    await user.clear(screen.getByLabelText('Note text'))
+    await clickAway(user)
+
+    await waitFor(() => expect(writes).toEqual([{ method: 'PATCH', body: { text: '' } }]))
+    expect(await screen.findByText('1 arrow')).toBeInTheDocument()
+  })
+
   it('throws away an edit on Escape', async () => {
     stored = [note()]
     const user = userEvent.setup()

@@ -71,9 +71,10 @@ import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 
+import { shapeSummary } from '@/components/notes/shapeSummary'
 import { COLUMN_HEAD, ROW } from '@/components/ui/row'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { ExplorerMove, ExplorerResponse } from '@/lib/api/types'
+import type { ExplorerMove, ExplorerResponse, NoteShape } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { FADE_RIGHT, useMoreRight } from '@/lib/ui/useMoreRight'
 import { cn } from '@/lib/utils'
@@ -255,7 +256,11 @@ export function MoveTreeTable({
             const share = sharePercent(move.games, total)
             const percent = scorePercent(move.score)
             const main = move.uci === mainLine
-            const note = move.note?.text ?? null
+            // A note that is only a drawing says what was drawn, not nothing.
+            const note =
+              move.note?.text ||
+              shapeSummary(move.note?.shapes as NoteShape[] | undefined) ||
+              null
             // What the two optional columns say, for when the table is too narrow to show them.
             const prepared = marks?.get(move.uci)
             const words = [move.name, note, prepared ? markLabel(prepared) : null]

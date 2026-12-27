@@ -600,6 +600,7 @@ msgstr "Nur in diesem Browser."
 #: src/components/board/BoardSettings.tsx
 #: src/routes/auth/ChangePasswordDialog.tsx
 #: src/routes/correspondence/components/CorrespondenceTreeDialog.tsx
+#: src/routes/game/components/SymbolPicker.tsx
 msgid "Close"
 msgstr "Schließen"
 
@@ -884,6 +885,14 @@ msgstr "Link zu dieser Notiz kopieren"
 msgid "The link is not ready yet"
 msgstr "Der Link ist noch nicht bereit"
 
+#: src/components/notes/shapeSummary.ts
+msgid "{arrows, plural, one {# arrow} other {# arrows}}"
+msgstr "{arrows, plural, one {# Pfeil} other {# Pfeile}}"
+
+#: src/components/notes/shapeSummary.ts
+msgid "{circles, plural, one {# circle} other {# circles}}"
+msgstr "{circles, plural, one {# Kreis} other {# Kreise}}"
+
 #: src/components/position-knowledge/PositionKnowledge.tsx
 msgid "What you know here"
 msgstr "Was du hier schon weißt"
@@ -900,6 +909,7 @@ msgstr "Deine Notizen zu dieser Stellung"
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 #: src/routes/game/components/MobileGameView.tsx
 #: src/routes/game/components/NotesTrack.tsx
+#: src/routes/game/components/RetryBar.tsx
 #: src/routes/games/components/columns.ts
 #: src/routes/notes/NotesPage.tsx
 msgid "Notes"
@@ -1877,6 +1887,112 @@ msgstr "Mittelspiel"
 msgid "Endgame"
 msgstr "Endspiel"
 
+#: src/lib/chess/noteSymbols.ts
+msgid "The move"
+msgstr "Der Zug"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Good move"
+msgstr "Guter Zug"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Brilliant move"
+msgstr "Brillanter Zug"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Interesting move"
+msgstr "Interessanter Zug"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Dubious move"
+msgstr "Zweifelhafter Zug"
+
+#: src/lib/chess/noteSymbols.ts
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Mistake"
+msgstr "Fehler"
+
+#: src/lib/chess/noteSymbols.ts
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Blunder"
+msgstr "Grober Patzer"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Only move"
+msgstr "Einziger Zug"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "The position"
+msgstr "Die Stellung"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Equal"
+msgstr "Ausgeglichen"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Unclear"
+msgstr "Unklar"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "White is slightly better"
+msgstr "Weiß steht etwas besser"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Black is slightly better"
+msgstr "Schwarz steht etwas besser"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "White is better"
+msgstr "Weiß steht besser"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Black is better"
+msgstr "Schwarz steht besser"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "White is winning"
+msgstr "Weiß steht auf Gewinn"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Black is winning"
+msgstr "Schwarz steht auf Gewinn"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "What it is about"
+msgstr "Worum es geht"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Initiative"
+msgstr "Initiative"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Attack"
+msgstr "Angriff"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Counterplay"
+msgstr "Gegenspiel"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "With the idea"
+msgstr "Mit der Idee"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Compensation"
+msgstr "Kompensation"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Zugzwang"
+msgstr "Zugzwang"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Time trouble"
+msgstr "Zeitnot"
+
+#: src/lib/chess/noteSymbols.ts
+msgid "Novelty"
+msgstr "Neuerung"
+
 #: src/lib/collections.ts
 msgid "Blue"
 msgstr "Blau"
@@ -2237,6 +2353,30 @@ msgstr "Eine Notiz zu dieser Stellung schreiben"
 #: src/lib/ui/shortcuts.ts
 msgid "Write a note about the whole game"
 msgstr "Eine Notiz zur ganzen Partie schreiben"
+
+#: src/lib/ui/shortcuts.ts
+msgid "Mark the move !"
+msgstr "Den Zug mit ! bewerten"
+
+#: src/lib/ui/shortcuts.ts
+msgid "Mark the move !!"
+msgstr "Den Zug mit !! bewerten"
+
+#: src/lib/ui/shortcuts.ts
+msgid "Mark the move !?"
+msgstr "Den Zug mit !? bewerten"
+
+#: src/lib/ui/shortcuts.ts
+msgid "Mark the move ?!"
+msgstr "Den Zug mit ?! bewerten"
+
+#: src/lib/ui/shortcuts.ts
+msgid "Mark the move ?"
+msgstr "Den Zug mit ? bewerten"
+
+#: src/lib/ui/shortcuts.ts
+msgid "Mark the move ??"
+msgstr "Den Zug mit ?? bewerten"
 
 #: src/lib/ui/shortcuts.ts
 msgid "Analyse this game…"
@@ -3323,6 +3463,7 @@ msgstr "Partie"
 
 #: src/routes/correspondence/CorrespondencePage.tsx
 #: src/routes/engines/EngineDetail.tsx
+#: src/routes/game/components/SymbolPicker.tsx
 msgid "Position"
 msgstr "Stellung"
 
@@ -4042,7 +4183,6 @@ msgid "Enter saves, Shift+Enter breaks the line."
 msgstr "Enter speichert, Shift+Enter bricht die Zeile um."
 
 #: src/routes/correspondence/components/NotesPane.tsx
-#: src/routes/game/components/NoteComposer.tsx
 msgid "What is worth remembering about this position?"
 msgstr "Was lohnt sich an dieser Stellung zu merken?"
 
@@ -5967,8 +6107,32 @@ msgid "Add this game to your library to write notes on it."
 msgstr "Notizen gibt es, sobald die Partie in deiner Bibliothek ist."
 
 #: src/routes/game/GamePage.tsx
+msgid "You have a note on this game. It shows at the end of the round."
+msgstr "Zu dieser Partie hast du eine Notiz. Sie erscheint am Ende der Runde."
+
+#: src/routes/game/GamePage.tsx
 msgid "You have a note here. It shows once you have answered."
 msgstr "Du hast hier eine Notiz. Sie erscheint, sobald du geantwortet hast."
+
+#: src/routes/game/GamePage.tsx
+msgid "Which move the note is about"
+msgstr "Um welchen Zug es in der Notiz geht"
+
+#: src/routes/game/GamePage.tsx
+msgid "Your move <0>{playedName}</0>"
+msgstr "Dein Zug <0>{playedName}</0>"
+
+#: src/routes/game/GamePage.tsx
+msgid "Better <0>{betterName}</0>"
+msgstr "Besser <0>{betterName}</0>"
+
+#: src/routes/game/GamePage.tsx
+msgid "Why is {betterName} better?"
+msgstr "Warum ist {betterName} besser?"
+
+#: src/routes/game/GamePage.tsx
+msgid "Why did you play {playedName}?"
+msgstr "Warum hast du {playedName} gespielt?"
 
 #: src/routes/game/GamePage.tsx
 msgid "The rest of the game shows when you stop."
@@ -5981,6 +6145,15 @@ msgstr "Breite der Zugspalte"
 #: src/routes/game/components/BoardPanel.tsx
 msgid "Write a note about this position (N)"
 msgstr "Eine Notiz zu dieser Stellung schreiben (N)"
+
+#: src/routes/game/components/BoardPanel.tsx
+msgid "Annotate this game: symbols, comments and arrows (N)"
+msgstr "Diese Partie kommentieren: Symbole, Text und Pfeile (N)"
+
+#. Button that turns annotating the game on and off
+#: src/routes/game/components/BoardPanel.tsx
+msgid "Annotate"
+msgstr "Kommentieren"
 
 #: src/routes/game/components/BoardPanel.tsx
 msgid "Leave the analysis line and go back to the game (Esc)"
@@ -6488,20 +6661,69 @@ msgid "left"
 msgstr "übrig"
 
 #: src/routes/game/components/NoteComposer.tsx
-msgid "Add a note…"
-msgstr "Notiz schreiben …"
+msgid "Your note"
+msgstr "Deine Notiz"
+
+#: src/routes/game/components/NoteComposer.tsx
+msgid "The whole game"
+msgstr "Die ganze Partie"
+
+#: src/routes/game/components/NoteComposer.tsx
+msgid "keeps this line"
+msgstr "behält diese Variante"
+
+#: src/routes/game/components/NoteComposer.tsx
+#: src/routes/notes/filters.ts
+msgid "Symbols"
+msgstr "Symbole"
+
+#. placeholder {0}: symbolMeaning(mark)
+#. placeholder {1}: index + 1
+#: src/routes/game/components/NoteComposer.tsx
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
+
+#: src/routes/game/components/NoteComposer.tsx
+msgid "More symbols"
+msgstr "Mehr Symbole"
+
+#: src/routes/game/components/NoteComposer.tsx
+msgid "Stop annotating"
+msgstr "Kommentieren beenden"
+
+#: src/routes/game/components/NoteComposer.tsx
+msgid "Stop annotating (Esc)"
+msgstr "Kommentieren beenden (Esc)"
 
 #: src/routes/game/components/NoteComposer.tsx
 msgid "What is worth remembering about this game?"
 msgstr "Was lohnt sich an dieser Partie zu merken?"
 
 #: src/routes/game/components/NoteComposer.tsx
-msgid "about the game"
-msgstr "zur Partie"
+msgid "Comment on this move…"
+msgstr "Kommentar zu diesem Zug …"
 
 #: src/routes/game/components/NoteComposer.tsx
-msgid "pins the line"
-msgstr "heftet die Variante an"
+msgid "Comment on this position…"
+msgstr "Kommentar zu dieser Stellung …"
+
+#. placeholder {0}: content.error.message
+#: src/routes/game/components/NoteComposer.tsx
+msgid "Not saved: {0}"
+msgstr "Nicht gespeichert: {0}"
+
+#: src/routes/game/components/NoteComposer.tsx
+msgid "Kept once there is a comment"
+msgstr "Bleibt, sobald ein Kommentar da ist"
+
+#: src/routes/game/components/NoteComposer.tsx
+msgid "Draw arrows and circles on the board"
+msgstr "Pfeile und Kreise auf das Brett zeichnen"
+
+#: src/routes/game/components/NoteComposer.tsx
+msgctxt "on the board, with a finger"
+msgid "Draw"
+msgstr "Zeichnen"
 
 #: src/routes/game/components/NoteComposer.tsx
 msgid "Remove “{tag}”"
@@ -6526,8 +6748,8 @@ msgid "Save this note (Enter)"
 msgstr "Diese Notiz speichern (Enter)"
 
 #: src/routes/game/components/NoteComposer.tsx
-msgid "Write something to save"
-msgstr "Schreib etwas, das gespeichert werden kann"
+msgid "Delete this note, with its symbols and arrows"
+msgstr "Diese Notiz mit Symbolen und Pfeilen löschen"
 
 #: src/routes/game/components/NotesTrack.tsx
 msgid "My games"
@@ -6768,6 +6990,10 @@ msgid "Blunders"
 msgstr "Grobe Patzer"
 
 #: src/routes/game/components/RetryBar.tsx
+msgid "Show the note box and your notes while you retry"
+msgstr "Notizfeld und deine Notizen beim Verbessern zeigen"
+
+#: src/routes/game/components/RetryBar.tsx
 msgid "Stop and show the whole game again (R)"
 msgstr "Aufhören und wieder die ganze Partie zeigen (R)"
 
@@ -6921,6 +7147,10 @@ msgid "You found a better move in {found} of {total} positions."
 msgstr "Du hast in {found} von {total} Stellungen einen besseren Zug gefunden."
 
 #: src/routes/game/components/RetryBar.tsx
+msgid "You wrote a note on {noted}."
+msgstr "Zu {noted} davon hast du etwas notiert."
+
+#: src/routes/game/components/RetryBar.tsx
 msgid "{missed, plural, one {Retry the one you missed} other {Retry the # you missed}}"
 msgstr "{missed, plural, one {Den verpassten noch einmal} other {Die # verpassten noch einmal}}"
 
@@ -6959,6 +7189,111 @@ msgstr "Konnte nicht hinzugefügt werden – erneut versuchen"
 #: src/routes/game/components/StudioActions.tsx
 msgid "Add to library"
 msgstr "Zur Bibliothek hinzufügen"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "You have {MAX_OWN} symbols of your own, which is the most there can be."
+msgstr "Du hast {MAX_OWN} eigene Symbole, mehr sind nicht möglich."
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Type the symbol first."
+msgstr "Gib zuerst das Symbol ein."
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "A symbol cannot contain a space."
+msgstr "Ein Symbol darf kein Leerzeichen enthalten."
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "A symbol is at most {MAX_SIGN} characters long."
+msgstr "Ein Symbol hat höchstens {MAX_SIGN} Zeichen."
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "{sign} is already a symbol."
+msgstr "{sign} gibt es schon als Symbol."
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "You already have {sign}."
+msgstr "{sign} hast du schon."
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Say what {sign} means."
+msgstr "Sag, was {sign} bedeutet."
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "The meaning is at most {MAX_MEANING} characters long."
+msgstr "Die Bedeutung hat höchstens {MAX_MEANING} Zeichen."
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Move and ideas"
+msgstr "Zug und Ideen"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Symbols and what they mean"
+msgstr "Symbole und ihre Bedeutung"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Click a symbol to put it on the move. <0/> keeps it in the row beside <1>??</1>."
+msgstr "Ein Klick auf ein Symbol setzt es zum Zug. <0/> behält es in der Reihe neben <1>??</1>."
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "The pin"
+msgstr "Die Nadel"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Close (Esc)"
+msgstr "Schließen (Esc)"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Your own"
+msgstr "Eigene"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Add your own"
+msgstr "Eigenes Symbol"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Symbol"
+msgstr "Symbol"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "What it means"
+msgstr "Was es bedeutet"
+
+#. Button that adds a symbol of the reader’s own
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Take {sign} off the move"
+msgstr "{sign} vom Zug nehmen"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Put {sign} on the move"
+msgstr "{sign} zum Zug setzen"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Unpin {sign}"
+msgstr "{sign} nicht mehr anpinnen"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Pin {sign}"
+msgstr "{sign} anpinnen"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Take {sign} out of the row"
+msgstr "{sign} aus der Reihe nehmen"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Keep {sign} in the row"
+msgstr "{sign} in der Reihe behalten"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Remove {sign} from your symbols"
+msgstr "{sign} aus deinen Symbolen entfernen"
+
+#: src/routes/game/components/SymbolPicker.tsx
+msgid "Remove {sign} from your symbols. Notes that carry it keep it."
+msgstr "{sign} aus deinen Symbolen entfernen. Notizen, die es tragen, behalten es."
 
 #: src/routes/game/gameModel.ts
 msgid "undated"
@@ -8379,6 +8714,10 @@ msgid "Written until"
 msgstr "Geschrieben bis"
 
 #: src/routes/notes/components/NoteFilterBar.tsx
+msgid "Carrying every symbol"
+msgstr "Trägt alle Symbole"
+
+#: src/routes/notes/components/NoteFilterBar.tsx
 msgid "Carrying every tag"
 msgstr "Trägt alle Tags"
 
@@ -8578,6 +8917,11 @@ msgstr "Geschrieben von"
 #: src/routes/notes/filters.ts
 msgid "{0, plural, one {# tag} other {# tags}}"
 msgstr "{0, plural, one {# Tag} other {# Tags}}"
+
+#. placeholder {0}: signs.length
+#: src/routes/notes/filters.ts
+msgid "{0, plural, one {# symbol} other {# symbols}}"
+msgstr "{0, plural, one {# Symbol} other {# Symbole}}"
 
 #: src/routes/notes/presentation.ts
 msgid "opening line"
@@ -9023,16 +9367,8 @@ msgid "Default 5"
 msgstr "Standard 5"
 
 #: src/routes/settings/AnalysisSettings.tsx
-msgid "Mistake"
-msgstr "Fehler"
-
-#: src/routes/settings/AnalysisSettings.tsx
 msgid "Default 10"
 msgstr "Standard 10"
-
-#: src/routes/settings/AnalysisSettings.tsx
-msgid "Blunder"
-msgstr "Grober Patzer"
 
 #: src/routes/settings/AnalysisSettings.tsx
 msgid "Default 15"

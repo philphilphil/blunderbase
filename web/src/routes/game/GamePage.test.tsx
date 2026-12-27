@@ -27,7 +27,7 @@ import { MOBILE_QUERY } from '@/lib/ui/media'
 import { COMPOSER_TEXT_ID } from './components/NoteComposer'
 import { GamePage, MOVES_WIDTH_KEY } from './GamePage'
 import { setMaiaCompare } from './maiaPreferences'
-import { readRetryOnly, writeRetryOnly } from './retryPreferences'
+import { readRetryNotes, readRetryOnly, writeRetryNotes, writeRetryOnly } from './retryPreferences'
 import { resetSessionVariations } from './sessionVariations'
 
 // A refused run is said in the Analyse dialog now, so nothing here should reach a toast;
@@ -214,6 +214,8 @@ function savedNote(body: Record<string, unknown>): NoteResponse {
     id: 99,
     text: String(body.text ?? ''),
     tags: (body.tags as string[] | undefined) ?? [],
+    symbols: (body.symbols as string[] | undefined) ?? [],
+    shapes: (body.shapes as NoteResponse['shapes'] | undefined) ?? [],
     game_id: (body.game_id as number | undefined) ?? null,
     ply: (body.ply as number | undefined) ?? null,
     line_id: body.line ? 7 : ((body.line_id as number | undefined) ?? null),
@@ -322,6 +324,11 @@ function stubFetch(
         return url.includes('/notes')
           ? json(savedNote(body ?? {}), 201)
           : json(lineRows[0] ?? { id: 7, game_id: 14, base_ply: 0, moves: [], sans: [] }, 201)
+      }
+      // The note as it is now, its line named: that is what has the lines read again.
+      if (method === 'PATCH' && url.includes('/notes')) {
+        const held = lineRows.flatMap((row) => row.notes ?? [])[0]
+        return json({ ...savedNote(body ?? {}), ...held, ...body, updated_at: new Date().toISOString() })
       }
       if (method === 'DELETE') {
         posted.push({ url, body: null })
@@ -447,6 +454,7 @@ beforeEach(() => {
   // phone-layout tests on CI while passing on a machine whose jsdom has no storage at all.
   setEngineHidden(false)
   writeRetryOnly('all')
+  writeRetryNotes(false)
   vi.stubGlobal('WebSocket', SilentSocket)
   vi.stubGlobal('fetch', stubFetch())
 })
@@ -1060,26 +1068,69 @@ describe('GamePage', () => {
     expect(document.activeElement).toBe(document.getElementById(COMPOSER_TEXT_ID))
   })
 
-  it('docks the one-line composer under the move table, not under the book and notes', async () => {
+  it('has the note box between the moves and the graph while annotating, and only then', async () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
+    const annotate = () => screen.getByRole('button', { name: 'Annotate' })
+    expect(screen.queryByTestId('note-composer')).not.toBeInTheDocument()
+    expect(annotate()).toHaveAttribute('aria-pressed', 'false')
 
-    // #45: the Book and Notes get their track's whole height; the box a note is written in
-    // sits under the moves the board is stepping through.
-    const cell = screen.getByTestId('moves-cell')
+    // The button leaves the keyboard with the board: the arrows and 1 to 6 go on working.
+    await user.click(annotate())
+    expect(annotate()).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Note text')).not.toHaveFocus()
     const composer = screen.getByTestId('note-composer')
-    expect(cell).toContainElement(screen.getByTestId('move-list'))
-    expect(within(cell).getByTestId('composer-slot')).toContainElement(composer)
+    const box = within(composer).getByLabelText('Note text')
+    expect(screen.getByTestId('moves-cell')).not.toContainElement(composer)
     expect(screen.getByTestId('notes-track')).not.toContainElement(composer)
-    expect(within(screen.getByTestId('notes-track')).queryByTestId('composer-slot')).toBeNull()
+    expect(
+      composer.compareDocumentPosition(screen.getByTestId('moves-cell')) &
+        Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy()
+    expect(
+      composer.compareDocumentPosition(screen.getByRole('tab', { name: 'Evaluation' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
 
-    // One line at rest; the whole box once N puts the keyboard in it, and back on Escape.
-    expect(composer).toHaveAttribute('data-state', 'closed')
     await user.keyboard('n')
-    expect(composer).toHaveAttribute('data-state', 'open')
+    expect(box).toHaveFocus()
     await user.keyboard('{Escape}')
-    expect(composer).toHaveAttribute('data-state', 'closed')
+    expect(box).not.toHaveFocus()
+    // Out of the text first, out of the mode next.
+    await user.keyboard('{Escape}')
+    expect(screen.queryByTestId('note-composer')).not.toBeInTheDocument()
+
+    // And `N` alone goes all the way in.
+    await user.keyboard('n')
+    expect(screen.getByLabelText('Note text')).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Stop annotating' }))
+    expect(screen.queryByTestId('note-composer')).not.toBeInTheDocument()
+    expect(annotate()).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('keeps the keyboard in the box when the box moves to another place', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    const box = () => screen.getByLabelText('Note text')
+
+    // Typed at once: every letter of it is a shortcut of the board's own.
+    await user.keyboard('{Shift>}N{/Shift}')
+    expect(screen.getByTestId('note-composer')).toHaveTextContent('The whole game')
+    expect(box()).toHaveFocus()
+    await user.keyboard('hold r 5')
+    expect(box()).toHaveValue('hold r 5')
+
+    // The wheel steps the board under a reader who is writing.
+    fireEvent.wheel(screen.getByTestId('board'), { deltaY: 120 })
+    expect(box()).toHaveValue('')
+    expect(box()).toHaveFocus()
+    await waitFor(() =>
+      expect(posted.find((call) => call.url.endsWith('/notes'))?.body).toMatchObject({
+        text: 'hold r 5',
+      }),
+    )
   })
 
   it('opens and closes the live search with e', async () => {
@@ -2460,7 +2511,7 @@ describe('GamePage retry mistakes', () => {
     const user = await begin({ ...asBlack(), notes: [note] })
 
     expect(screen.queryByText('c6 was the move here')).not.toBeInTheDocument()
-    expect(screen.getByText('You have a note here. It shows once you have answered.')).toBeInTheDocument()
+    expect(screen.queryByTestId('note-composer')).not.toBeInTheDocument()
     await user.click(button('Show the answer'))
     expect(screen.getAllByText('c6 was the move here').length).toBeGreaterThan(0)
   })
@@ -2561,6 +2612,9 @@ describe('GamePage retry mistakes', () => {
       updated_at: new Date().toISOString(),
     } as unknown as NonNullable<GameDetail['notes']>[number]
   }
+  /** What was posted to `/notes`, in order. */
+  const noted = () =>
+    posted.filter((call) => call.url.endsWith('/notes')).map((call) => call.body as Record<string, unknown>)
   /** The owner's book at the first question, with what each move cost on average. */
   const BOOK_AT_QUESTION: GameDetail['book'] = {
     1: {
@@ -2644,6 +2698,7 @@ describe('GamePage retry mistakes', () => {
   })
 
   it('keeps the note box, and what is typed in it, when a note on the question is saved', async () => {
+    writeRetryNotes(true)
     let detail = asBlack()
     const serve = stubFetch({ '/games/14': detail })
     const user = await begin(detail)
@@ -2652,7 +2707,7 @@ describe('GamePage retry mistakes', () => {
       'fetch',
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         if (String(input).endsWith('/notes') && init?.method === 'POST') {
-          detail = { ...detail, notes: [{ ...noteOn(1, 'First thought'), id: 99 }] }
+          detail = { ...detail, notes: [{ ...noteOn(2, 'First thought'), id: 99 }] }
         } else if (String(input).includes('/games/14') && !String(input).includes('/lines')) {
           return json(detail)
         }
@@ -2667,26 +2722,15 @@ describe('GamePage retry mistakes', () => {
     expect(box()).toHaveValue('First thought second')
   })
 
-  it('rewrites a note just written on a reply instead of adding a second one', async () => {
-    const detail = asBlack()
-    detail.moves = detail.moves.map((entry) =>
-      entry.ply === 1
-        ? {
-            ...entry,
-            best_lines: [
-              { multipv: 1, cp: 40, mate: null, pv: ['c7c6', 'd2d4'] },
-              { multipv: 2, cp: 400, mate: null, pv: ['h7h6', 'd2d4'] },
-            ],
-          }
-        : entry,
-    )
-    const user = await begin(detail)
-    await answer(user, 'h6')
-    await waitFor(() => expect(bar()).toHaveTextContent('Look again'))
-    await user.click(button('Their reply'))
+  it('rewrites a note just written on the better move instead of adding a second one', async () => {
+    writeRetryNotes(true)
+    const user = await begin()
+    await user.click(button('Show the answer'))
+    const composer = () => within(screen.getByTestId('note-composer'))
+    await user.click(composer().getByRole('radio', { name: 'Better 1…c6' }))
 
     const now = new Date().toISOString()
-    const box = () => screen.getByRole('textbox', { name: 'Note text' })
+    const box = () => composer().getByLabelText('Note text')
     await user.click(box())
     // What the server holds once the note is written: the line, with the note on it.
     lineRows = [
@@ -2694,20 +2738,122 @@ describe('GamePage retry mistakes', () => {
         id: 7,
         game_id: 14,
         base_ply: 1,
-        moves: ['h7h6', 'd2d4'],
-        sans: ['h6', 'd4'],
+        moves: ['c7c6'],
+        sans: ['c6'],
         notes: [
-          { id: 99, text: 'First', tags: [], game_id: 14, ply: 3, line_id: 7, source: 'web', created_at: now, updated_at: now },
+          { id: 99, text: 'First', tags: [], game_id: 14, ply: 2, line_id: 7, source: 'web', created_at: now, updated_at: now },
         ],
         created_at: now,
         updated_at: now,
       },
     ]
     await user.keyboard('First{Enter}')
-    await screen.findByRole('button', { name: 'Delete this note' })
+    await composer().findByRole('button', { name: 'Delete this note' })
+    lineRows = lineRows.map((row) => ({
+      ...row,
+      notes: row.notes?.map((note) => ({ ...note, text: 'First second' })),
+    }))
     await user.keyboard(' second{Enter}')
     await waitFor(() => expect(box()).toHaveValue('First second'))
-    expect(posted.filter((call) => call.url.endsWith('/notes'))).toHaveLength(1)
+    expect(noted()).toHaveLength(1)
+  })
+
+  it('keeps a note on the whole game in its box once it is written after an answer', async () => {
+    writeRetryNotes(true)
+    let detail = asBlack()
+    const serve = stubFetch({ '/games/14': detail })
+    const user = await begin(detail)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/notes') && init?.method === 'POST') {
+          detail = { ...detail, notes: [{ ...noteOn(0, 'Tired.'), ply: null, id: 99 }] }
+        } else if (url.includes('/games/14') && !url.includes('/lines')) {
+          return json(detail)
+        }
+        return serve(input, init)
+      }),
+    )
+    await user.click(button('Show the answer'))
+    await user.keyboard('{Shift>}N{/Shift}')
+    await user.keyboard('Tired.{Enter}')
+    // In the Notes tab as well, once the game has been read again.
+    await waitFor(() => expect(screen.getAllByText('Tired.').length).toBeGreaterThan(1))
+    expect(screen.getByLabelText('Note text')).toHaveValue('Tired.')
+  })
+
+  it('offers no note on the game where a round has no box to write it in', async () => {
+    await begin()
+    expect(screen.queryByText(/What was this game about/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the keyboard on the choice between the two moves', async () => {
+    writeRetryNotes(true)
+    const user = await begin()
+    await user.click(button('Show the answer'))
+    const move = (name: string) =>
+      within(screen.getByTestId('note-composer')).getByRole('radio', { name })
+    // By keyboard: after a click the arrows are the board's (`useBoardKeys`).
+    await user.tab()
+    move('Your move 1…d5').focus()
+    await user.keyboard('{ArrowRight}')
+    expect(move('Better 1…c6')).toBeChecked()
+    expect(move('Better 1…c6')).toHaveFocus()
+  })
+
+  it('has the note box on the move that was played, once Notes is on, and remembers that', async () => {
+    const user = await begin()
+    expect(screen.queryByTestId('note-composer')).not.toBeInTheDocument()
+    await user.click(within(bar()).getByRole('switch', { name: 'Notes' }))
+    expect(readRetryNotes()).toBe(true)
+
+    const composer = within(screen.getByTestId('note-composer'))
+    expect(composer.getByRole('heading')).toHaveTextContent('1…d5')
+    const box = composer.getByLabelText('Note text')
+    expect(box).toHaveAttribute('placeholder', 'Why did you play 1…d5?')
+    await user.click(box)
+    await user.keyboard('Never saw c6.{Enter}')
+    // The move itself, by its place in the game: the board never stood on that position.
+    await waitFor(() => expect(noted()).toHaveLength(1))
+    expect(noted()[0]).toMatchObject({ text: 'Never saw c6.', ply: 2, game_id: 14 })
+    expect(noted()[0]!.fen).toBeUndefined()
+  })
+
+  it('shows what was written on this mistake with Notes on, and on no other', async () => {
+    writeRetryNotes(true)
+    await begin({
+      ...twoMistakes(),
+      notes: [noteOn(2, 'about this one'), { ...noteOn(4, 'about the next'), id: 32 }],
+    })
+    expect(screen.getByLabelText('Note text')).toHaveValue('about this one')
+    expect(screen.queryByText('about the next')).not.toBeInTheDocument()
+  })
+
+  it('lets both moves of an answered mistake be written about, the board following', async () => {
+    writeRetryNotes(true)
+    const user = await begin()
+    await user.click(button('Show the answer'))
+    const composer = () => within(screen.getByTestId('note-composer'))
+    const box = () => composer().getByLabelText('Note text')
+    expect(composer().getByRole('radio', { name: 'Your move 1…d5' })).toBeChecked()
+
+    await user.click(composer().getByRole('radio', { name: 'Better 1…c6' }))
+    expect(screen.getByText('analysis +1')).toBeInTheDocument()
+    expect(box()).toHaveAttribute('placeholder', 'Why is 1…c6 better?')
+    await user.click(box())
+    await user.keyboard('Keeps the centre.{Enter}')
+    await waitFor(() => expect(noted()).toHaveLength(1))
+    // Only the noted move is kept, not the engine's play after it.
+    expect(noted()[0]).toMatchObject({
+      ply: 2,
+      line: { game_id: 14, base_ply: 1, moves: ['c7c6'] },
+    })
+
+    await user.click(composer().getByRole('radio', { name: 'Your move 1…d5' }))
+    expect(screen.queryByText('analysis +1')).not.toBeInTheDocument()
+    expect(screen.getByText(/^ply 2 /)).toBeInTheDocument()
+    expect(box()).toHaveValue('')
   })
 
   it('does not take a line off an earlier move for a try at the question', async () => {
@@ -3399,6 +3545,105 @@ describe('GamePage notes', () => {
     expect(cell('d5')).not.toHaveAttribute('title')
   })
 
+  it('marks the move on the board with 1 to 6, and takes the mark off with the same key', async () => {
+    const user = userEvent.setup()
+    // A server that holds the one note, so the page reads back what it wrote.
+    let held: NonNullable<GameDetail['notes']> = []
+    const sent: string[] = []
+    const serve = stubFetch()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
+        const now = new Date().toISOString()
+        if (/\/notes(\/99)?$/.test(url) && init?.method && init.method !== 'GET') {
+          sent.push(`${init.method} ${JSON.stringify(body.symbols ?? null)}`)
+          if (init.method === 'DELETE') {
+            held = []
+            return new Response(null, { status: 204 })
+          }
+          const note = { ...(held[0] ?? savedNote(body)), ...body, updated_at: now }
+          held = [{ ...note, scope: 'game' } as (typeof held)[number]]
+          return json(held[0])
+        }
+        if (/\/games\/14(\?|$)/.test(url)) return json({ ...DETAIL, notes: held })
+        return serve(input, init)
+      }),
+    )
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    await user.keyboard('.{ArrowRight}')
+    // The keys are the mode's: somebody only reading the game marks nothing by accident.
+    await user.keyboard('5')
+    expect(sent).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Annotate' }))
+    const mark = (name: string) =>
+      within(screen.getByTestId('note-composer')).getByRole('button', { name })
+
+    await user.keyboard('5')
+    expect(mark('Mistake')).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(held[0]).toMatchObject({ text: '', symbols: ['?'], ply: 2 }))
+    // One mark to a move: the next replaces it.
+    await user.keyboard('6')
+    expect(mark('Mistake')).toHaveAttribute('aria-pressed', 'false')
+    expect(mark('Blunder')).toHaveAttribute('aria-pressed', 'true')
+    // The reader's mark stands in the move list, where the engine's would.
+    expect(within(screen.getByTestId('move-list')).getByLabelText(/Blunder/)).toHaveTextContent(
+      '??',
+    )
+    await user.keyboard('6')
+    expect(mark('Blunder')).toHaveAttribute('aria-pressed', 'false')
+    // Nothing is left on the move, so there is no note.
+    await waitFor(() => expect(sent).toEqual(['POST ["?"]', 'PATCH ["??"]', 'DELETE null']))
+  })
+
+  it('keeps a symbol beside the six once it is pinned, and a new one of the owner’s own', async () => {
+    const user = userEvent.setup()
+    let held = { own: [] as unknown[], pinned: ['□'], used: [] }
+    const sent: unknown[] = []
+    const serve = stubFetch()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (!String(input).endsWith('/notes/symbols')) return serve(input, init)
+        if (init?.method === 'PUT') {
+          const change = JSON.parse(String(init.body)) as Partial<typeof held>
+          sent.push(change)
+          held = { ...held, ...change }
+        }
+        return json(held)
+      }),
+    )
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    await user.keyboard('.')
+    await user.click(screen.getByRole('button', { name: 'Annotate' }))
+    const row = () =>
+      within(screen.getByRole('group', { name: 'Symbols' }))
+        .getAllByRole('button')
+        .slice(6)
+        .map((button) => button.textContent)
+    expect(row()).toEqual(['□', ''])
+
+    await user.click(screen.getByRole('button', { name: 'More symbols' }))
+    // One press after the other: the second must not lose the first.
+    await user.click(screen.getByRole('button', { name: 'Pin →' }))
+    await user.click(screen.getByRole('button', { name: 'Pin ±' }))
+    expect(row()).toEqual(['□', '→', '±', ''])
+    await user.click(screen.getByRole('button', { name: 'Unpin □' }))
+    await waitFor(() => expect(sent).toHaveLength(3))
+    expect(sent.at(-1)).toEqual({ pinned: ['→', '±'] })
+
+    await user.type(screen.getByRole('textbox', { name: 'Symbol' }), '★')
+    await user.type(screen.getByRole('textbox', { name: 'What it means' }), 'Again{Enter}')
+    await waitFor(() => expect(row()).toEqual(['→', '±', '★', '']))
+    expect(sent.at(-1)).toEqual({
+      own: [{ sign: '★', meaning: 'Again' }],
+      pinned: ['→', '±', '★'],
+    })
+  })
+
   it('writes a note about the position on the board', async () => {
     const user = userEvent.setup()
     renderPage()
@@ -3406,7 +3651,7 @@ describe('GamePage notes', () => {
     // The board on the position 1…d5 was played from.
     await user.keyboard('.')
 
-    await user.click(screen.getByRole('button', { name: 'Note' }))
+    await user.click(screen.getByRole('button', { name: 'Annotate' }))
     const composer = within(screen.getByTestId('note-composer'))
 
     await user.type(composer.getByLabelText('Note text'), 'Play c6 here, not d5.')
@@ -3435,7 +3680,7 @@ describe('GamePage notes', () => {
     await user.keyboard('.')
     expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Note' }))
+    await user.click(screen.getByRole('button', { name: 'Annotate' }))
     const composer = within(screen.getByTestId('note-composer'))
     await user.type(composer.getByLabelText('Note text'), 'Play c6 here, not d5.')
 
@@ -3457,8 +3702,8 @@ describe('GamePage notes', () => {
     await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'c6' }))
     expect(screen.getByText('analysis +1')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Note' }))
-    expect(screen.getByTestId('note-composer')).toHaveTextContent('pins the line')
+    await user.click(screen.getByRole('button', { name: 'Annotate' }))
+    expect(screen.getByTestId('note-composer')).toHaveTextContent('keeps this line')
     await user.type(screen.getByLabelText('Note text'), 'The Caro is the move.')
     await user.click(screen.getByRole('button', { name: /Save note/ }))
 
@@ -3474,7 +3719,7 @@ describe('GamePage notes', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.click(screen.getByRole('button', { name: 'Note' }))
+    await user.click(screen.getByRole('button', { name: 'Annotate' }))
 
     // The suggestions are offered to the tag box while it is being used: over a composer
     // this short they would otherwise be sitting on top of the note itself.
@@ -3693,7 +3938,6 @@ describe('GamePage reached by a link to a note', () => {
 
     expect(screen.getByText('ply 4 / 4')).toBeInTheDocument()
     await waitFor(() => expect(text()).toHaveValue(OLDER.text))
-    expect(screen.getByTestId('note-composer')).toHaveAttribute('data-state', 'closed')
     expect(text()).not.toHaveFocus()
   })
 
@@ -3739,23 +3983,23 @@ describe('GamePage reached by a link to a note', () => {
     await loaded()
 
     await waitFor(() => expect(screen.getByText('ply 1 / 4')).toBeInTheDocument())
-    expect(text()).toHaveValue('')
+    expect(screen.queryByTestId('note-composer')).not.toBeInTheDocument()
   })
 
   it('waits for a note the cached game does not have yet', async () => {
     const arrive = hold('/games/14', { '/games/14': WITH_NOTES })
     renderPage('/games/14?note=12', DETAIL)
     await loaded()
-    expect(text()).toHaveValue('')
+    expect(screen.queryByTestId('note-composer')).not.toBeInTheDocument()
 
     await arrive()
     await waitFor(() => expect(text()).toHaveValue(WHOLE.text))
   })
 
   it.each([
-    ['moved the board', '{ArrowRight}{ArrowLeft}'],
-    ['gone to the composer', 'n'],
-  ])('leaves a reader alone who has %s before the note came', async (_what, keys) => {
+    ['moved the board', '{ArrowRight}{ArrowLeft}', false],
+    ['gone to the composer', 'n', true],
+  ])('leaves a reader alone who has %s before the note came', async (_what, keys, box) => {
     const user = userEvent.setup()
     const arrive = hold('/games/14', { '/games/14': WITH_NOTES })
     renderPage('/games/14?note=12', DETAIL)
@@ -3765,7 +4009,8 @@ describe('GamePage reached by a link to a note', () => {
     await arrive()
     // The notes are in — the tab lists it — and the box has not turned to it.
     await screen.findByText(WHOLE.text)
-    expect(text()).toHaveValue('')
+    if (box) expect(text()).toHaveValue('')
+    else expect(screen.queryByTestId('note-composer')).not.toBeInTheDocument()
   })
 
   it('does not pull a reader into a variation that arrives after they have moved', async () => {

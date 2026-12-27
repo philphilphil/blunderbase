@@ -20,7 +20,8 @@
  *
  * Writing is the composer the rest of the app uses: a textarea that saves when it loses
  * focus, because the one failure a notes box does not get to have is losing what somebody
- * typed. Escape abandons the edit; clearing an existing note to empty leaves it alone.
+ * typed. Escape abandons the edit. A note with a drawing or a sign may be left without words,
+ * and then says what was drawn; clearing any other to empty leaves it alone.
  *
  * The three are the game screen's pane tabs (`PaneTabList`, folder tabs in `TAB_ROW`), not
  * underlined words: the same strip idiom as every other pane, so a tab reads as a tab.
@@ -40,12 +41,13 @@ import { commitsOnEnter } from '@/lib/ui/shortcuts'
 import { cn } from '@/lib/utils'
 import { PaneTab, PaneTabList } from '@/routes/game/components/PaneTabList'
 import { TAB_ROW } from '@/routes/game/components/paneTabs'
+import { hasMarks, wordless } from '@/routes/notes/presentation'
 
 const LIMIT = 8
 
 export type NotesTab = 'position' | 'game' | 'book'
 
-type Draft = { id: number | null; text: string; saved: string } | null
+type Draft = { id: number | null; text: string; saved: string; keeps?: boolean } | null
 
 function Composer({
   value,
@@ -104,9 +106,13 @@ function Written({
         note.source === 'mcp' && 'border-l-2 border-l-mistake',
       )}
     >
-      <p className="bb-selectable whitespace-pre-wrap text-data leading-[1.55] text-body-2">
-        {note.text}
-      </p>
+      {note.text ? (
+        <p className="bb-selectable whitespace-pre-wrap text-data leading-[1.55] text-body-2">
+          {note.text}
+        </p>
+      ) : (
+        <p className="text-data text-dim">{wordless(note)}</p>
+      )}
       <div className="flex items-center gap-2">
         <Readout num>{relative(note.created_at)}</Readout>
         <div className="flex-1" />
@@ -263,7 +269,7 @@ export function NotesPane({
       return
     }
     const text = box.text.trim()
-    if (text === box.saved.trim() || text === '') return
+    if (text === box.saved.trim() || (text === '' && !box.keeps)) return
     const id = box.id
     if (id !== null) {
       enqueue(() => update.mutateAsync({ id, body: { text } }))
@@ -364,7 +370,7 @@ export function NotesPane({
               note={note}
               onEdit={() => {
                 abandoned.current = false
-                setDraft({ id: note.id, text: note.text, saved: note.text })
+                setDraft({ id: note.id, text: note.text, saved: note.text, keeps: hasMarks(note) })
               }}
               onDelete={() => remove.mutate(note.id)}
             />

@@ -7,6 +7,10 @@ und sie erscheint in jeder deiner Partien, die diese Stellung erreicht, egal in 
 Zugfolge. Eine Notiz kann Schlagwörter tragen. Auch eine Notiz, die du in einer Musterpartie
 oder einer Referenzvariante schreibst, gehört dir und bleibt erhalten.
 
+Eine Notiz besteht aus Text, einem [Symbol](game.md#symbols) am Zug,
+[Pfeilen](game.md#arrows-and-circles) auf dem Brett oder allem zusammen. Text und Pfeile kommen
+mit der Stellung wieder. Ein Symbol bewertet einen Zug in einer Partie und bleibt dort.
+
 Oder an einer ganzen Partie, ohne Stellung: über die Zeile *Partie* ganz oben im Reiter
 **Notizen** des Partie-Bildschirms (`⇧N`) oder über **Diese Partie** in einer
 Fernschachpartie.
@@ -37,6 +41,7 @@ Gegner samt Wertung, Ergebnis und, wo Platz ist, wann die Partie gespielt wurde.
 schmalen Fenster belegt jede Notiz zwei Zeilen. Die gewählte Ansicht merkt sich die Seite.
 
 Danach folgen die Filter, jeder ein Knopf, der ein kleines Feld aufklappt: **Tags**,
+**Symbole** (Notizen, die alle gewählten Zeichen tragen),
 **Betrifft** (woran die Notiz hängt), **Gegner** und **Ergebnis** der Partie, zu der sie
 entstand, **Partie**, **Geschrieben** (wann) und **Geschrieben von** (du in der App, dein
 Assistent über MCP oder das Brett). Ein gesetzter Filter wird blau und nennt seinen
@@ -100,4 +105,6 @@ Dabei gilt:
 **Exportieren** oben rechts gibt alles aus, was die aktuellen Filter zeigen. Wähle
 **Markdown** für eine Datei zum Lesen oder **PGN** für eine Datei, die ein Schachprogramm
 öffnet; darin werden Notizen zu Kommentaren und gespeicherte Varianten zu Varianten.
+Symbole und Pfeile stehen in beiden. Im PGN sind sie so geschrieben, wie andere
+Schachprogramme sie lesen; nur deine eigenen Symbole stehen ausgeschrieben im Kommentar.
 Solange keine Notiz passt, ist der Knopf ausgegraut.

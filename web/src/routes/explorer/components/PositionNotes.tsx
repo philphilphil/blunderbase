@@ -31,7 +31,9 @@
  *   `PATCH` per glance would put a write in the log for every click on the board.
  * - An empty box that had no note behind it writes nothing either: `POST /notes` requires
  *   text (`min_length=1`) and would answer 422 to the act of opening a box and closing it.
- * - **Clearing an existing note to empty leaves the note alone.** Blur is not a decision —
+ * - **A note with a drawing or a sign may be left without words**, since it is still a note;
+ *   the card then says what was drawn in their place.
+ * - **Clearing any other existing note to empty leaves it alone.** Blur is not a decision —
  *   a select-all and a stray keystroke would otherwise destroy a note with no way back — so
  *   deleting stays the explicit button it has always been, and the box simply reverts.
  * - One write at a time, in the order they were made: saves are chained, so an edit made
@@ -62,7 +64,13 @@ import type { NoteResponse } from '@/lib/api/types'
 import { MCP_SERVER_NAME, relative } from '@/lib/mcp/status'
 import { commitsOnEnter } from '@/lib/ui/shortcuts'
 import { cn } from '@/lib/utils'
-import { gameHref, gameLabel, originLabel } from '@/routes/notes/presentation'
+import {
+  gameHref,
+  gameLabel,
+  hasMarks,
+  originLabel,
+  wordless,
+} from '@/routes/notes/presentation'
 
 const LIMIT = 3
 
@@ -73,7 +81,7 @@ const FLASH_MS = 2000
  * The box that is open — a new note (`id: null`) or one being rewritten. `saved` is the text
  * the server already has, which is what "did this actually change" is measured against.
  */
-type Draft = { id: number | null; text: string; saved: string } | null
+type Draft = { id: number | null; text: string; saved: string; keeps?: boolean } | null
 
 export function PositionNotes({ fen }: { fen: string }) {
   const notes = useNotes({ fen, limit: LIMIT })
@@ -118,9 +126,9 @@ export function PositionNotes({ fen }: { fen: string }) {
       return
     }
     const text = box.text.trim()
-    // Unchanged, or emptied — neither is a write. See the header for why emptying an
-    // existing note is not a delete.
-    if (text === box.saved.trim() || text === '') return
+    // Unchanged, or emptied of all there was — neither is a write. See the header for why
+    // emptying an existing note is not a delete.
+    if (text === box.saved.trim() || (text === '' && !box.keeps)) return
     const written = () => setFlash(Date.now())
     const id = box.id
     if (id === null) enqueue(() => save.mutateAsync({ text, fen }).then(written))
@@ -178,7 +186,9 @@ export function PositionNotes({ fen }: { fen: string }) {
             <Written
               key={note.id}
               note={note}
-              onEdit={() => open({ id: note.id, text: note.text, saved: note.text })}
+              onEdit={() =>
+                open({ id: note.id, text: note.text, saved: note.text, keeps: hasMarks(note) })
+              }
               onDelete={() => remove.mutate(note.id)}
             />
           ),
@@ -235,9 +245,13 @@ function Written({
         viaMcp && 'border-l-2 border-l-mistake',
       )}
     >
-      <p className="bb-selectable whitespace-pre-wrap text-data leading-[1.55] text-body-2">
-        {note.text}
-      </p>
+      {note.text ? (
+        <p className="bb-selectable whitespace-pre-wrap text-data leading-[1.55] text-body-2">
+          {note.text}
+        </p>
+      ) : (
+        <p className="text-data text-dim">{wordless(note)}</p>
+      )}
 
       {/*
         Where it was written, when that was somewhere else. One line, above the chrome row,

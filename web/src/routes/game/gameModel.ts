@@ -51,6 +51,11 @@ export interface GameNote extends NoteResponse {
   /** `line` where the note is pinned to a kept variation off this game. */
   scope?: 'game' | 'position' | 'line'
   /**
+   * Written on a move the game does not have at its `ply`: on a variation since unpinned, or
+   * on a correspondence move since taken back.
+   */
+  stray?: boolean
+  /**
    * The half-move **count** the note is about — `0` the starting position, `n` the position
    * after `n` half-moves, `line.base_ply + k` on a line note. For a position note the
    * backend fills in the first count of this game that reached the noted position. See

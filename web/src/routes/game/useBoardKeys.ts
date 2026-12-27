@@ -27,6 +27,8 @@ export interface BoardKeyHandlers {
   note?: () => void
   /** The note box pointed at the game entire (⇧N). */
   gameNote?: () => void
+  /** Put one of the six marks on the move, by its place in `QUICK_MARKS`, or take it off. */
+  mark?: (index: number) => void
   /** Leave the analysis line. No-op — and so not handled — when there is none. */
   exitLine?: () => void
   /** Walk the engine's own move here onto the board. */
@@ -166,6 +168,8 @@ export function useBoardKeys(handlers: BoardKeyHandlers, enabled = true): void {
       ) {
         return
       }
+      // A mark is a switch: held down it would only flicker.
+      if (event.repeat && action.startsWith('mark-')) return
       if (!run(action, current.current)) return
       event.preventDefault()
     }
@@ -223,6 +227,14 @@ function run(action: BoardAction, keys: BoardKeyHandlers): boolean {
       return call(keys.note)
     case 'game-note':
       return call(keys.gameNote)
+    case 'mark-1':
+    case 'mark-2':
+    case 'mark-3':
+    case 'mark-4':
+    case 'mark-5':
+    case 'mark-6':
+      keys.mark?.(Number(action.at(-1)) - 1)
+      return !!keys.mark
     case 'exit-line':
       return call(keys.exitLine)
     case 'play-best':

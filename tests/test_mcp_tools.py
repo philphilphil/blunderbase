@@ -29,6 +29,7 @@ from backend.services import analysis as analysis_service
 from backend.services import collections as collections_service
 from backend.services import engines as engines_service
 from backend.services import live as live_service
+from backend.services import notes as notes_service
 from backend.services import runners as runners_service
 from backend.services import stats as stats_service
 from backend.services.import_service import run_import
@@ -228,7 +229,8 @@ async def test_only_the_id_arguments_are_required(coach: MCPServer) -> None:
     assert required["get_game"] == {"game_id"}
     assert required["get_analysis_status"] == {"run_id"}
     assert required["find_positions"] == {"fen"}
-    assert required["save_note"] == {"text"}
+    # Words, a symbol or an arrow: any one of them is a note, so none is required.
+    assert required["save_note"] == set()
 
 
 async def test_a_payload_is_one_compact_json_block(
@@ -1092,6 +1094,66 @@ async def test_export_notes_hands_back_the_document(
 
     bad = await failure(coach, "export_notes", format="docx")
     assert bad["error"] == "bad_argument"
+
+
+async def test_save_note_annotates_a_move(
+    coach: MCPServer, analysed: dict[str, Game], session: Session
+) -> None:
+    game = analysed["qg000001"]
+    marked = await call(
+        coach,
+        "save_note",
+        game_id=game.id,
+        ply=5,
+        symbols=["??", "-+"],
+        arrows=["f1c4", "e1g1:red", "f7"],
+    )
+    assert marked["move"]["label"] == "3. Bb5"
+    assert marked["symbols"] == ["??", "\u2212+"]
+    assert marked["shapes"] == [
+        {"orig": "f1", "dest": "c4", "brush": "green"},
+        {"orig": "e1", "dest": "g1", "brush": "red"},
+        {"orig": "f7", "brush": "green"},
+    ]
+    plain = await call(coach, "save_note", text="words", game_id=game.id, base_ply=3, line=["d7d6"])
+    assert not {"symbols", "shapes", "stray"} & set(plain)
+    [line] = (await call(coach, "get_lines", game_id=game.id))["lines"]
+    assert not {"symbols", "shapes"} & set(line["notes"][0])
+
+    found = await call(coach, "search_notes", symbols=["-+"])
+    assert [note["id"] for note in found["notes"]] == [marked["id"]]
+    assert "tags" not in found
+    [here] = (await call(coach, "search_notes", fen=marked["fen"]))["notes"]
+    assert "symbols" not in here and here["shapes"] == marked["shapes"]
+    rows = (await call(coach, "get_game", game_id=game.id))["notes"]
+    assert {row["id"]: row.get("symbols") for row in rows} == {
+        marked["id"]: ["??", "\u2212+"],
+        plain["id"]: None,
+    }
+    pgn = text_of(await invoke(coach, "export_notes", {"format": "pgn", "symbols": ["??"]}))
+    assert "Bb5 $4 $19 {" in pgn and "words" not in pgn
+
+    # Said only of a note whose move the game does not have.
+    notes_service.delete_line(session, plain["line_id"])
+    rows = (await call(coach, "get_game", game_id=game.id))["notes"]
+    assert {row["id"]: row.get("stray") for row in rows} == {marked["id"]: None, plain["id"]: True}
+
+
+async def test_save_note_says_what_is_wrong_with_an_annotation(
+    coach: MCPServer, analysed: dict[str, Game]
+) -> None:
+    game = analysed["qg000001"]
+    empty = await failure(coach, "save_note", tags=["plan"])
+    assert empty["error"] == "bad_argument"
+    unknown = await failure(coach, "save_note", game_id=game.id, ply=5, symbols=["★"])
+    assert "!?" in unknown["message"]
+    nowhere = await failure(coach, "save_note", game_id=game.id, symbols=["!"])
+    assert "ply" in nowhere["message"]
+    for arrow in ("e2-e4", "e2e9", "e2e4e5"):
+        wrong = await failure(coach, "save_note", game_id=game.id, ply=5, arrows=[arrow])
+        assert wrong["error"] == "bad_argument"
+    colour = await failure(coach, "save_note", game_id=game.id, ply=5, arrows=["e2e4:pink"])
+    assert colour["allowed"] == ["green", "red", "blue", "yellow"]
 
 
 # --- runners ---------------------------------------------------------------

@@ -230,9 +230,18 @@ GAME_ORDERS: dict[str, Callable[[], ColumnElement[Any]]] = {
     # How many notes were written on this game (`note_counts`), as a correlated count so a
     # game with none sorts as 0 rather than sinking with the NULLs.
     "notes": lambda: (
-        select(func.count(Note.id)).where(Note.game_id == Game.id).scalar_subquery()
+        select(func.count(Note.id))
+        .where(Note.game_id == Game.id, _shows_on_its_game())
+        .scalar_subquery()
     ),
 }
+
+
+def _shows_on_its_game() -> ColumnElement[bool]:
+    """`notes.shows_on_its_game`, imported when asked: `notes` imports this module."""
+    from backend.services import notes as notes_service
+
+    return notes_service.shows_on_its_game()
 
 
 def count_games(session: Session, filters: GameFilters) -> int:
@@ -516,14 +525,15 @@ def note_counts(session: Session, game_ids: Iterable[int]) -> dict[int, int]:
     move of it, on a line pinned to it. A note written in another game, or in the explorer,
     on a position this game also reached turns up on the game screen, but it is not this
     game's, and a count that included it would grow every game of a popular opening each
-    time one of them was annotated. Every id asked about is a key, 0 for none.
+    time one of them was annotated. Nor is one the game screen has nothing to show of
+    (`notes.shows_on_its_game`). Every id asked about is a key, 0 for none.
     """
     ids = _unique_ids(game_ids)
     found = dict.fromkeys(ids, 0)
     for chunk in _id_chunks(ids):
         statement = (
             select(Note.game_id, func.count(Note.id))
-            .where(Note.game_id.in_(chunk))
+            .where(Note.game_id.in_(chunk), _shows_on_its_game())
             .group_by(Note.game_id)
         )
         for game_id, count in session.execute(statement):
@@ -1331,16 +1341,30 @@ def game_notes(session: Session, game_id: int) -> list[dict[str, Any]]:
     played yet. Those rows carry where they came from (`game_id`, a `game` brief and the
     `move` it was written on) because the panel has to say so: unattributed advice appearing
     under a game the reader is working through reads as advice about *this* game, and for a
-    note made on somebody else's moves that is simply false.
+    note made on somebody else's moves that is simply false. Its symbols stay behind for the
+    same reason: they judge the move of the other game, and a note that is nothing else is
+    not listed here at all.
+
+    The game's own notes lose symbols and drawings where the game no longer stands in their
+    position (`notes.strays`): both would land on another board. One left empty is dropped,
+    and one with words says `stray`, so that no reader takes it for the note on the move the
+    game does have there.
     """
     # Imported here rather than at the top: `explorer` imports this module, and `notes`
     # imports `explorer`, so a module-level import would close the ring.
     from backend.services import notes as notes_service
 
     rows: list[dict[str, Any]] = []
-    for note in session.scalars(select(Note).where(Note.game_id == game_id)):
+    own = list(session.scalars(select(Note).where(Note.game_id == game_id)))
+    gone = notes_service.strays(session, own)
+    for note in own:
         scope = "line" if note.line_id is not None else "game"
-        rows.append(_note_row(note, scope=scope, ply=note.ply))
+        row = _note_row(note, scope=scope, ply=note.ply)
+        if note.id in gone:
+            if not note.text:
+                continue
+            row["symbols"], row["shapes"], row["stray"] = [], [], True
+        rows.append(row)
 
     attached = (
         select(Note, func.min(GamePosition.ply))
@@ -1349,6 +1373,7 @@ def game_notes(session: Session, game_id: int) -> list[dict[str, Any]]:
             GamePosition.game_id == game_id,
             Note.position_id.is_not(None),
             or_(Note.game_id.is_(None), Note.game_id != game_id),
+            notes_service.says_something_anywhere(),
         )
         # The game each of these was written on is read for every row, so it is joined in
         # rather than lazy-loaded one note at a time.
@@ -1360,6 +1385,7 @@ def game_notes(session: Session, game_id: int) -> list[dict[str, Any]]:
         # the note's ply counts half-moves into *another* game and says nothing about where
         # this one arrived. Same-game notes carry their own ply, from the loop above.
         row = _note_row(note, scope="position", ply=reached)
+        row["symbols"] = []
         row["game_id"] = note.game_id
         # A note with no game was written on the position itself (the explorer, the live
         # board, an assistant over MCP), and the position is where the panel links it back to.
@@ -2074,8 +2100,12 @@ def _note_row(note: Note, *, scope: str, ply: int | None) -> dict[str, Any]:
             "id": note.id,
             "text": note.text,
             "tags": list(note.tags or ()),
+            "symbols": list(note.symbols or ()),
+            "shapes": list(note.shapes or ()),
             "scope": scope,
             "ply": ply,
+            # Whether `ply` names a move the note is not about; `game_notes` knows.
+            "stray": False,
             "line_id": note.line_id,
             "source": str(note.source),
             "created_at": _stamp(note.created_at),

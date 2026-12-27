@@ -148,6 +148,16 @@ describe('PositionKnowledge', () => {
     expect(screen.getByRole('link', { name: /Open note/ })).toHaveAttribute('href', '/notes?note=4')
   })
 
+  it('says what was drawn for a note with no words', async () => {
+    answer = {
+      ...empty(),
+      notes: [note({ text: '', shapes: [{ orig: 'd4', dest: null, brush: 'red' }] })],
+    }
+    draw()
+
+    expect(await screen.findByText('1 circle')).toBeInTheDocument()
+  })
+
   it('shows the games that reached it, each linking to the game at that ply', async () => {
     answer = {
       ...empty(),

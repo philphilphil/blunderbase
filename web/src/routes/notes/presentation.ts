@@ -15,9 +15,17 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
 
-import type { LineResponse, NoteGameBrief, NoteResponse, NoteScope } from '@/lib/api/types'
+import { shapeSummary } from '@/components/notes/shapeSummary'
+import type {
+  LineResponse,
+  NoteGameBrief,
+  NoteResponse,
+  NoteScope,
+  OwnSymbol,
+} from '@/lib/api/types'
 import { moveNumberLabel } from '@/lib/chess/evaluation'
 import { notateEnglish, type Notate } from '@/lib/chess/notation'
+import { symbolMeaning } from '@/lib/chess/noteSymbols'
 
 /** Which anchors a note has, the same four names `GET /notes?scope=` uses. */
 export function scopeOf(note: NoteResponse): NoteScope {
@@ -182,9 +190,28 @@ export function reachLabel(note: NoteResponse): string | null {
   return null
 }
 
-/** A note as one line — what the command palette's row shows. */
-export function oneLine(note: NoteResponse, max = 80): string {
-  const first = note.text.split('\n', 1)[0]?.trim() ?? ''
+/** Whether a note is something without its words: a sign on the move, or a drawing. */
+export function hasMarks(note: NoteResponse): boolean {
+  return Boolean(note.symbols?.length || note.shapes?.length)
+}
+
+/**
+ * What stands where a note has no words, so it is never a blank row: its signs with what
+ * they mean, and what was drawn. `own` names the owner's signs; without it one of theirs
+ * reads as the sign alone. Null for a note with neither.
+ */
+export function wordless(note: NoteResponse, own: readonly OwnSymbol[] = []): string | null {
+  const signs = (note.symbols ?? []).map((sign) => {
+    const meaning = symbolMeaning(sign, own)
+    return meaning === sign ? sign : `${sign} ${meaning}`
+  })
+  const parts = [signs.join(', '), shapeSummary(note.shapes)].filter(Boolean)
+  return parts.length ? parts.join(' · ') : null
+}
+
+/** A note as one line — what the command palette's row and the list show. */
+export function oneLine(note: NoteResponse, max = 80, own: readonly OwnSymbol[] = []): string {
+  const first = note.text.trim().split('\n', 1)[0]?.trim() || wordless(note, own)
   if (!first) return t`note`
   return first.length > max ? `${first.slice(0, max - 1)}…` : first
 }
