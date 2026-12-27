@@ -173,7 +173,9 @@ dir für diese eine Partie die Fehler an.
 Auf dem Brett steht die Stellung vor dem Fehler, ein Pfeil zeigt den Zug, den du gespielt hast.
 Die Züge danach fehlen in der Liste, ebenso Bewertung, Engine, Maia und Verlauf. Auch eine
 Notiz oder eine Variante, die du dir zu dieser Stellung gemerkt hast, wartet so lange, denn oft
-steht die Lösung darin. Spiel einen Zug auf dem Brett oder tipp ihn mit `M`.
+steht die Lösung darin. Der Reiter **Buch** zeigt weiter, wie oft du welchen Zug gespielt hast
+und wie es ausging, lässt aber **Ø verschenkt** leer. Spiel einen Zug auf dem Brett, tipp ihn
+mit `M` oder klick ihn im Buch an.
 
 Ein Zug zählt, wenn er weniger verschenkt als die Schwelle für **Ungenauigkeit** unter
 [Einstellungen › Analyse](settings.md#how-much-work-does-a-pass-do); die erste Wahl der Engine
@@ -185,7 +187,8 @@ Versuch zählt nicht.
 
 - **Tipp** kreist die Figur ein, die ziehen sollte.
 - **Lösung zeigen** verrät den Zug.
-- **Überspringen** hebt den Fehler für später auf.
+- **Überspringen** hebt den Fehler für später auf. Was du dort notiert hast, bleibt bis dahin
+  verborgen.
 
 Ein Zug, der zählt, bleibt auf dem Brett stehen, und `→` geht weiter in die Fortsetzung. Hast du
 einen Zug gefunden oder dir die Lösung zeigen lassen, stehen in der Leiste die beste Variante,

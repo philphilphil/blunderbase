@@ -442,12 +442,18 @@ export function retryMoves(moves: readonly MoveRow[], round: RetryRound): MoveRo
  *
  * A note or a kept line on the position being asked about is as likely as not the answer in
  * the reader's own words, so while the question stands it is held back with what follows it.
- * A note on the game entire (`null`) names no position and may be about any mistake in the
- * round, so it waits for the summary.
+ * So is one on a mistake that was skipped or jumped over, before the move or after it: that
+ * one is still to be asked, and from the summary too. A note on the game entire (`null`)
+ * names no position and may be about any mistake in the round, so it waits for the summary.
  */
 export function mayRead(round: RetryRound, count: number | null): boolean {
   const mistake = currentMistake(round)
+  if (count === null) return mistake === null
+  const open = askedIndices(round).some((index) => {
+    const { ply } = round.mistakes[index]!
+    return !isAnswered(round, index) && (count === ply || count === ply + 1)
+  })
+  if (open) return false
   if (mistake === null) return true
-  if (count === null) return false
   return isAnswered(round, round.at!) ? count <= mistake.ply + 1 : count < mistake.ply
 }

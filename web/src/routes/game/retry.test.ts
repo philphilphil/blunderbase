@@ -274,4 +274,19 @@ describe('what may be seen', () => {
     expect(mayRead(answered, 3)).toBe(false)
     expect(mayRead(goOn(withAnswerShown(goOn(answered))), null)).toBe(true)
   })
+
+  it('goes on holding back what is written on a skipped mistake, on the summary too', () => {
+    const skipped = withSkip(startRound(mistakes))
+    expect(skipped.at).toBe(1)
+    expect([0, 1, 2, 3].map((count) => mayRead(skipped, count))).toEqual([true, false, false, true])
+
+    const summary = goOn(withAnswerShown(skipped))
+    expect(summary.at).toBeNull()
+    expect([1, 2, 5, 6].map((count) => mayRead(summary, count))).toEqual([false, false, true, true])
+
+    // A mistake nobody is asked about is no question, so there is nothing to wait for.
+    const blunders = goOn(withAnswerShown(startRound(mistakes, 'blunders')))
+    expect(blunders.at).toBeNull()
+    expect(mayRead(blunders, 5)).toBe(true)
+  })
 })

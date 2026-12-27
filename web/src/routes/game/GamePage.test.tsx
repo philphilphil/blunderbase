@@ -2254,6 +2254,17 @@ describe('GamePage retry mistakes', () => {
     await user.keyboard('m')
     return user
   }
+  /** The board redraws on the next animation frame, so its pieces are waited for. */
+  const pawnOn = (square: string) =>
+    waitFor(() =>
+      expect(
+        [
+          ...screen
+            .getByTestId('board')
+            .querySelectorAll<HTMLElement & { cgKey?: string }>('piece'),
+        ].some((piece) => piece.cgKey === square),
+      ).toBe(true),
+    )
   /** Play a move on the question, the way a keyboard does. */
   async function answer(user: ReturnType<typeof userEvent.setup>, san: string) {
     await user.type(screen.getByRole('textbox', { name: 'Type a move' }), san)
@@ -2310,19 +2321,8 @@ describe('GamePage retry mistakes', () => {
 
   it('leaves the right move on the board, with what follows it to step into', async () => {
     const user = await begin()
-    // The board redraws on the next animation frame, so its pieces are waited for. Whether it
-    // stands in a line at all is the page's own state, and that is there at once.
-    const pawnOn = (square: string) =>
-      waitFor(() =>
-        expect(
-          [
-            ...screen
-              .getByTestId('board')
-              .querySelectorAll<HTMLElement & { cgKey?: string }>('piece'),
-          ].some((piece) => piece.cgKey === square),
-        ).toBe(true),
-      )
-    const inLine = () => screen.queryByText('Back to game') !== null
+    // Whether the board stands in a line at all is the page's own state, and there at once.
+    const inLine =() => screen.queryByText('Back to game') !== null
 
     await answer(user, 'c6')
     await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
@@ -2527,6 +2527,216 @@ describe('GamePage retry mistakes', () => {
     await screen.findByText('Scandinavian Defense')
     expect(screen.getByRole('button', { name: /Practise/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Retry mistakes' })).not.toBeInTheDocument()
+  })
+
+  // --- what a round must not give away, lose or miscall --------------------
+
+  /** `asBlack` with a second question: 2…Qxd5 is a mistake too. */
+  function twoMistakes(extra: Partial<GameDetail> = {}): GameDetail {
+    const detail = asBlack()
+    return {
+      ...detail,
+      ...extra,
+      moves: detail.moves.map((entry) =>
+        entry.ply === 3
+          ? {
+              ...entry,
+              classification: 'mistake',
+              win_before: 40,
+              win_loss: 12,
+              best_lines: [{ multipv: 1, cp: 110, mate: null, pv: ['g8f6'] }],
+            }
+          : entry,
+      ),
+    }
+  }
+  function noteOn(ply: number, text: string): NonNullable<GameDetail['notes']>[number] {
+    return {
+      id: 31,
+      text,
+      tags: [],
+      ply,
+      scope: 'game',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    } as unknown as NonNullable<GameDetail['notes']>[number]
+  }
+  /** The owner's book at the first question, with what each move cost on average. */
+  const BOOK_AT_QUESTION: GameDetail['book'] = {
+    1: {
+      games: 5,
+      moves: [
+        { uci: 'd7d5', san: 'd5', games: 3, wins: 0, draws: 1, losses: 2, avg_win_loss: 26 },
+        { uci: 'c7c6', san: 'c6', games: 2, wins: 1, draws: 1, losses: 0, avg_win_loss: 0.2 },
+      ],
+    },
+  }
+  const leaveField = () => act(() => (document.activeElement as HTMLElement).blur())
+
+  it('keeps a note on a skipped mistake back until that one is answered', async () => {
+    const user = await begin(twoMistakes({ notes: [noteOn(1, 'c6 was the move here')] }))
+    const note = () => screen.queryAllByText('c6 was the move here')
+    expect(note()).toHaveLength(0)
+
+    await user.click(button('Skip'))
+    expect(bar()).toHaveTextContent('You played 2…Qxd5 here.')
+    expect(note()).toHaveLength(0)
+    // The summary offers the skipped one again, so it is still a question there.
+    await user.click(button('Show the answer'))
+    await user.click(button('Mistake 1: Skipped'))
+    await user.click(button('Show the answer'))
+    expect(note().length).toBeGreaterThan(0)
+  })
+
+  it('leaves the arrow keys to the board after All or Blunders was clicked', async () => {
+    const user = await begin(twoMistakes())
+    await answer(user, 'c6')
+    await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
+
+    const only = (name: string) => within(bar()).getByRole('radio', { name })
+    await user.click(only('Blunders'))
+    await user.keyboard('{ArrowRight}')
+    expect(readRetryOnly()).toBe('blunders')
+    expect(only('Blunders')).toBeChecked()
+    await pawnOn('d4')
+
+    // Reached with the keyboard the choice is what the arrows are for, and the board stays.
+    await user.keyboard('{ArrowLeft}')
+    await pawnOn('d2')
+    await user.tab()
+    act(() => only('Blunders').focus())
+    await user.keyboard('{ArrowRight}')
+    expect(only('All')).toBeChecked()
+    await pawnOn('d2')
+  })
+
+  it('judges a move clicked in the book like one played on the board', async () => {
+    const user = await begin({ ...asBlack(), book: BOOK_AT_QUESTION })
+    leaveField()
+    await user.click(screen.getByRole('tab', { name: /^Book/ }))
+    await user.click(within(screen.getByTestId('book-panel')).getByRole('row', { name: /c6/ }))
+    await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
+  })
+
+  it('has nothing to play in the book while looking back from a question', async () => {
+    const user = await begin({ ...asBlack(), book: { ...DETAIL.book, ...BOOK_AT_QUESTION } })
+    leaveField()
+    await user.click(screen.getByRole('tab', { name: /^Book/ }))
+    await user.keyboard('{ArrowLeft}')
+    expect(bar()).toHaveTextContent('You are looking back.')
+    const row = within(screen.getByTestId('book-panel')).getByRole('row', { name: /e4/ })
+    await user.click(row)
+    expect(bar()).toHaveTextContent('You are looking back.')
+    expect(screen.queryByText('Back to game')).not.toBeInTheDocument()
+  })
+
+  it('does not say in the book what the moves were worth while it asks', async () => {
+    const user = await begin({ ...asBlack(), book: BOOK_AT_QUESTION })
+    leaveField()
+    await user.click(screen.getByRole('tab', { name: /^Book/ }))
+    const book = () => screen.getByTestId('book-panel')
+    expect(book()).toHaveTextContent('c6')
+    expect(book()).not.toHaveTextContent('26.0%')
+    expect(book()).not.toHaveTextContent('0.2%')
+
+    await user.click(button('Show the answer'))
+    expect(book()).toHaveTextContent('26.0%')
+  })
+
+  it('keeps the note box, and what is typed in it, when a note on the question is saved', async () => {
+    let detail = asBlack()
+    const serve = stubFetch({ '/games/14': detail })
+    const user = await begin(detail)
+    // The write is answered, and from then on the game carries the note.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).endsWith('/notes') && init?.method === 'POST') {
+          detail = { ...detail, notes: [{ ...noteOn(1, 'First thought'), id: 99 }] }
+        } else if (String(input).includes('/games/14') && !String(input).includes('/lines')) {
+          return json(detail)
+        }
+        return serve(input, init)
+      }),
+    )
+    const box = () => screen.getByRole('textbox', { name: 'Note text' })
+    await user.click(box())
+    await user.keyboard('First thought{Enter} second')
+    await screen.findByText('First thought')
+    expect(screen.queryByText(/You have a note here/)).not.toBeInTheDocument()
+    expect(box()).toHaveValue('First thought second')
+  })
+
+  it('rewrites a note just written on a reply instead of adding a second one', async () => {
+    const detail = asBlack()
+    detail.moves = detail.moves.map((entry) =>
+      entry.ply === 1
+        ? {
+            ...entry,
+            best_lines: [
+              { multipv: 1, cp: 40, mate: null, pv: ['c7c6', 'd2d4'] },
+              { multipv: 2, cp: 400, mate: null, pv: ['h7h6', 'd2d4'] },
+            ],
+          }
+        : entry,
+    )
+    const user = await begin(detail)
+    await answer(user, 'h6')
+    await waitFor(() => expect(bar()).toHaveTextContent('Look again'))
+    await user.click(button('Their reply'))
+
+    const now = new Date().toISOString()
+    const box = () => screen.getByRole('textbox', { name: 'Note text' })
+    await user.click(box())
+    // What the server holds once the note is written: the line, with the note on it.
+    lineRows = [
+      {
+        id: 7,
+        game_id: 14,
+        base_ply: 1,
+        moves: ['h7h6', 'd2d4'],
+        sans: ['h6', 'd4'],
+        notes: [
+          { id: 99, text: 'First', tags: [], game_id: 14, ply: 3, line_id: 7, source: 'web', created_at: now, updated_at: now },
+        ],
+        created_at: now,
+        updated_at: now,
+      },
+    ]
+    await user.keyboard('First{Enter}')
+    await screen.findByRole('button', { name: 'Delete this note' })
+    await user.keyboard(' second{Enter}')
+    await waitFor(() => expect(box()).toHaveValue('First second'))
+    expect(posted.filter((call) => call.url.endsWith('/notes'))).toHaveLength(1)
+  })
+
+  it('does not take a line off an earlier move for a try at the question', async () => {
+    const user = await begin(twoMistakes())
+    await answer(user, 'c6')
+    await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
+    await user.click(button('Next'))
+    expect(bar()).toHaveTextContent('You played 2…Qxd5 here.')
+
+    await user.click(within(screen.getByTestId('move-list')).getByRole('button', { name: /d4/ }))
+    expect(bar()).not.toHaveTextContent('After 2…c6')
+    await user.click(button('Back to the question'))
+    expect(bar()).toHaveTextContent('Find a better move for Black.')
+  })
+
+  it('gives the reader their own Hints setting back when it ends', async () => {
+    vi.stubGlobal('fetch', stubFetch({ '/games/14': asBlack() }))
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    const hints = () => screen.getByRole('button', { name: /Hints/ })
+    expect(hints()).toHaveAttribute('aria-pressed', 'true')
+
+    await user.keyboard('h')
+    expect(hints()).toHaveAttribute('aria-pressed', 'false')
+    await user.keyboard('r')
+    await user.keyboard('r')
+    expect(screen.queryByTestId('retry-bar')).not.toBeInTheDocument()
+    expect(hints()).toHaveAttribute('aria-pressed', 'false')
   })
 })
 

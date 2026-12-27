@@ -154,8 +154,9 @@ for that one game.
 
 The board stands where you went wrong, with an arrow for the move you played. The moves after
 it are gone from the list, and so are the evaluation, the engine, Maia and the graph. A note or
-a line you kept on that position waits too: it is often the answer. Play a move on the board
-or type it with `M`.
+a line you kept on that position waits too: it is often the answer. The **Book** tab still
+shows how often you played each move and how it went, but leaves **Avg drop** blank. Play a
+move on the board, type it with `M` or click it in the book.
 
 A move counts when it gives away less than the **inaccuracy** threshold in
 [Settings › Analysis](settings.md#how-much-work-does-a-pass-do), so it need not be the
@@ -166,7 +167,7 @@ few seconds. If no engine can answer, the strip says so and the try is not count
 
 - **Hint** circles the piece that should move.
 - **Show the answer** gives the move away.
-- **Skip** leaves the mistake for later.
+- **Skip** leaves the mistake for later. What you wrote there stays hidden until then.
 
 A move that counts stays on the board, and `→` walks on into what follows it. Once you have
 found a move or asked for the answer, the strip shows the best line, yours and the one from the
