@@ -555,6 +555,8 @@ class MoveRow(Payload):
     win_after: float | None = None
     win_loss: float | None = None
     classification: Classification | None = None
+    # On the owner's mistakes and blunders only; None when the run kept no line to read it off.
+    error_kind: ErrorKind | None = None
     best_move_uci: str | None = None
     best_lines: list[dict[str, Any]] | None = None
     maia: dict[str, Any] | None = None

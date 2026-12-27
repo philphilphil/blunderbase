@@ -1759,6 +1759,49 @@ def _kinds_of(session: Session, rows: Iterable[EvalRow]) -> dict[int, str | None
     return kinds
 
 
+def error_kinds_of(session: Session, game_id: int, evals: Iterable[MoveEval]) -> dict[int, str]:
+    """What kind of mistake each mistake and blunder among one game's evals was, by ply.
+
+    For the game page, which names the kind once a mistake has been retried. The same lookup
+    the folds use, so a kind there and a kind on Stats are one answer; a move nothing can be
+    read off is left out rather than carried as nothing.
+    """
+    errors = [
+        row
+        for row in evals
+        if row.classification and str(row.classification) in KIND_CLASSIFICATION_NAMES
+    ]
+    if not errors:
+        return {}
+    # The board each was played on, read off the game's own plies as `_eval_rows` reads it.
+    boards = (
+        select(GamePosition.ply, Position.fen)
+        .join(Position, Position.id == GamePosition.position_id)
+        .where(
+            GamePosition.game_id == game_id,
+            GamePosition.ply.in_([row.ply for row in errors]),
+        )
+    )
+    fens = {ply: fen for ply, fen in session.execute(boards)}
+    rows = [
+        EvalRow(
+            game_id=game_id,
+            ply=row.ply,
+            move_san=row.move_san,
+            move_uci=row.move_uci,
+            classification=str(row.classification),
+            win_loss=row.win_loss,
+            best_move_uci=row.best_move_uci,
+            fen=fens.get(row.ply),
+            run_id=row.run_id,
+            eval_id=row.id,
+        )
+        for row in errors
+    ]
+    kinds = _kinds_of(session, rows)
+    return {row.ply: kind for row in rows if (kind := kinds.get(row.eval_id)) is not None}
+
+
 def _first_line(lines: Any) -> list[str] | None:
     """The moves of the engine's first choice out of a row's stored lines, if it has one."""
     if not isinstance(lines, list):

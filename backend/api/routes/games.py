@@ -159,6 +159,7 @@ def get_game(
         game_id,
         ply_range=ply_range(ply_start, ply_end),
         include_notes=notes,
+        include_kinds=True,
     )
     if detail is None:
         raise not_found("unknown_game", f"no game with id {game_id}")

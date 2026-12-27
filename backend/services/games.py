@@ -1089,6 +1089,7 @@ def get_game_detail(
     ply_range: tuple[int, int] | None = None,
     include_notes: bool = True,
     include_book: bool = True,
+    include_kinds: bool = False,
 ) -> dict[str, Any] | None:
     """One game as the coach reads it: moves, evals, Maia predictions, notes and book.
 
@@ -1101,6 +1102,10 @@ def get_game_detail(
     `book` is the explorer's answer for the positions this game stood in, keyed by ply and
     carried *with* the game rather than fetched as the reader steps through it — see
     `game_book` for why that direction, and for why most games carry only a handful of keys.
+
+    `include_kinds` puts an `error_kind` on the owner's mistakes and blunders
+    (`services.error_kinds`), for the screen that names it once the move has been retried.
+    Off by default: it reads more lines, and nothing else asks.
     """
     game = session.get(Game, game_id)
     if game is None:
@@ -1115,6 +1120,17 @@ def get_game_detail(
         _move_row(game, ply, evals.get(ply), maia.get(ply), offset)
         for ply in range(start, min(end, game.ply_count - 1) + 1)
     ]
+    if include_kinds:
+        # Imported inside the call: `services.stats` is built on this module.
+        from backend.services import stats as stats_service
+
+        own = [move["ply"] for move in moves if move.get("by_owner")]
+        kinds = stats_service.error_kinds_of(
+            session, game.id, [evals[ply] for ply in own if ply in evals]
+        )
+        for move in moves:
+            if move["ply"] in kinds:
+                move["error_kind"] = kinds[move["ply"]]
 
     from backend.services import collections as collections_service
 

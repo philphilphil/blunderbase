@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Check, Copy, Pin, PinOff, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import type { Classification, MoveRow } from '@/lib/api/types'
 import { GLYPHS, glyphFor, isFlagged } from '@/lib/chess/classification'
@@ -109,6 +109,17 @@ export interface MoveListProps {
    */
   notedMoves?: ReadonlyMap<number, readonly string[]>
   /**
+   * A line under the last row, where the table stops short of the game: retrying a mistake
+   * cuts it off at the question, and a list that simply ends there reads as the end of the
+   * game. It also stands in for the "no moves" sentence, which would be untrue.
+   */
+  footer?: ReactNode
+  /**
+   * A tool of the caller's in the title strip, before the PGN one. Retry mistakes sits here:
+   * it is about the marked moves in this table, and the row under the board has no width left.
+   */
+  tool?: ReactNode
+  /**
    * Draw the title strip. False where the caller draws a strip of its own — the phone does,
    * and since the PGN affordance lives in this one, it has to place `PgnButton` itself.
    */
@@ -169,6 +180,8 @@ export function MoveList({
   onUnpinVariation,
   onSelectPly,
   notedMoves,
+  footer,
+  tool,
   showTitleStrip = true,
   scrollerClassName,
   className,
@@ -284,10 +297,18 @@ export function MoveList({
         */}
         <div className="flex flex-none items-center gap-2 whitespace-nowrap">
           {/* And on a desktop whose track is at its 15.625rem floor, by the row's own width:
-              German's "Halbzüge" is longer than the word this was fitted to. */}
-          <span className={cn(STRIP_FACTS, 'font-mono max-md:hidden @max-[16.5rem]:hidden')}>
+              German's "Halbzüge" is longer than the word this was fitted to. A tool in the
+              strip needs the room sooner, and the total is what gives way to it. */}
+          <span
+            className={cn(
+              STRIP_FACTS,
+              'font-mono max-md:hidden',
+              tool ? '@max-[22rem]:hidden' : '@max-[16.5rem]:hidden',
+            )}
+          >
             <Trans>{plyCount} plies</Trans>
           </span>
+          {tool}
           {pgn ? <span aria-hidden className={STRIP_RULE} /> : null}
           <PgnButton pgn={pgn} />
         </div>
@@ -312,7 +333,7 @@ export function MoveList({
           </button>
         ) : null}
 
-        {rows.length === 0 ? (
+        {rows.length === 0 && !footer ? (
           <p className="px-3 py-6 text-center text-data text-dim">
             <Trans>No moves — this game has an empty move list.</Trans>
           </p>
@@ -364,6 +385,7 @@ export function MoveList({
             )
           })}
         </div>
+        {footer ? <p className="px-3 py-2 text-label text-dim">{footer}</p> : null}
       </div>
     </div>
   )

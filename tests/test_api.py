@@ -313,6 +313,8 @@ def test_a_game_detail_merges_the_runs_over_it(api: TestClient, seeded: dict[str
     assert body["runs"][0]["id"] == seeded["run_id"]
     assert body["notes"][0]["text"] == "Berlin endgames need work"
     assert any(move.get("classification") == "blunder" for move in body["moves"])
+    # What kind of error it was travels with the row: Retry mistakes names it.
+    assert any(move["error_kind"] for move in body["moves"])
 
 
 def test_a_game_detail_can_be_narrowed_to_a_ply_window(

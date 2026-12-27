@@ -158,6 +158,12 @@ export interface BoardPanelProps {
    * only says which way. Without it, a step is a plain seek.
    */
   onStep?: (delta: number) => void
+  /**
+   * Set while ◀ and ▶ walk the line on the board (`onStep`) instead of seeking along the game:
+   * whether that line has a move left. Retrying a mistake the game stops at the question, so
+   * there ▶ has nothing else to do, and a phone has no other way along a line.
+   */
+  lineGoesOn?: boolean
   /** The finished run that answers for this game (`gameModel.bestRun`), if there is one. */
   finishedRun: GameRunSummary | null
   /** A run over this game that is queued or running right now, a requested one first. */
@@ -265,6 +271,7 @@ export function BoardPanel({
   nextFlagged,
   previousFlagged,
   onStep,
+  lineGoesOn,
   finishedRun,
   activeRun,
   progress,
@@ -362,6 +369,7 @@ export function BoardPanel({
   // eval curve, so the two surfaces on this page answer a wheel identically.
   const column = useRef<HTMLDivElement>(null)
   useWheelStep(column, { cursor, onSeek, onStep })
+  const walksLine = lineGoesOn !== undefined && onStep !== undefined
 
   // Off the game line the board shows the analysis line's own position, and its last move
   // is the one the reader just played rather than the game's. At the head of a line — walked
@@ -780,16 +788,16 @@ export function BoardPanel({
             <TransportButton
               label={t`Previous`}
               hint="←"
-              disabled={cursor < 0}
-              onClick={() => onSeek(cursor - 1)}
+              disabled={!walksLine && cursor < 0}
+              onClick={() => (walksLine ? onStep(-1) : onSeek(cursor - 1))}
             >
               ◀
             </TransportButton>
             <TransportButton
               label={t`Next`}
               hint="→"
-              disabled={cursor >= plyCount - 1}
-              onClick={() => onSeek(cursor + 1)}
+              disabled={walksLine ? !lineGoesOn : cursor >= plyCount - 1}
+              onClick={() => (walksLine ? onStep(1) : onSeek(cursor + 1))}
             >
               ▶
             </TransportButton>

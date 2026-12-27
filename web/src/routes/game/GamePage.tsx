@@ -1,5 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Swords } from 'lucide-react'
+import type { DrawShape } from '@lichess-org/chessground/draw'
+import { charToRole } from 'chessops/util'
+import { Swords, Target } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
@@ -10,7 +12,9 @@ import { SetPageChrome } from '@/components/shell/PageChrome'
 import { PageBody } from '@/components/shell/PageHeader'
 import { Button } from '@/components/ui/button'
 import { liveBest, liveScore, useStreamSession } from '@/lib/analysis'
+import { SETTING_DEFAULTS } from '@/lib/api/appSettings'
 import {
+  useAppSettings,
   useDeleteLine,
   useDeleteNote,
   useGame,
@@ -33,6 +37,9 @@ import { isFlagged } from '@/lib/chess/classification'
 import { whiteWinPercent } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { useLibraryPlace } from '@/lib/libraryPlace'
+import { readUci } from '@/lib/runner/board'
+import { terminalScore } from '@/lib/runner/plan'
+import type { Thresholds } from '@/lib/runner/protocol'
 import { useEngineHidden } from '@/lib/ui/engineVisibility'
 import { useIsMobile } from '@/lib/ui/media'
 import { WAY_BACK } from '@/lib/ui/wayBack'
@@ -52,7 +59,7 @@ import { tokenTrouble } from '@/routes/explorer/reference'
 import { buildAnalysisLine, lineStartingWith, withBoardMove } from './analysisLine'
 import type { TypedMove } from './moveInput'
 import { BoardPanel } from './components/BoardPanel'
-import type { BookMove } from './components/BookPanel'
+import type { BookEntry, BookMove } from './components/BookPanel'
 import { ColumnSplitter } from './components/ColumnSplitter'
 import { EngineRevealButton } from './components/EngineRevealButton'
 import { EvalGraph, type GraphTab } from './components/EvalGraph'
@@ -73,6 +80,7 @@ import { COMPOSER_REST, COMPOSER_TEXT_ID, NoteComposer } from './components/Note
 import { NotesTrack, type NotesTrackTab } from './components/NotesTrack'
 import { PracticeBar } from './components/PracticeBar'
 import { PracticeDialog } from './components/PracticeDialog'
+import { RetryBar } from './components/RetryBar'
 import { StudioActions, useStudioMenu } from './components/StudioActions'
 import {
   bestRun,
@@ -116,15 +124,30 @@ import {
   notedMoveIndices,
   targetKey,
   type NoteRow,
+  type WalkedLine,
 } from './notesModel'
 import { buildPgn } from './pgn'
 import { referenceDetail } from './referenceGame'
+import {
+  currentMistake,
+  isAnswered,
+  mayRead,
+  movesOnBoard,
+  replyShown,
+  retryMistakes,
+  retryMoves,
+  scoredVerdict,
+  storedVerdict,
+  type RetryVerdict,
+} from './retry'
+import { readRetryOnly, writeRetryOnly } from './retryPreferences'
 import { useSessionVariations } from './sessionVariations'
 import { variationRows } from './variationRows'
 import { useAnalysisRequest } from './useAnalysisRequest'
 import { useBoardKeys } from './useBoardKeys'
 import { useLiveMaia } from './useLiveMaia'
 import { usePractice, type PracticeSetup } from './usePractice'
+import { useRetry, useRetryJudge } from './useRetry'
 
 // --- the right column's width ---------------------------------------------
 //
@@ -347,6 +370,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const [cursor, setCursor] = useState(-1)
   const [flipped, setFlipped] = useState(false)
   const [hints, setHints] = useState(true)
+  /** The same switch inside a round of Retry mistakes, so the round never changes the reader's. */
+  const [roundHints, setRoundHints] = useState(true)
   // The typed-move box under the board: open or not, and a counter `M` bumps so that
   // pressing it on an already-open box brings the caret back rather than doing nothing.
   const [typingMove, setTypingMove] = useState(false)
@@ -356,9 +381,10 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   /**
    * The engine line being pointed at, whole — which row, how far into it, and its moves.
    * `hoverMove` is still Maia's: one move, one arrow. A line has a shape, and the board
-   * draws it through `useLinePreview` below.
+   * draws it through `useLinePreview` below. `base` is set where the line does not start from
+   * the board: the game position it does start from, as a half-move count.
    */
-  const [preview, setPreview] = useState<HoveredLine | null>(null)
+  const [preview, setPreview] = useState<(HoveredLine & { base?: number }) | null>(null)
   const previewPrefs = useLinePreviewPrefs()
   /**
    * The analysis line the reader has played off the game, if any: which game position it
@@ -530,9 +556,65 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   // imported with its verdict held back (`engine_hidden`, cleared by the button in the
   // transport row). Everything below asks one question and gets one answer.
   const engineHidden = modeHidden || detail?.game.engine_hidden === true
-  const moves = useMemo<MoveRow[]>(
+  const gameMoves = useMemo<MoveRow[]>(
     () => (engineHidden ? withoutEngine(detail?.moves ?? []) : (detail?.moves ?? [])),
     [detail, engineHidden],
+  )
+
+  // --- retrying mistakes ------------------------------------------------------
+  //
+  // A round of Retry mistakes (`./retry`, `./useRetry`) is the same substitution once more:
+  // the rows are cut off at the question and silent about everything but the mistakes already
+  // answered, and the screen follows from them. It reads the game's own rows rather than
+  // `gameMoves`, so it works the same whether or not the engine is hidden: the round is
+  // itself a way of being told, one answer at a time, and asking for it is asking for that.
+  //
+  // `gameMoves` stays what the *game* is, for the few things that are about all of it while a
+  // round is on: the PGN, the move count, how long a move was thought about.
+
+  /**
+   * Stand the board on the game after `count` moves, or after the first move of a `line` from
+   * there; null only takes it off a line.
+   */
+  const placeForRetry = useCallback((count: number | null, line?: string[]) => {
+    setHoverMove(null)
+    setPreview(null)
+    setBranch(count !== null && line ? { base: count, moves: line, cursor: 1 } : null)
+    if (count !== null) setCursor(count - 1)
+  }, [])
+  const retry = useRetry(placeForRetry)
+  const { round, pending: tried, attempt: attemptMove, start: startRetry, stop: stopRetry } = retry
+  const retrying = round !== null
+  /** The mistake on the board, and whether the reader is still looking for a better move. */
+  const mistake = round ? currentMistake(round) : null
+  const asking = round !== null && round.at !== null && !isAnswered(round, round.at)
+  /**
+   * The notes written while this question has been up. They are not held back: the reader is
+   * still in the box they wrote them in, and it has to know them to rewrite rather than add.
+   * Forgotten with the question, so that asked again it does not open on them; by then one may
+   * have been rewritten into the answer.
+   */
+  const question = asking ? round.at : null
+  const [written, setWritten] = useState<{ question: number | null; ids: number[] }>({
+    question: null,
+    ids: [],
+  })
+  // Adjusted as the render sees the question change, before anything is derived from it.
+  if (written.question !== question) setWritten({ question, ids: [] })
+  const settings = useAppSettings({ enabled: retrying })
+  const thresholds = useMemo<Thresholds>(() => {
+    const read = (key: 'inaccuracy_threshold' | 'mistake_threshold' | 'blunder_threshold') =>
+      settings.data?.[key] ?? SETTING_DEFAULTS[key]
+    return {
+      inaccuracy: read('inaccuracy_threshold'),
+      mistake: read('mistake_threshold'),
+      blunder: read('blunder_threshold'),
+    }
+  }, [settings.data])
+
+  const moves = useMemo<MoveRow[]>(
+    () => (round ? retryMoves(detail?.moves ?? [], round) : gameMoves),
+    [detail, gameMoves, round],
   )
   const plyCount = moves.length
 
@@ -549,42 +631,63 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const curve = useMemo(() => evalCurve(moves), [moves])
   // Empty for a game played without a clock, which is what keeps the graph pane to one tab.
   const times = useMemo(
-    () => (detail ? moveTimes(moves, detail.game) : []),
-    [detail, moves],
+    () => (detail ? moveTimes(gameMoves, detail.game) : []),
+    [detail, gameMoves],
   )
   const notes = useMemo<GameNote[]>(
     () => sortNotes((detail?.notes ?? []) as GameNote[]),
     [detail],
   )
   /** The pinned lines, or an empty list while they are in flight. */
-  const persisted = useMemo<LineResponse[]>(() => gameLines.data ?? [], [gameLines.data])
+  const allLines = useMemo<LineResponse[]>(() => gameLines.data ?? [], [gameLines.data])
+  /** The ones that may be read now: a line kept at a mistake is likely its answer (`mayRead`). */
+  const persisted = useMemo(
+    () => (round ? allLines.filter((entry) => mayRead(round, entry.base_ply)) : allLines),
+    [allLines, round],
+  )
+  const keptLines = useMemo(
+    () => (round ? kept.filter((entry) => mayRead(round, entry.base)) : kept),
+    [kept, round],
+  )
   /**
    * Every note this game carries, from both places one can arrive from: the game payload
    * (`?notes=true`, which already includes the notes pinned to its lines) and the lines
    * payload (which carries them again, with the line). Deduped by id, game payload first —
    * it is the one that knows a position note's ply in *this* game.
    */
-  const allNotes = useMemo<GameNote[]>(() => {
+  const everyNote = useMemo<GameNote[]>(() => {
     const byId = new Map<number, GameNote>()
     for (const note of notes) byId.set(note.id, note)
-    for (const pinned of persisted) {
+    for (const pinned of allLines) {
       for (const note of pinned.notes ?? []) {
         if (!byId.has(note.id)) byId.set(note.id, { ...note, scope: 'line' } as GameNote)
       }
     }
     return [...byId.values()]
-  }, [notes, persisted])
+  }, [allLines, notes])
+  /** The same, less what a round is holding back: the reader's own words about a mistake. */
+  const allNotes = useMemo(() => {
+    if (!round) return everyNote
+    return everyNote.filter((note) => {
+      if (written.ids.includes(note.id)) return true
+      const anchor = noteAnchor(note, allLines)
+      const count =
+        anchor.kind === 'mainline' ? anchor.count : anchor.kind === 'line' ? anchor.base : null
+      return mayRead(round, count)
+    })
+  }, [allLines, everyNote, round, written])
   // The reader's notation, for every label this page builds out of a move. The move list
   // and the panels apply it themselves; this one is for the note rows and the composer.
   const notate = useNotation()
+  // Placed against every line, held back or not: a note that may be read hangs where it hangs.
   const noteList = useMemo<NoteRow[]>(
-    () => noteRows(allNotes, persisted, moves, notate),
-    [allNotes, persisted, moves, notate],
+    () => noteRows(allNotes, allLines, moves, notate),
+    [allLines, allNotes, moves, notate],
   )
   /** Every tag the owner has ever used, for the composer's suggestions. */
   const tagNames = useMemo(() => (tags.data ?? []).map((row) => row.tag), [tags.data])
   /** Which mainline moves carry a note, and which move of which line does. */
-  const notedMoves = useMemo(() => notedMoveIndices(allNotes, persisted), [allNotes, persisted])
+  const notedMoves = useMemo(() => notedMoveIndices(allNotes, allLines), [allLines, allNotes])
   const notedByLine = useMemo(() => notedLineIndices(persisted), [persisted])
   // The opening is never folded away: a move list that hides moves 1–18 behind a
   // "collapsed" rule cost a click on every game, and the Notes tab now does the job of
@@ -665,16 +768,37 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    */
   const exploredBook = usePositionBook(exploring ? (boardPosition?.fen ?? null) : null)
   /**
+   * Where the hovered line is read from. An engine line starts at the board. An answer of
+   * Retry mistakes starts at the question (`base`), so it is cut to what is still ahead of the
+   * board, or, where the board is not on that line, read from the question itself.
+   */
+  const boardFen = boardPosition?.fen ?? null
+  const previewFrom = useMemo(() => {
+    const here = { fen: boardFen, ply: analysisPly, passed: 0, hover: preview }
+    if (!preview || preview.base === undefined) return here
+    const { base, ply, pv } = preview
+    const walked =
+      exploring && analysis?.base === base ? analysis.moves.slice(0, analysis.cursor) : []
+    const passed = movesOnBoard(walked, pv, ply)
+    if (passed === 0) return { ...here, fen: line.positions[base]?.fen ?? null, ply: base }
+    const hover = { ...preview, ply: ply === null ? null : ply - passed, pv: pv.slice(passed) }
+    return { ...here, passed, hover }
+  }, [analysis, analysisPly, boardFen, exploring, line, preview])
+  /**
    * What the hovered line draws: the transient position, its shapes, and where it stands.
    * The ply is only its numbering (caption, arrow badges), so it is counted the way the move
    * list counts — shifted by `line.offset` for a game set up from a position.
    */
   const previewView = useLinePreview(
-    boardPosition?.fen ?? null,
-    preview,
+    previewFrom.fen,
+    previewFrom.hover,
     previewPrefs,
-    analysisPly + line.offset,
+    previewFrom.ply + line.offset,
   )
+  /** Arrows need the position they start from under them, where that is not on the board. */
+  const previewBoard =
+    previewView.fen ??
+    (previewView.shapes.length > 0 && previewFrom.fen !== boardFen ? previewFrom.fen : null)
 
   /**
    * Hand the line the reader is walking to the session store, on the way out of it.
@@ -686,11 +810,14 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * What is kept is the whole *replayed* line, `analysis.moves`, not the raw list it was
    * replayed from and not the part walked so far: the tail the reader never got to is still
    * theirs to come back to, and an illegal tail was never on the board to begin with.
+   *
+   * Not while a mistake is being retried: what is on the board then is a guess, or the reply
+   * to one, and a move list that filled up with those would be a list of wrong answers.
    */
   const keepBranch = useCallback(() => {
-    if (!branch || !analysis) return
+    if (!branch || !analysis || asking) return
     keep(analysis.base, analysis.moves)
-  }, [analysis, branch, keep])
+  }, [analysis, asking, branch, keep])
 
   /**
    * Leave the line for the game position it branched from — "Back to game", and Escape.
@@ -748,10 +875,13 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const { begin: startPractice, stop: stopPractice, toggleReveal } = practice
   /** Practising with the answers hidden — what the eval, the lines, Maia and the arrows obey. */
   const concealed = practiceGame !== null && !practiceGame.reveal
-  /** What Hints means right now: practice's reveal while practising, the reader's own otherwise. */
-  const shownHints = practiceGame ? practiceGame.reveal : hints
-  /** The engine panes are left out of the layout: ⇧E, a held-back game, or a practice game. */
-  const quiet = engineHidden || concealed
+  /** What Hints means right now: practice's reveal, the round's own switch, or the reader's. */
+  const shownHints = practiceGame ? practiceGame.reveal : retrying ? roundHints : hints
+  /**
+   * The engine panes are left out of the layout: ⇧E, a held-back game, a practice game, or a
+   * round of Retry mistakes, whose strip takes their place and says what may be said.
+   */
+  const quiet = engineHidden || concealed || retrying
   const [practiceOpen, setPracticeOpen] = useState(false)
   const practiceOpponents = usePracticeOpponents({ enabled: practiceOpen })
 
@@ -805,12 +935,6 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     },
     [analysis, keepBranch],
   )
-
-  /**
-   * A continuation out of the book table, walked on the board — the same gesture as clicking
-   * an engine line's first move, and the same machinery: one move is a line of length one.
-   */
-  const playBookMove = useCallback((move: BookMove) => playLine([move.uci], 0), [playLine])
 
   /**
    * A book row under the pointer, shown on the board without being walked into.
@@ -918,24 +1042,29 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * of its anchor's stack the moment it is clicked is a table that will not hold still.
    * Only a line the store has never been handed is new enough to go last.
    */
+  const walked = useMemo<WalkedLine | null>(
+    () =>
+      branch && analysis && analysis.sans.length > 0
+        ? {
+            base: analysis.base,
+            moves: analysis.moves,
+            sans: analysis.sans,
+            cursor: analysis.cursor,
+          }
+        : null,
+    [analysis, branch],
+  )
   const rows = useMemo(
     () =>
       variationRows({
         line,
         persisted,
-        kept,
-        walked:
-          branch && analysis && analysis.sans.length > 0
-            ? {
-                base: analysis.base,
-                moves: analysis.moves,
-                sans: analysis.sans,
-                cursor: analysis.cursor,
-              }
-            : null,
+        kept: keptLines,
+        // A guess is not a line anybody is reading: the strip names it, the table does not.
+        walked: asking ? null : walked,
         notedByLine,
       }),
-    [analysis, branch, kept, line, notedByLine, persisted],
+    [asking, keptLines, line, notedByLine, persisted, walked],
   )
   const variations = useMemo<MoveListVariation[]>(
     () =>
@@ -954,8 +1083,15 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       })),
     [notedByLine, rows],
   )
-  /** The row the board is standing in, which is the one a pin or a note would act on. */
-  const walkedRow = useMemo(() => rows.find((row) => row.cursor !== null) ?? null, [rows])
+  /**
+   * The row the board is standing in, which is the one a pin or a note would act on. A round
+   * leaves rows out of the table, so there it is looked for among all of them: a note goes to
+   * the line it was written on whether or not that line is drawn.
+   */
+  const walkedRow = useMemo(() => {
+    const all = round ? variationRows({ line, persisted: allLines, kept, walked }) : rows
+    return all.find((row) => row.cursor !== null) ?? null
+  }, [allLines, kept, line, round, rows, walked])
 
   /**
    * The way back to this exact position, for whichever screen the reader leaves for — and
@@ -1020,7 +1156,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    */
   const enterLine = useCallback(
     (lineId: number, movesIn: number) => {
-      const target = persisted.find((entry) => entry.id === lineId)
+      const target = allLines.find((entry) => entry.id === lineId)
       if (!target) return
       keepBranch()
       setHoverMove(null)
@@ -1032,7 +1168,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         cursor: Math.max(0, Math.min(target.moves.length, movesIn)),
       })
     },
-    [keepBranch, persisted, plyCount],
+    [allLines, keepBranch, plyCount],
   )
 
   /**
@@ -1136,11 +1272,33 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       noteAtTarget({
         target,
         notes: allNotes,
-        lines: persisted,
+        lines: allLines,
         lineId: walkedRow?.lineId ?? null,
         preferId: preferredNote,
       }),
-    [allNotes, persisted, preferredNote, target, walkedRow],
+    [allLines, allNotes, preferredNote, target, walkedRow],
+  )
+  /**
+   * There is a note here and a round is holding it back. The composer steps aside for a line
+   * that says so: drawn empty it would claim there is none, and what was typed into it would
+   * be saved as a second note on the same position.
+   *
+   * Never while a note is being saved: the note can be back over `/events` before the save has
+   * said which one it is (`written`), and the box would be taken from under the reader's hands.
+   */
+  const savingNote = saveNote.isPending
+  const noteHeldBack = useMemo(
+    () =>
+      round !== null &&
+      editedNote === null &&
+      !savingNote &&
+      noteAtTarget({
+        target,
+        notes: everyNote,
+        lines: allLines,
+        lineId: walkedRow?.lineId ?? null,
+      }) !== null,
+    [allLines, editedNote, everyNote, round, savingNote, target, walkedRow],
   )
 
   /** Forget the note the composer is on. The composer goes with it. */
@@ -1170,7 +1328,15 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           source: 'web',
         },
         {
-          onSuccess: () => {
+          onSuccess: (saved) => {
+            // Only while its question is still up; a save on the way out of one comes too late.
+            if (question !== null) {
+              setWritten((current) =>
+                current.question === question
+                  ? { question, ids: [...current.ids, saved.id] }
+                  : current,
+              )
+            }
             // The note has just pinned the walk, so the session's copy of it is redundant.
             if (target.line && walkedRow?.keptId !== null && walkedRow?.keptId !== undefined) {
               drop(walkedRow.keptId)
@@ -1179,7 +1345,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         },
       )
     },
-    [drop, gameId, saveNote, target, updateNote, walkedRow],
+    [drop, gameId, question, saveNote, target, updateNote, walkedRow],
   )
 
   // --- arriving from somewhere else ----------------------------------------
@@ -1427,8 +1593,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   // Design 1a's `PGN` affordance in the move list's title strip. No endpoint exports one, so it
   // is assembled from this payload (`./pgn`).
   const pgn = useMemo(
-    () => (detail ? buildPgn(detail.game, moves) : undefined),
-    [detail, moves],
+    () => (detail ? buildPgn(detail.game, gameMoves) : undefined),
+    [detail, gameMoves],
   )
 
   const orientation: Side = useMemo(() => {
@@ -1532,8 +1698,11 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * and that snapshot is what feeds the board's arrow, the eval bar and Space. Read through this
    * rather than off `stream` directly, so there is one place the mode is applied and not
    * three that have to agree.
+   *
+   * Nothing during a round of Retry mistakes either: a search running then is judging a move,
+   * and what it thinks reaches the reader as a verdict on the strip or not at all.
    */
-  const snapshot = engineHidden ? null : stream.snapshot
+  const snapshot = engineHidden || retrying ? null : stream.snapshot
 
   /**
    * Every line on offer for the position the board is standing on, best first, in UCI.
@@ -1679,6 +1848,19 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     if (analysis && exploring && analysis.cursor < analysis.moves.length) step(1)
   }, [alongLine, analysis, boardPvs, exploring, playLine, step])
 
+  /** Retrying, the board stands on the question itself, with nothing tried on it. */
+  const atQuestion = asking && !exploring && tried === null && boardIndex === mistake?.ply
+  useRetryJudge({
+    retry,
+    thresholds,
+    onBoard:
+      analysis !== null &&
+      analysis.base === mistake?.ply &&
+      analysis.cursor === 1 &&
+      analysis.moves[0] === tried?.uci,
+    stream,
+  })
+
   /**
    * A move dragged on the board.
    *
@@ -1700,6 +1882,29 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const playMove = useCallback(
     (orig: string, dest: string, promotion?: TypedMove['move']['promotion']) => {
       if (!analysis) return
+      // Retrying a mistake, a move is an answer: it goes on the board and up for judgement.
+      // What the game's run already knows of it, and a mate, need no engine; for anything else
+      // the live search is switched on here, in the same gesture as the move, so the judge
+      // never sees a pending move with a search that has not been asked (`useRetryJudge`).
+      if (asking) {
+        const uci = atQuestion ? withBoardMove(analysis, orig, dest, promotion)?.at(-1) : null
+        if (!uci || !mistake) return
+        const after = analysis.board.clone()
+        const parsed = readUci(after, uci)
+        if (parsed) after.play(parsed)
+        const end = parsed ? terminalScore(after) : null
+        const known =
+          storedVerdict(mistake, uci, thresholds) ??
+          (end
+            ? scoredVerdict(mistake, uci, { cp: end.foldedCp, mate: end.mateIn }, [], thresholds)
+            : null)
+        setHoverMove(null)
+        setPreview(null)
+        setBranch({ base: analysis.base, moves: [uci], cursor: 1 })
+        attemptMove({ uci, known })
+        if (!known) setStreamEnabled(true)
+        return
+      }
       // Practising, a move is the reader's own and nothing else: only on their side's turn,
       // and never snapped onto an engine line, which would play the engine's continuation
       // for them. Played from a position stepped back to, it cuts the line there and the
@@ -1726,7 +1931,101 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       setPreview(null)
       setBranch({ base: analysis.base, moves: next, cursor: next.length })
     },
-    [analysis, boardPvs, keepBranch, playLine, practiceGame],
+    [
+      analysis,
+      asking,
+      atQuestion,
+      attemptMove,
+      boardPvs,
+      keepBranch,
+      mistake,
+      playLine,
+      practiceGame,
+      setStreamEnabled,
+      thresholds,
+    ],
+  )
+
+  /**
+   * A continuation out of the book table, walked on the board — the same gesture as clicking
+   * an engine line's first move, and the same machinery: one move is a line of length one.
+   *
+   * Retrying a mistake it is an answer like any other, so it goes the way a dragged move does
+   * and gets its verdict. That way also settles how a castle is spelled, whichever book the
+   * move came out of.
+   */
+  const playBookMove = useCallback(
+    ({ uci }: BookMove) => {
+      if (asking) playMove(uci.slice(0, 2), uci.slice(2, 4), charToRole(uci.charAt(4)))
+      else playLine([uci], 0)
+    },
+    [asking, playLine, playMove],
+  )
+
+  /**
+   * Start a round of Retry mistakes at the first one. Whatever else the board was doing ends:
+   * a line being walked goes to the kept list, a practice game stops, and the live search is
+   * switched off, since it would be the answer. The board's arrows are switched on for the
+   * round (`roundHints`): the played move and, once it is found, the engine's are how it talks
+   * on the board.
+   */
+  const beginRound = useCallback(() => {
+    if (!detail) return
+    keepBranch()
+    stopPractice()
+    setLiveSearch(false)
+    setRoundHints(true)
+    startRetry(retryMistakes(detail.moves), readRetryOnly())
+    setMobileTab('retry')
+  }, [detail, keepBranch, setLiveSearch, startRetry, stopPractice])
+  const endRound = useCallback(() => {
+    // `R` can end it with the pointer on a line, which then goes without ever being left.
+    setPreview(null)
+    stopRetry()
+    setMobileTab((tab) => (tab === 'retry' ? 'moves' : tab))
+  }, [stopRetry])
+  /**
+   * Whether there can be mistakes of the reader's own to retry: a library game they played a
+   * side of, with a finished run. Whether there *are* any is said by the strip and not by the
+   * button, which would otherwise tell on a game whose verdict is being held back.
+   */
+  const canRetry = gameId !== null && !!detail?.game.color && best !== null
+  /** Leaving an answered mistake leaves the line being walked there, which is what keeps it. */
+  const leavingAnswer = useCallback(
+    (then: () => void) => () => {
+      keepBranch()
+      then()
+    },
+    [keepBranch],
+  )
+  /** The question's own position again, off whatever reply or earlier move is being looked at. */
+  const backToQuestion = useCallback(
+    () => placeForRetry(mistake?.ply ?? null),
+    [mistake, placeForRetry],
+  )
+  const showReply = useCallback(
+    (verdict: RetryVerdict) => {
+      if (!round || !mistake) return
+      placeForRetry(mistake.ply)
+      const reply = replyShown(round, mistake, verdict.uci, verdict.reply)
+      setBranch({ base: mistake.ply, moves: [verdict.uci, ...reply], cursor: 2 })
+    },
+    [mistake, placeForRetry, round],
+  )
+  /** A line of the answer, walked from the question's position wherever the board stands now. */
+  const playAnswerLine = useCallback(
+    (pv: string[], index: number) => {
+      if (!mistake) return
+      keepBranch()
+      placeForRetry(mistake.ply)
+      setBranch({ base: mistake.ply, moves: pv, cursor: index + 1 })
+    },
+    [keepBranch, mistake, placeForRetry],
+  )
+  const hoverAnswerLine = useCallback(
+    (hover: HoveredLine | null) =>
+      setPreview(hover && mistake ? { ...hover, base: mistake.ply } : null),
+    [mistake],
   )
 
   /**
@@ -1751,13 +2050,33 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   /**
    * The board's legal moves, emptied while it is not the reader's move in a practice game:
    * a piece that can be dragged on the computer's turn is a move the page would then have
-   * to refuse.
+   * to refuse. Retrying a mistake they are there only on the question itself, for the same
+   * reason: a move made three moves earlier, or into a reply, answers nothing.
    */
   const boardAnalysis = useMemo(() => {
-    if (!analysis || !practiceGame) return analysis
+    if (!analysis) return analysis
+    if (asking) return atQuestion ? analysis : { ...analysis, dests: new Map() }
+    if (!practiceGame) return analysis
     const yours = analysis.board.turn === practiceGame.side && !practice.thinking
     return yours ? analysis : { ...analysis, dests: new Map() }
-  }, [analysis, practiceGame, practice.thinking])
+  }, [analysis, asking, atQuestion, practiceGame, practice.thinking])
+  /** The hint: the piece the engine would move, circled. Which square it goes to is not said. */
+  const hintShapes = useMemo<DrawShape[]>(() => {
+    const best = atQuestion && round?.hint ? mistake?.lines[0]?.pv[0] : undefined
+    return best ? [{ orig: best.slice(0, 2) as DrawShape['orig'], brush: 'accent' }] : []
+  }, [atQuestion, mistake, round])
+  /**
+   * The move the board draws as played. While the question stands the rows stop short of it,
+   * so it is handed over on its own, stripped: the reader is told what they played, which the
+   * question says anyway, and nothing of what it was worth.
+   */
+  const askedMove = useMemo(
+    () =>
+      asking && mistake
+        ? withoutEngine((detail?.moves ?? []).filter((move) => move.ply === mistake.ply))[0]
+        : undefined,
+    [asking, detail, mistake],
+  )
 
   /**
    * The run of games the library was showing when this one was opened — `[` and `]`.
@@ -1796,10 +2115,15 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     (offset: number, to: BlunderPlace) => {
       advanceBlunders(offset, to)
       const here = to.gameId === gameId
-      if (here) seek(to.ply - 1)
+      if (here && retrying) {
+        // Asking for a move by name ends the round. Placed rather than sought: `seek` stops at
+        // the end of the rows, and the round's rows end at its question.
+        endRound()
+        placeForRetry(to.ply)
+      } else if (here) seek(to.ply - 1)
       navigate(`/games/${to.gameId}?ply=${to.ply}`, { replace: here })
     },
-    [gameId, navigate, seek],
+    [endRound, gameId, navigate, placeForRetry, retrying, seek],
   )
   const blunderParams = new URLSearchParams(blunderTrail?.search)
   const blunderRow = rowTitle(rowFromParams(blunderParams), i18n)
@@ -1834,11 +2158,13 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // Still bound while ⇧E is on: what is left for it to switch is the arrow for the move
       // the game itself played next, which is the game rather than a verdict about it.
       // Practising, H is the one switch for everything practice hides.
-      toggleHints: practiceGame ? revealPractice : () => setHints((value) => !value),
+      toggleHints: practiceGame
+        ? revealPractice
+        : () => (retrying ? setRoundHints : setHints)((value) => !value),
       // The same switch the engine pane's title strip carries, and the same guard it draws
       // disabled under: with nothing on the board there is nothing to search.
       toggleEngine:
-        boardPosition?.fen && !engineHidden && !concealed
+        boardPosition?.fen && !engineHidden && !concealed && !retrying
           ? () => setLiveSearch(!stream.enabled)
           : undefined,
       // A note hangs off a game row, so a model game nobody has added has none to write.
@@ -1849,8 +2175,18 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // more to the point, whatever is open on top of the page keeps it.
       // Practising, Escape ends the game and leaves its moves on the board as a line; a
       // second Escape leaves the line.
-      exitLine: practiceGame ? stopPractice : exploring ? exitLine : undefined,
-      playBest: concealed ? undefined : playEngineBest,
+      // Retrying, Escape goes back to the question and never further: a round is a few
+      // minutes' work, and a key pressed once too often should not be what throws it away.
+      exitLine: practiceGame
+        ? stopPractice
+        : asking
+          ? atQuestion
+            ? undefined
+            : backToQuestion
+          : exploring
+            ? exitLine
+            : undefined,
+      playBest: concealed || asking ? undefined : playEngineBest,
       // Open the typed-move box, or put the caret back in it: the same key either way, so
       // a reader whose hand left the box for the mouse has one thing to press.
       typeMove: () => {
@@ -1861,8 +2197,13 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       boardSettings: () => document.getElementById(BOARD_SETTINGS_ID)?.click(),
       // The button's own call: the key opens the dialog rather than queueing anything,
       // because what to run is the dialog's question and a key cannot answer it.
-      analyse: readOnly ? undefined : analysisRequest.openDialog,
-      practice: practiceGame ? stopPractice : () => setPracticeOpen(true),
+      analyse: readOnly || retrying ? undefined : analysisRequest.openDialog,
+      practice: practiceGame
+        ? stopPractice
+        : retrying
+          ? undefined
+          : () => setPracticeOpen(true),
+      retry: retrying ? endRound : canRetry && !practiceGame ? beginRound : undefined,
       // The key presses the one PGN button on the screen rather than copying the game a
       // second time of its own — see `PGN_BUTTON_ID`.
       copyPgn: () => document.getElementById(PGN_BUTTON_ID)?.click(),
@@ -2020,6 +2361,91 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     />
   ) : null
 
+  /** The line on the board where it starts at the question: a try and what follows it. */
+  const offQuestion = exploring && analysis && analysis.base === mistake?.ply ? analysis : null
+  const lineGoesOn = offQuestion !== null && offQuestion.cursor < offQuestion.moves.length
+
+  const retryBar = round ? (
+    <RetryBar
+      round={round}
+      thresholds={thresholds}
+      fen={mistake ? (line.positions[mistake.ply]?.fen ?? null) : null}
+      seconds={
+        times.find((point) => point.timed && point.ply === mistake?.ply)?.seconds ?? null
+      }
+      pending={tried}
+      problem={retry.problem}
+      // A line off an earlier move is looking back, not a try: it says nothing of the question.
+      walked={offQuestion ? offQuestion.sans.slice(0, offQuestion.cursor) : []}
+      goesOn={lineGoesOn}
+      away={asking && (exploring ? analysis?.base : boardIndex) !== mistake?.ply}
+      onHint={retry.toggleHint}
+      onShowAnswer={retry.showAnswer}
+      onSkip={retry.skip}
+      onTryAgain={leavingAnswer(retry.tryAgain)}
+      onNext={leavingAnswer(retry.next)}
+      onOpen={(index) => leavingAnswer(() => retry.open(index))()}
+      onMissedAgain={retry.missedAgain}
+      onOnly={(only) => {
+        writeRetryOnly(only)
+        leavingAnswer(() => retry.narrow(only))()
+      }}
+      // For this game alone: somebody who asked for blunders only still means it next time.
+      onIncludeMistakes={() => retry.narrow('all')}
+      onStop={endRound}
+      onShowReply={showReply}
+      onBack={backToQuestion}
+      onPlayLine={playAnswerLine}
+      // Pointing at a line of the answer is the same gesture as in the engine pane, drawn by
+      // the same hook and set by the same setting.
+      onHoverLine={hoverAnswerLine}
+      onStepPreview={previewView.step}
+      previewLine={previewView.line}
+      previewPly={previewView.ply === null ? null : previewView.ply + previewFrom.passed}
+      orientation={orientation}
+      // The round ends where the reader would go next. On a game whose verdict was held back
+      // that is the verdict, which they have now earned; everywhere else the engine is back
+      // the moment the strip closes. Under ⇧E showing this one game would change nothing on
+      // the screen, so there it is Done as well.
+      finish={
+        gameId !== null && detail.game.engine_hidden && !modeHidden ? (
+          <EngineRevealButton
+            gameId={gameId}
+            hidden
+            modeHidden={false}
+            variant="default"
+            onRevealed={endRound}
+          />
+        ) : (
+          <Button size="sm" onClick={endRound}>
+            <Trans>Done</Trans>
+          </Button>
+        )
+      }
+      className={mobile ? undefined : 'col-span-2 border-b border-edge-strong'}
+    />
+  ) : null
+
+  /**
+   * The way into a round: over the move list, whose marks it is about, and in the phone's
+   * control row, since the phone draws no strip there. Not in the desktop's control row,
+   * which is full: one more button wraps the transport onto a second line at every width.
+   * Gone while a round or a practice game is on, whose own strips carry Stop.
+   */
+  const retryButton =
+    canRetry && !practiceGame && !retrying ? (
+      <Button
+        variant="secondary"
+        size={mobile ? 'sm' : 'xs'}
+        onClick={beginRound}
+        title={t`Go back to your mistakes in this game and find something better (R)`}
+        className="flex-none max-md:h-auto max-md:py-1.5"
+      >
+        <Target aria-hidden />
+        <Trans>Retry mistakes</Trans>
+      </Button>
+    ) : undefined
+
   const board = (
     <BoardPanel
       position={position}
@@ -2039,7 +2465,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
             }
           : null
       }
-      onExitAnalysis={exitLine}
+      // Retrying, the strip has the way back, and it goes to the question.
+      onExitAnalysis={asking ? undefined : exitLine}
       orientation={orientation}
       // The two player rows flanking the board — name, rating and the material each side is
       // up, counted off the FEN on the board rather than off the game (`lib/chess/material`).
@@ -2050,15 +2477,19 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // at; on an analysis position there is no such claim, and only Maia's own
       // (live) arrow is left — and the live search's, which is looking at exactly the
       // position on the board (`boardEngineBest` carries that rule).
-      upcoming={exploring || concealed ? undefined : upcoming}
+      upcoming={exploring || concealed ? undefined : atQuestion ? askedMove : upcoming}
       engineBest={concealed ? null : boardEngineBest}
       hoverMove={hoverMove}
-      previewFen={previewView.fen}
-      previewShapes={previewView.shapes}
+      previewFen={previewBoard}
+      previewShapes={
+        hintShapes.length > 0 ? [...(previewView.shapes ?? []), ...hintShapes] : previewView.shapes
+      }
       previewLastMove={previewView.lastMove}
       previewCaption={previewView.caption}
       previewDim={previewView.dim}
-      maia={concealed ? null : maia}
+      // An answered mistake is the engine's word against the reader's; a third arrow for what
+      // a human would have played is not part of that question.
+      maia={concealed || retrying ? null : maia}
       win={boardWin}
       score={boardScore}
       scoreAlongLine={scoreAlongLine}
@@ -2066,7 +2497,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       cursor={cursor}
       plyCount={plyCount}
       hints={shownHints}
-      onHintsChange={practiceGame ? revealPractice : setHints}
+      onHintsChange={practiceGame ? revealPractice : retrying ? setRoundHints : setHints}
       // Everything above is already empty while ⇧E is on — the rows were stripped. This is
       // what the panel cannot work out for itself: that the eval bar and the score chip are
       // to go rather than stand there reading 0.00, which is a claim of its own.
@@ -2077,6 +2508,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       nextFlagged={nextFlagged}
       previousFlagged={previousFlagged}
       onStep={stepFromBoard}
+      lineGoesOn={asking && offQuestion ? lineGoesOn : undefined}
       finishedRun={best}
       activeRun={analysisRequest.activeRun}
       progress={analysisRequest.progress}
@@ -2086,7 +2518,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       queuePaused={analysisRequest.queuePaused}
       // The button lives in the engine pane's title strip; the board row carries it only
       // while ⇧E has taken that pane off the screen, when asking is exactly what comes next.
-      onAnalyse={engineHidden ? analysisRequest.openDialog : undefined}
+      onAnalyse={engineHidden && !retrying ? analysisRequest.openDialog : undefined}
       menu={studioMenu.items}
       // The phone has no player rows to hang the toggles and the readouts on, so there they
       // stay in the control row, where they have always been.
@@ -2099,10 +2531,12 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // titlebar is the one strip on this screen nobody's eye goes to.
       actions={
         <>
+          {/* Only on the phone, which has no title strip over the moves to carry it. */}
+          {mobile ? retryButton : null}
           {/* Practise… sits with the other things done to the position rather than with the
               transport: it starts a game, it does not move through this one. Gone while a
               practice game is on — the strip carries Stop. */}
-          {practiceGame ? null : (
+          {practiceGame || retrying ? null : (
             <Button
               variant="secondary"
               size="sm"
@@ -2121,8 +2555,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           )}
           {/* The way to hear the engine on a game that was imported with it held back.
               Nothing while the game is not, and never for a reference game, which has no
-              row of its own to carry the flag. */}
-          {gameId !== null ? (
+              row of its own to carry the flag. Not during a round of Retry mistakes: it
+              would give every answer at once, and the round ends on this same button. */}
+          {gameId !== null && !retrying ? (
             <EngineRevealButton
               gameId={gameId}
               hidden={detail.game.engine_hidden}
@@ -2233,7 +2668,21 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     </div>
   )
 
-  const composer = (
+  /** In the composer's place where a round is holding a note back (`noteHeldBack`). */
+  const heldBackComposer = (
+    <div
+      className={cn(
+        COMPOSER_REST,
+        'flex min-w-0 items-center rounded-md border border-dashed border-edge-strong px-3 text-data text-dim',
+      )}
+    >
+      <span className="truncate">
+        <Trans>You have a note here. It shows once you have answered.</Trans>
+      </span>
+    </div>
+  )
+
+  const noteComposer = (
     <NoteComposer
       target={target}
       note={editedNote}
@@ -2249,6 +2698,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       className="min-w-0"
     />
   )
+  const composer = readOnly ? referenceComposer : noteHeldBack ? heldBackComposer : noteComposer
 
   /*
     The right column's second track: Book and Notes behind one tab row. On the phone the
@@ -2260,10 +2710,27 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     game: off it (`exploring`) the position is one the game never reached, so the game's own
     map has nothing true to say about it and the Book tab drops out. A missing key is not an
     empty state; `NotesTrack` renders no tab at all for it, which is the common case.
+
+    What a move cost on average is the engine's word, the one thing in the owner's own book that
+    is. Retrying mistakes it would name the answer, so it is left out while a question stands,
+    and afterwards on a mistake that is still to be asked. How often each move was played and how
+    it went is the reader's own record, and stays.
   */
+  const bookHere: BookEntry | null | undefined = exploring
+    ? exploredBook.data
+    : detail.book?.[String(boardIndex)]
+  const bookQuiet =
+    asking || (round !== null && !mayRead(round, exploring && branch ? branch.base : boardIndex))
   const notesTrack = (
     <NotesTrack
-      book={exploring ? (exploredBook.data ?? null) : detail.book?.[String(boardIndex)]}
+      book={
+        bookQuiet && bookHere
+          ? {
+              ...bookHere,
+              moves: bookHere.moves?.map((move) => ({ ...move, avg_win_loss: null })),
+            }
+          : bookHere
+      }
       bookPly={analysisPly}
       // What the masters and Lichess books are asked about: the board's own position, on
       // the game line or off it.
@@ -2271,7 +2738,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // Off the game line the name is the last one the game reached before the branch left
       // it — an ancestor of the board, so true, if not as deep as the branch may have gone.
       opening={openingAt(detail.openings, exploring && branch ? branch.base : boardIndex)}
-      onPlayBookMove={playBookMove}
+      // While a question stands only a move on the question itself answers it, as on the board.
+      onPlayBookMove={asking && !atQuestion ? undefined : playBookMove}
       onPreviewBookMove={previewBookMove}
       onOpenInExplorer={openInExplorer}
       notes={noteList}
@@ -2281,7 +2749,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       originState={leaving}
       gameNoteActive={target.kind === 'game'}
       emptyNotes={readOnly ? readOnlyNotes : undefined}
-      composer={mobile ? (readOnly ? referenceComposer : composer) : undefined}
+      composer={mobile ? composer : undefined}
       tab={notesTab}
       onTabChange={setNotesTab}
       className={mobile ? 'flex-1' : undefined}
@@ -2294,7 +2762,13 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       cursor={cursor}
       collapsedThrough={collapsedThrough}
       annotation={annotation}
-      plyCount={plyCount}
+      plyCount={gameMoves.length}
+      footer={
+        plyCount < gameMoves.length ? (
+          <Trans>The rest of the game shows when you stop.</Trans>
+        ) : undefined
+      }
+      tool={retryButton}
       pgn={pgn}
       // Every line this session has walked, each under the move it hangs off and in
       // the order they were walked — the one the board is standing in among them.
@@ -2336,7 +2810,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       className={cn(DOCK, 'flex min-h-0 min-w-0 flex-col border-r border-edge-strong')}
     >
       {moveList}
-      <ComposerSlot composer={readOnly ? referenceComposer : composer} />
+      <ComposerSlot composer={composer} />
     </div>
   )
 
@@ -2389,7 +2863,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       cursor={cursor}
       cursorSan={moves[cursor]?.san ?? null}
       plyOffset={line.offset}
-      plyCount={plyCount}
+      plyCount={gameMoves.length}
       pending={analysisRequest.pending}
       error={analysisRequest.dialog.error}
       onQueue={analysisRequest.request}
@@ -2424,7 +2898,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           active={analysisRequest.activeRun}
           pgn={pgn}
           cursor={cursor}
-          plyCount={plyCount}
+          plyCount={gameMoves.length}
           // The same evaluation the transport row's chip carries on a desktop, which is the
           // live search's where there is one — not the stored eval for the ply.
           score={boardScore}
@@ -2452,6 +2926,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           flaggedMoments={flaggedMoments}
           maiaPanel={maiaPanel}
           notesTrack={notesTrack}
+          retry={retryBar}
         />
       </PlyOffsetContext>
     )
@@ -2601,6 +3076,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           style={movesWidth === null ? undefined : { flexBasis: `${movesWidth}rem` }}
         >
           {practiceBar}
+          {retryBar}
           {maiaPanel}
           {movesCell}
           {notesTrack}

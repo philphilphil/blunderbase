@@ -342,6 +342,9 @@ class RunnerGateway:
         self._handlers: dict[str, list[Handler]] = {}
         self._tasks: list[asyncio.Task[None]] = []
         self._background: set[asyncio.Task[None]] = set()
+        # The dispatch rounds under way. Apart from `_background` because they are never
+        # cancelled, not even by `stop`: see `pump`.
+        self._rounds: set[asyncio.Task[int]] = set()
         self._wake = asyncio.Event()
         self._stopping = asyncio.Event()
         self._unsubscribe: Callable[[], None] | None = None
@@ -404,6 +407,10 @@ class RunnerGateway:
         for task in running:
             with contextlib.suppress(BaseException):
                 await task
+        # Let finish rather than cancelled. `_stopping` is set, so each is over with the
+        # claim it is in, and what that claim took is handed back below.
+        if self._rounds:
+            await asyncio.wait(set(self._rounds), timeout=DETACH_SETTLE_SECONDS)
         # After the loops, so nothing claims a run while the runs are being handed back.
         for runner_id in list(self._states):
             await self.detach(runner_id, reason=REASON_SHUTDOWN)
@@ -774,15 +781,34 @@ class RunnerGateway:
         `polling` says. Claiming into its buffer at any other moment would leave runs
         marked `running` that the runner has not been told about yet — and the very next
         poll, which cannot name what it has not been given, would hand them back.
+
+        The round runs on a task of its own, shielded from its caller. The caller is often
+        the socket's own task, which is cancelled when the socket goes, and a claim is on a
+        thread that no cancellation reaches: cancelled with it, the round would let go of
+        the lock while its claim was still on the way, `_hand_back` would take that for the
+        round being over, and the claim would then take the run it had just given back.
         """
         state = self._states.get(runner_id)
         if state is None or not state.ready:
             return 0
         if state.transport == POLL and not polling:
             return 0
+        task = asyncio.ensure_future(self._round(state, limit))
+        self._rounds.add(task)
+        task.add_done_callback(self._rounds.discard)
+        dispatched = await asyncio.shield(task)
+        if dispatched:
+            self._announce(state)
+        return dispatched
+
+    async def _round(self, state: RunnerState, limit: int | None) -> int:
+        """One dispatch round on one link, start to finish under that link's lock."""
+        runner_id = state.runner_id
         dispatched = 0
         async with state.lock:
-            while not self._stopping.is_set():
+            # The link can have gone while this round stood in line for the lock, and then
+            # there is nobody left to claim for.
+            while not self._stopping.is_set() and self._states.get(runner_id) is state:
                 room = state.free_slots
                 if limit is not None:
                     room = min(room, limit - dispatched)
@@ -821,8 +847,6 @@ class RunnerGateway:
                     await self._db(self._abandon_held, {claim.run_id: claim.attempt_token})
                     break
                 dispatched += 1
-        if dispatched:
-            self._announce(state)
         return dispatched
 
     async def _pump_all(self) -> int:

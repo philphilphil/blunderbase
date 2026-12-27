@@ -318,6 +318,7 @@ gelten.
 | `⇧N` | Eine Notiz zur ganzen Partie schreiben |
 | `A` | Analysieren – genauer hinsehen lassen |
 | `P` | Diese Stellung gegen den Computer ausspielen, oder aufhören |
+| `R` | Deine Fehler in dieser Partie verbessern, oder aufhören |
 | `C` | PGN kopieren |
 
 ### Die Partientabelle { #the-library-table }

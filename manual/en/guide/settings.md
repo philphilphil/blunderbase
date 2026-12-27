@@ -292,6 +292,7 @@ screen you are on.
 | `⇧N` | Write a note about the whole game |
 | `A` | Analyse — ask for a deeper look |
 | `P` | Practise from this position against the computer, or stop |
+| `R` | Retry your mistakes in this game, or stop |
 | `C` | Copy the PGN |
 
 ### The library table

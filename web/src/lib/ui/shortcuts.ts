@@ -89,6 +89,7 @@ export type BoardAction =
   | 'board-settings'
   | 'analyse'
   | 'practice'
+  | 'retry'
   | 'copy-pgn'
   | 'maia-compare'
   | 'graph-eval'
@@ -363,6 +364,14 @@ export const BOARD_SHORTCUTS: BoardShortcut[] = [
     press: ['p', 'P'],
     keys: ['P'],
     label: msg`Practise from this position against the computer, or stop`,
+  },
+  // The same both ways as P, for the same reason.
+  {
+    section: GAME,
+    action: 'retry',
+    press: ['r', 'R'],
+    keys: ['R'],
+    label: msg`Retry your mistakes in this game, or stop`,
   },
   {
     section: GAME,

@@ -15,6 +15,8 @@ import type {
   RunResponse,
   RunnersStatus,
 } from '@/lib/api/types'
+import { LINE_PREVIEW_DEFAULTS } from '@/lib/board/linePreview'
+import { setLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
 import { EventsProvider } from '@/lib/events/EventsProvider'
 import { rememberBlunders, rememberTrail, resetTrail } from '@/routes/games/gameTrail'
 
@@ -25,6 +27,7 @@ import { MOBILE_QUERY } from '@/lib/ui/media'
 import { COMPOSER_TEXT_ID } from './components/NoteComposer'
 import { GamePage, MOVES_WIDTH_KEY } from './GamePage'
 import { setMaiaCompare } from './maiaPreferences'
+import { readRetryOnly, writeRetryOnly } from './retryPreferences'
 import { resetSessionVariations } from './sessionVariations'
 
 // A refused run is said in the Analyse dialog now, so nothing here should reach a toast;
@@ -443,6 +446,7 @@ beforeEach(() => {
   // cache only re-reads whatever the last test stored, which is how this leaked into the
   // phone-layout tests on CI while passing on a machine whose jsdom has no storage at all.
   setEngineHidden(false)
+  writeRetryOnly('all')
   vi.stubGlobal('WebSocket', SilentSocket)
   vi.stubGlobal('fetch', stubFetch())
 })
@@ -2224,6 +2228,585 @@ describe('GamePage practice', () => {
   })
 })
 
+describe('GamePage retry mistakes', () => {
+  /** The same game seen from the other side: 1…d5 is the owner's own blunder. */
+  function asBlack(game: Partial<GameDetail['game']> = {}): GameDetail {
+    return {
+      ...DETAIL,
+      game: { ...DETAIL.game, color: 'black', ...game },
+      moves: DETAIL.moves.map((entry) => ({
+        ...entry,
+        by_owner: entry.ply % 2 === 1,
+        error_kind: entry.ply === 1 ? 'hung' : null,
+      })),
+    }
+  }
+
+  const bar = () => screen.getByTestId('retry-bar')
+  const button = (name: string | RegExp) => within(bar()).getByRole('button', { name })
+
+  async function begin(detail: GameDetail = asBlack()) {
+    vi.stubGlobal('fetch', stubFetch({ '/games/14': detail }))
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    await user.click(await screen.findByRole('button', { name: 'Retry mistakes' }))
+    await user.keyboard('m')
+    return user
+  }
+  /** The board redraws on the next animation frame, so its pieces are waited for. */
+  const pawnOn = (square: string) =>
+    waitFor(() =>
+      expect(
+        [
+          ...screen
+            .getByTestId('board')
+            .querySelectorAll<HTMLElement & { cgKey?: string }>('piece'),
+        ].some((piece) => piece.cgKey === square),
+      ).toBe(true),
+    )
+  /** Play a move on the question, the way a keyboard does. */
+  async function answer(user: ReturnType<typeof userEvent.setup>, san: string) {
+    await user.type(screen.getByRole('textbox', { name: 'Type a move' }), san)
+  }
+  function frame(extra: Record<string, unknown>) {
+    const { fen } = streamCalls.find((call) => call.method === 'POST')!.body as { fen: string }
+    SilentSocket.instances.at(-1)!.emit({
+      event: 'stream.snapshot',
+      session_id: 'str_1',
+      seq: 1,
+      engine_id: 1,
+      engine: 'stockfish',
+      runner_id: null,
+      fen,
+      multipv: 3,
+      depth: 20,
+      nodes: 1_000,
+      nps: 500,
+      time_ms: 900,
+      at: new Date().toISOString(),
+      ...extra,
+    })
+  }
+
+  it('asks for a better move without giving anything away, then shows the answer', async () => {
+    const user = await begin()
+
+    expect(bar()).toHaveTextContent('You played 1…d5 here. Find a better move for Black.')
+    // Nothing the engine said is on the screen, and nor is what happened next in the game.
+    expect(screen.queryByTestId('maia-panel')).not.toBeInTheDocument()
+    expect(screen.getByTestId('move-list')).not.toHaveTextContent('d5')
+    expect(screen.getByTestId('move-list')).toHaveTextContent(
+      'The rest of the game shows when you stop.',
+    )
+    expect(bar()).not.toHaveTextContent('Hung piece')
+    expect(screen.queryByRole('button', { name: /Practise/ })).not.toBeInTheDocument()
+
+    await answer(user, 'c6')
+    await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
+    expect(bar()).toHaveTextContent('Hung piece')
+    expect(bar()).toHaveTextContent('The game move cost −26% win chance')
+    expect(screen.getByTestId('move-list')).toHaveTextContent('d5')
+    expect(screen.getByTestId('move-list')).not.toHaveTextContent('Qxd5')
+    // The run already knew: no engine was asked.
+    expect(streamCalls).toHaveLength(0)
+
+    await user.click(button('Summary'))
+    expect(bar()).toHaveTextContent('You found a better move in 1 of 1 positions, 1 at the first try.')
+    await user.click(button('Done'))
+    expect(screen.queryByTestId('retry-bar')).not.toBeInTheDocument()
+    expect(screen.getByTestId('maia-panel')).toBeInTheDocument()
+    expect(screen.getByTestId('move-list')).toHaveTextContent('Qxd5')
+  })
+
+  it('leaves the right move on the board, with what follows it to step into', async () => {
+    const user = await begin()
+    // Whether the board stands in a line at all is the page's own state, and there at once.
+    const inLine =() => screen.queryByText('Back to game') !== null
+
+    await answer(user, 'c6')
+    await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
+    expect(inLine()).toBe(true)
+    await pawnOn('c6')
+    // On along the line, back to its head, which is the question's own position, and off it.
+    // The keys are the board's again once the move field is left.
+    act(() => (document.activeElement as HTMLElement).blur())
+    await user.keyboard('{ArrowRight}')
+    await pawnOn('d4')
+    await user.keyboard('{ArrowLeft}{ArrowLeft}')
+    await pawnOn('c7')
+    await user.keyboard('{ArrowLeft}')
+    expect(inLine()).toBe(false)
+
+    // An answer that was given away is not the reader's move, so the question stays up.
+    await user.click(button('Try again'))
+    await user.click(button('Show the answer'))
+    expect(bar()).toHaveTextContent('The best move was 1…c6.')
+    expect(inLine()).toBe(false)
+  })
+
+  it('previews the lines of an answer the way the engine pane previews its own', async () => {
+    const user = await begin()
+    await answer(user, 'c6')
+    await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
+
+    // Further along the line on the board, and into the one the board is not on.
+    await user.hover(button('d4'))
+    expect(screen.getByText('after 2.d4')).toBeInTheDocument()
+    await user.hover(button('d5'))
+    expect(screen.getByText('after 1…d5')).toBeInTheDocument()
+    await user.unhover(button('d5'))
+    expect(screen.queryByText(/^after /)).not.toBeInTheDocument()
+
+    // Stopped with the pointer still on a move, the preview goes with the strip.
+    act(() => (document.activeElement as HTMLElement).blur())
+    await user.hover(button('d5'))
+    await user.keyboard('r')
+    expect(screen.queryByTestId('retry-bar')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^after /)).not.toBeInTheDocument()
+  })
+
+  it('plays an answer through under the playthrough setting', async () => {
+    setLinePreviewPrefs({ row: 'play', play: { tempo: 100, delay: 0 } })
+    try {
+      const user = await begin()
+      await user.click(button('Show the answer'))
+      await user.hover(within(bar()).getByText('best'))
+      expect(await screen.findByText('after 1…c6')).toBeInTheDocument()
+      expect(await screen.findByText('after 2.d4')).toBeInTheDocument()
+    } finally {
+      setLinePreviewPrefs(LINE_PREVIEW_DEFAULTS)
+    }
+  })
+
+  it('has the live search judge a move the run never looked at', async () => {
+    const user = await begin()
+
+    await answer(user, 'h6')
+    expect(bar()).toHaveTextContent('Checking 1…h6…')
+    await waitFor(() => expect(streamCalls.some((call) => call.method === 'POST')).toBe(true))
+    // White to move, and six pawns up on the wire's side-to-move score: worse than the game.
+    await waitFor(() => {
+      frame({ lines: [{ multipv: 1, cp: 600, mate: null, pv: ['d2d4', 'd7d6'] }] })
+      expect(bar()).toHaveTextContent('Look again')
+    })
+    expect(bar()).toHaveTextContent('1…h6')
+    // What the search thought is a verdict on the strip and nothing else, and it is over.
+    expect(screen.queryByTestId('maia-panel')).not.toBeInTheDocument()
+    await waitFor(() => expect(streamCalls.some((call) => call.method === 'DELETE')).toBe(true))
+
+    await user.click(button('Their reply'))
+    expect(bar()).toHaveTextContent('After 1…h6 the reply is 2.d4.')
+    await user.keyboard('{Escape}')
+    expect(bar()).toHaveTextContent('Find a better move for Black.')
+
+    await answer(user, 'c6')
+    await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
+    await user.click(button('Summary'))
+    expect(bar()).toHaveTextContent('You found a better move in 1 of 1 positions.')
+    expect(bar()).toHaveTextContent('Found later')
+  })
+
+  it('does not count a move that could not be checked', async () => {
+    const user = await begin()
+
+    await answer(user, 'h6')
+    await waitFor(() => expect(streamCalls.some((call) => call.method === 'POST')).toBe(true))
+    await waitFor(() => {
+      SilentSocket.instances.at(-1)!.emit({
+        event: 'stream.ended',
+        session_id: 'str_1',
+        surface: 'game',
+        reason: 'engine_failed',
+        error: 'stockfish crashed',
+        engine_id: 1,
+        runner_id: null,
+        at: new Date().toISOString(),
+      })
+      expect(bar()).toHaveTextContent('could not be checked, so it does not count: stockfish crashed')
+    })
+    expect(bar()).toHaveTextContent('Find a better move for Black.')
+
+    await answer(user, 'c6')
+    await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
+    await user.click(button('Summary'))
+    expect(bar()).toHaveTextContent('First try')
+  })
+
+  it('works on a game whose verdict is held back, and ends on showing it', async () => {
+    const user = await begin(asBlack({ engine_hidden: true }))
+    expect(screen.queryByRole('button', { name: 'Show the engine' })).not.toBeInTheDocument()
+
+    await user.click(button('Show the answer'))
+    expect(bar()).toHaveTextContent('The best move was 1…c6.')
+    await user.click(button('Summary'))
+    expect(bar()).toHaveTextContent('Retry the one you missed')
+
+    await user.click(button('Show the engine'))
+    await waitFor(() => expect(screen.queryByTestId('retry-bar')).not.toBeInTheDocument())
+    expect(posted.find((call) => call.url.includes('/engine'))?.body).toEqual({ hidden: false })
+  })
+
+  it('holds back what was written on the question until it is answered', async () => {
+    const note = {
+      id: 31,
+      text: 'c6 was the move here',
+      tags: [],
+      ply: 1,
+      scope: 'game',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    } as unknown as NonNullable<GameDetail['notes']>[number]
+    const user = await begin({ ...asBlack(), notes: [note] })
+
+    expect(screen.queryByText('c6 was the move here')).not.toBeInTheDocument()
+    expect(screen.getByText('You have a note here. It shows once you have answered.')).toBeInTheDocument()
+    await user.click(button('Show the answer'))
+    expect(screen.getAllByText('c6 was the move here').length).toBeGreaterThan(0)
+  })
+
+  it('asks about the blunders alone when told to, and remembers it', async () => {
+    const both = asBlack()
+    both.moves = both.moves.map((entry) =>
+      entry.ply === 3
+        ? {
+            ...entry,
+            classification: 'mistake',
+            win_before: 40,
+            win_loss: 12,
+            best_lines: [{ multipv: 1, cp: 110, mate: null, pv: ['g8f6'] }],
+          }
+        : entry,
+    )
+    const user = await begin(both)
+    const only = (name: string) => within(bar()).getByRole('radio', { name })
+    expect(only('All')).toBeChecked()
+    expect(within(bar()).getAllByRole('button', { name: /^Mistake \d/ })).toHaveLength(2)
+
+    await user.click(only('Blunders'))
+    expect(within(bar()).getAllByRole('button', { name: /^Mistake \d/ })).toHaveLength(1)
+    await user.click(button('Stop'))
+    await user.click(screen.getByRole('button', { name: 'Retry mistakes' }))
+    expect(only('Blunders')).toBeChecked()
+  })
+
+  it('offers the mistakes of a game with no blunder, for that game', async () => {
+    writeRetryOnly('blunders')
+    const mild = asBlack()
+    mild.moves = mild.moves.map((entry) =>
+      entry.ply === 1 ? { ...entry, classification: 'mistake' } : entry,
+    )
+    const user = await begin(mild)
+    expect(bar()).toHaveTextContent('There is no blunder of yours to retry in this game.')
+
+    await user.click(button('Retry the one mistake'))
+    expect(bar()).toHaveTextContent('You played 1…d5 here.')
+    expect(readRetryOnly()).toBe('blunders')
+  })
+
+  it('starts and stops on R, and says so where there is nothing to retry', async () => {
+    const clean = asBlack()
+    clean.moves = clean.moves.map((entry) => ({ ...entry, classification: 'good' }))
+    vi.stubGlobal('fetch', stubFetch({ '/games/14': clean }))
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+
+    await user.keyboard('r')
+    expect(bar()).toHaveTextContent('There is no mistake or blunder of yours to retry in this game.')
+    await user.keyboard('r')
+    expect(screen.queryByTestId('retry-bar')).not.toBeInTheDocument()
+  })
+
+  it('is not offered on a game the reader did not play', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubFetch({ '/games/14': { ...DETAIL, game: { ...DETAIL.game, color: null } } }),
+    )
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    expect(screen.getByRole('button', { name: /Practise/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Retry mistakes' })).not.toBeInTheDocument()
+  })
+
+  // --- what a round must not give away, lose or miscall --------------------
+
+  /** `asBlack` with a second question: 2…Qxd5 is a mistake too. */
+  function twoMistakes(extra: Partial<GameDetail> = {}): GameDetail {
+    const detail = asBlack()
+    return {
+      ...detail,
+      ...extra,
+      moves: detail.moves.map((entry) =>
+        entry.ply === 3
+          ? {
+              ...entry,
+              classification: 'mistake',
+              win_before: 40,
+              win_loss: 12,
+              best_lines: [{ multipv: 1, cp: 110, mate: null, pv: ['g8f6'] }],
+            }
+          : entry,
+      ),
+    }
+  }
+  function noteOn(ply: number, text: string): NonNullable<GameDetail['notes']>[number] {
+    return {
+      id: 31,
+      text,
+      tags: [],
+      ply,
+      scope: 'game',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    } as unknown as NonNullable<GameDetail['notes']>[number]
+  }
+  /** The owner's book at the first question, with what each move cost on average. */
+  const BOOK_AT_QUESTION: GameDetail['book'] = {
+    1: {
+      games: 5,
+      moves: [
+        { uci: 'd7d5', san: 'd5', games: 3, wins: 0, draws: 1, losses: 2, avg_win_loss: 26 },
+        { uci: 'c7c6', san: 'c6', games: 2, wins: 1, draws: 1, losses: 0, avg_win_loss: 0.2 },
+      ],
+    },
+  }
+  const leaveField = () => act(() => (document.activeElement as HTMLElement).blur())
+
+  it('keeps a note on a skipped mistake back until that one is answered', async () => {
+    const user = await begin(twoMistakes({ notes: [noteOn(1, 'c6 was the move here')] }))
+    const note = () => screen.queryAllByText('c6 was the move here')
+    expect(note()).toHaveLength(0)
+
+    await user.click(button('Skip'))
+    expect(bar()).toHaveTextContent('You played 2…Qxd5 here.')
+    expect(note()).toHaveLength(0)
+    // The summary offers the skipped one again, so it is still a question there.
+    await user.click(button('Show the answer'))
+    await user.click(button('Mistake 1: Skipped'))
+    await user.click(button('Show the answer'))
+    expect(note().length).toBeGreaterThan(0)
+  })
+
+  it('leaves the arrow keys to the board after All or Blunders was clicked', async () => {
+    const user = await begin(twoMistakes())
+    await answer(user, 'c6')
+    await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
+
+    const only = (name: string) => within(bar()).getByRole('radio', { name })
+    await user.click(only('Blunders'))
+    await user.keyboard('{ArrowRight}')
+    expect(readRetryOnly()).toBe('blunders')
+    expect(only('Blunders')).toBeChecked()
+    await pawnOn('d4')
+
+    // Reached with the keyboard the choice is what the arrows are for, and the board stays.
+    await user.keyboard('{ArrowLeft}')
+    await pawnOn('d2')
+    await user.tab()
+    act(() => only('Blunders').focus())
+    await user.keyboard('{ArrowRight}')
+    expect(only('All')).toBeChecked()
+    await pawnOn('d2')
+  })
+
+  it('judges a move clicked in the book like one played on the board', async () => {
+    const user = await begin({ ...asBlack(), book: BOOK_AT_QUESTION })
+    leaveField()
+    await user.click(screen.getByRole('tab', { name: /^Book/ }))
+    await user.click(within(screen.getByTestId('book-panel')).getByRole('row', { name: /c6/ }))
+    await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
+  })
+
+  it('has nothing to play in the book while looking back from a question', async () => {
+    const user = await begin({ ...asBlack(), book: { ...DETAIL.book, ...BOOK_AT_QUESTION } })
+    leaveField()
+    await user.click(screen.getByRole('tab', { name: /^Book/ }))
+    await user.keyboard('{ArrowLeft}')
+    expect(bar()).toHaveTextContent('You are looking back.')
+    const row = within(screen.getByTestId('book-panel')).getByRole('row', { name: /e4/ })
+    await user.click(row)
+    expect(bar()).toHaveTextContent('You are looking back.')
+    expect(screen.queryByText('Back to game')).not.toBeInTheDocument()
+  })
+
+  it('does not say in the book what the moves were worth while it asks', async () => {
+    const user = await begin({ ...asBlack(), book: BOOK_AT_QUESTION })
+    leaveField()
+    await user.click(screen.getByRole('tab', { name: /^Book/ }))
+    const book = () => screen.getByTestId('book-panel')
+    expect(book()).toHaveTextContent('c6')
+    expect(book()).not.toHaveTextContent('26.0%')
+    expect(book()).not.toHaveTextContent('0.2%')
+
+    await user.click(button('Show the answer'))
+    expect(book()).toHaveTextContent('26.0%')
+  })
+
+  it('keeps the note box, and what is typed in it, when a note on the question is saved', async () => {
+    let detail = asBlack()
+    const serve = stubFetch({ '/games/14': detail })
+    const user = await begin(detail)
+    // The write is answered, and from then on the game carries the note.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).endsWith('/notes') && init?.method === 'POST') {
+          detail = { ...detail, notes: [{ ...noteOn(1, 'First thought'), id: 99 }] }
+        } else if (String(input).includes('/games/14') && !String(input).includes('/lines')) {
+          return json(detail)
+        }
+        return serve(input, init)
+      }),
+    )
+    const box = () => screen.getByRole('textbox', { name: 'Note text' })
+    await user.click(box())
+    await user.keyboard('First thought{Enter} second')
+    await screen.findByText('First thought')
+    expect(screen.queryByText(/You have a note here/)).not.toBeInTheDocument()
+    expect(box()).toHaveValue('First thought second')
+  })
+
+  it('rewrites a note just written on a reply instead of adding a second one', async () => {
+    const detail = asBlack()
+    detail.moves = detail.moves.map((entry) =>
+      entry.ply === 1
+        ? {
+            ...entry,
+            best_lines: [
+              { multipv: 1, cp: 40, mate: null, pv: ['c7c6', 'd2d4'] },
+              { multipv: 2, cp: 400, mate: null, pv: ['h7h6', 'd2d4'] },
+            ],
+          }
+        : entry,
+    )
+    const user = await begin(detail)
+    await answer(user, 'h6')
+    await waitFor(() => expect(bar()).toHaveTextContent('Look again'))
+    await user.click(button('Their reply'))
+
+    const now = new Date().toISOString()
+    const box = () => screen.getByRole('textbox', { name: 'Note text' })
+    await user.click(box())
+    // What the server holds once the note is written: the line, with the note on it.
+    lineRows = [
+      {
+        id: 7,
+        game_id: 14,
+        base_ply: 1,
+        moves: ['h7h6', 'd2d4'],
+        sans: ['h6', 'd4'],
+        notes: [
+          { id: 99, text: 'First', tags: [], game_id: 14, ply: 3, line_id: 7, source: 'web', created_at: now, updated_at: now },
+        ],
+        created_at: now,
+        updated_at: now,
+      },
+    ]
+    await user.keyboard('First{Enter}')
+    await screen.findByRole('button', { name: 'Delete this note' })
+    await user.keyboard(' second{Enter}')
+    await waitFor(() => expect(box()).toHaveValue('First second'))
+    expect(posted.filter((call) => call.url.endsWith('/notes'))).toHaveLength(1)
+  })
+
+  it('does not take a line off an earlier move for a try at the question', async () => {
+    const user = await begin(twoMistakes())
+    await answer(user, 'c6')
+    await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
+    await user.click(button('Next'))
+    expect(bar()).toHaveTextContent('You played 2…Qxd5 here.')
+
+    await user.click(within(screen.getByTestId('move-list')).getByRole('button', { name: /d4/ }))
+    expect(bar()).not.toHaveTextContent('After 2…c6')
+    await user.click(button('Back to the question'))
+    expect(bar()).toHaveTextContent('Find a better move for Black.')
+  })
+
+  /** `twoMistakes` where White found the reply, and the engine's play from there is known. */
+  function punished(): GameDetail {
+    const detail = twoMistakes()
+    return {
+      ...detail,
+      moves: detail.moves.map((entry) =>
+        entry.ply === 2
+          ? {
+              ...entry,
+              best_lines: [{ multipv: 1, cp: 300, mate: null, pv: ['e4d5', 'g8f6', 'd2d4'] }],
+            }
+          : entry,
+      ),
+    }
+  }
+
+  it('does not answer the next question in the line after the game move', async () => {
+    const user = await begin(punished())
+    const next = () => screen.getByRole('button', { name: 'Next' })
+    await answer(user, 'd5')
+    await waitFor(() => expect(bar()).toHaveTextContent('The move from the game'))
+    await user.click(button('Their reply'))
+    expect(bar()).toHaveTextContent('After 1…d5 the reply is 2.exd5.')
+    // The line ends here, so nobody is told to step on.
+    expect(bar()).not.toHaveTextContent('Step on')
+    expect(next()).toBeDisabled()
+
+    await user.click(button('Back to the question'))
+    await user.click(button('Show the answer'))
+    expect(bar()).toHaveTextContent('exd5')
+    expect(bar()).not.toHaveTextContent('Nf6')
+
+    // Both answered, there is nothing left to keep back.
+    await user.click(button('Next'))
+    await user.click(button('Show the answer'))
+    await user.click(button(/^Mistake 1/))
+    expect(bar()).toHaveTextContent('Nf6')
+  })
+
+  it('steps along a reply with the buttons under the board', async () => {
+    const detail = punished()
+    // The one question alone: the line has nothing to stop for.
+    detail.moves = detail.moves.map((entry) =>
+      entry.ply === 3 ? { ...entry, classification: 'good' } : entry,
+    )
+    const user = await begin(detail)
+    const press = (name: string) => user.click(screen.getByRole('button', { name }))
+    await answer(user, 'd5')
+    await waitFor(() => expect(bar()).toHaveTextContent('The move from the game'))
+    await user.click(button('Their reply'))
+    expect(bar()).toHaveTextContent('Step on to see where it leads.')
+
+    await press('Next')
+    await pawnOn('d5')
+    await press('Next')
+    await pawnOn('d4')
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    expect(bar()).not.toHaveTextContent('Step on')
+
+    // Back along the line to the question, and from there along the game as ever.
+    for (let moves = 0; moves < 4; moves += 1) await press('Previous')
+    expect(bar()).toHaveTextContent('Find a better move for Black.')
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    await press('Previous')
+    expect(bar()).toHaveTextContent('You are looking back.')
+  })
+
+  it('gives the reader their own Hints setting back when it ends', async () => {
+    vi.stubGlobal('fetch', stubFetch({ '/games/14': asBlack() }))
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    const hints = () => screen.getByRole('button', { name: /Hints/ })
+    expect(hints()).toHaveAttribute('aria-pressed', 'true')
+
+    await user.keyboard('h')
+    expect(hints()).toHaveAttribute('aria-pressed', 'false')
+    await user.keyboard('r')
+    await user.keyboard('r')
+    expect(screen.queryByTestId('retry-bar')).not.toBeInTheDocument()
+    expect(hints()).toHaveAttribute('aria-pressed', 'false')
+  })
+})
+
 describe('GamePage typed moves', () => {
   it('opens the box on M, plays a typed move into a line and keeps the box for the next', async () => {
     const user = userEvent.setup()
@@ -2709,6 +3292,39 @@ describe('the game view below md', () => {
  * (`notesModel.test.ts`); what is tested here is the wiring — what reaches the screen, what
  * is written to the server, and where a link drops the reader.
  */
+describe('GamePage retry mistakes below md', () => {
+  it('puts the round in a tab of its own, and goes back to the moves when it stops', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === MOBILE_QUERY,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+    const detail: GameDetail = {
+      ...DETAIL,
+      game: { ...DETAIL.game, color: 'black' },
+      moves: DETAIL.moves.map((entry) => ({ ...entry, by_owner: entry.ply % 2 === 1 })),
+    }
+    vi.stubGlobal('fetch', stubFetch({ '/games/14': detail }))
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Retry mistakes' }))
+
+    const tabs = () => within(screen.getByRole('tablist', { name: 'Game panels' }))
+    expect(tabs().getByRole('tab', { name: 'Retry' })).toHaveAttribute('aria-selected', 'true')
+    expect(tabs().queryByRole('tab', { name: 'Engine' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('mobile-tab-pane')).toContainElement(screen.getByTestId('retry-bar'))
+
+    await user.click(screen.getByRole('button', { name: 'Stop' }))
+    expect(tabs().queryByRole('tab', { name: 'Retry' })).not.toBeInTheDocument()
+    expect(tabs().getByRole('tab', { name: 'Moves' })).toHaveAttribute('aria-selected', 'true')
+  })
+})
+
 describe('GamePage notes', () => {
   /** The pinned line 1…c6 2.d4 off the position the blunder was played from. */
   const PINNED: LineResponse = {

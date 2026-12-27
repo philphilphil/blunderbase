@@ -781,6 +781,7 @@ export function withoutEngine(moves: MoveRow[]): MoveRow[] {
     win_after: null,
     win_loss: null,
     classification: null,
+    error_kind: null,
     best_move_uci: null,
     best_lines: null,
     maia: null,
@@ -942,7 +943,7 @@ export function engineLines(
   return rows
 }
 
-function candidateMoves(candidate: EngineLine): string[] {
+export function candidateMoves(candidate: EngineLine): string[] {
   if (Array.isArray(candidate.pv) && candidate.pv.length > 0) return candidate.pv
   return candidate.move_uci ? [candidate.move_uci] : []
 }

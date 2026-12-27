@@ -38,6 +38,8 @@ export interface BoardKeyHandlers {
   analyse?: () => void
   /** Open the practice dialog, or end the practice game that is on. */
   practice?: () => void
+  /** Start retrying this game's mistakes, or stop. */
+  retry?: () => void
   copyPgn?: () => void
   /** Maia's compare grid on or off. */
   maiaCompare?: () => void
@@ -99,6 +101,21 @@ function onAControl(target: EventTarget | null): boolean {
 }
 
 /**
+ * The controls that spend the arrows, Home and End themselves: a pane's tabs, and one value
+ * out of a few (`Segmented`). The same question as above, with the other answer needed too:
+ * clicked, such a control keeps the focus, and the next arrow would change its value as well
+ * as step the board. So with the pointer driving, the page takes the key before the control
+ * sees it; with the keyboard driving the key is the control's, and the page leaves alone
+ * whatever something else has already answered (`defaultPrevented`).
+ */
+const ROVES = new Set(['tab', 'radio'])
+
+function onARovingControl(target: EventTarget | null): boolean {
+  // A key goes to the focused element, which for these is the control itself.
+  return target instanceof Element && ROVES.has(target.getAttribute('role') ?? '')
+}
+
+/**
  * The game view's keyboard.
  *
  * Which key does what is `lib/ui/shortcuts.ts`'s business, not this hook's: the same table
@@ -136,6 +153,7 @@ export function useBoardKeys(handlers: BoardKeyHandlers, enabled = true): void {
   useEffect(() => {
     if (!enabled) return
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return
       if (event.metaKey || event.ctrlKey || event.altKey) return
       if (isTyping(event.target)) return
       const action = BOARD_KEYS.get(chordOf(event))
@@ -151,9 +169,19 @@ export function useBoardKeys(handlers: BoardKeyHandlers, enabled = true): void {
       if (!run(action, current.current)) return
       event.preventDefault()
     }
+    // Ahead of a clicked tab or radio, which would otherwise act on the key first (`ROVES`).
+    const ahead = (event: KeyboardEvent) => {
+      if (driving.current !== 'pointer' || !onARovingControl(event.target)) return
+      onKeyDown(event)
+      if (event.defaultPrevented) event.stopPropagation()
+    }
 
+    window.addEventListener('keydown', ahead, true)
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', ahead, true)
+      window.removeEventListener('keydown', onKeyDown)
+    }
   }, [enabled])
 }
 
@@ -207,6 +235,8 @@ function run(action: BoardAction, keys: BoardKeyHandlers): boolean {
       return call(keys.analyse)
     case 'practice':
       return call(keys.practice)
+    case 'retry':
+      return call(keys.retry)
     case 'copy-pgn':
       return call(keys.copyPgn)
     case 'maia-compare':

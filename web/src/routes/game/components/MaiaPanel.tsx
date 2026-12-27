@@ -10,18 +10,12 @@ import {
   LiveSearchStatus,
 } from '@/components/analysis/InfiniteAnalysisPanel'
 import { LinePreviewRowChip } from '@/components/analysis/LinePreviewSettings'
-import { MiniBoard } from '@/components/board/MiniBoard'
 import { Readout } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { PickerSelect, type PickerSelectOption } from '@/components/ui/native-select'
 import { liveLineId, type StreamSessionApi } from '@/lib/analysis'
 import type { GameRunSummary } from '@/lib/api/types'
-import {
-  cachedReplay,
-  peekCaption,
-  peekFen,
-  type LinePreviewPrefs,
-} from '@/lib/board/linePreview'
+import { cachedReplay, canStep, peekCaption, peekFen } from '@/lib/board/linePreview'
 import { useLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
 import type { HoveredLine } from '@/lib/board/useLinePreview'
 import { glyphStyle, isFlagged } from '@/lib/chess/classification'
@@ -36,9 +30,11 @@ import {
   type MaiaLevelOption,
   type MaiaMove,
 } from '../gameModel'
-import { usePlyLabel, usePlyNumbering, usePlyOffset } from '../plyNumbering'
+import { usePlyLabel, usePlyOffset } from '../plyNumbering'
+import { MoveButton, PlyNumber } from './LineMove'
 import { STRIP_RULE } from './paneTabs'
 import { PaneTab, PaneTabList } from './PaneTabList'
+import { PeekBoard } from './PeekBoard'
 
 /** The human column's own colour — the purple `docs/design/README.md` gives Maia. */
 const MAIA_HUE = 'var(--bb-brilliant)'
@@ -70,11 +66,6 @@ function runLineId(multipv: number): string {
  * that stepped one at a different speed would read as two different wheels.
  */
 const WHEEL_STEP = 10
-
-/** Whether a wheel over a row has anywhere to step: only the modes that stand on a ply. */
-function canStep(prefs: LinePreviewPrefs): boolean {
-  return prefs.row === 'play' || prefs.row === 'peek' || prefs.scrub
-}
 
 export interface MaiaLiveState {
   /** The most likely continuation from here, both sides at the same level. */
@@ -587,21 +578,7 @@ export function MaiaPanel({
           </div>
         </section>
       )}
-      {peek ? (
-        // `pointer-events-none`, so walking along the tokens never lands on the popover and
-        // takes the hover — the row's own state has to survive it.
-        <div className="pointer-events-none absolute right-3 top-full z-20 mt-1 flex flex-col items-center gap-1 rounded-md border border-edge bg-elevated p-1.5 shadow-lg">
-          <MiniBoard
-            fen={peek}
-            orientation={orientation}
-            size="7.5rem"
-            label={t`Peek at the line`}
-          />
-          {peekLabel ? (
-            <span className="font-mono text-meta text-dim">{peekLabel}</span>
-          ) : null}
-        </div>
-      ) : null}
+      {peek ? <PeekBoard fen={peek} caption={peekLabel} orientation={orientation} /> : null}
     </div>
   )
 }
@@ -1277,72 +1254,5 @@ function Rollout({
         ))}
       </div>
     </div>
-  )
-}
-
-/** `12.` for White; Black gets a number only where the line starts on it. */
-function PlyNumber({ ply, first }: { ply: number; first: boolean }) {
-  const numbering = usePlyNumbering()
-  const white = numbering.side(ply) === 'white'
-  if (!white && !first) return null
-  return (
-    <span className="font-mono text-meta text-dim-2">
-      {numbering.moveNumber(ply)}
-      {white ? '.' : '…'}
-    </span>
-  )
-}
-
-/**
- * One move of a line. `ply` and `onHoverPly` are what make it a token a preview can point
- * at: the number beside it is punctuation between moves, so the ply has to be named on the
- * move itself. The rollout passes neither and is the plain move it always was.
- */
-function MoveButton({
-  san,
-  ply,
-  className,
-  onHoverPly,
-  onPlay,
-}: {
-  san: string
-  /** 1-based ply within its own line. */
-  ply?: number
-  className?: string
-  /** The ply under the pointer, or null on leaving it for the row it sits in. */
-  onHoverPly?: (at: number | null) => void
-  onPlay?: () => void
-}) {
-  const notate = useNotation()
-  const onMouseEnter = onHoverPly && ply !== undefined ? () => onHoverPly(ply) : undefined
-  // Off a token and back into the row: the row's own state, not the row's `mouseleave`,
-  // which only fires when the pointer leaves the row entirely.
-  const onMouseLeave = onHoverPly ? () => onHoverPly(null) : undefined
-  if (!onPlay) {
-    return (
-      <span
-        data-ply={ply}
-        onMouseEnter={onMouseEnter}
-        onMouseLeave={onMouseLeave}
-        className={cn('font-mono text-data text-body', className)}
-      >
-        {notate(san)}
-      </span>
-    )
-  }
-  return (
-    <button
-      type="button"
-      data-ply={ply}
-      onClick={onPlay}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      className={cn(
-        'rounded-sm font-mono text-data text-body hover:text-ink hover:underline',
-        className,
-      )}
-    >
-      {notate(san)}
-    </button>
   )
 }
