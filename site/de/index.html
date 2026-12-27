@@ -262,6 +262,7 @@
    */
   .feature { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2.5rem; align-items: start; }
   .feature.flip { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .feature + .feature { margin-top: 3.5rem; }
   .feature.flip figure { order: -1; }
   .feature h3 { margin: 0 0 0.75rem; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.015em; font-weight: 600; color: var(--text); }
   .feature p { margin: 0 0 0.875rem; color: var(--muted); font-size: 0.9375rem; }
@@ -365,7 +366,7 @@
   </div>
 
   <figure class="hero-shot">
-    <button type="button" class="shot"><img class="themed" data-dark="/assets/game-dark.png" data-light="/assets/game-light.png" alt="Der Partiebildschirm: das Brett mit der eingezeichneten Engine-Variante, Maias Zugwahrscheinlichkeiten, Stockfishs Varianten, die Zugliste mit Markierungen für grobe Patzer, deine Notiz zur Stellung und der Bewertungsverlauf." width="3840" height="2160"></button>
+    <button type="button" class="shot"><img class="themed" data-dark="/assets/game-dark.png" data-light="/assets/game-light.png" alt="Der Partiebildschirm: das Brett mit der eingezeichneten Engine-Variante, Maias Zugwahrscheinlichkeiten, Stockfishs Varianten, die Zugliste mit Markierungen für grobe Patzer, deine Notizen und Symbole und der Bewertungsverlauf." width="3840" height="2160"></button>
     <figcaption>Der Partiebildschirm. Stockfishs Variante auf dem Brett, Maias Vermutungen, deine Notiz neben den Zügen.</figcaption>
   </figure>
 
@@ -387,18 +388,29 @@
         <figcaption>Die Notizenseite. Jede Notiz mit ihrer Stellung und den Partien, die dorthin führen.</figcaption>
       </figure>
     </div>
+    <div class="feature flip">
+      <div>
+        <h3>Kommentieren beim Durchspielen</h3>
+        <p>Schalte <b>Kommentieren</b> ein und geh die Partie durch. Bewerte Züge mit <code>!</code>, <code>?!</code> oder <code>??</code>, die Stellung mit <code>±</code> oder <code>∞</code>, schreib einen Kommentar und zeichne Pfeile aufs Brett.</p>
+        <p>Kopierst du die PGN der Partie, ist alles dabei, und andere Schachprogramme können es lesen.</p>
+      </div>
+      <figure>
+        <button type="button" class="shot"><img class="themed" data-dark="/assets/annotate-dark.png" data-light="/assets/annotate-light.png" alt="Der Partiebildschirm mit eingeschaltetem Kommentieren: eine Leiste mit Symbolen unter der Zugliste, ein Kommentar zum Zug, sein Schlagwort und ein grüner Pfeil auf dem Brett." loading="lazy" width="3840" height="2160"></button>
+        <figcaption>Kommentieren. Symbole, Kommentar und Pfeile zum Zug auf dem Brett.</figcaption>
+      </figure>
+    </div>
   </section>
 
   <section id="unaided">
     <h2>Erst selbst hinsehen</h2>
-    <div class="feature flip">
+    <div class="feature">
       <div>
         <h3>Die Engine wartet, bis du fragst</h3>
         <p><kbd>⇧E</kbd> blendet jedes Urteil der Engine aus: Bewertung, <code>??</code>-Markierungen, Verlauf, Varianten. Züge, Uhren und Notizen bleiben. Erst selbst urteilen, dann vergleichen.</p>
         <p>Das geht auch automatisch für neue Partien, etwa nur für klassische: Die Engine bleibt verborgen, bis du <b>Engine zeigen</b> drückst. Bei Bulletpartien siehst du sie wie gewohnt sofort.</p>
       </div>
       <figure>
-        <button type="button" class="shot"><img class="themed" data-dark="/assets/game-quiet-dark.png" data-light="/assets/game-quiet-light.png" alt="Derselbe Partiebildschirm mit ausgeblendeter Engine: das Brett, die Züge mit ihren Uhrzeiten und die Notiz, ohne Bewertung, Markierungen, Verlauf oder Engine-Varianten." loading="lazy" width="3840" height="2160"></button>
+        <button type="button" class="shot"><img class="themed" data-dark="/assets/game-quiet-dark.png" data-light="/assets/game-quiet-light.png" alt="Derselbe Partiebildschirm mit ausgeblendeter Engine: das Brett, die Züge mit ihren Uhrzeiten und deine eigenen Notizen und Symbole, ohne Bewertung, Engine-Markierungen, Verlauf oder Engine-Varianten." loading="lazy" width="3840" height="2160"></button>
         <figcaption>Dieselbe Partie, Engine ausgeblendet.</figcaption>
       </figure>
     </div>
@@ -477,7 +489,7 @@
         <figcaption>Der Explorer. Dein eigener Zugbaum mit Siegquoten, daneben die Eröffnungsbücher der Meisterpartien und von Lichess.</figcaption>
       </figure>
       <figure>
-        <button type="button" class="shot"><img class="themed" data-dark="/assets/stats-dark.png" data-light="/assets/stats-light.png" alt="Statistiken: grobe Patzer nach Partiephase, Leistung nach Bedenkzeit, Bewertungsverlust nach verbleibender Zeit auf der Uhr und Entwicklung über die Zeit." loading="lazy" width="3840" height="2160"></button>
+        <button type="button" class="shot"><img class="themed" data-dark="/assets/stats-dark.png" data-light="/assets/stats-light.png" alt="Statistiken: grobe Patzer pro 100 Züge im Zeitverlauf und woher sie kommen: nach Art, Partiephase, verbleibender Zeit, gezogener Figur, Bedenkzeit und Tageszeit." loading="lazy" width="3840" height="2160"></button>
         <figcaption>Statistiken. Grobe Patzer nach Phase, nach Bedenkzeit und danach, wie viel Zeit noch auf der Uhr war.</figcaption>
       </figure>
       <figure>

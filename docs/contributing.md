@@ -123,8 +123,8 @@ It builds the web app first (`pnpm build`), then serves it and `data/demo.db` (b
 `make data/demo.db` if missing) from the API process on
 a free port, so a running `make run` is not disturbed, and drives a headless Chromium at
 1920×1080 and a device scale of 2 — 3840×2160, the size the pages declare. The scenes are
-the table at the top of `scripts/screenshots.py`. The game screen and the hidden-engine game
-screen always open on the same demo game at the same ply (`GAME_MOVES`, `GAME_PLY` in the
+the table at the top of `scripts/screenshots.py`. The game screen, the hidden-engine game
+screen and the game screen with Annotate on always open on the same demo game at the same ply (`GAME_MOVES`, `GAME_PLY` in the
 script). The game is found by its first moves, since a rebuilt demo numbers its games
 afresh; a demo that does not have it makes the script stop and say so rather than shoot
 some other game. The explorer opens on the six-ply

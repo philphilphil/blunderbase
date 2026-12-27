@@ -36,6 +36,10 @@
     <img src="docs/screenshots/game-light.png" alt="Game view" />
   </picture>
   <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/annotate-dark.png">
+    <img src="docs/screenshots/annotate-light.png" alt="Annotating a game" />
+  </picture>
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
     <img src="docs/screenshots/dashboard-light.png" alt="Dashboard" />
   </picture>

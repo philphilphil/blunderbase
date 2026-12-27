@@ -266,6 +266,7 @@
    */
   .feature { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2.5rem; align-items: start; }
   .feature.flip { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .feature + .feature { margin-top: 3.5rem; }
   .feature.flip figure { order: -1; }
   .feature h3 { margin: 0 0 0.75rem; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.015em; font-weight: 600; color: var(--text); }
   .feature p { margin: 0 0 0.875rem; color: var(--muted); font-size: 0.9375rem; }
@@ -369,7 +370,7 @@
   </div>
 
   <figure class="hero-shot">
-    <button type="button" class="shot"><img class="themed" data-dark="assets/game-dark.png" data-light="assets/game-light.png" alt="The game screen: the board with the engine's line drawn on it, Maia's move probabilities, Stockfish's lines, the move list with blunder badges, your note on the position, and the eval graph." width="3840" height="2160"></button>
+    <button type="button" class="shot"><img class="themed" data-dark="assets/game-dark.png" data-light="assets/game-light.png" alt="The game screen: the board with the engine's line drawn on it, Maia's move probabilities, Stockfish's lines, the move list with blunder badges, your notes and symbols, and the eval graph." width="3840" height="2160"></button>
     <figcaption>The game screen. Stockfish's line on the board, Maia's guesses, your note beside the moves.</figcaption>
   </figure>
 
@@ -391,18 +392,29 @@
         <figcaption>The notes page. Every note with its position and the games that reach it.</figcaption>
       </figure>
     </div>
+    <div class="feature flip">
+      <div>
+        <h3>Annotate as you go</h3>
+        <p>Turn on <b>Annotate</b> and step through the game. Mark a move with <code>!</code>, <code>?!</code> or <code>??</code>, judge the position with <code>±</code> or <code>∞</code>, write a comment and draw arrows on the board.</p>
+        <p>It all goes along when you copy the game's PGN, so other chess programs can read it.</p>
+      </div>
+      <figure>
+        <button type="button" class="shot"><img class="themed" data-dark="assets/annotate-dark.png" data-light="assets/annotate-light.png" alt="The game screen with Annotate on: a bar of symbols under the move list, a comment on the move, its tag, and a green arrow drawn on the board." loading="lazy" width="3840" height="2160"></button>
+        <figcaption>Annotate. Symbols, a comment and arrows for the move on the board.</figcaption>
+      </figure>
+    </div>
   </section>
 
   <section id="unaided">
     <h2>Your own eyes first</h2>
-    <div class="feature flip">
+    <div class="feature">
       <div>
         <h3>The engine waits until you ask</h3>
         <p><kbd>⇧E</kbd> hides every engine verdict: the eval, the <code>??</code> badges, the graph, the lines. Moves, clocks and notes stay. Make up your own mind, then compare.</p>
         <p>Or have new games arrive that way. Pick the speeds, say classical only, and each game stays quiet until you press <b>Show the engine</b>. Bullet games still show it right away.</p>
       </div>
       <figure>
-        <button type="button" class="shot"><img class="themed" data-dark="assets/game-quiet-dark.png" data-light="assets/game-quiet-light.png" alt="The same game screen with the engine hidden: the board, the moves with their clock times and the note, with no evaluation, badges, graph or engine lines." loading="lazy" width="3840" height="2160"></button>
+        <button type="button" class="shot"><img class="themed" data-dark="assets/game-quiet-dark.png" data-light="assets/game-quiet-light.png" alt="The same game screen with the engine hidden: the board, the moves with their clock times and your own notes and symbols, with no evaluation, engine badges, graph or engine lines." loading="lazy" width="3840" height="2160"></button>
         <figcaption>The same game, engine hidden.</figcaption>
       </figure>
     </div>
@@ -481,7 +493,7 @@
         <figcaption>The explorer. Your own move tree with win rates, next to the masters and Lichess books.</figcaption>
       </figure>
       <figure>
-        <button type="button" class="shot"><img class="themed" data-dark="assets/stats-dark.png" data-light="assets/stats-light.png" alt="Stats: blunders by game phase, performance by time control, eval loss by clock remaining, and progress over time." loading="lazy" width="3840" height="2160"></button>
+        <button type="button" class="shot"><img class="themed" data-dark="assets/stats-dark.png" data-light="assets/stats-light.png" alt="Stats: blunders per 100 moves over time, and where they come from: by kind, game phase, clock left, piece moved, speed and time of day." loading="lazy" width="3840" height="2160"></button>
         <figcaption>Stats. Blunders by phase, by time control, by how much clock was left.</figcaption>
       </figure>
       <figure>

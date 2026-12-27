@@ -62,7 +62,7 @@ HIDE_DEMO_BADGE = (
 )
 
 
-# The game the game and quiet-game scenes show, and the ply they open on, chosen by eye
+# The game the game, quiet-game and annotate scenes show, and the ply they open on, chosen by eye
 # and fixed so a re-shoot shows the same position as the last one: a 10+5 game of 33 moves
 # with notes written on it, opening on White's eleventh move. It is found by its first
 # moves, not by its id, because a rebuilt demo numbers its games afresh. A demo built from
@@ -96,6 +96,8 @@ class Scene:
     storage: dict[str, str] = field(default_factory=dict)
     # A selector that is on the page once the scene has what it is meant to show.
     ready: str = "main"
+    # A button to press first, by its name, for what no address opens.
+    press: str | None = None
 
 
 SCENES: tuple[Scene, ...] = (
@@ -105,6 +107,12 @@ SCENES: tuple[Scene, ...] = (
         lambda h: f"/games/{h.game_id}?ply={h.ply}",
         storage={ENGINE_HIDDEN_KEY: "true"},
         ready=".cg-wrap",
+    ),
+    Scene(
+        "annotate",
+        lambda h: f"/games/{h.game_id}?ply={h.ply}",
+        ready=".cg-wrap",
+        press="Annotate",
     ),
     Scene("notes", lambda h: "/notes"),
     Scene("explorer", lambda h: "/explorer?line=" + ",".join(h.opening), ready=".cg-wrap"),
@@ -169,6 +177,8 @@ def shoot(page: Page, url: str, scene: Scene, target: Path) -> None:
     page.wait_for_load_state("networkidle")
     page.wait_for_selector(scene.ready)
     page.add_style_tag(content=HIDE_DEMO_BADGE)
+    if scene.press:
+        page.get_by_role("button", name=scene.press, exact=True).click()
     page.evaluate("document.fonts.ready")
     page.wait_for_timeout(SETTLE_MS)
     # The pointer rests off the page, so no hover state or tooltip is in the picture.
