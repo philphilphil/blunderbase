@@ -9,6 +9,7 @@ import {
   prune,
   toNoteExportQuery,
   toNoteQuery,
+  toggleSymbolFilter,
   toggleTag,
 } from './filters'
 
@@ -49,6 +50,7 @@ describe('paramsFromFilters', () => {
     const filters = {
       text: 'zwischenzug',
       tags: ['tactics', 'blunder'],
+      symbols: ['+−', '!?', '★'],
       scope: 'line' as const,
       game_id: 7,
       since: '2026-03-01',
@@ -71,6 +73,33 @@ describe('paramsFromFilters', () => {
 
   it('writes one tag= per tag', () => {
     expect(paramsFromFilters({ tags: ['a', 'b'] }).getAll('tag')).toEqual(['a', 'b'])
+  })
+})
+
+describe('the symbol filter', () => {
+  it('reads and writes one symbol= per sign, trimmed and deduped', () => {
+    const params = new URLSearchParams([
+      ['symbol', '??'],
+      ['symbol', ' ?? '],
+      ['symbol', '+−'],
+      ['symbol', ''],
+    ])
+    expect(filtersFromParams(params).symbols).toEqual(['??', '+−'])
+    expect(paramsFromFilters({ symbols: ['??', '+−'] }).getAll('symbol')).toEqual(['??', '+−'])
+  })
+
+  it('goes to the listing and the export under `symbols`', () => {
+    expect(toNoteExportQuery({ symbols: ['!'] })).toEqual({ symbols: ['!'] })
+    expect(toNoteQuery({ symbols: ['!'] }, 50)).toEqual({ symbols: ['!'], limit: 50 })
+  })
+
+  it('toggles one sign, summarises it and clears the group', () => {
+    expect(toggleSymbolFilter({ symbols: ['!'] }, '→').symbols).toEqual(['!', '→'])
+    expect(toggleSymbolFilter({ symbols: ['!'] }, '!')).toEqual({})
+    expect(groupSummary('symbols', {})).toBeNull()
+    expect(groupSummary('symbols', { symbols: ['??'] })).toBe('??')
+    expect(groupSummary('symbols', { symbols: ['??', '→'] })).toBe('2 symbols')
+    expect(clearGroup({ text: 'pin', symbols: ['??'] }, 'symbols')).toEqual({ text: 'pin' })
   })
 })
 

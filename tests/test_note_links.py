@@ -565,6 +565,33 @@ def test_what_a_note_says_is_text_and_never_markup(
     assert meta(page.text)["og:description"] == hostile
 
 
+def test_a_note_without_text_still_says_something(
+    owner: TestClient, stranger: TestClient, db: Session
+) -> None:
+    own = [{"sign": "<b>", "meaning": 'A "trap" & <i>more</i>'}]
+    assert owner.put("/notes/symbols", json={"own": own}).status_code == 200
+    move = {"game_id": game_id(db, "qg000001"), "ply": 3}
+
+    marked = stranger.get(write(owner, "", **move, symbols=["!?", "→"])["share_url"]).text
+    assert meta(marked)["og:title"] == "Note on 2. Nf3!? →"
+    assert meta(marked)["og:description"] == "Note on 2. Nf3!? →"
+    assert "<p>" not in marked
+
+    mine = stranger.get(write(owner, "", **move, symbols=["<b>"])["share_url"]).text
+    assert meta(mine)["og:title"] == "Note on 2. Nf3 <b>"
+    assert meta(mine)["og:description"] == own[0]["meaning"]
+    assert "<b>" not in mine and "<i>" not in mine
+
+    shapes = [
+        {"orig": "e2", "dest": "e4", "brush": "green"},
+        {"orig": "d5", "dest": None, "brush": "red"},
+    ]
+    drawn = stranger.get(write(owner, "", fen=AFTER_E4, shapes=shapes)["share_url"]).text
+    assert "<p>e2→e4, d5</p>" in drawn
+    assert meta(drawn)["og:title"] == "Chess note"
+    assert meta(drawn)["og:description"] == "e2→e4, d5"
+
+
 def test_the_page_is_kept_out_of_indexes_caches_and_frames(
     owner: TestClient, stranger: TestClient
 ) -> None:

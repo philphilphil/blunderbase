@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
-import type { GameRunSummary, MoveRow, RunResponse } from '@/lib/api/types'
+import type { GameRunSummary, MoveRow, NoteShape, RunResponse } from '@/lib/api/types'
 import { resetBoardArrowPrefs, setBoardArrowPrefs } from '@/lib/board/arrowPrefs'
 
 import type { MaiaLevel, PlyPosition } from '../gameModel'
@@ -21,6 +21,9 @@ vi.mock('@/components/board/Board', () => ({
     fen,
     className,
     drawable,
+    drawings,
+    onDraw,
+    drawing,
     children,
   }: {
     arrows?: { from: string; to: string; color?: string; played?: boolean }[]
@@ -29,6 +32,9 @@ vi.mock('@/components/board/Board', () => ({
     fen: string
     className?: string
     drawable?: boolean
+    drawings?: { orig: string; dest?: string; brush?: string }[]
+    onDraw?: (shapes: { orig: string; dest?: string; brush?: string }[]) => void
+    drawing?: boolean
     children?: ReactNode
   }) => (
     <div
@@ -46,6 +52,18 @@ vi.mock('@/components/board/Board', () => ({
         .map((square) => `${square.square}:${square.className ?? ''}`)
         .join(' ')}
       data-shapes={(shapes ?? []).map((shape) => `${shape.orig}${shape.dest ?? ''}`).join(' ')}
+      data-drawings={drawings ? JSON.stringify(drawings) : 'free'}
+      data-drawing={String(!!drawing)}
+      // Stands for a stroke: the board hands back what it holds and one of each kind more.
+      onContextMenu={
+        onDraw &&
+        (() =>
+          onDraw([
+            ...(drawings ?? []),
+            { orig: 'g1', brush: 'green' },
+            { orig: 'a1', dest: 'a8', brush: 'accent' },
+          ]))
+      }
     >
       {children}
     </div>
@@ -520,10 +538,10 @@ describe('BoardPanel transport row', () => {
     expect(navigation.className).toContain('max-md:order-first')
   })
 
-  it('lights Note as a pressed toggle while the composer is open', () => {
+  it('calls the button Annotate where that is a mode, and lights it while it is on', () => {
     const onNote = vi.fn()
     const { rerender } = renderPanel({ onNote, noting: false })
-    const note = screen.getByRole('button', { name: 'Note' })
+    const note = screen.getByRole('button', { name: 'Annotate' })
     // The one selected idiom (`button.tsx`): `aria-pressed` on the tool button, not a tint
     // of the button's own.
     expect(note).toHaveAttribute('aria-pressed', 'false')
@@ -557,7 +575,7 @@ describe('BoardPanel transport row', () => {
         />
       </TooltipProvider>,
     )
-    const pressed = screen.getByRole('button', { name: 'Note' })
+    const pressed = screen.getByRole('button', { name: 'Annotate' })
     expect(pressed).toHaveAttribute('aria-pressed', 'true')
     expect(pressed.className).toContain('aria-pressed:bg-selected')
   })
@@ -575,6 +593,44 @@ describe('BoardPanel transport row', () => {
       const button = screen.getByRole('button', { name })
       expect(button).toHaveAttribute('title', `${name} (${key})`)
     }
+  })
+
+  describe('the note’s drawings', () => {
+    const DRAWN: NoteShape[] = [
+      { orig: 'b6', dest: 'c5', brush: 'red' },
+      { orig: 'd4', dest: null, brush: 'green' },
+    ]
+    const PREVIEW = 'rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+    const board = () => screen.getByTestId('board')
+
+    it('are the board’s own layer, and come back as a note holds them', () => {
+      const onDraw = vi.fn()
+      renderPanel({ drawings: DRAWN, onDraw, drawing: true })
+      expect(JSON.parse(board().dataset.drawings!)).toEqual([
+        { orig: 'b6', dest: 'c5', brush: 'red' },
+        { orig: 'd4', brush: 'green' },
+      ])
+      expect(board()).toHaveAttribute('data-drawing', 'true')
+      fireEvent.contextMenu(board())
+      // Only the four colours a reader draws in: the engine's brush is not theirs.
+      expect(onDraw).toHaveBeenCalledWith([...DRAWN, { orig: 'g1', dest: null, brush: 'green' }])
+    })
+
+    it('are not on a preview, which cannot be drawn on either', () => {
+      const onDraw = vi.fn()
+      renderPanel({ drawings: DRAWN, onDraw, drawing: true, previewFen: PREVIEW })
+      expect(board()).toHaveAttribute('data-drawings', '[]')
+      expect(board()).toHaveAttribute('data-shapes', '')
+      expect(board()).toHaveAttribute('data-drawing', 'false')
+      fireEvent.contextMenu(board())
+      expect(onDraw).not.toHaveBeenCalled()
+    })
+
+    it('leave the free layer to the reader where nothing keeps what they draw', () => {
+      renderPanel({ drawings: DRAWN })
+      expect(board()).toHaveAttribute('data-drawings', 'free')
+      expect(board()).toHaveAttribute('data-shapes', 'b6c5 d4')
+    })
   })
 
   it('keeps the row at its budgeted height, and the phone’s taller targets below md', () => {

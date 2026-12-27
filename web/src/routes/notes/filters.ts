@@ -23,6 +23,8 @@ export interface NoteFilters {
   text?: string
   /** Notes carrying *every* one of these tags. */
   tags?: string[]
+  /** Notes carrying *every* one of these signs (`lib/chess/noteSymbols`). */
+  symbols?: string[]
   scope?: NoteScope
   game_id?: number
   /** `YYYY-MM-DD`, inclusive. */
@@ -124,12 +126,12 @@ function oneOf<T extends string>(value: string | null, allowed: readonly T[]): T
   return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : undefined
 }
 
-/** Every `tag=` in the query string, trimmed, deduped, in the order they were written. */
-function tags(params: URLSearchParams): string[] | undefined {
+/** Every `key=` in the query string, trimmed, deduped, in the order they were written. */
+function every(params: URLSearchParams, key: 'tag' | 'symbol'): string[] | undefined {
   const found: string[] = []
-  for (const raw of params.getAll('tag')) {
-    const tag = raw.trim()
-    if (tag && !found.includes(tag)) found.push(tag)
+  for (const raw of params.getAll(key)) {
+    const value = raw.trim()
+    if (value && !found.includes(value)) found.push(value)
   }
   return found.length ? found : undefined
 }
@@ -138,7 +140,8 @@ function tags(params: URLSearchParams): string[] | undefined {
 export function filtersFromParams(params: URLSearchParams): NoteFilters {
   return prune({
     text: text(params.get('q')),
-    tags: tags(params),
+    tags: every(params, 'tag'),
+    symbols: every(params, 'symbol'),
     scope: oneOf(params.get('scope'), NOTE_SCOPES),
     game_id: positive(params.get('game')),
     since: date(params.get('since')),
@@ -162,6 +165,7 @@ export function paramsFromFilters(
   const clean = prune(filters)
   if (clean.text) params.set('q', clean.text)
   for (const tag of clean.tags ?? []) params.append('tag', tag)
+  for (const sign of clean.symbols ?? []) params.append('symbol', sign)
   if (clean.scope) params.set('scope', clean.scope)
   if (clean.game_id !== undefined) params.set('game', String(clean.game_id))
   if (clean.since) params.set('since', clean.since)
@@ -178,6 +182,7 @@ export function prune(filters: NoteFilters): NoteFilters {
   const cleaned: NoteFilters = {}
   if (filters.text) cleaned.text = filters.text
   if (filters.tags?.length) cleaned.tags = [...filters.tags]
+  if (filters.symbols?.length) cleaned.symbols = [...filters.symbols]
   if (filters.scope) cleaned.scope = filters.scope
   if (filters.game_id !== undefined) cleaned.game_id = filters.game_id
   if (filters.since) cleaned.since = filters.since
@@ -213,12 +218,13 @@ export function toNoteQuery(filters: NoteFilters, limit: number): NoteQuery {
 /**
  * Which popover a filter belongs to; the date chip owns two keys.
  *
- * What the note says (tags, what it is about), then the game it was written on (who, how it
+ * What the note says (tags, signs, what it is about), then the game it was written on (who, how it
  * went, which one), then the note's own history (when, by whom) — the order somebody
  * narrows a pile of notes in.
  */
 export type NoteFilterGroup =
   | 'tags'
+  | 'symbols'
   | 'scope'
   | 'opponent'
   | 'outcome'
@@ -228,6 +234,7 @@ export type NoteFilterGroup =
 
 export const NOTE_FILTER_GROUPS: NoteFilterGroup[] = [
   'tags',
+  'symbols',
   'scope',
   'opponent',
   'outcome',
@@ -238,6 +245,7 @@ export const NOTE_FILTER_GROUPS: NoteFilterGroup[] = [
 
 export const GROUP_LABELS: Record<NoteFilterGroup, MessageDescriptor> = {
   tags: msg`Tags`,
+  symbols: msg`Symbols`,
   scope: msg`About`,
   opponent: msg`Opponent`,
   outcome: msg`Result`,
@@ -248,6 +256,7 @@ export const GROUP_LABELS: Record<NoteFilterGroup, MessageDescriptor> = {
 
 const GROUP_KEYS: Record<NoteFilterGroup, (keyof NoteFilters)[]> = {
   tags: ['tags'],
+  symbols: ['symbols'],
   scope: ['scope'],
   opponent: ['opponent'],
   outcome: ['outcome'],
@@ -265,6 +274,13 @@ export function groupSummary(group: NoteFilterGroup, filters: NoteFilters): stri
       return tagged.length === 1
         ? tagged[0]!
         : plural(tagged.length, { one: '# tag', other: '# tags' })
+    }
+    case 'symbols': {
+      const signs = filters.symbols ?? []
+      if (signs.length === 0) return null
+      return signs.length === 1
+        ? signs[0]!
+        : plural(signs.length, { one: '# symbol', other: '# symbols' })
     }
     case 'scope':
       return filters.scope ? scopeSummary(filters.scope) : null
@@ -299,4 +315,11 @@ export function toggleTag(filters: NoteFilters, tag: string): NoteFilters {
   const current = filters.tags ?? []
   const next = current.includes(tag) ? current.filter((one) => one !== tag) : [...current, tag]
   return prune({ ...filters, tags: next })
+}
+
+/** One sign on or off, keeping the rest. */
+export function toggleSymbolFilter(filters: NoteFilters, sign: string): NoteFilters {
+  const current = filters.symbols ?? []
+  const next = current.includes(sign) ? current.filter((one) => one !== sign) : [...current, sign]
+  return prune({ ...filters, symbols: next })
 }

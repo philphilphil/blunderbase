@@ -98,12 +98,14 @@ export interface MobileGameViewProps {
   /** `MaiaPanel` — the human column and the engine pane, the live search a tab of the latter. */
   maiaPanel: ReactNode
   /**
-   * `NotesTrack` — Book and Notes behind one tab row, with the note composer docked under
-   * both. It is the whole of the Notes tab: the desktop's second track, plus the composer
-   * the desktop docks under its move table, which keeps the book the phone sees and the
-   * book the desktop sees the same panel.
+   * `NotesTrack` — Book and Notes behind one tab row, the desktop's second track.
    */
   notesTrack: ReactNode
+  /**
+   * The note box. It stands at the top of the Notes tab, directly under the board it is about;
+   * retrying a mistake it stands under the round instead, where the Notes switch puts it.
+   */
+  composer: ReactNode
   /** `RetryBar`, while a round of Retry mistakes is on; its tab exists only with it. */
   retry?: ReactNode
 }
@@ -145,6 +147,7 @@ export function MobileGameView({
   flaggedMoments,
   maiaPanel,
   notesTrack,
+  composer,
   retry,
 }: MobileGameViewProps) {
   // The strip is told which tabs exist; which one is *shown* is the page's state, and it can
@@ -220,18 +223,21 @@ export function MobileGameView({
         ) : shown === 'engine' ? (
           <div className="min-h-0 flex-1 overflow-y-auto p-2">{maiaPanel}</div>
         ) : shown === 'retry' ? (
-          <div className="min-h-0 flex-1 overflow-y-auto">{retry}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {retry}
+            {composer}
+          </div>
         ) : shown === 'notes' ? (
           /*
-            The desktop's notes track, whole: Book when the position has one, the game's
-            notes otherwise, and the composer docked underneath like a message box — one
-            line until it is tapped, then the whole box laid over the list. Reading what is
-            already written is the common visit and belongs where the eye lands; the
-            composer is where a phone keyboard will push it anyway, and the Note button in
-            the transport row switches to this tab and focuses it, which opens it
-            (`GamePage`).
+            The box first, then the desktop's notes track, in one scroller: the pane is a few
+            rows tall, and two of them scrolling separately would leave neither readable. The
+            Note button in the transport row switches to this tab and focuses the box
+            (`GamePage`). The box is the round's while there is one, so it is not here too.
           */
-          notesTrack
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {retry ? null : composer}
+            {notesTrack}
+          </div>
         ) : (
           moveList
         )}

@@ -244,7 +244,7 @@ def test_an_unknown_route_answers_with_the_typed_error_shape(api: TestClient) ->
 
 
 def test_a_body_that_does_not_validate_names_the_field(api: TestClient) -> None:
-    response = api.post("/notes", json={"text": ""})
+    response = api.post("/notes", json={"text": None})
 
     assert response.status_code == 422
     body = response.json()
@@ -1853,6 +1853,119 @@ def test_notes_export_as_markdown_and_as_pgn(api: TestClient, seeded: dict[str, 
     assert "{ watch the c-file }" in pgn.text
 
     assert error_of(api.get("/notes/export", params={"format": "docx"})) == "invalid_request"
+
+
+def test_a_note_can_be_only_a_symbol_or_only_a_drawing(
+    api: TestClient, seeded: dict[str, int]
+) -> None:
+    anchor = {"game_id": seeded["game_id"], "ply": 5}
+    arrow = {"orig": "e2", "dest": "e4", "brush": "green"}
+    circle = {"orig": "d5", "dest": None, "brush": "red"}
+
+    marked = api.post("/notes", json={**anchor, "symbols": ["+-", "!"]})
+    assert marked.status_code == 201, marked.text
+    body = marked.json()
+    assert (body["text"], body["symbols"], body["shapes"]) == ("", ["!", "+\u2212"], [])
+    drawn = api.post("/notes", json={**anchor, "shapes": [arrow, {"orig": "d5", "brush": "red"}]})
+    assert drawn.json()["shapes"] == [arrow, circle]
+
+    path = f"/notes/{body['id']}"
+    # Left out is unchanged, empty is cleared, and the last thing cannot be cleared.
+    changed = api.patch(path, json={"shapes": [circle]}).json()
+    assert (changed["symbols"], changed["shapes"]) == (["!", "+\u2212"], [circle])
+    assert api.patch(path, json={"symbols": []}).json()["symbols"] == []
+    assert error_of(api.patch(path, json={"shapes": []})) == "invalid_request"
+    assert api.get(path).json()["shapes"] == [circle]
+
+    detail = api.get(f"/games/{seeded['game_id']}").json()
+    rows = {row["id"]: row for row in detail["notes"]}
+    assert rows[body["id"]]["shapes"] == [circle]
+
+
+def test_a_note_says_when_its_move_is_not_the_games(
+    api: TestClient, seeded: dict[str, int]
+) -> None:
+    line = {"game_id": seeded["game_id"], "base_ply": 3, "moves": ["d7d6"]}
+    note = api.post("/notes", json={"text": "solid", "line": line}).json()
+    path = f"/notes/{note['id']}"
+    assert note["stray"] is False
+    assert api.delete(f"/lines/{note['line_id']}").status_code < 300
+
+    assert api.get(path).json()["stray"] is True
+    rows = {row["id"]: row for row in api.get(f"/games/{seeded['game_id']}").json()["notes"]}
+    assert rows.pop(note["id"])["stray"] is True
+    assert rows and all(row["stray"] is False for row in rows.values())
+
+    assert error_of(api.patch(path, json={"text": "", "symbols": ["!"]})) == "invalid_request"
+    assert api.patch(path, json={"text": "very solid"}).json()["text"] == "very solid"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"text": "  "},
+        {"tags": ["plan"]},
+        {"text": "loose", "symbols": ["!"]},
+        {"text": "loose", "shapes": [{"orig": "e2", "dest": "e4", "brush": "green"}]},
+        {"text": "x", "fen": FRENCH, "shapes": [{"orig": "e2", "dest": "e4", "brush": "pink"}]},
+        {"text": "x", "fen": FRENCH, "shapes": [{"orig": "e2", "dest": "e9", "brush": "red"}]},
+        {"text": "x", "game_id": 1, "ply": 3, "symbols": ["★"]},
+    ],
+)
+def test_a_note_that_cannot_be_one_is_a_422(api: TestClient, body: dict[str, Any]) -> None:
+    response = api.post("/notes", json=body)
+    assert response.status_code == 422, response.text
+    assert error_of(response) == "invalid_request"
+
+
+def test_notes_are_found_and_exported_by_symbol(api: TestClient, seeded: dict[str, int]) -> None:
+    anchor = {"game_id": seeded["game_id"], "ply": 5}
+    api.post("/notes", json={**anchor, "text": "one", "symbols": ["!"]})
+    both = api.post("/notes", json={**anchor, "text": "both", "symbols": ["!", "→"]}).json()
+
+    params = {"symbols": ["!", "→"]}
+    assert [note["id"] for note in api.get("/notes", params=params).json()] == [both["id"]]
+    pgn = api.get("/notes/export", params={**params, "format": "pgn"}).text
+    assert "Bb5 $1 $40 { both }" in pgn and "one" not in pgn
+
+    # Asked for by position, the words come without the verdict on this game's move.
+    here = api.get("/notes", params={"fen": both["fen"]}).json()
+    assert {note["text"]: note["symbols"] for note in here} == {"one": [], "both": []}
+
+
+def test_the_owners_own_symbols_are_replaced_whole(
+    api: TestClient, seeded: dict[str, int]
+) -> None:
+    pinned = ["□", "=", "∞", "⊕"]
+    assert api.get("/notes/symbols").json() == {"own": [], "pinned": pinned, "used": []}
+    own = [{"sign": "★", "meaning": "Pretty"}, {"sign": "TT", "meaning": "Trap"}]
+    assert api.put("/notes/symbols", json={"own": own}).json() == {
+        "own": own,
+        "pinned": pinned,
+        "used": [],
+    }
+
+    anchor = {"game_id": seeded["game_id"], "ply": 5}
+    api.post("/notes", json={**anchor, "symbols": ["★", "!"]})
+    api.post("/notes", json={**anchor, "symbols": ["★"]})
+    used = [{"symbol": "★", "notes": 2}, {"symbol": "!", "notes": 1}]
+    assert api.put("/notes/symbols", json={"own": own[1:]}).json() == {
+        "own": own[1:],
+        "pinned": pinned,
+        "used": used,
+    }
+
+    refused = api.put("/notes/symbols", json={"own": [{"sign": "!", "meaning": "Loud"}]})
+    assert refused.status_code == 422
+    unchanged = {"own": own[1:], "pinned": pinned, "used": used}
+    assert api.get("/notes/symbols").json() == unchanged
+
+    # A sign can be made and pinned at once, and pinning alone leaves the owner's list be.
+    both = api.put("/notes/symbols", json={"own": own, "pinned": ["★", "±"]}).json()
+    assert (both["own"], both["pinned"]) == (own, ["★", "±"])
+    alone = api.put("/notes/symbols", json={"pinned": []}).json()
+    assert (alone["own"], alone["pinned"]) == (own, [])
+    assert api.put("/notes/symbols", json={"pinned": ["??"]}).status_code == 422
 
 
 def test_complete_library_exports_as_a_pgn_download(api: TestClient) -> None:

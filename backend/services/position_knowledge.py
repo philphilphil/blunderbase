@@ -66,13 +66,16 @@ def position_knowledge(
 def _notes(session: Session, position: Position | None, epd: str) -> list[dict[str, Any]]:
     """Every note on the position, newest first, as every other surface renders a note.
 
+    Without symbols, and without the notes that are nothing else: they judge the move of the
+    game they were written in, and here only the position is shared.
+
     No position row means no note: writing a note on a position creates its row
     (`notes.save_note`), so the lookup is skipped rather than made to find nothing.
     """
     if position is None:
         return []
     found = notes_service.search_notes(session, fen=epd, limit=0)
-    return notes_service.note_payloads(session, found)
+    return notes_service.note_payloads(session, found, at_position=True)
 
 
 def _games(session: Session, position: Position | None, epd: str, limit: int) -> dict[str, Any]:

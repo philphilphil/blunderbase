@@ -81,6 +81,12 @@ export type BoardAction =
   | 'toggle-engine'
   | 'note'
   | 'game-note'
+  | 'mark-1'
+  | 'mark-2'
+  | 'mark-3'
+  | 'mark-4'
+  | 'mark-5'
+  | 'mark-6'
   | 'exit-line'
   | 'jump-back'
   | 'jump-forward'
@@ -347,6 +353,14 @@ export const BOARD_SHORTCUTS: BoardShortcut[] = [
     keys: ['⇧N'],
     label: msg`Write a note about the whole game`,
   },
+  // The six marks in the order the note box shows them (`QUICK_MARKS`). Digits and not the
+  // signs themselves: `?` raises this list on every screen, and has to keep doing it here.
+  { section: GAME, action: 'mark-1', press: ['1'], keys: ['1'], label: msg`Mark the move !` },
+  { section: GAME, action: 'mark-2', press: ['2'], keys: ['2'], label: msg`Mark the move !!` },
+  { section: GAME, action: 'mark-3', press: ['3'], keys: ['3'], label: msg`Mark the move !?` },
+  { section: GAME, action: 'mark-4', press: ['4'], keys: ['4'], label: msg`Mark the move ?!` },
+  { section: GAME, action: 'mark-5', press: ['5'], keys: ['5'], label: msg`Mark the move ?` },
+  { section: GAME, action: 'mark-6', press: ['6'], keys: ['6'], label: msg`Mark the move ??` },
   // One key for one dialog rather than a key per kind of run: what to stop at, how many
   // lines and which moves are choices, and a key cannot carry them.
   {

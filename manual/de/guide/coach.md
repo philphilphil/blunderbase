@@ -117,6 +117,10 @@ liest.
 Alle übrigen Werkzeuge gibt es immer, auch die des Bretts. **Fernschach** hat keine
 eigenen Werkzeuge: Eine Fernschachpartie liest dein Assistent wie jede andere Partie.
 
+Eine Notiz, die er mit `save_note` schreibt, kann wie deine [Symbole](game.md#symbols) und
+[Pfeile](game.md#arrows-and-circles) tragen, und `search_notes` findet Notizen nach Symbol. „Geh
+alle Züge durch, die ich diesen Monat mit `??` markiert habe“ funktioniert also.
+
 Auch deine [Sammlungen](collections.md) kennt er. `list_collections` nennt sie mit
 Partienzahl und Regel, `add_to_collection` und `remove_from_collection` legen Partien hinein
 und nehmen sie heraus, über den Namen der Sammlung oder ihre Nummer. `search_games`,

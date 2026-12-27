@@ -940,3 +940,54 @@ def test_a_changed_kind_rule_clears_the_folds_the_old_one_wrote(settings: Settin
     with engine.connect() as connection:
         [row] = connection.execute(text(f"SELECT {columns}, stat_worst_win_loss FROM games"))
     assert tuple(row) == ("{}", None, None, None, None, None)
+
+
+def test_notes_get_their_marks_and_stay_searchable_both_ways(settings: Settings) -> None:
+    """0041 changes the table the full-text triggers hang off, up and down: a rebuild would
+    drop them, and search would then answer from an index nothing updates."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0040_refold_error_kinds")
+    engine = get_engine(settings)
+    marks = {"symbols", "shapes"}
+
+    def write(note_id: int, body: str) -> None:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO notes (id, text, tags, created_at, updated_at, source) "
+                    "VALUES (:id, :text, '[]', :now, :now, 'web')"
+                ),
+                {"id": note_id, "text": body, "now": "2026-12-01 12:00:00"},
+            )
+
+    def matching(word: str) -> list[int]:
+        with engine.connect() as connection:
+            return list(
+                connection.execute(
+                    text(f"SELECT rowid FROM {NOTES_FTS} WHERE {NOTES_FTS} MATCH :word"),
+                    {"word": word},
+                ).scalars()
+            )
+
+    assert not marks & set(_columns(engine, "notes"))
+    write(1, "the Berlin wall")
+
+    command.upgrade(config, "head")
+    assert marks <= set(_columns(engine, "notes"))
+    with engine.begin() as connection:
+        assert connection.execute(text("SELECT symbols, shapes FROM notes")).all() == [
+            ("[]", "[]")
+        ]
+        connection.execute(text("UPDATE notes SET text = 'the Berlin endgame' WHERE id = 1"))
+    write(2, "")
+    write(3, "rook endings")
+    assert (matching("berlin"), matching("wall"), matching("endgame")) == ([1], [], [1])
+    assert matching("rook") == [3]
+
+    command.downgrade(config, "0040_refold_error_kinds")
+    assert not marks & set(_columns(engine, "notes"))
+    write(4, "rook lift")
+    with engine.begin() as connection:
+        connection.execute(text("DELETE FROM notes WHERE id = 1"))
+    assert (matching("berlin"), matching("rook")) == ([], [3, 4])

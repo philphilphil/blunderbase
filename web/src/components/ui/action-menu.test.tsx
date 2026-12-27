@@ -26,6 +26,19 @@ describe('ActionMenu', () => {
     expect(screen.getByRole('menuitem', { name: 'Export CSV' })).toHaveFocus()
   })
 
+  it('stays inside the window where its trigger is near the right edge', async () => {
+    const user = userEvent.setup()
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(230)
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(window.innerWidth - 100, 0, 34, 34))
+    render(<ActionMenu label="More" iconOnly items={items()} />)
+    await user.click(screen.getByRole('button', { name: 'More' }))
+    expect(screen.getByRole('menu')).toHaveStyle({ marginLeft: '-138px' })
+    width.mockRestore()
+    rect.mockRestore()
+  })
+
   it('walks the items with the arrows, skipping a disabled one, and runs the chosen', async () => {
     const user = userEvent.setup()
     const onPgn = vi.fn()

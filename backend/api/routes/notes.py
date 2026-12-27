@@ -12,10 +12,12 @@ from backend.api.deps import SessionDep, not_found, public_url
 from backend.api.schemas import (
     NoteCreate,
     NoteResponse,
+    NoteSymbols,
+    NoteSymbolsUpdate,
     NoteUpdate,
     TagCount,
 )
-from backend.services import note_links
+from backend.services import note_links, note_symbols
 from backend.services import notes as notes_service
 
 router = APIRouter(prefix="/notes", tags=["notes"])
@@ -31,6 +33,9 @@ def search_notes(
     session: SessionDep,
     query: Annotated[str | None, Query(description="free text over the note")] = None,
     tags: Annotated[list[str] | None, Query(description="notes carrying every tag")] = None,
+    symbols: Annotated[
+        list[str] | None, Query(description="notes carrying every symbol, e.g. `!` or `⩲`")
+    ] = None,
     since: datetime | None = None,
     until: datetime | None = None,
     game_id: int | None = None,
@@ -55,6 +60,7 @@ def search_notes(
         session,
         query=query,
         tags=tags,
+        symbols=symbols,
         since=since,
         until=until,
         game_id=game_id,
@@ -67,7 +73,7 @@ def search_notes(
         source=source,
         limit=limit,
     )
-    return _linked(request, session, found)
+    return _linked(request, session, found, at_position=bool(fen))
 
 
 @router.post(
@@ -85,6 +91,8 @@ def save_note(request: Request, session: SessionDep, body: NoteCreate) -> Any:
         line=body.line.model_dump() if body.line is not None else None,
         source=body.source,
         from_live=body.from_live,
+        symbols=body.symbols,
+        shapes=[shape.model_dump() for shape in body.shapes],
     )
     return _linked(request, session, [note])[0]
 
@@ -92,6 +100,25 @@ def save_note(request: Request, session: SessionDep, body: NoteCreate) -> Any:
 @router.get("/tags", response_model=list[TagCount], summary="Every tag in use")
 def list_tags(session: SessionDep) -> list[Any]:
     return notes_service.list_tags(session)
+
+
+@router.get("/symbols", response_model=NoteSymbols, summary="Your own symbols, and those in use")
+def get_symbols(session: SessionDep) -> Any:
+    return {
+        "own": note_symbols.own_symbols(session),
+        "pinned": note_symbols.pinned_symbols(session),
+        "used": notes_service.list_symbols(session),
+    }
+
+
+@router.put("/symbols", response_model=NoteSymbols, summary="Replace your own or pinned symbols")
+def put_symbols(session: SessionDep, body: NoteSymbolsUpdate) -> Any:
+    if body.own is not None:
+        note_symbols.set_own_symbols(session, [entry.model_dump() for entry in body.own])
+    if body.pinned is not None:
+        # After `own`, so that a sign can be added and pinned in one go.
+        note_symbols.set_pinned_symbols(session, body.pinned)
+    return get_symbols(session)
 
 
 @router.get(
@@ -105,6 +132,7 @@ def export_notes(
     format: Annotated[str, Query(description="md | pgn")] = "md",
     query: str | None = None,
     tags: Annotated[list[str] | None, Query()] = None,
+    symbols: Annotated[list[str] | None, Query()] = None,
     since: datetime | None = None,
     until: datetime | None = None,
     game_id: int | None = None,
@@ -119,7 +147,8 @@ def export_notes(
     """The notes the same filters would list, as a document to keep.
 
     Markdown for a person, PGN for a board program — the PGN carries every note as a
-    comment at the ply it is about, with kept variations as real PGN variations.
+    comment at the ply it is about, its symbols as NAGs and its drawing as `[%cal]`/`[%csl]`,
+    with kept variations as real PGN variations.
     """
     fmt = format.strip().casefold()
     if fmt not in notes_service.EXPORT_FORMATS:
@@ -131,6 +160,7 @@ def export_notes(
         session,
         query=query,
         tags=tags,
+        symbols=symbols,
         since=since,
         until=until,
         game_id=game_id,
@@ -164,7 +194,16 @@ def get_note(request: Request, session: SessionDep, note_id: int) -> Any:
 def update_note(
     request: Request, session: SessionDep, note_id: int, body: NoteUpdate
 ) -> Any:
-    note = notes_service.update_note(session, note_id, text=body.text, tags=body.tags)
+    note = notes_service.update_note(
+        session,
+        note_id,
+        text=body.text,
+        tags=body.tags,
+        symbols=body.symbols,
+        shapes=(
+            [shape.model_dump() for shape in body.shapes] if body.shapes is not None else None
+        ),
+    )
     return _linked(request, session, [note])[0]
 
 
@@ -175,7 +214,9 @@ def delete_note(session: SessionDep, note_id: int) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-def _linked(request: Request, session: Session, notes: list[Any]) -> list[dict[str, Any]]:
+def _linked(
+    request: Request, session: Session, notes: list[Any], *, at_position: bool = False
+) -> list[dict[str, Any]]:
     """The notes as payloads, each with its public link.
 
     Put on here rather than in `note_payload`, because that payload also goes to the coach
@@ -188,7 +229,7 @@ def _linked(request: Request, session: Session, notes: list[Any]) -> list[dict[s
     proxy does.
     """
     base = public_url(request)
-    payloads = notes_service.note_payloads(session, notes)
+    payloads = notes_service.note_payloads(session, notes, at_position=at_position)
     for payload, path in zip(payloads, note_links.share_paths(session, notes), strict=True):
         payload["share_url"] = f"{base}{path}" if path is not None else None
     return payloads
@@ -199,6 +240,7 @@ def _found(
     *,
     query: str | None,
     tags: list[str] | None,
+    symbols: list[str] | None,
     since: datetime | None,
     until: datetime | None,
     game_id: int | None,
@@ -216,6 +258,7 @@ def _found(
         session,
         query=query,
         tags=tags or (),
+        symbols=symbols or (),
         since=since,
         until=until,
         game_id=game_id,

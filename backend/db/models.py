@@ -793,6 +793,11 @@ class Note(Base):
     or — with `line_id` set — a half-move count on the same scale as the line's `base_ply`,
     so `ply == base_ply` is the branch point and `base_ply + k` is k moves into the line.
 
+    `text` may be empty, because `symbols` (the signs on the move, `services.note_symbols`)
+    or `shapes` (what was drawn on the board: `{orig, dest, brush}`, `dest` null for a
+    circle) are a note on their own. Symbols judge the move at `ply` and nothing else, so
+    they are read through `services.notes.symbols_of` rather than off the row.
+
     `source` is who wrote it, which is worth keeping because the three surfaces mean
     different things by a note; see `db.enums.NoteSource`.
     """
@@ -806,6 +811,12 @@ class Note(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     tags: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    symbols: Mapped[list[str]] = mapped_column(
+        JSON, nullable=False, default=list, server_default="[]"
+    )
+    shapes: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, nullable=False, default=list, server_default="[]"
+    )
     game_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("games.id", ondelete="CASCADE"))
     position_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("positions.id"))
     # SET NULL rather than CASCADE: unpinning a line must not silently take the thinking

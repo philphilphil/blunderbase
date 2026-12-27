@@ -8,6 +8,7 @@ import {
   gameHref,
   gameLabel,
   gameNoteLink,
+  hasMarks,
   lineText,
   noteHref,
   notesPageLink,
@@ -16,6 +17,7 @@ import {
   originLabel,
   reachLabel,
   scopeOf,
+  wordless,
 } from './presentation'
 
 function note(over: Partial<NoteResponse> & { id: number }): NoteResponse {
@@ -168,6 +170,27 @@ describe('gameLabel and oneLine', () => {
     expect(oneLine(note({ id: 1, text: 'first line\nsecond line' }))).toBe('first line')
     expect(oneLine(note({ id: 2, text: 'abcdef' }), 4)).toBe('abc…')
     expect(oneLine(note({ id: 3, text: '   ' }))).toBe('note')
+  })
+})
+
+describe('a note without words', () => {
+  const shapes = [{ orig: 'e2', dest: 'e4', brush: 'green' as const }]
+
+  it('is something while it has a sign or a drawing', () => {
+    expect(hasMarks(note({ id: 1 }))).toBe(false)
+    expect(hasMarks(note({ id: 1, symbols: [], shapes: [] }))).toBe(false)
+    expect(hasMarks(note({ id: 1, symbols: ['!'] }))).toBe(true)
+    expect(hasMarks(note({ id: 1, shapes }))).toBe(true)
+  })
+
+  it('reads as its signs with their meaning, then what was drawn', () => {
+    const own = [{ sign: '★', meaning: 'Study this' }]
+    const marked = note({ id: 1, text: '', symbols: ['??', '★'], shapes })
+    expect(wordless(marked, own)).toBe('?? Blunder, ★ Study this · 1 arrow')
+    expect(oneLine(marked, 80, own)).toBe('?? Blunder, ★ Study this · 1 arrow')
+    // Without the owner's table, their sign stands alone rather than twice.
+    expect(wordless(note({ id: 2, text: '', symbols: ['★'] }))).toBe('★')
+    expect(wordless(note({ id: 3, text: '' }))).toBeNull()
   })
 })
 

@@ -67,6 +67,7 @@ import type {
   NoteCreate,
   NoteExportFormat,
   NoteResponse,
+  NoteSymbols,
   NoteUpdate,
   ReferenceSource,
   RepertoireLineCreate,
@@ -1743,6 +1744,49 @@ export function useNote(id: number, options?: Options<Awaited<ReturnType<typeof 
 
 export function useNoteTags(options?: Options<Awaited<ReturnType<typeof api.listTags>>>) {
   return useQuery({ queryKey: queryKeys.noteTags(), queryFn: api.listTags, ...options })
+}
+
+/** The owner's own symbols and the ones in use. Every note write refreshes it with the notes. */
+export function useNoteSymbols(
+  options?: Options<Awaited<ReturnType<typeof api.getNoteSymbols>>>,
+) {
+  return useQuery({
+    queryKey: queryKeys.noteSymbols(),
+    queryFn: api.getNoteSymbols,
+    ...options,
+  })
+}
+
+/**
+ * Save the owner's own symbols or the pinned ones. It shows at once: pins are pressed one after
+ * another, and each press sends the whole list, which has to include the one before it.
+ */
+export function useSaveNoteSymbols() {
+  const client = useQueryClient()
+  const mutationKey = ['save-note-symbols']
+  return useMutation({
+    mutationKey,
+    // One after another, so that the last press is also the last to be stored.
+    scope: { id: 'note-symbols' },
+    mutationFn: api.saveNoteSymbols,
+    onMutate: async (change) => {
+      await client.cancelQueries({ queryKey: queryKeys.noteSymbols() })
+      // Pins only. A sign of the owner's own is there once the server has taken it.
+      if (change.pinned && !change.own) {
+        client.setQueryData<NoteSymbols>(
+          queryKeys.noteSymbols(),
+          (held) => held && { ...held, pinned: change.pinned! },
+        )
+      }
+    },
+    onSuccess: (saved) => {
+      // An answer from before a later press would take that press back for a moment.
+      if (client.isMutating({ mutationKey }) === 1) {
+        client.setQueryData(queryKeys.noteSymbols(), saved)
+      }
+    },
+    onError: () => client.invalidateQueries({ queryKey: queryKeys.noteSymbols() }),
+  })
 }
 
 /**

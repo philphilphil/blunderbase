@@ -109,6 +109,10 @@ request, with no restart; it may need to reconnect before it reads the new list.
 Every other tool is always offered, including the Board's. **Correspondence** has no
 tools of its own: your assistant reads a correspondence game like any other game.
 
+A note it writes with `save_note` can carry [symbols](game.md#symbols) and
+[arrows](game.md#arrows-and-circles) like yours, and `search_notes` finds notes by symbol, so
+"go through every move I marked `??` this month" works.
+
 It knows your [collections](collections.md). `list_collections` names them with their
 counts and rules, and `add_to_collection` and `remove_from_collection` put games in and take
 them out, by the collection's name or its number. `search_games`, `get_last_games`,

@@ -101,6 +101,10 @@ NOTE_TEXTS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Good candidate for a spaced-repetition position.", ("training", "review")),
     ("Build a small repertoire note around this move order.", ("opening", "repertoire")),
 )
+# Which of them, by index, mark the mistake they are about, and which shows the better move
+# as an arrow: enough for the demo to have both, few enough that they still stand out.
+NOTE_SYMBOLS: dict[int, tuple[str, ...]] = {0: ("?",), 5: ("?", "⊕")}
+NOTE_WITH_ARROW = 2
 
 
 class DemoDataError(RuntimeError):
@@ -638,13 +642,22 @@ def _notes(session: Session, games: list[Game], anchor: date) -> int:
         game = games[(index * 7) % len(games)]
         card = games_service.build_card(session, game)
         moments = card.get("worst_moments") or []
-        ply = int(moments[index % len(moments)]["ply"]) if moments else min(12, game.ply_count)
+        moment = moments[index % len(moments)] if moments else {}
+        ply = int(moment["ply"]) if moment else min(12, game.ply_count)
+        symbols = NOTE_SYMBOLS.get(index, ()) if moment else ()
+        better = moment.get("best_move_uci") if index == NOTE_WITH_ARROW else None
         note = notes_service.save_note(
             session,
             text_body,
             tags,
             game_id=game.id,
-            ply=ply,
+            # A moment's ply is the board the mistake was made on, which is where the better
+            # move is drawn; the mistake itself, which a symbol judges, is one further.
+            ply=ply + 1 if symbols else ply,
+            symbols=symbols,
+            shapes=(
+                [{"orig": better[:2], "dest": better[2:4], "brush": "green"}] if better else ()
+            ),
             source=NoteSource.MCP if index % 3 == 0 else NoteSource.WEB,
         )
         note.created_at = datetime.combine(

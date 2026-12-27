@@ -51,6 +51,11 @@ export interface GameNote extends NoteResponse {
   /** `line` where the note is pinned to a kept variation off this game. */
   scope?: 'game' | 'position' | 'line'
   /**
+   * Written on a move the game does not have at its `ply`: on a variation since unpinned, or
+   * on a correspondence move since taken back.
+   */
+  stray?: boolean
+  /**
    * The half-move **count** the note is about — `0` the starting position, `n` the position
    * after `n` half-moves, `line.base_ply + k` on a line note. For a position note the
    * backend fills in the first count of this game that reached the noted position. See
@@ -946,6 +951,21 @@ export function engineLines(
 export function candidateMoves(candidate: EngineLine): string[] {
   if (Array.isArray(candidate.pv) && candidate.pv.length > 0) return candidate.pv
   return candidate.move_uci ? [candidate.move_uci] : []
+}
+
+/**
+ * How many of a line's first moves are the ones the game went on with. It branches off only
+ * after them: `16.gxh3 Nxe3` in a game that went `16.gxh3 Rh8` is an alternative to 16…Rh8.
+ * None where the line never leaves the game, which leaves it to be read as it was played.
+ */
+export function sharedMoves(
+  gameSan: (ply: number) => string | null | undefined,
+  base: number,
+  sans: readonly string[],
+): number {
+  let shared = 0
+  while (shared < sans.length && gameSan(base + shared) === sans[shared]) shared += 1
+  return shared === sans.length ? 0 : shared
 }
 
 /** Two UCI moves, promotion suffix and all, naming the same move. */

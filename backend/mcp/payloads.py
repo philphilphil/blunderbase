@@ -42,6 +42,9 @@ GAME_FIELDS = (
 # bytes saying nothing.
 NOTABLE = frozenset({"inaccuracy", "mistake", "blunder"})
 
+# What only some notes have, left out of a row where it is empty or false.
+NOTE_MARKS = frozenset({"symbols", "shapes", "stray"})
+
 # Keys whose value is a moment in time, wherever they turn up. Shortening them here means
 # a payload passed straight through from a service still goes out to the minute.
 STAMP_KEYS = frozenset(
@@ -253,7 +256,17 @@ def note_row(note: Mapping[str, Any]) -> dict[str, Any]:
     row["created_at"] = stamp(note.get("created_at"))
     updated = stamp(note.get("updated_at"))
     row["updated_at"] = updated if updated != row["created_at"] else None
-    return row
+    return _without_empty_marks(row)
+
+
+def line_row(line: Mapping[str, Any]) -> dict[str, Any]:
+    """A kept variation, its notes without the empty lists most of them would carry."""
+    return {**line, "notes": [_without_empty_marks(note) for note in line.get("notes") or ()]}
+
+
+def _without_empty_marks(note: Mapping[str, Any]) -> dict[str, Any]:
+    """`NOTE_MARKS` only where there are some: most notes are words alone, on their move."""
+    return {key: value for key, value in note.items() if value or key not in NOTE_MARKS}
 
 
 def _round(value: Any, digits: int) -> Any:

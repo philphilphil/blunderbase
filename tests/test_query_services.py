@@ -1678,6 +1678,7 @@ def test_a_continuation_carries_the_owners_note_on_where_it_leads(library: Libra
     assert keyed["e2e4"]["note"] == {
         "id": newer.id,
         "text": "stop playing the Italian on autopilot",
+        "shapes": [],
     }
     assert older.id != newer.id
 
@@ -3293,7 +3294,8 @@ def test_a_page_of_notes_counts_every_position_in_one_query(library: Library) ->
     with counting_statements(session) as statements:
         payloads = notes.note_payloads(session, found)
 
-    assert sum(1 for statement in statements if "game_positions" in statement) == 1
+    # One for how many games reach the positions, one for which notes are strays.
+    assert sum(1 for statement in statements if "game_positions" in statement) == 2
     # And the batch says what the single-note payload says, note for note.
     assert [payload["position_games"] for payload in payloads] == [
         notes.note_payload(session, note)["position_games"] for note in found

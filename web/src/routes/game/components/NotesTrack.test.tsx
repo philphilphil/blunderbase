@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { queryKeys } from '@/lib/api/keys'
+
 import {
   BOOK_RATINGS_KEY,
   BOOK_SOURCE_KEY,
@@ -65,20 +67,18 @@ const NOTES: NoteRow[] = [
   }),
 ]
 
-const composer = <div data-testid="composer-stub">composer</div>
-
 function renderTrack(props: Partial<Parameters<typeof NotesTrack>[0]> = {}) {
   // A client even for the owner's own book: the tab's count asks the masters or Lichess
   // book through the same query the Book tab reads, and that hook needs one to exist.
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  client.setQueryDefaults(queryKeys.noteSymbols(), { staleTime: Infinity })
+  client.setQueryData(queryKeys.noteSymbols(), { own: [], used: [] })
   return render(
     <NotesTrack
       book={BOOK}
       bookPly={4}
       notes={NOTES}
-      onSelectNote={vi.fn()}
-      composer={composer}
-      {...props}
+      onSelectNote={vi.fn()}      {...props}
     />,
     // A note from another game links to it.
     {
@@ -173,45 +173,55 @@ describe('NotesTrack', () => {
     expect(screen.getByRole('tab', { name: /^Book/ })).toHaveAttribute('aria-selected', 'true')
   })
 
-  it('keeps the composer outside the tabs, and does not move it when they switch', () => {
-    renderTrack()
+  it('shows the signs after the label, and counts what was drawn under the words', () => {
+    renderTrack({
+      notes: [
+        row({
+          note: {
+            ...note(1, 'The king was the target.'),
+            symbols: ['?', '→'],
+            shapes: [
+              { orig: 'b6', dest: 'c5', brush: 'red' },
+              { orig: 'b6', dest: 'b2', brush: 'red' },
+              { orig: 'g1', dest: null, brush: 'green' },
+            ],
+          },
+          context: '18…Qb6',
+        }),
+      ],
+    })
 
-    const before = screen.getByTestId('composer-stub')
-    expect(screen.getByRole('tabpanel')).not.toContainElement(before)
-    expect(screen.getByTestId('composer-slot')).toContainElement(before)
-
-    fireEvent.click(screen.getByRole('tab', { name: /^Book/ }))
-
-    // The very same DOM node, still in the same slot: a box being typed into cannot be
-    // remounted or reflowed by a tab above it.
-    expect(screen.getByTestId('composer-stub')).toBe(before)
-    expect(screen.getByRole('tabpanel')).not.toContainElement(before)
+    const button = within(screen.getByTestId('game-notes')).getByRole('button')
+    expect(button).toHaveTextContent('18…Qb6 ?→The king was the target.2 arrows, 1 circle')
+    // The label's column is two signs wide, so a move with many has to wrap in it.
+    expect(screen.getByRole('img', { name: 'Mistake, Attack' })).toHaveClass('flex-wrap', 'max-w-full')
   })
 
-  it('reserves only the one-line height, and lets the composer grow over the pane', () => {
-    renderTrack()
+  it('says what a note without words holds, instead of an empty line', () => {
+    renderTrack({
+      notes: [
+        row({
+          note: {
+            ...note(1, ''),
+            symbols: ['!'],
+            shapes: [{ orig: 'e2', dest: 'e4', brush: 'green' }],
+          },
+          context: '1.e4',
+        }),
+        row({ note: { ...note(2, ''), symbols: ['!', '⇆'] }, context: '2.c4' }),
+      ],
+    })
 
-    // jsdom lays nothing out, so what is checked is the arrangement that makes the overlay:
-    // a slot in the flow at the resting height, and inside it a layer pinned to the floor
-    // and positioned against the *track* — the section is the positioned ancestor, the slot
-    // is not — with the pane carrying the scroll room the open box needs.
-    const slot = screen.getByTestId('composer-slot')
-    const layer = screen.getByTestId('composer-layer')
-    expect(slot).toHaveClass('flex-none', 'h-[2.875rem]')
-    expect(slot).not.toHaveClass('relative')
-    expect(screen.getByTestId('notes-track')).toHaveClass('relative', 'group/dock')
-    expect(layer).toHaveClass('absolute', 'bottom-2', 'max-h-[calc(100%-3rem)]')
-    expect(layer).toHaveAttribute('data-composer-layer')
-    expect(layer).toContainElement(screen.getByTestId('composer-stub'))
-    expect(screen.getByRole('tabpanel').className).toMatch(/dock:pb-\[5\.75rem\]/)
+    const [drawn, signed] = within(screen.getByTestId('game-notes')).getAllByRole('button')
+    expect(within(drawn!).getByText('1 arrow')).toHaveClass('text-dim')
+    // Only signs: they are by the label, so the line says what they mean.
+    expect(within(signed!).getByText('Good move, Counterplay')).toHaveClass('text-dim')
   })
 
-  it('has no composer slot where the page docks the composer elsewhere', () => {
-    // The desktop: the composer is under the move table, and this track keeps its height.
-    renderTrack({ composer: undefined })
-    expect(screen.queryByTestId('composer-slot')).not.toBeInTheDocument()
-    expect(screen.getByTestId('notes-track')).not.toHaveClass('relative')
-    expect(screen.getByRole('tabpanel').className).not.toMatch(/dock:pb-/)
+  it('draws no signs and no count on a plain note', () => {
+    renderTrack()
+    expect(screen.queryByTestId('symbol-marks')).not.toBeInTheDocument()
+    expect(screen.queryByText(/arrow|circle/)).not.toBeInTheDocument()
   })
 
   it('says why there are no notes where the page says why', () => {
@@ -228,9 +238,7 @@ describe('NotesTrack', () => {
         book={book}
         bookPly={4}
         notes={NOTES}
-        onSelectNote={vi.fn()}
-        composer={composer}
-      />
+        onSelectNote={vi.fn()}      />
     )
 
     // The open tab is the reader's, not the position's: it does not flip to Notes when the
@@ -357,9 +365,7 @@ describe('NotesTrack', () => {
         notes={NOTES}
         onSelectNote={vi.fn()}
         onWriteGameNote={onWriteGameNote}
-        gameNoteActive
-        composer={composer}
-      />,
+        gameNoteActive      />,
     )
     expect(screen.getAllByRole('button')[0]).toBe(screen.getByTestId('game-note-stub'))
     expect(screen.getByTestId('game-note-stub')).toHaveClass('bg-row-active')
@@ -371,9 +377,7 @@ describe('NotesTrack', () => {
         bookPly={4}
         notes={[own, ...NOTES]}
         onSelectNote={vi.fn()}
-        onWriteGameNote={onWriteGameNote}
-        composer={composer}
-      />,
+        onWriteGameNote={onWriteGameNote}      />,
     )
     expect(screen.queryByTestId('game-note-stub')).not.toBeInTheDocument()
   })
@@ -397,9 +401,7 @@ describe('NotesTrack', () => {
           }),
         ]}
         onSelectNote={vi.fn()}
-        originState={{ from: '/games/14?ply=11', label: 'phib — Hubert2001' }}
-        composer={composer}
-      />
+        originState={{ from: '/games/14?ply=11', label: 'phib — Hubert2001' }}      />
     )
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -490,9 +492,7 @@ describe('NotesTrack book source', () => {
             bookPly={4}
             fen={fen}
             notes={NOTES}
-            onSelectNote={vi.fn()}
-            composer={composer}
-            tab={tab}
+            onSelectNote={vi.fn()}            tab={tab}
           />
         </MemoryRouter>
       </QueryClientProvider>

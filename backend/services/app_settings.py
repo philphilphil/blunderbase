@@ -5,9 +5,9 @@ boot (`backend/config.py`). These are not: they are the ones a person changes wh
 app is running and expects to take effect on the next thing they click, so they live in
 the database and are read where they are used rather than cached in the process.
 
-There are twenty-five of them, in nine groups, plus five rows that are not settings at all
-(`queue_paused`, `tour_seen`, `engine_discovery_done`, `game_columns` and `note_link_secret`,
-at the bottom).
+There are twenty-five of them, in nine groups, plus seven rows that are not settings at all
+(`queue_paused`, `tour_seen`, `engine_discovery_done`, `game_columns`, `note_symbols`,
+`note_symbol_pins` and `note_link_secret`, at the bottom).
 
 **The Maia levels.** The ratings every Maia question is asked at — the ratings the owner
 is playing towards and the ones they want to contrast with, not the one they have. Batch
@@ -149,6 +149,12 @@ choice that had not been made. Only the shape is checked here — which ids exis
 app's column list, and an id this build does not know is kept in its place, so a tab left
 open across an upgrade cannot lose a newer column's position by saving.
 
+**The owner's own note symbols** — `note_symbols`, a list of `{sign, meaning}` beside the
+signs every chess book shares. Outside `SETTINGS` and outside `replace` for the reason
+`game_columns` is, and stored here because it is one short list the owner arranges as a
+whole. What a sign may be is `services.note_symbols`'s to say; this only keeps the row.
+`note_symbol_pins` beside it is which signs stand on the note box itself, as a list of them.
+
 **What signs the links to notes** — `note_link_secret`, a random value written the first
 time a public link is made (`services.note_links`). A credential like the Lichess token:
 outside `SETTINGS` and outside `replace`, so saving the settings cannot invalidate every
@@ -280,6 +286,12 @@ ENGINE_DISCOVERY_DONE = "engine_discovery_done"
 # `replace` rewrites every key it knows, so a member would be wiped by the next save of the
 # Analysis pass page; and it is a list of names, not a number with a clamp.
 GAME_COLUMNS = "game_columns"
+# The owner's own signs for notes: `[{"sign": "★", "meaning": "..."}]`. Outside `SETTINGS`
+# for the reason the columns are; checked by `services.note_symbols`, which owns the rules.
+NOTE_SYMBOLS = "note_symbols"
+# The signs pinned to the note box: `["□", "★"]`. A row of its own, because an empty list means
+# "none" and has to be told from never having chosen, which no row at all means.
+NOTE_SYMBOL_PINS = "note_symbol_pins"
 # The key every public note link is signed with (`services.note_links`). Outside `SETTINGS`
 # for the reason the Lichess token is — a credential, never answered to anybody — and
 # because a save that cleared it would break every link already sent.
@@ -881,6 +893,57 @@ def set_game_columns(session: Session, value: Mapping[str, object] | None) -> di
         )
     session.commit()
     return get_game_columns(session)
+
+
+def get_note_symbols(session: Session) -> list[object]:
+    """The owner's own note symbols as the row holds them, unchecked; empty without a row.
+
+    `services.note_symbols.own_symbols` is the one to call: it knows what an entry may be.
+    The column rather than the row, for the reason `get_note_link_secret` gives.
+    """
+    value = session.scalar(select(AppSetting.value).where(AppSetting.key == NOTE_SYMBOLS))
+    return value if isinstance(value, list) else []
+
+
+def set_note_symbols(session: Session, value: list[dict[str, str]]) -> None:
+    """Store the owner's own note symbols, already checked. An empty list deletes the row.
+
+    One upsert, for the reason `set_game_columns` gives.
+    """
+    if not value:
+        session.execute(delete(AppSetting).where(AppSetting.key == NOTE_SYMBOLS))
+    else:
+        session.execute(
+            sqlite_insert(AppSetting)
+            .values(key=NOTE_SYMBOLS, value=value, updated_at=utcnow())
+            .on_conflict_do_update(
+                index_elements=[AppSetting.key],
+                set_={"value": value, "updated_at": utcnow()},
+            )
+        )
+    session.commit()
+
+
+def get_note_symbol_pins(session: Session) -> list[object] | None:
+    """The signs pinned to the note box, unchecked, or None where nobody has chosen any.
+
+    `services.note_symbols.pinned_symbols` is the one to call, as above.
+    """
+    value = session.scalar(select(AppSetting.value).where(AppSetting.key == NOTE_SYMBOL_PINS))
+    return value if isinstance(value, list) else None
+
+
+def set_note_symbol_pins(session: Session, value: list[str]) -> None:
+    """Store the pinned signs, already checked. An empty list is kept: it is a choice too."""
+    session.execute(
+        sqlite_insert(AppSetting)
+        .values(key=NOTE_SYMBOL_PINS, value=value, updated_at=utcnow())
+        .on_conflict_do_update(
+            index_elements=[AppSetting.key],
+            set_={"value": value, "updated_at": utcnow()},
+        )
+    )
+    session.commit()
 
 
 # 32 random bytes as `token_urlsafe` spells them. A row holding anything shorter was not

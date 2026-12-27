@@ -77,6 +77,7 @@ from backend.services import app_settings as app_settings_service
 from backend.services import events as events_service
 from backend.services import games as games_service
 from backend.services import import_service
+from backend.services import notes as notes_service
 from backend.services.explorer import normalize_fen
 
 logger = logging.getLogger(__name__)
@@ -3305,14 +3306,15 @@ def _note_counts(session: Session, epds: set[str]) -> dict[str, int]:
     node's `epd` is — the rule `notes.search_notes(fen=…)` reads by — so one grouped query
     answers for the whole tree. The tree draws a mark on a move that has notes, because a
     remark written weeks ago about a position is exactly what the player walking back into
-    it has forgotten.
+    it has forgotten. A note that is only symbols is not counted, because the pane beside
+    the tree does not list it (`notes.says_something_anywhere`).
     """
     if not epds:
         return {}
     rows = session.execute(
         select(Position.fen, func.count(Note.id))
         .join(Note, Note.position_id == Position.id)
-        .where(Position.fen.in_(sorted(epds)))
+        .where(Position.fen.in_(sorted(epds)), notes_service.says_something_anywhere())
         .group_by(Position.fen)
     ).all()
     return {fen: int(count) for fen, count in rows}

@@ -173,6 +173,7 @@ def test_demo_answers_every_read_to_a_stranger(demo: TestClient) -> None:
         "/stats/dimensions",
         "/explorer",
         "/notes",
+        "/notes/symbols",
         "/settings",
         "/settings/game-columns",
     ):
@@ -186,6 +187,7 @@ def test_demo_answers_every_read_to_a_stranger(demo: TestClient) -> None:
     ("method", "path", "body"),
     [
         ("POST", "/notes", {"text": "a stranger's note"}),
+        ("PUT", "/notes/symbols", {"own": []}),
         ("PUT", "/settings", {}),
         ("PUT", "/settings/game-columns", {"order": ["date"], "hidden": []}),
         ("POST", "/games/delete-all", {}),

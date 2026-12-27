@@ -16,8 +16,9 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { useNoteTags } from '@/lib/api/queries'
+import { useNoteSymbols, useNoteTags } from '@/lib/api/queries'
 import { NOTE_SCOPES, NOTE_SOURCES } from '@/lib/api/types'
+import { symbolMeaning } from '@/lib/chess/noteSymbols'
 import { presetOf, presetStart } from '@/lib/days'
 import { DATE_PANEL_WIDTH, DateRangePanel } from '@/routes/games/components/DateRangePanel'
 import { DebouncedInput } from '@/routes/games/components/FilterBar'
@@ -38,6 +39,7 @@ import {
   prune,
   SCOPE_LABELS,
   SOURCE_LABELS,
+  toggleSymbolFilter,
   toggleTag,
   type NoteFilterGroup,
   type NoteFilters,
@@ -53,6 +55,10 @@ export interface NoteFilterBarProps {
 export function NoteFilterBar({ filters, onChange, className }: NoteFilterBarProps) {
   const { t, i18n } = useLingui()
   const active = filterCount(filters)
+  // No signs anywhere is nothing to narrow by; one filtered by keeps its chip to be undone.
+  const symbols = useNoteSymbols()
+  const signed = Boolean(symbols.data?.used.length || filters.symbols?.length)
+  const groups = NOTE_FILTER_GROUPS.filter((group) => group !== 'symbols' || signed)
   const patch = (next: Partial<NoteFilters>) => onChange(prune({ ...filters, ...next }))
 
   return (
@@ -70,7 +76,7 @@ export function NoteFilterBar({ filters, onChange, className }: NoteFilterBarPro
         wrapperClassName="order-last ml-auto max-w-[11rem] min-w-[8rem] flex-1 basis-[8rem] max-md:order-first max-md:ml-0 max-md:max-w-none max-md:basis-full"
       />
 
-      {NOTE_FILTER_GROUPS.map((group) => (
+      {groups.map((group) => (
         <FilterPopover
           key={group}
           label={i18n._(GROUP_LABELS[group])}
@@ -117,6 +123,9 @@ function GroupPanel({
   switch (group) {
     case 'tags':
       return <TagPanel filters={filters} onChange={onChange} />
+
+    case 'symbols':
+      return <SymbolPanel filters={filters} onChange={onChange} />
 
     case 'scope':
       return (
@@ -251,6 +260,56 @@ function resolve<T extends string>(
   const out = {} as Record<T, string>
   for (const key of Object.keys(labels) as T[]) out[key] = i18n._(labels[key])
   return out
+}
+
+/**
+ * Every sign in use, with what it means and its count, as the tags' checklist. A sign the
+ * address asks for that no note carries is listed too, or it could not be switched off.
+ */
+function SymbolPanel({
+  filters,
+  onChange,
+}: {
+  filters: NoteFilters
+  onChange: (next: NoteFilters) => void
+}) {
+  const symbols = useNoteSymbols()
+  const chosen = filters.symbols ?? []
+  const used = symbols.data?.used ?? []
+  const rows = [
+    ...used,
+    ...chosen
+      .filter((sign) => !used.some((row) => row.symbol === sign))
+      .map((sign) => ({ symbol: sign, notes: 0 })),
+  ]
+
+  return (
+    <>
+      <PopoverLabel>
+        <Trans>Carrying every symbol</Trans>
+      </PopoverLabel>
+      <div className="flex max-h-[13rem] flex-col gap-0.5 overflow-y-auto">
+        {rows.map((row) => (
+          <Button
+            key={row.symbol}
+            variant="ghost"
+            size="sm"
+            aria-pressed={chosen.includes(row.symbol)}
+            onClick={() => onChange(toggleSymbolFilter(filters, row.symbol))}
+            className="justify-start gap-2 px-1.5 font-normal"
+          >
+            <span className="min-w-[2.5ch] flex-none text-left font-mono font-semibold text-accent-teal">
+              {row.symbol}
+            </span>
+            <span className="flex-1 truncate text-left">
+              {symbolMeaning(row.symbol, symbols.data?.own)}
+            </span>
+            <span className="font-mono text-meta tabular text-dim-2">{row.notes}</span>
+          </Button>
+        ))}
+      </div>
+    </>
+  )
 }
 
 /** Every tag in use, with its count, as a checklist. */

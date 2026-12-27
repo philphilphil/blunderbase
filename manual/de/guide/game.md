@@ -16,7 +16,7 @@ Hinweise und die Tastatur zum Tippen eines Zuges, jedes hervorgehoben, solange e
 und zuletzt, hinter einem dünnen Strich, die Bretteinstellungen; ihr **⌄** sagt, dass sie
 ein Fenster öffnen. Die Zeile mit deinem eigenen Namen, unter dem Brett, trägt, wo du in der
 Partie stehst und was die Stellung wert ist. Die Zeile darunter ist das, was du mit der
-Partie machst – **Notiz**, **Üben …** –, und ganz rechts stehen zwei Gruppen
+Partie machst – **Kommentieren**, **Üben …** –, und ganz rechts stehen zwei Gruppen
 zusammenhängender Schaltflächen: **⏮ ◀ ▶ ⏭** gehen durch die Partie, **‹⚐ ⚐›** springen zum
 vorigen und nächsten markierten Zug. Eine Schaltfläche, die nirgends hinführt (⏮ am
 Anfang), verliert ihre Fläche und sagt dir, warum, wenn du auf sie zeigst. Was eine Partie
@@ -64,11 +64,17 @@ Rand jeder Zelle die Uhr, wie sie nach diesem Zug stand – unter 20 Sekunden in
 Zug, auf dem das Brett steht, füllt seine Zelle blau, und die Nummer seiner Zeile wird
 ebenfalls blau.
 
+**Zeit | Eval** in der Titelleiste der Spalte zeigt statt der Uhr die Bewertung nach jedem Zug.
+Die Wahl gilt auch für die nächste Partie. Auf dem Handy findest du sie hinter dem **⋯** unter
+dem Brett. Es gibt sie, sobald die Partie analysiert ist, aber nicht, solange die Engine
+ausgeblendet ist, du Fehler verbesserst oder eine Übungspartie spielst.
+
 Die Zugspalte kennzeichnet Züge mit `??`, `?`, `?!` oder `!` und färbt die betroffenen
 Züge ein. Von einem zum nächsten kommst du mit ↑ und ↓ oder den Schaltflächen unter dem
 Brett, oder mit einem Klick auf eine Markierung im Bewertungsverlauf; auf dem Handy listet
 sie außerdem der Reiter **Bewertung**, ihre Zahl steht auf dem Reiter. Wann ein Zug welche
-Markierung bekommt, steht unter [Analyse](analysis.md). Die Titelleiste der Spalte,
+Markierung bekommt, steht unter [Analyse](analysis.md). Ein Zeichen, das [du selbst](#symbols)
+einem Zug gibst, ersetzt das der Engine. Die Titelleiste der Spalte,
 **Züge**, nennt die Zahl der Halbzüge und trägt ganz rechts **PGN kopieren** (das
 Kopiersymbol, oder `C`): Es legt die ganze Partie als PGN in die
 Zwischenablage, und das Symbol wird zum Haken, sobald das geklappt hat.
@@ -141,8 +147,14 @@ einzurichten; siehe [Engines](../operate/engines.md#the-engine-in-your-browser).
 ## Einen eigenen Zug ausprobieren { #try-a-move-of-your-own }
 
 Spiel einen Zug auf dem Brett, und du bist in einer Variante; `Esc` bringt dich zur Partie
-zurück. **Diese Variante anheften** speichert sie mit der Partie, sodass sie beim nächsten
-Mal wieder da ist und im PGN-Export steht.
+zurück. In der Zugliste steht sie unter dem Zug, den sie ersetzt: Was du statt `21.Sh2`
+probierst, steht unter `21.Sh2`, und du siehst es, solange du auf diesem Zug bist. **Diese
+Variante anheften** speichert sie mit der Partie: Dann steht sie immer in der Liste, ist beim
+nächsten Mal wieder da und kommt mit in den PGN-Export.
+
+Stehst du auf einer Ungenauigkeit, einem Fehler oder einem Patzer, zeigt die Liste darunter die
+bessere Variante der Engine mit ihrer Bewertung. Ein Klick auf einen ihrer Züge bringt ihn aufs
+Brett, ohne dass du vorher einen Zug zurückgehen musst.
 
 Du kannst die Züge auch tippen. `M`, oder die Tastatur-Schaltfläche neben **Hinweise** über
 dem Brett, öffnet ein kleines Feld in der Zeile darunter: Tipp `Sf3`, `exd5`, `O-O` oder `e8=D` – oder
@@ -156,7 +168,7 @@ die Partie.
 
 ## Die eigenen Fehler verbessern { #retry-your-mistakes }
 
-**Fehler verbessern** über der Zugliste, oder `R`, führt dich nacheinander zu jedem Fehler und
+**Fehler verbessern** unter dem Brett, oder `R`, führt dich nacheinander zu jedem Fehler und
 jedem groben Patzer zurück, der dir in dieser Partie unterlaufen ist, und fragt nach etwas
 Besserem. Auf dem Telefon steht die Schaltfläche in der Leiste unter dem Brett. Das geht bei
 jeder analysierten Partie, in der du selbst gespielt hast, ob die Engine ausgeblendet ist oder
@@ -169,6 +181,14 @@ Fehlern und groben Patzern oder nur nach den groben Patzern. Die Wahl gilt in di
 auch für die nächste Partie. Du kannst sie mitten in der Runde ändern; was du schon gelöst hast,
 bleibt gelöst. Hat eine Partie Fehler, aber keinen groben Patzer, sagt die Leiste das und bietet
 dir für diese eine Partie die Fehler an.
+
+Schalte in der Leiste **Notizen** ein, um beim Durchgehen deiner Fehler mitzuschreiben. Das
+[Notizfeld](#write-a-note) steht dann unter den Zügen (auf dem Handy unter der Leiste), beim
+Zug, den du gespielt hast, und
+zeigt, was du dazu schon geschrieben hast. Ist die Aufgabe beantwortet, wählst du mit **Dein
+Zug** und **Besser** über dem Text, über welchen der beiden Züge du schreibst: warum du den
+einen gespielt hast und warum der andere besser ist. Das Brett geht mit, und der bessere Zug
+bleibt als Variante bei der Partie. Der Browser merkt sich den Schalter.
 
 Auf dem Brett steht die Stellung vor dem Fehler, ein Pfeil zeigt den Zug, den du gespielt hast.
 Die Züge danach fehlen in der Liste, ebenso Bewertung, Engine, Maia und Verlauf. Auch eine
@@ -201,7 +221,7 @@ hat und wie lange du überlegt hast. **Erneut versuchen** fragt dieselbe Stellun
 Versuch gefunden, gelb für später gefunden, ein Strich für gezeigt oder übersprungen. Ein Klick
 führt hin.
 
-Am Ende steht eine Liste, wie es bei jedem gelaufen ist; von dort kannst du die verpassten noch
+Am Ende steht eine Liste, wie es bei jedem gelaufen ist und was du dazu geschrieben hast; von dort kannst du die verpassten noch
 einmal angehen. **Stoppen**, oder `R`, beendet die Runde jederzeit. Gespeichert wird das
 Ergebnis nicht.
 
@@ -284,36 +304,71 @@ von da an spricht diese Partie, und die anderen bleiben unberührt.
 
 ## Eine Notiz schreiben { #write-a-note }
 
-`N` öffnet eine Notiz zur Stellung auf dem Brett; **Enter** speichert sie, **Shift+Enter**
-ist eine neue Zeile. Notizen erscheinen in jeder Partie, die diese Stellung erreicht – siehe
+Mit **Kommentieren** unter dem Brett oder mit `N` schreibst du Notizen, während du die Partie
+durchgehst. Das Notizfeld steht dann unter den Zügen, bis du noch einmal auf die Schaltfläche,
+auf das **×** im Feld oder auf `Esc` drückst. Nach einem Klick auf die Schaltfläche gehört die
+Tastatur weiter dem Brett: Du gehst mit den Pfeiltasten durch die Züge und bewertest sie mit
+`1` bis `6`. `N` setzt den Cursor in den Text. **Enter** speichert, **Shift+Enter** ist eine
+neue Zeile. Notizen erscheinen in jeder Partie, die diese Stellung erreicht – siehe
 [Notizen](notes.md).
 
-Das Notizfeld steht am Fuß der Zugliste, damit **Buch** und **Notizen** daneben ihre ganze
-Höhe behalten. Solange du nicht schreibst, ist es eine einzige Zeile – **Notiz schreiben …**
-oder die erste Zeile der Notiz, die schon an dieser Stellung hängt. Klickst du hinein oder
-drückst `N` oder die Schaltfläche **Notiz**, klappt es nach oben über die Zugliste auf, mit
-den Schlagwörtern und **Notiz speichern** unter dem Text; sonst bewegt sich auf dem
-Bildschirm nichts. Ein Klick irgendwo anders oder Escape speichert, was du geschrieben hast,
-und das Feld schrumpft wieder auf eine Zeile. Eine Notiz, die es nicht speichern konnte –
-weil ein früheres Speichern noch unterwegs ist oder eines fehlgeschlagen ist –, hält das Feld
-offen, bis sie gespeichert oder gelöscht ist; die Fehlermeldung verschwindet, sobald du zu
-einem anderen Zug gehst. Bei einer Partie, die nicht in deiner Bibliothek ist, steht dort
-stattdessen eine Zeile, die das sagt, und der Reiter **Notizen** erklärt, warum. Auf dem
-Handy steht das Feld am Fuß des Reiters **Notizen**.
+Das Feld nennt den Zug, um den es geht. Geht das Brett weiter, zeigt es, was du dort
+geschrieben hast. Gespeichert wird mit **Enter**, mit einem Klick irgendwo anders und wenn du zu einem
+anderen Zug gehst, immer bei dem Zug, zu dem du geschrieben hast. Schlägt das Speichern fehl,
+sagt das Feld es und behält deinen Text; **Notiz speichern** versucht es noch einmal. Die
+Schlagwörter stehen unter dem Text, und der Papierkorb löscht die ganze Notiz samt Symbolen und
+Pfeilen. Bei einer Partie, die nicht in deiner Bibliothek ist, fehlt die Schaltfläche
+**Kommentieren**, und der Reiter **Notizen** erklärt, warum. Auf dem Handy musst du nichts
+einschalten: Das Feld steht oben im Reiter **Notizen**, und **Notiz** unter dem Brett bringt
+dich dorthin.
 
-Ist das Feld schmal, steht statt **Notiz speichern** nur ein Häkchen da. Ist **Notizen teilen** eingeschaltet, hat das offene Feld einer gespeicherten Notiz neben
-dem Papierkorb ein Link-Symbol. Es kopiert einen Link zu dieser Partie bei genau diesem Zug
-oder dieser Variante – siehe [Eine Notiz teilen](notes.md#share-a-note).
+Ist **Notizen teilen** eingeschaltet, hat eine gespeicherte Notiz neben dem Papierkorb ein
+Link-Symbol. Es kopiert einen Link zu dieser Partie bei genau diesem Zug oder dieser
+Variante – siehe [Eine Notiz teilen](notes.md#share-a-note).
+
+### Symbole { #symbols }
+
+Die sechs Zeichen über dem Text bewerten den Zug auf dem Brett: `!` gut, `!!` brillant, `!?`
+interessant, `?!` zweifelhaft, `?` Fehler, `??` grober Patzer. Klick eines an oder drück `1`
+bis `6`; dieselbe Taste nimmt es wieder weg. Ein Zug hat immer nur eines davon. In der
+Zugliste ersetzt dein Zeichen das der Engine, in denselben Farben. Die Tasten wirken, solange
+das Feld zu sehen ist.
+
+Daneben stehen die Symbole, die du angepinnt hast, am Anfang `□` einziger Zug, `=` ausgeglichen,
+`∞` unklar und `⊕` Zeitnot. Das **+** dahinter öffnet alle übrigen mit ihrer Bedeutung. Ein
+Klick auf ein Symbol setzt es zum Zug, ein Klick auf die Nadel rechts daneben hält es neben den
+sechs Zeichen fest, und ein zweiter nimmt es dort wieder weg. Angepinnt ist es auf allen deinen
+Geräten. Unter der Liste legst du **eigene Symbole** an, die gleich angepinnt sind: bis
+zu drei Zeichen und was sie für dich bedeuten, zum Beispiel `★` für *noch einmal ansehen*.
+Nimmst du eines aus der Liste, bleibt es bei den Notizen stehen, die es schon tragen.
+
+Ein Symbol braucht keinen Text. Es gehört zu diesem Zug in dieser Partie: Erreicht eine andere
+Partie dieselbe Stellung, zeigt sie deinen Text und deine Pfeile, aber nicht das Symbol. Löst du
+eine angeheftete Variante, verschwinden die Symbole an ihren Zügen mit ihr.
+
+### Pfeile und Kreise { #arrows-and-circles }
+
+Zieh mit der rechten Maustaste, um einen Pfeil auf das Brett zu zeichnen, oder klick ein Feld
+rechts an, um es einzukreisen. `Shift`, `Alt` oder beide zusammen wechseln die Farbe, und wer
+dasselbe noch einmal zeichnet, löscht es. Was du zeichnest, wird mit der Notiz gespeichert und
+ist wieder da, sobald das Brett in dieser Partie auf der Stellung steht. Auf Handy und Tablet
+schaltest du vorher im Notizfeld **Zeichnen** ein; der Finger zeichnet dann, statt Figuren zu
+ziehen, bis du zu einem anderen Zug gehst.
+
+Beim [Üben](#practise-from-a-position) und solange beim
+[Verbessern der Fehler](#retry-your-mistakes) eine Aufgabe offen ist, helfen Pfeile nur beim
+Denken und werden nicht gespeichert.
+
+### Eine Notiz zur ganzen Partie { #a-note-about-the-whole-game }
 
 Nicht jeder Gedanke gehört zu einem Feld. „Unausgeschlafen gespielt“, „der Plan war von der
 Eröffnung an falsch“ – das ist über die Partie, und im ersten Zug geschrieben käme es in
 jeder Partie wieder, die genauso begonnen hat. Deshalb gehört die erste Zeile im Reiter
 **Notizen** immer dieser Partie selbst: ihre Notiz zur ganzen Partie, unter dem Etikett
 *Partie*, oder – solange es keine gibt – eine leere Zeile, die fragt, worum es in der Partie
-ging. Ein Klick darauf (oder `⇧N`) richtet das Notizfeld auf die Partie; über den
-Schlagwörtern steht dann **zur Partie**. Eine Partienotiz nennt keine Stellung und bleibt
-darum bei dieser Partie. Was du schon getippt hast, geht dabei nicht verloren, sondern
-wandert mit. Ein Zug auf dem Brett, ein Klick auf die Notiz eines Zuges oder `N` richten das
+ging. Ein Klick darauf (oder `⇧N`) öffnet das Notizfeld für **die ganze Partie**. Eine
+Partienotiz nennt keine Stellung und bleibt darum bei dieser Partie; Symbole und Pfeile hat
+sie nicht. Ein Zug auf dem Brett, ein Klick auf die Notiz eines Zuges oder `N` richten das
 Feld wieder auf die Stellung.
 
 Eine Notiz, die aus einer anderen Partie stammt, weil jene dieselbe Stellung erreicht hat,

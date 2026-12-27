@@ -84,6 +84,30 @@ const LINKED: NoteResponse = {
   updated_at: '2026-08-01T10:00:00Z',
 }
 
+const DRAWN = [
+  { orig: 'e2', dest: 'e4', brush: 'green' },
+  { orig: 'd4', dest: null, brush: 'red' },
+] as const
+
+/** A note with a sign and drawings and no words. */
+const WORDLESS: NoteResponse = {
+  id: 3,
+  text: '',
+  tags: [],
+  game_id: 10,
+  ply: 8,
+  symbols: ['??'],
+  shapes: [...DRAWN],
+  move: NOTES[0]!.move,
+  game: NOTES[0]!.game,
+  created_at: '2026-08-22T10:00:00Z',
+  updated_at: '2026-08-22T10:00:00Z',
+}
+
+/** What `GET /notes` and `GET /notes/symbols` answer, unless a test says otherwise. */
+let listed: NoteResponse[]
+let used: { symbol: string; notes: number }[]
+
 /** What `GET /settings` answers: nothing switched on, unless a test does. */
 let settings: Record<string, number>
 
@@ -97,6 +121,7 @@ function stubFetch() {
     }
     if (path.endsWith('/settings')) return json(200, settings)
     if (path.endsWith('/notes/tags')) return json(200, TAGS)
+    if (path.endsWith('/notes/symbols')) return json(200, { own: [], used })
     if (path.endsWith('/notes/export')) {
       return new Response('# notes', {
         status: 200,
@@ -107,7 +132,7 @@ function stubFetch() {
       })
     }
     if (path.endsWith('/notes/99')) return json(200, LINKED)
-    if (path.endsWith('/notes')) return json(200, NOTES)
+    if (path.endsWith('/notes')) return json(200, listed)
     return json(404, { error: 'not_found', detail: path })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -152,6 +177,8 @@ function draw(entry = '/notes') {
 
 beforeEach(() => {
   settings = { maia_target_elo: 1500 }
+  listed = NOTES
+  used = []
   vi.stubGlobal('WebSocket', FakeSocket)
   vi.stubGlobal('localStorage', memoryStorage())
   stubFetch()
@@ -410,5 +437,102 @@ describe('NotesPage', () => {
       expect(exported[0]).toContain('format=md')
     })
     await waitFor(() => expect(created).toHaveBeenCalled())
+  })
+
+  it('shows the signs and drawings of a note with no words, in every view', async () => {
+    const user = userEvent.setup()
+    listed = [WORDLESS]
+    draw()
+    const stand = '?? Blunder · 1 arrow, 1 circle'
+
+    for (const view of ['Stream', 'Sheet']) {
+      await user.click(screen.getByRole('radio', { name: view }))
+      expect(await screen.findByText(stand)).toBeInTheDocument()
+      expect(screen.getByRole('img', { name: 'Blunder' })).toHaveTextContent('??')
+    }
+
+    await user.click(screen.getByRole('radio', { name: 'List' }))
+    const row = within(document.querySelector<HTMLElement>('[data-note-row="3"]')!)
+    expect(row.getByRole('button', { name: stand })).toBeInTheDocument()
+    expect(row.getByRole('img', { name: 'Blunder' })).toBeInTheDocument()
+  })
+
+  it('says what was drawn under the words', async () => {
+    listed = [{ ...NOTES[1]!, shapes: [DRAWN[0]] }]
+    draw()
+
+    expect(await screen.findByText('1 arrow')).toBeInTheDocument()
+    expect(screen.getByText('Loose thought about rook endings.')).toBeInTheDocument()
+  })
+
+  it('saves a signed note emptied of words, leaving its signs and drawings unsent', async () => {
+    const user = userEvent.setup()
+    listed = [{ ...WORDLESS, text: 'Gone.' }]
+    draw()
+    await screen.findByText('Gone.')
+
+    await user.click(screen.getByRole('button', { name: 'Rewrite this note' }))
+    await user.clear(screen.getByRole('textbox', { name: 'Note' }))
+    await user.click(screen.getByRole('button', { name: /save/i }))
+
+    await waitFor(() => {
+      const written = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'PATCH')
+      expect(written).toHaveLength(1)
+      expect(JSON.parse(String(written[0]![1]!.body))).toEqual({ text: '', tags: [] })
+    })
+  })
+
+  it('will not save a note emptied of everything', async () => {
+    const user = userEvent.setup()
+    draw()
+    await screen.findByText('Loose thought about rook endings.')
+    const card = within(document.querySelector<HTMLElement>('[data-note-id="2"]')!)
+
+    await user.click(card.getByRole('button', { name: 'Rewrite this note' }))
+    await user.clear(card.getByRole('textbox', { name: 'Note' }))
+
+    expect(card.getByRole('button', { name: /save/i })).toBeDisabled()
+  })
+
+  it('filters by the signs in use, several at once, for the list and the export', async () => {
+    const user = userEvent.setup()
+    used = [
+      { symbol: '??', notes: 2 },
+      { symbol: '→', notes: 1 },
+    ]
+    draw()
+    await screen.findByText('Loose thought about rook endings.')
+
+    await user.click(await screen.findByRole('button', { name: /^Symbols/ }))
+    await user.click(screen.getByRole('button', { name: /Blunder.*2/ }))
+    await user.click(screen.getByRole('button', { name: /Attack.*1/ }))
+
+    const both = new URLSearchParams([
+      ['symbols', '??'],
+      ['symbols', '→'],
+    ]).toString()
+    await waitFor(() => expect(listedWith().some((url) => url.includes(both))).toBe(true))
+
+    // Only now: the router builds addresses with `URL`, which this stand-in cannot.
+    vi.stubGlobal('URL', Object.assign(Object.create(URL), URL, {
+      createObjectURL: () => 'blob:notes',
+      revokeObjectURL: vi.fn(),
+    }))
+    await user.click(screen.getByRole('button', { name: /^Export/ }))
+    await user.click(screen.getByRole('menuitem', { name: /markdown/i }))
+    await waitFor(() => {
+      const exported = vi
+        .mocked(fetch)
+        .mock.calls.map(([input]) => String(input))
+        .find((url) => url.includes('/notes/export'))
+      expect(exported).toContain(both)
+    })
+  })
+
+  it('offers no symbol filter while no note carries one', async () => {
+    draw()
+    await screen.findByText('Loose thought about rook endings.')
+
+    expect(screen.queryByRole('button', { name: /^Symbols/ })).toBeNull()
   })
 })

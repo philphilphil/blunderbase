@@ -474,15 +474,21 @@ export function replyShown(
  * So is one on a mistake that was skipped or jumped over, before the move or after it: that
  * one is still to be asked, and from the summary too. A note on the game entire (`null`)
  * names no position and may be about any mistake in the round, so it waits for the summary.
+ *
+ * `writing` is the strip's Notes switch: the reader is annotating as they go, so what they
+ * wrote about the mistake in front of them shows with the question, even where it gives the
+ * answer away. That is all it opens. Every other mistake keeps its silence, and so does a
+ * kept line at this one, which is the answer itself and not a remark about the game's move.
  */
-export function mayRead(round: RetryRound, count: number | null): boolean {
+export function mayRead(round: RetryRound, count: number | null, writing = false): boolean {
   const mistake = currentMistake(round)
   if (count === null) return mistake === null
   const open = askedIndices(round).some((index) => {
+    if (writing && index === round.at) return false
     const { ply } = round.mistakes[index]!
     return !isAnswered(round, index) && (count === ply || count === ply + 1)
   })
   if (open) return false
   if (mistake === null) return true
-  return isAnswered(round, round.at!) ? count <= mistake.ply + 1 : count < mistake.ply
+  return writing || isAnswered(round, round.at!) ? count <= mistake.ply + 1 : count < mistake.ply
 }

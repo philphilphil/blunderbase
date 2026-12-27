@@ -1610,7 +1610,9 @@ def _annotate_continuations(session: Session, moves: list[dict[str, Any]], fen: 
     same reason the name does: a note about a move is a note about where it goes. The
     newest one wins and the whole page's worth is one query rather than one per row; which
     note belongs to a position is `notes.latest_note_by_fen`'s to say, so this and the
-    notes card beside the table cannot disagree. `None` where nothing was written.
+    notes card beside the table cannot disagree. It carries its text and what was drawn,
+    never its symbols: those judge the move of the game it was written in. `None` where
+    nothing was written or drawn.
 
     One board, built once from the queried position and replayed move by move rather than
     reparsed per continuation, since this runs over a page of them (~20) every request. A
@@ -1654,7 +1656,11 @@ def _annotate_continuations(session: Session, moves: list[dict[str, Any]], fen: 
         child = children.get(move["uci"])
         note = written.get(child) if child is not None else None
         if note is not None:
-            move["note"] = {"id": note.id, "text": note.text}
+            move["note"] = {
+                "id": note.id,
+                "text": note.text,
+                "shapes": list(note.shapes or ()),
+            }
 
 
 def _empty(

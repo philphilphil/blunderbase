@@ -841,6 +841,16 @@
         }
       }
     },
+    "Drawn on the board" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Brett gezeichnet"
+          }
+        }
+      }
+    },
     "Draws" : {
       "localizations" : {
         "de" : {

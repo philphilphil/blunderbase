@@ -140,7 +140,7 @@ private struct NoteRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             anchor
-            Text(note.text)
+            Text(note.summary)
                 .font(Theme.Font.text(14))
                 .foregroundStyle(Theme.text)
                 .lineLimit(3)

@@ -409,6 +409,20 @@ final class ModelsDecodingTests: XCTestCase {
         XCTAssertNil(note.createdAt)
     }
 
+    func testNoteWithoutWordsStillSaysWhatItIs() throws {
+        let marked = try decode(
+            NoteResponse.self,
+            #"{"id": 12, "text": "", "symbols": ["??", "→"], "shapes": []}"#
+        )
+        XCTAssertEqual(marked.summary, "?? →")
+        let drawn = try decode(
+            NoteResponse.self,
+            #"{"id": 13, "text": "", "symbols": [], "shapes": [{"orig": "e2", "dest": null, "brush": "green"}]}"#
+        )
+        XCTAssertEqual(drawn.drawings, 1)
+        XCTAssertFalse(drawn.summary.isEmpty)
+    }
+
     func testAuthStatusDecodes() throws {
         let json = """
         {

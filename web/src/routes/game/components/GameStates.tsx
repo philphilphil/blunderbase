@@ -6,7 +6,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
 
-import { COMPOSER_REST } from './NoteComposer'
 
 /** A pane's title strip, as every pane on the screen draws it (`paneTabs.TAB_ROW`'s box). */
 const STRIP = 'h-[2.1875rem] flex-none border-b border-line bg-panel'
@@ -94,11 +93,6 @@ export function GameViewSkeleton() {
               {Array.from({ length: 10 }, (_, index) => (
                 <Skeleton key={index} className="h-[1.625rem] flex-none rounded-sm" />
               ))}
-            </div>
-            {/* the composer's slot at the table's foot (`ComposerSlot`), with the one-line
-                field it holds at rest */}
-            <div className="h-[2.875rem] flex-none px-1.5 pt-1.5 pb-2">
-              <Skeleton className={cn(COMPOSER_REST, 'rounded-md')} />
             </div>
           </div>
 

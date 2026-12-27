@@ -99,6 +99,7 @@ import type {
   NoteResponse,
   NoteScope,
   NoteSource,
+  NoteSymbols,
   NoteUpdate,
   Outcome,
   PositionAnalysis,
@@ -737,6 +738,8 @@ export interface NoteQuery {
   query?: string
   /** Notes carrying *every* one of these tags. */
   tags?: string[]
+  /** Notes carrying *every* one of these symbols (`lib/chess/noteSymbols`). */
+  symbols?: string[]
   since?: string
   until?: string
   game_id?: number
@@ -777,6 +780,12 @@ export const updateNote = (id: number, body: NoteUpdate) =>
 export const deleteNote = (id: number) => http.delete<void>(`/notes/${id}`)
 
 export const listTags = () => http.get<TagCount[]>('/notes/tags')
+
+export const getNoteSymbols = () => http.get<NoteSymbols>('/notes/symbols')
+
+/** Replace the owner's own signs or the pinned ones, each list whole; one left out stays. */
+export const saveNoteSymbols = (change: Partial<Pick<NoteSymbols, 'own' | 'pinned'>>) =>
+  http.put<NoteSymbols>('/notes/symbols', { body: change })
 
 /**
  * The notes worth re-reading: ones whose position came back in a recently imported game,

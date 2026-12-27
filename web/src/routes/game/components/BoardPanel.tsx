@@ -17,10 +17,18 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { SideDot } from '@/components/badges/SideDot'
 import { Board, type BoardArrow, type BoardSquare } from '@/components/board/Board'
 import { BoardSettingsButton } from '@/components/board/BoardSettings'
+import { NO_DRAWINGS, toDrawShapes, toNoteShapes } from '@/components/board/noteShapes'
 import { AnalyseButton } from '@/components/analysis/AnalyseButton'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
-import type { Color, GameRunSummary, GameSummary, MoveRow, RunResponse } from '@/lib/api/types'
+import type {
+  Color,
+  GameRunSummary,
+  GameSummary,
+  MoveRow,
+  NoteShape,
+  RunResponse,
+} from '@/lib/api/types'
 import { glyphFor } from '@/lib/chess/classification'
 import { formatScore, type Score } from '@/lib/chess/evaluation'
 import { materialBalance, type CapturedRole, type MaterialBalance } from '@/lib/chess/material'
@@ -102,6 +110,15 @@ export interface BoardPanelProps {
   previewLastMove?: [string, string] | null
   previewCaption?: string | null
   previewDim?: boolean
+  /**
+   * What the note on this position has drawn on the board, and the whole of it again after
+   * the reader drew or erased something. Without `onDraw` the drawings are still shown, and
+   * the reader's own arrows stay what they always were: free, and gone with the next move.
+   */
+  drawings?: readonly NoteShape[]
+  onDraw?: (shapes: NoteShape[]) => void
+  /** Draw with a plain press instead of the right button (`Board`): the Draw button is on. */
+  drawing?: boolean
   maia: MaiaLevel | null
   win: number | null
   score: Score | null
@@ -187,7 +204,10 @@ export interface BoardPanelProps {
    * note is about *this* position, and this is the row that says which position that is.
    */
   onNote?: () => void
-  /** Whether the composer is open, so the button reads as the toggle it is. */
+  /**
+   * Whether the game is being annotated, where that is a mode: the button is then its switch
+   * and is called Annotate. Left out, it is a way to the note box and called Note (the phone).
+   */
   noting?: boolean
   /**
    * What the studio hangs off this game beyond analysing it — "Add to library" for a model
@@ -255,6 +275,9 @@ export function BoardPanel({
   previewLastMove,
   previewCaption,
   previewDim,
+  drawings,
+  onDraw,
+  drawing = false,
   maia,
   win,
   score,
@@ -389,6 +412,18 @@ export function BoardPanel({
   // or Maia arrow, nothing draggable. The preview's own shapes are all that is drawn on it.
   const previewing = previewFen != null
 
+  // The note's drawings are the reader's own layer where they can be drawn on. Where they
+  // cannot, they go with the shapes the app draws, which leaves that layer free for the
+  // arrows nobody keeps. A preview has neither: it is not the position the note is about.
+  const kept = useMemo(() => toDrawShapes(drawings), [drawings])
+  const keeps = onDraw !== undefined
+  const layer = previewing ? NO_DRAWINGS : keeps ? kept : undefined
+  const shapes = useMemo(
+    () =>
+      previewing || keeps || kept.length === 0 ? previewShapes : [...kept, ...(previewShapes ?? [])],
+    [previewing, keeps, kept, previewShapes],
+  )
+
   // The material on the board rather than the material in the game — the previewed or
   // analysed position included. The player rows count pieces the reader can see; a row that
   // reported the game's position while the board showed another one would be describing
@@ -448,7 +483,8 @@ export function BoardPanel({
       // stand 1.5rem wider than the board they belong to, which is the misalignment this
       // width exists to prevent.
       className={cn(
-        'flex flex-col gap-2',
+        // Named for the row under the board, whose labels give way by this width (`GamePage`).
+        '@container/panel flex flex-col gap-2',
         engineHidden
           ? 'md:w-[min(100%,calc(100dvh-12.8125rem))]'
           : 'md:w-[min(100%,calc(100dvh-11.3125rem))]',
@@ -552,7 +588,7 @@ export function BoardPanel({
           }
           squares={previewing ? undefined : squares}
           arrows={previewing ? undefined : arrows}
-          shapes={previewShapes}
+          shapes={shapes}
           // Nothing has evaluated the transient position, so nothing is said about it: its
           // own turn field, and no check.
           turnColor={previewing ? turnOf(previewFen) : shown.turn}
@@ -566,9 +602,12 @@ export function BoardPanel({
           viewOnly={!onPlayMove}
           // The one surface a reader thinks *at*: a right-drag is their own arrow, in the
           // design's brushes, on top of whatever the engine is saying. Constant, so the
-          // board is never rebuilt for it (chessground reads it only at creation), and dead
-          // anyway on the preview boards, which are view-only.
+          // board is never rebuilt for it (chessground reads it only at creation); a preview
+          // is closed to drawing by its empty `drawings` with no `onDraw`.
           drawable
+          drawings={layer}
+          onDraw={!previewing && onDraw ? (drawn) => onDraw(toNoteShapes(drawn)) : undefined}
+          drawing={drawing && !previewing}
           onMove={previewing ? undefined : onPlayMove}
           // Below `md` the board sits in `MobileGameView`'s pinned head, over a tab pane
           // that has to keep a usable height of its own, so it is capped again — against a
@@ -664,8 +703,9 @@ export function BoardPanel({
         thing here that has to stay hittable. Wrapping, the row spends it on a second line
         instead; and a column narrow enough to wrap is by definition one where the board is
         limited by width rather than by the height budget, so the line it takes is height the
-        board was not going to use. Nothing wraps at a width that fits, so no ordinary window
-        sees any of this. The groups wrap whole for the same reason: a group split over two
+        board was not going to use. On a column between the two, wide enough for a tall board and
+        too narrow for the row, the labelled buttons give up their words first (`GamePage`'s
+        `ICONS_ON_GAME`): there a second line would be below the window. The groups wrap whole for the same reason: a group split over two
         lines is worse than a group that moved.
 
         Every labelled button in the row is the app's one tool button (`buttonVariants`,
@@ -718,18 +758,36 @@ export function BoardPanel({
         )}
 
         {onNote ? (
-          // A toggle while the composer is open, lit the one way every pressed toggle is
-          // (`aria-pressed` on the tool button) rather than with a tint of its own.
+          // Lit while the mode is on the one way every pressed toggle is (`aria-pressed` on the
+          // tool button) rather than with a tint of its own.
           <Button
             variant="secondary"
             size="sm"
             onClick={onNote}
             aria-pressed={noting}
-            title={t`Write a note about this position (N)`}
+            // The mode is worked from the board with the arrows and 1 to 6, and a button that
+            // took the focus would wear its ring through all of it.
+            onMouseDown={noting === undefined ? undefined : (event) => event.preventDefault()}
+            title={
+              noting === undefined
+                ? t`Write a note about this position (N)`
+                : t`Annotate this game: symbols, comments and arrows (N)`
+            }
             className={ROW_BUTTON_EXTRA}
           >
             <StickyNote aria-hidden />
-            <Trans comment="Button in the transport row that opens the note composer">Note</Trans>
+            {noting === undefined ? (
+              <Trans comment="Button in the transport row that opens the note composer">Note</Trans>
+            ) : (
+              // Back to game is in the row too while a line is walked, and on a board as tall as
+              // the window allows there is no second row for it: the word goes (`GamePage`'s
+              // `ICONS_IN_LINE` has the same for the other two).
+              <span
+                className={inLine ? '@min-[30rem]/panel:@max-[40rem]/panel:sr-only' : undefined}
+              >
+                <Trans comment="Button that turns annotating the game on and off">Annotate</Trans>
+              </span>
+            )}
           </Button>
         ) : null}
 

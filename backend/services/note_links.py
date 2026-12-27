@@ -34,7 +34,7 @@ from sqlalchemy.orm import Session
 
 from backend.db.enums import Color
 from backend.db.models import Note
-from backend.services import app_settings
+from backend.services import app_settings, note_symbols
 from backend.services import notes as notes_service
 
 # Where the links live. `api/auth.py` and `api/web.py` both know this path by name.
@@ -59,7 +59,12 @@ class SharedNote:
     """Everything a link shows somebody who is not signed in — see the module docstring."""
 
     text: str
-    #: The move it was written on, "12... Nf6", or None where there is no move to name.
+    #: What to read where there is no text: what the owner's own symbols mean and which
+    #: squares were drawn on ("e2→e4, d5"), since the picture shows the bare board. Empty
+    #: beside a text, and for a note that is only shared signs, which stand in `move`.
+    gist: str
+    #: The move it was written on with its symbols, "12... Nf6!?", or None where there is no
+    #: move to name.
     move: str | None
     #: The piece placement of its position, or None for a note about no position.
     placement: str | None
@@ -121,9 +126,11 @@ def shared_note(session: Session, note: Note) -> SharedNote:
     would stand over a board it does not lead to.
     """
     move = None if notes_service.left_its_line(session, note) else notes_service.note_move(note)
+    symbols = notes_service.symbols_of(session, [note]).get(note.id, [])
     return SharedNote(
         text=note.text,
-        move=move["label"] if move is not None else None,
+        gist="" if note.text else _gist(session, note, symbols),
+        move=note_symbols.annotated(move["label"], symbols) if move is not None else None,
         placement=note.position.fen.split(" ", 1)[0] if note.position is not None else None,
         flipped=note.game is not None and note.game.owner_color is Color.BLACK,
     )
@@ -138,6 +145,15 @@ def excerpt(text: str, length: int = EXCERPT_LENGTH) -> str:
     if flat[length] != " ":
         head = head.rpartition(" ")[0] or head
     return f"{head.rstrip()}…"
+
+
+def _gist(session: Session, note: Note, symbols: Sequence[str]) -> str:
+    """`SharedNote.gist`, in no language but the owner's own words."""
+    meanings = note_symbols.meanings(session)
+    parts = [meanings[sign] for sign in symbols if sign in meanings]
+    for shape in note.shapes or ():
+        parts.append("→".join(square for square in (shape["orig"], shape["dest"]) if square))
+    return ", ".join(parts)
 
 
 def _signature(secret: str, note: Note) -> str:

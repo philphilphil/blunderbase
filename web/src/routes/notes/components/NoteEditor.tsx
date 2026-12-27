@@ -21,6 +21,7 @@ import type { NoteResponse } from '@/lib/api/types'
 import { commitsOnEnter } from '@/lib/ui/shortcuts'
 import { useState } from 'react'
 
+import { hasMarks } from '../presentation'
 import { TagEditor } from './TagEditor'
 
 export interface NoteEditorProps {
@@ -31,16 +32,24 @@ export interface NoteEditorProps {
   tagSuggestions?: string[]
 }
 
-/** The box a note is rewritten in: its text, its tags, and the two ways out. */
+/**
+ * The box a note is rewritten in: its text, its tags, and the two ways out.
+ *
+ * A note with a sign or a drawing may be left without words, since those are still a note.
+ * Neither is sent, so both stay as they are: they are put on and taken off where the board
+ * is, on the game's own page.
+ */
 export function NoteEditor({ note, onDone, tagSuggestions = [] }: NoteEditorProps) {
   const { t } = useLingui()
   const [text, setText] = useState(note.text)
   const [tags, setTags] = useState<string[]>(note.tags)
   const update = useUpdateNote()
 
+  const trimmed = text.trim()
+  const savable = trimmed !== '' || hasMarks(note)
+
   function save() {
-    const trimmed = text.trim()
-    if (!trimmed) return
+    if (!savable) return
     update.mutate({ id: note.id, body: { text: trimmed, tags } }, { onSuccess: onDone })
   }
 
@@ -81,8 +90,8 @@ export function NoteEditor({ note, onDone, tagSuggestions = [] }: NoteEditorProp
         <Button
           size="sm"
           onClick={save}
-          disabled={update.isPending || !text.trim()}
-          title={text.trim() ? undefined : t`A note needs some words to be saved`}
+          disabled={update.isPending || !savable}
+          title={savable ? undefined : t`A note needs some words to be saved`}
         >
           {update.isPending ? (
             <Loader2 className="animate-spin" aria-hidden />

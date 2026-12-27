@@ -1,8 +1,9 @@
 import { Chessground } from '@lichess-org/chessground'
 import type { Api } from '@lichess-org/chessground/api'
 import type { Config } from '@lichess-org/chessground/config'
-import type { DrawShape } from '@lichess-org/chessground/draw'
-import type { Color as CgColor, Key } from '@lichess-org/chessground/types'
+import { cancel as cancelDraw, start as startDraw } from '@lichess-org/chessground/draw'
+import type { DrawCurrent, DrawShape } from '@lichess-org/chessground/draw'
+import type { Color as CgColor, Key, MouchEvent } from '@lichess-org/chessground/types'
 import { useEffect, useMemo, useRef, type ReactNode, type Ref } from 'react'
 
 import { cn } from '@/lib/utils'
@@ -71,6 +72,24 @@ export interface BoardProps {
    * board's context menu when it is on, which is what makes the gesture usable at all.
    */
   drawable?: boolean
+  /**
+   * The reader's own layer, held by the caller: what is drawn on this position. Left out,
+   * whatever they draw is the board's alone and goes with the next change, as on every
+   * screen that keeps nothing. Given without `onDraw` it is shown and cannot be drawn on.
+   */
+  drawings?: DrawShape[]
+  /**
+   * The whole layer after the reader drew or erased something, and only then: never for a
+   * change of `drawings`, and never for a click, which does not erase what is kept.
+   */
+  onDraw?: (shapes: DrawShape[]) => void
+  /**
+   * Draw with the plain gesture instead of the right button: one finger, or the left button,
+   * pressed and dragged is an arrow and tapped is a circle, and no piece moves meanwhile.
+   * It is how a touch screen draws at all. Needs `drawable`, and a board that is not
+   * `viewOnly`.
+   */
+  drawing?: boolean
   animation?: boolean
   animationDuration?: number
   /**
@@ -165,6 +184,14 @@ function toShapes(
   return shapes
 }
 
+/**
+ * Puts a new stroke on its own square at once. chessground works the square out a frame
+ * later and drops a stroke that ends before it has, which loses a quick tap.
+ */
+function begin(stroke: DrawCurrent | undefined): void {
+  if (stroke) stroke.mouseSq = stroke.orig
+}
+
 function publish(ref: Ref<Api | null> | undefined, value: Api | null): void {
   if (!ref) return
   if (typeof ref === 'function') ref(value)
@@ -200,6 +227,9 @@ export function Board({
   coordinates = true,
   viewOnly = true,
   drawable = false,
+  drawings,
+  onDraw,
+  drawing = false,
   animation = true,
   animationDuration = 200,
   dests,
@@ -215,10 +245,23 @@ export function Board({
   const host = useRef<HTMLDivElement>(null)
   const api = useRef<Api | null>(null)
   // chessground binds its callbacks once, so the current handlers live behind a ref.
-  const handlers = useRef({ onMove, onSelect })
+  const controlled = drawings !== undefined
+  const handlers = useRef({ onMove, onSelect, onDraw, controlled })
   useEffect(() => {
-    handlers.current = { onMove, onSelect }
+    handlers.current = { onMove, onSelect, onDraw, controlled }
   })
+
+  // What the controlled layer holds: the caller's list, or what the reader has drawn on it
+  // since. Every `set()` below replaces chessground's list, so without this an engine arrow
+  // arriving before the caller hands the new drawing back would take it off the board.
+  // Declared before the effect that applies it, so a new position's list is there in time.
+  const kept = useRef<DrawShape[]>([])
+  useEffect(() => {
+    kept.current = drawings ?? []
+  }, [drawings, fen])
+  /** The position the board was last set to, to tell a new one from any other change. */
+  const standing = useRef(fen)
+  const canDraw = drawable && (!controlled || onDraw !== undefined)
 
   const drawn = useMemo(
     () => (shapes ? [...toShapes(arrows, squares), ...shapes] : toShapes(arrows, squares)),
@@ -251,7 +294,26 @@ export function Board({
       highlight: { lastMove: true, check: true, custom },
       ...(turnColor ? { turnColor } : {}),
       ...(check === undefined ? {} : { check }),
-      drawable: { enabled: drawable, visible: true, brushes: BOARD_BRUSHES },
+      drawable: {
+        enabled: drawable,
+        visible: true,
+        brushes: BOARD_BRUSHES,
+        // chessground calls this for a finished stroke and for a click that wiped the
+        // layer, and never for a `set()`. It wipes on a press on an empty square or the
+        // other side's piece whatever `eraseOnMovablePieceClick` says (`drag.start`), so a
+        // kept layer is put back here, before the redraw it asked for has run. A stroke
+        // still has its `current` at this point; a wipe has none.
+        onChange: (shapes) => {
+          const { state } = instance
+          if (handlers.current.controlled && !state.drawable.current) {
+            state.drawable.shapes = [...kept.current]
+            return
+          }
+          // A copy: chessground pushes the next stroke into the list it handed over.
+          kept.current = [...shapes]
+          handlers.current.onDraw?.([...shapes])
+        },
+      },
       movable: {
         free: false,
         ...(dests ? { dests } : {}),
@@ -275,6 +337,11 @@ export function Board({
   useEffect(() => {
     const instance = api.current
     if (!instance) return
+    // A stroke survives every change but the two that take its board away: it was begun on
+    // the position that has just gone, or on a layer that no longer takes one.
+    const moved = standing.current !== fen
+    standing.current = fen
+    if (controlled && (moved || !canDraw)) cancelDraw(instance.state)
     // chessground's `configure` deep-merges and does assign `undefined`, so a key that
     // has no value is left out rather than passed through as one.
     const next: Config = {
@@ -283,6 +350,11 @@ export function Board({
       lastMove: parseLastMove(lastMove),
       animation: { enabled: animation, duration: animationDuration },
       highlight: { lastMove: true, check: true, custom },
+      // With a `fen` in the config chessground drops the reader's shapes unless they are in
+      // it too: that is how an uncontrolled layer goes with the position, and why a
+      // controlled one is handed over every time. `enabled` is read at each press, unlike
+      // the context menu's half of it.
+      drawable: { enabled: canDraw, ...(controlled ? { shapes: [...kept.current] } : {}) },
       movable: {
         free: false,
         color: onMove ? (turnColor ?? 'both') : undefined,
@@ -306,14 +378,45 @@ export function Board({
     animationDuration,
     custom,
     drawn,
+    drawings,
+    controlled,
+    canDraw,
     dests,
     onMove,
   ])
+
+  // The plain gesture as a stroke. Caught on the way down, before chessground's own listener
+  // on the squares can pick the piece up; from here on its document listeners follow the
+  // stroke and finish it, exactly as they do a right-drag. Bound by hand because React's
+  // touch listeners are passive, and a passive one cannot stop the page scrolling.
+  useEffect(() => {
+    const node = host.current
+    if (!node || !drawing) return
+    const press = (event: MouchEvent) => {
+      const state = api.current?.state
+      if (!state || state.viewOnly || !state.drawable.enabled) return
+      // The other buttons, and a second finger, are chessground's: it drops the stroke.
+      if (event.touches ? event.touches.length > 1 : event.button !== 0) return
+      const busy = state.drawable.current ?? state.draggable.current
+      if (busy) return
+      startDraw(state, event)
+      begin(state.drawable.current)
+      state.dom.redraw()
+    }
+    node.addEventListener('touchstart', press, { capture: true, passive: false })
+    node.addEventListener('mousedown', press, { capture: true })
+    return () => {
+      node.removeEventListener('touchstart', press, { capture: true })
+      node.removeEventListener('mousedown', press, { capture: true })
+    }
+  }, [drawing])
 
   const square = (
     <div
       className={cn(
         'relative aspect-square min-w-0 select-none',
+        // On this box rather than the host, whose class list chessground writes to.
+        drawing && 'touch-none',
         mode === 'edge' ? 'col-start-2 row-start-1' : cn('w-full', className),
       )}
     >

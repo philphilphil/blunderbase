@@ -80,7 +80,7 @@ struct NotesPane: View {
                             .background(Theme.chipNeutral, in: RoundedRectangle(cornerRadius: Theme.Radius.chip))
                     }
                 }
-                Text(note.text)
+                Text(note.summary)
                     .font(Theme.Font.text(13))
                     .foregroundStyle(Theme.body)
                     .lineLimit(3)
