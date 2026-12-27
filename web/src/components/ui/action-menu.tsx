@@ -1,5 +1,13 @@
 import { ChevronDown, MoreHorizontal, type LucideIcon } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -13,6 +21,9 @@ export interface ActionMenuItem {
   hint?: string
   disabled?: boolean
 }
+
+/** What an open menu leaves between itself and the edge of the window, in pixels. */
+const WINDOW_GAP = 8
 
 /**
  * A list of commands behind one button: the game's `⋯`, "Add to ⌄", Notes' "Export ⌄"
@@ -58,6 +69,7 @@ export function ActionMenu({
   const [open, setOpen] = useState(false)
   const wrap = useRef<HTMLDivElement | null>(null)
   const trigger = useRef<HTMLButtonElement | null>(null)
+  const menu = useRef<HTMLDivElement | null>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
   const menuId = useId()
 
@@ -82,6 +94,16 @@ export function ActionMenu({
       document.removeEventListener('mousedown', away)
     }
   }, [open])
+
+  // Hung off its trigger's left edge, a menu near the right of a phone runs out of the window,
+  // and where the trigger stands depends on how its row wrapped. So it is moved back in by what
+  // it is over. From its width and not its rect, which the opening animation is still scaling.
+  useLayoutEffect(() => {
+    if (!open || align === 'end' || !menu.current || !wrap.current) return
+    const left = wrap.current.getBoundingClientRect().left
+    const over = left + menu.current.offsetWidth + WINDOW_GAP - window.innerWidth
+    menu.current.style.marginLeft = over > 0 ? `${-Math.min(over, left - WINDOW_GAP)}px` : ''
+  }, [open, align])
 
   // Opening puts the focus on the first item that can be chosen, so the arrows start there.
   const firstEnabled = enabledIndexes[0]
@@ -144,6 +166,7 @@ export function ActionMenu({
       </Button>
       {open ? (
         <div
+          ref={menu}
           id={menuId}
           role="menu"
           aria-label={label}

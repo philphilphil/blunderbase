@@ -6078,6 +6078,14 @@ msgid "Retry mistakes"
 msgstr "Retry mistakes"
 
 #: src/routes/game/GamePage.tsx
+msgid "Show the clock beside the moves"
+msgstr "Show the clock beside the moves"
+
+#: src/routes/game/GamePage.tsx
+msgid "Show the evaluation beside the moves"
+msgstr "Show the evaluation beside the moves"
+
+#: src/routes/game/GamePage.tsx
 msgid "Play this position out against the computer (P)"
 msgstr "Play this position out against the computer (P)"
 
@@ -6578,6 +6586,28 @@ msgid "{plyCount} plies"
 msgstr "{plyCount} plies"
 
 #: src/routes/game/components/MoveList.tsx
+msgid "What to show beside each move"
+msgstr "What to show beside each move"
+
+#: src/routes/game/components/MoveList.tsx
+msgctxt "switch in the move list, very little room"
+msgid "Time"
+msgstr "Time"
+
+#: src/routes/game/components/MoveList.tsx
+msgid "The clock after each move"
+msgstr "The clock after each move"
+
+#: src/routes/game/components/MoveList.tsx
+msgctxt "switch in the move list, very little room"
+msgid "Eval"
+msgstr "Eval"
+
+#: src/routes/game/components/MoveList.tsx
+msgid "The evaluation after each move"
+msgstr "The evaluation after each move"
+
+#: src/routes/game/components/MoveList.tsx
 msgid "moves 1–{collapsedThrough} collapsed"
 msgstr "moves 1–{collapsedThrough} collapsed"
 
@@ -6620,14 +6650,6 @@ msgstr "Kept only as far as its first moves — pin the rest"
 #: src/routes/game/components/MoveList.tsx
 msgid "Keep this line with the game"
 msgstr "Keep this line with the game"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "Best was"
-msgstr "Best was"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "(<0>{winLoss}</0> win)"
-msgstr "(<0>{winLoss}</0> win)"
 
 #: src/routes/game/components/MoveTimeGraph.tsx
 msgid "{name}: {average} per move, longest {longest}, {remaining} left"

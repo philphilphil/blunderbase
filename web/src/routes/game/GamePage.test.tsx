@@ -26,6 +26,7 @@ import { MOBILE_QUERY } from '@/lib/ui/media'
 
 import { COMPOSER_TEXT_ID } from './components/NoteComposer'
 import { GamePage, MOVES_WIDTH_KEY } from './GamePage'
+import { moveFigure } from './moveFigure'
 import { setMaiaCompare } from './maiaPreferences'
 import { readRetryNotes, readRetryOnly, writeRetryNotes, writeRetryOnly } from './retryPreferences'
 import { resetSessionVariations } from './sessionVariations'
@@ -453,6 +454,7 @@ beforeEach(() => {
   // cache only re-reads whatever the last test stored, which is how this leaked into the
   // phone-layout tests on CI while passing on a machine whose jsdom has no storage at all.
   setEngineHidden(false)
+  moveFigure.set('clock')
   writeRetryOnly('all')
   writeRetryNotes(false)
   vi.stubGlobal('WebSocket', SilentSocket)
@@ -1799,6 +1801,19 @@ describe('GamePage', () => {
     expect(panel().getByRole('button', { name: 'c6' })).toBeInTheDocument()
   })
 
+  it('offers what was better under a blunder, and walks into it from the move before', async () => {
+    const user = userEvent.setup()
+    renderPage('/games/14?ply=2')
+    await screen.findByText('Scandinavian Defense')
+    // On the blunder itself, 1…d5: no stepping back first to try something else.
+    expect(screen.getByTestId('better-line')).toHaveTextContent('1…c62.d4')
+    await user.click(within(screen.getByTestId('better-line')).getByRole('button', { name: 'c6' }))
+
+    expect(screen.getByText('analysis +1')).toBeInTheDocument()
+    expect(screen.getByTestId('move-variation')).toHaveTextContent('1…c62.d4')
+    expect(screen.queryByTestId('better-line')).not.toBeInTheDocument()
+  })
+
   it('walks into a clicked engine line and keeps the rest of it to step through', async () => {
     const user = userEvent.setup()
     renderPage()
@@ -1811,18 +1826,18 @@ describe('GamePage', () => {
     await user.click(panel().getByRole('button', { name: 'c6' }))
     expect(screen.getByText('analysis +1')).toBeInTheDocument()
 
-    // The line is in the move table, under move 1 — the move it branched from — with the
+    // The line is in the move table, under 1…d5 — the move it replaces — with the
     // move the board is standing on lit and the rest of it still there.
     const variation = () => within(screen.getByTestId('move-variation'))
-    expect(screen.getByTestId('move-variation')).toHaveTextContent('(1…c62.d4)')
-    expect(variation().getByRole('button', { name: 'c6' }).className).toContain('bg-brilliant')
-    expect(variation().getByRole('button', { name: 'd4' }).className).not.toContain('bg-brilliant')
+    expect(screen.getByTestId('move-variation')).toHaveTextContent('1…c62.d4')
+    expect(variation().getByRole('button', { name: 'c6' }).className).toContain('bg-selected')
+    expect(variation().getByRole('button', { name: 'd4' }).className).not.toContain('bg-selected')
 
     // The wheel over the board now walks the line rather than the game: forwards is the
     // rest of the line, and nothing about the game cursor moves.
     fireEvent.wheel(screen.getByTestId('board'), { deltaY: 120 })
     expect(screen.getByText('analysis +2')).toBeInTheDocument()
-    expect(variation().getByRole('button', { name: 'd4' }).className).toContain('bg-brilliant')
+    expect(variation().getByRole('button', { name: 'd4' }).className).toContain('bg-selected')
     // …and the line ends there: it cannot be wheeled past its own last move.
     fireEvent.wheel(screen.getByTestId('board'), { deltaY: 120 })
     expect(screen.getByText('analysis +2')).toBeInTheDocument()
@@ -1875,7 +1890,27 @@ describe('GamePage', () => {
     expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
     expect(screen.queryByTestId('move-variation')).not.toBeInTheDocument()
     expect(screen.getAllByTestId('kept-variation')).toHaveLength(1)
-    expect(screen.getByTestId('kept-variation')).toHaveTextContent('(1…c62.d4)')
+    expect(screen.getByTestId('kept-variation')).toHaveTextContent('1…c62.d4')
+  })
+
+  it('switches the moves between their clock and the evaluation', async () => {
+    const user = userEvent.setup()
+    const view = renderPage()
+    await screen.findByText('Scandinavian Defense')
+    const list = () => within(screen.getByTestId('move-list'))
+    expect(list().queryByTestId('move-eval')).not.toBeInTheDocument()
+    await user.click(list().getByRole('radio', { name: 'Eval' }))
+    expect(list().getAllByTestId('move-eval')[0]).toHaveTextContent('+0.40')
+    expect(list().queryByTestId('move-clock')).not.toBeInTheDocument()
+    // Remembered for the next game.
+    view.unmount()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    expect(list().getByRole('radio', { name: 'Eval' })).toBeChecked()
+    // The engine hidden, there is nothing to switch to and nothing of it left in the table.
+    act(() => setEngineHidden(true))
+    expect(list().queryByRole('radio', { name: 'Eval' })).not.toBeInTheDocument()
+    expect(list().queryByTestId('move-eval')).not.toBeInTheDocument()
   })
 
   it('walks back into a kept line, from wherever the game cursor happens to be', async () => {
@@ -1886,10 +1921,14 @@ describe('GamePage', () => {
     await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'c6' }))
     await user.click(screen.getByRole('button', { name: /Back to game/ }))
 
-    // The board is taken to the far end of the game before going back in, so the line has
-    // to bring the game cursor back to the position it hangs off rather than assume it.
+    // Away from its move the line is not in the table: it was not pinned.
     await user.keyboard('{End}')
     expect(screen.getByText('ply 4 / 4')).toBeInTheDocument()
+    expect(screen.queryByTestId('kept-variation')).not.toBeInTheDocument()
+    // On the move it replaces it is, and that is one past the position it starts from, so the
+    // line has to bring the game cursor back there rather than assume it.
+    await user.keyboard('{ArrowLeft}{ArrowLeft}')
+    expect(screen.getByText('ply 2 / 4')).toBeInTheDocument()
 
     const kept = () => within(screen.getByTestId('kept-variation'))
     await user.click(kept().getByRole('button', { name: 'd4' }))
@@ -1899,15 +1938,15 @@ describe('GamePage', () => {
     // It is the active line now, drawn once: lit, walkable, and no longer listed twice.
     expect(screen.queryByTestId('kept-variation')).not.toBeInTheDocument()
     const variation = () => within(screen.getByTestId('move-variation'))
-    expect(variation().getByRole('button', { name: 'd4' }).className).toContain('bg-brilliant')
+    expect(variation().getByRole('button', { name: 'd4' }).className).toContain('bg-selected')
 
     // …and it walks like a fresh one, back through its head and out onto the game position
-    // it hangs off — ply 1, not the ply 4 the cursor was left on.
+    // it hangs off — ply 1, not the ply 2 the cursor was left on.
     fireEvent.wheel(screen.getByTestId('board'), { deltaY: -120 })
     expect(screen.getByText('analysis +1')).toBeInTheDocument()
     await user.keyboard('{ArrowLeft}{ArrowLeft}')
     expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
-    expect(screen.getByTestId('kept-variation')).toHaveTextContent('(1…c62.d4)')
+    expect(screen.getByTestId('kept-variation')).toHaveTextContent('1…c62.d4')
   })
 
   it('holds the kept lines across a visit to another page and back', async () => {
@@ -1924,7 +1963,8 @@ describe('GamePage', () => {
     view.unmount()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    expect(await screen.findByTestId('kept-variation')).toHaveTextContent('(1…c62.d4)')
+    await user.keyboard('.')
+    expect(await screen.findByTestId('kept-variation')).toHaveTextContent('1…c62.d4')
   })
 
   it('empties both engine columns when the hints are switched off', async () => {
@@ -2303,6 +2343,9 @@ describe('GamePage retry mistakes', () => {
     await screen.findByText('Scandinavian Defense')
     await user.click(await screen.findByRole('button', { name: 'Retry mistakes' }))
     await user.keyboard('m')
+    // An evaluation beside the moves would answer questions, whatever the reader reads by.
+    act(() => moveFigure.set('eval'))
+    expect(screen.queryByTestId('move-eval')).not.toBeInTheDocument()
     return user
   }
   /** The board redraws on the next animation frame, so its pieces are waited for. */
@@ -2863,7 +2906,9 @@ describe('GamePage retry mistakes', () => {
     await user.click(button('Next'))
     expect(bar()).toHaveTextContent('You played 2…Qxd5 here.')
 
-    await user.click(within(screen.getByTestId('move-list')).getByRole('button', { name: /d4/ }))
+    const table = within(screen.getByTestId('move-list'))
+    await user.click(table.getByRole('button', { name: /^d5/ }))
+    await user.click(table.getByRole('button', { name: /d4/ }))
     expect(bar()).not.toHaveTextContent('After 2…c6')
     await user.click(button('Back to the question'))
     expect(bar()).toHaveTextContent('Find a better move for Black.')
@@ -3253,6 +3298,18 @@ describe('the game view below md', () => {
     // Hiding it with a class would still install its pointer capture and take the body's
     // selection on a drag the phone cannot make.
     expect(screen.queryByRole('separator', { name: 'Moves column width' })).not.toBeInTheDocument()
+  })
+
+  it('has the clock or evaluation switch behind the ⋯', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole('tab', { name: 'Moves' })
+    expect(screen.queryByRole('radio', { name: 'Eval' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'More for this game' }))
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Show the evaluation beside the moves' }),
+    )
+    expect(screen.getAllByTestId('move-eval')[0]).toHaveTextContent('+0.40')
   })
 
   it('opens on the moves, with the counts on the tabs that have them', async () => {
@@ -3759,7 +3816,7 @@ describe('GamePage notes', () => {
 
     // Pinned lines arrive with the game rather than having to be walked again.
     const row = await screen.findByTestId('kept-variation')
-    expect(row).toHaveTextContent('(1…c62.d4)')
+    expect(row).toHaveTextContent('1…c62.d4')
     expect(row.dataset.pinned).toBe('true')
 
     await user.click(screen.getByRole('button', { name: 'Unpin this line' }))
@@ -3781,7 +3838,7 @@ describe('GamePage notes', () => {
     expect(screen.getByText('analysis +2')).toBeInTheDocument()
     // Drawn once, lit, and no longer listed as a line the board has left.
     expect(screen.queryByTestId('kept-variation')).not.toBeInTheDocument()
-    expect(screen.getByTestId('move-variation')).toHaveTextContent('(1…c62.d4)')
+    expect(screen.getByTestId('move-variation')).toHaveTextContent('1…c62.d4')
   })
 
   it('marks the line move a pinned note hangs off, and lists it after the game’s own', async () => {
@@ -3866,7 +3923,7 @@ describe('GamePage notes', () => {
     renderPage('/games/14?ply=2&line=7')
     await screen.findByText('Scandinavian Defense')
     await waitFor(() => expect(screen.getByText('analysis +1')).toBeInTheDocument())
-    expect(screen.getByTestId('move-variation')).toHaveTextContent('(1…c62.d4)')
+    expect(screen.getByTestId('move-variation')).toHaveTextContent('1…c62.d4')
   })
 
   it('falls back to the ply where the line a link named is no longer pinned', async () => {

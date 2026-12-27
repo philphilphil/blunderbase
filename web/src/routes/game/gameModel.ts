@@ -953,6 +953,21 @@ export function candidateMoves(candidate: EngineLine): string[] {
   return candidate.move_uci ? [candidate.move_uci] : []
 }
 
+/**
+ * How many of a line's first moves are the ones the game went on with. It branches off only
+ * after them: `16.gxh3 Nxe3` in a game that went `16.gxh3 Rh8` is an alternative to 16…Rh8.
+ * None where the line never leaves the game, which leaves it to be read as it was played.
+ */
+export function sharedMoves(
+  gameSan: (ply: number) => string | null | undefined,
+  base: number,
+  sans: readonly string[],
+): number {
+  let shared = 0
+  while (shared < sans.length && gameSan(base + shared) === sans[shared]) shared += 1
+  return shared === sans.length ? 0 : shared
+}
+
 /** Two UCI moves, promotion suffix and all, naming the same move. */
 export function sameMove(left: string, right: string): boolean {
   if (left.slice(0, 4) !== right.slice(0, 4)) return false

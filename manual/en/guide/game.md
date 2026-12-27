@@ -55,6 +55,11 @@ Black's move in a cell each. Where the game was played with a clock, the clock a
 after the move sits at the right edge of that move's cell, in orange under 20 seconds. The
 move the board is on fills its cell in blue, and its row's number turns blue too.
 
+**Time | Eval** in the column's title strip puts the evaluation after each move in the place of
+the clock. The choice holds for the next game too. On a phone it is behind the **⋯** under the
+board. It is there once the game is analysed, and not while the engine is hidden, while you
+retry mistakes or in a practice game.
+
 The move column marks a move `??`, `?`, `?!` or `!` and tints the flagged moves. To get from
 one to the next, use ↑ and ↓ or the transport buttons under the board, or click a mark on the
 evaluation graph; on a phone the **Eval** tab also lists them, with their count on the tab.
@@ -126,8 +131,14 @@ instead; see [Engines](../operate/engines.md#the-engine-in-your-browser).
 
 ## Try a move of your own
 
-Play a move on the board and you are in a variation; `Esc` returns to the game. **Pin this
-line** keeps one with the game, so it is there next time and in the PGN export.
+Play a move on the board and you are in a variation; `Esc` returns to the game. In the move
+list it stands under the move it replaces: what you try instead of `21.Nh2` is under `21.Nh2`,
+and you see it while you are on that move. **Pin this line** keeps one with the game: it is then
+always in the list, there next time and in the PGN export.
+
+When you are on an inaccuracy, a mistake or a blunder, the engine's better line stands under it,
+with its evaluation. Click any move in it to put it on the board. You do not have to step back
+first.
 
 You can type the moves instead. `M`, or the keyboard button beside **Hints** above the board,
 opens a small box in the row under it: type `Nf3`, `exd5`, `O-O` or `e8=Q` — or plain `g1f3` — and the move
@@ -140,7 +151,7 @@ caret rather than the game.
 
 ## Retry your mistakes
 
-**Retry mistakes**, above the move list, or `R`, takes you back to every mistake and blunder
+**Retry mistakes**, under the board, or `R`, takes you back to every mistake and blunder
 you made in this game, one after the other, and asks for something better. On a phone the
 button is in the row under the board. It is there on any game you played a side of, once it is
 analysed, whether or not the engine is hidden. On a game whose verdict was

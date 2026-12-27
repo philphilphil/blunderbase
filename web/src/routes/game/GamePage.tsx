@@ -75,7 +75,7 @@ import { MobileGameView, type MobileTab } from './components/MobileGameView'
 import {
   MoveList,
   PGN_BUTTON_ID,
-  type MoveAnnotation,
+  type BetterLine,
   type MoveListVariation,
 } from './components/MoveList'
 import { COMPOSER_TEXT_ID, NoteComposer, type ComposerFocus } from './components/NoteComposer'
@@ -108,15 +108,17 @@ import {
   plyLabel,
   sameMove,
   sanVariation,
-  scoreAfter,
   scoreBefore,
+  sharedMoves,
   sortNotes,
+  whiteScoreAfter,
   withoutEngine,
   type EngineLineView,
   type GameNote,
   type Side,
 } from './gameModel'
 import { setMaiaCompare, setMaiaEloPick, useMaiaCompare, useMaiaEloPick } from './maiaPreferences'
+import { moveFigure } from './moveFigure'
 import { PlyOffsetContext } from './plyNumbering'
 import {
   lineSymbolIndices,
@@ -220,6 +222,19 @@ function floors(): { right: number; board: number } {
  * — so this is only the answer for a drag that begins before layout has happened.
  */
 const DEFAULT_RIGHT_REM = 36
+
+/**
+ * When Retry mistakes and Practise… are their icons alone, by the width of the row under the
+ * board (`@container/panel` in `BoardPanel`). Between these widths the row would break, and the
+ * board there is as tall as the window allows, so a second row falls off the bottom of it.
+ * Narrower than that the board leaves room below it, and the row may break and keep its words.
+ * In a line the row has Back to game as well and needs more.
+ */
+const ICONS_ON_GAME = '@min-[30rem]/panel:@max-[41rem]/panel:sr-only'
+const ICONS_IN_LINE = '@min-[30rem]/panel:@max-[50rem]/panel:sr-only'
+
+/** How much of the better line stands under a mistake: two rows of the table, or three. */
+const BETTER_LINE_PLIES = 12
 
 function storage(): Storage | null {
   try {
@@ -1692,34 +1707,59 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   )
 
   /**
-   * The note under the move table, and the one move it is ever about: the move the cursor
-   * is standing on.
+   * What the engine would have played for the move the board is on, where that was a mistake,
+   * for the table to draw under it.
    *
-   * It used to prefer the *upcoming* move — the one the game plays next from here — so that
-   * `j`, which lands one ply short of a mistake, arrived with the verdict already written.
-   * That made the note ambiguous in both directions. It hung under the pair row containing a
-   * move that had not been played, which is a row below the highlighted one whenever the
-   * upcoming move is White's; and stepping onto the mistake could keep the previous note on
-   * screen when the next move was flagged too, so a note about White's move stood while the
-   * board was a move past it. One rule now: the note describes the move at the cursor, it
-   * names that move (`MoveAnnotation.san`), and standing before a mistake says nothing —
-   * which is the point of landing there.
+   * It is about the move at the cursor and never about the *upcoming* one: `j` lands one ply
+   * short of a mistake so that the reader can look for the better move there, and naming it
+   * would take that away. In a line it is about the move the line replaces, which is what the
+   * line is drawn under. Not in a round of Retry mistakes or a practice game, where it may be
+   * the answer.
    */
-  const annotation = useMemo<MoveAnnotation | null>(() => {
-    if (!isFlagged(played?.classification) || !played?.classification) return null
-    const best = played.best_move_uci
-      ? sanVariation(line, played.ply, [played.best_move_uci], 1)[0] ?? null
-      : null
+  const free = round === null && practiceGame === null
+  const judged = useMemo(() => {
+    if (!free) return undefined
+    if (!exploring || !analysis) return played
+    const shared = sharedMoves((ply) => moves[ply]?.san, analysis.base, analysis.sans)
+    return moves[analysis.base + Math.min(shared, analysis.cursor - 1)]
+  }, [analysis, exploring, free, moves, played])
+  const better = useMemo<BetterLine | null>(() => {
+    const uci = judged?.best_move_uci
+    if (!judged || !uci || !isFlagged(judged.classification)) return null
+    const found = engineLines(line, judged.ply, judged, BETTER_LINE_PLIES).find(
+      (row) => row.firstUci !== null && sameMove(row.firstUci, uci),
+    )
+    const sans = found?.sans ?? sanVariation(line, judged.ply, [uci], 1)
+    if (sans.length === 0) return null
     return {
-      ply: played.ply,
-      san: played.san ?? null,
-      classification: played.classification,
-      before: scoreBefore(played),
-      after: scoreAfter(played),
-      winLoss: played.win_loss ?? null,
-      bestSan: best,
+      ply: judged.ply,
+      sans,
+      moves: found?.pv ?? [uci],
+      score: scoreBefore(judged),
     }
-  }, [line, played])
+  }, [judged, line])
+  /**
+   * The clock or the evaluation beside each move. Only the clock where the engine has nothing to
+   * say or may not say it: hidden, not analysed, or a round or a practice game being played.
+   */
+  const pickedFigure = moveFigure.use()
+  const hasEvals = useMemo(
+    () => free && moves.some((move) => whiteScoreAfter(move) !== null),
+    [free, moves],
+  )
+  const figure = hasEvals ? pickedFigure : 'clock'
+  /** Into the better line, from the position before the move, as with any line of the table. */
+  const playBetter = useCallback(
+    (index: number) => {
+      if (!better) return
+      keepBranch()
+      setHoverMove(null)
+      setPreview(null)
+      setCursor(better.ply - 1)
+      setBranch({ base: better.ply, moves: better.moves, cursor: index + 1 })
+    },
+    [better, keepBranch],
+  )
 
   const finishedRuns = useMemo(() => detail?.runs ?? [], [detail])
   // Untouched by ⇧E, on both sides of the screen: which run has looked at this game, how
@@ -2588,22 +2628,25 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   ) : null
 
   /**
-   * The way into a round: over the move list, whose marks it is about, and in the phone's
-   * control row, since the phone draws no strip there. Not in the desktop's control row,
-   * which is full: one more button wraps the transport onto a second line at every width.
-   * Gone while a round or a practice game is on, whose own strips carry Stop.
+   * The way into a round, beside Practise…: the two ways of playing on from this game stand
+   * together. It was over the move list first, to spare the row under the board its width (the
+   * owner moved it, 2026-12-27). Gone while a round or a practice game is on, whose own strips
+   * carry Stop.
    */
+  const rowLabel = exploring ? ICONS_IN_LINE : ICONS_ON_GAME
   const retryButton =
     canRetry && !practiceGame && !retrying ? (
       <Button
         variant="secondary"
-        size={mobile ? 'sm' : 'xs'}
+        size="sm"
         onClick={beginRound}
         title={t`Go back to your mistakes in this game and find something better (R)`}
         className="flex-none max-md:h-auto max-md:py-1.5"
       >
         <Target aria-hidden />
-        <Trans>Retry mistakes</Trans>
+        <span className={rowLabel}>
+          <Trans>Retry mistakes</Trans>
+        </span>
       </Button>
     ) : undefined
 
@@ -2680,7 +2723,24 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // The button lives in the engine pane's title strip; the board row carries it only
       // while ⇧E has taken that pane off the screen, when asking is exactly what comes next.
       onAnalyse={engineHidden && !retrying ? analysisRequest.openDialog : undefined}
-      menu={studioMenu.items}
+      // The phone's Moves tab has no title strip, so the switch that stands there is in here.
+      menu={
+        mobile && hasEvals
+          ? [
+              {
+                id: 'move-figure',
+                label:
+                  figure === 'eval' ? (
+                    <Trans>Show the clock beside the moves</Trans>
+                  ) : (
+                    <Trans>Show the evaluation beside the moves</Trans>
+                  ),
+                onSelect: () => moveFigure.set(figure === 'eval' ? 'clock' : 'eval'),
+              },
+              ...studioMenu.items,
+            ]
+          : studioMenu.items
+      }
       // The phone has no player rows to hang the toggles and the readouts on, so there they
       // stay in the control row, where they have always been.
       toolsInRow={mobile}
@@ -2709,8 +2769,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // titlebar is the one strip on this screen nobody's eye goes to.
       actions={
         <>
-          {/* Only on the phone, which has no title strip over the moves to carry it. */}
-          {mobile ? retryButton : null}
+          {retryButton}
           {/* Practise… sits with the other things done to the position rather than with the
               transport: it starts a game, it does not move through this one. Gone while a
               practice game is on — the strip carries Stop. */}
@@ -2726,9 +2785,11 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
               className="flex-none max-md:h-auto max-md:py-1.5"
             >
               <Swords aria-hidden />
-              <Trans comment="Button in the transport row that opens the practice dialog">
-                Practise…
-              </Trans>
+              <span className={rowLabel}>
+                <Trans comment="Button in the transport row that opens the practice dialog">
+                  Practise…
+                </Trans>
+              </span>
             </Button>
           )}
           {/* The way to hear the engine on a game that was imported with it held back.
@@ -3017,16 +3078,17 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       pairs={pairs}
       cursor={cursor}
       collapsedThrough={collapsedThrough}
-      annotation={annotation}
+      better={better}
       plyCount={gameMoves.length}
       footer={
         plyCount < gameMoves.length ? (
           <Trans>The rest of the game shows when you stop.</Trans>
         ) : undefined
       }
-      tool={retryButton}
+      figure={figure}
+      onFigureChange={hasEvals ? moveFigure.set : undefined}
       pgn={pgn}
-      // Every line this session has walked, each under the move it hangs off and in
+      // Every line this session has walked, each under the move it replaces and in
       // the order they were walked — the one the board is standing in among them.
       variations={variations}
       onSelectVariationMove={seekVariation}
@@ -3036,6 +3098,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // the affordance is not offered. The lines walked here are still kept for the session.
       onPinVariation={readOnly ? undefined : pinVariation}
       onUnpinVariation={readOnly ? undefined : unpinVariation}
+      onSelectBetterMove={playBetter}
       onSelectPly={selectPly}
       notedMoves={notedMoves}
       moveSymbols={moveSymbols}

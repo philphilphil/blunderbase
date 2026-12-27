@@ -1,40 +1,47 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Check, Copy, Pin, PinOff, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 
 import { SymbolMarks } from '@/components/notes/SymbolMarks'
-import type { Classification, MoveRow } from '@/lib/api/types'
+import { Segmented } from '@/components/ui/segmented'
+import type { MoveRow } from '@/lib/api/types'
 import { GLYPHS, glyphFor } from '@/lib/chess/classification'
-import { formatScore, formatWinLoss, type Score } from '@/lib/chess/evaluation'
+import { formatScore, type Score } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { glyphOfSign, moveMarkOf, sortSymbols } from '@/lib/chess/noteSymbols'
 import { cn } from '@/lib/utils'
 
-import { formatRemaining, moveNumberOf, type MovePair } from '../gameModel'
-import { usePlyLabel, usePlyNumbering, usePlyOffset } from '../plyNumbering'
+import {
+  formatRemaining,
+  moveNumberOf,
+  sharedMoves,
+  whiteScoreAfter,
+  type MovePair,
+} from '../gameModel'
+import type { MoveFigure } from '../moveFigure'
+import { usePlyNumbering, usePlyOffset } from '../plyNumbering'
 import { PANE_TOOL, STRIP_FACTS, STRIP_RULE, TAB_ROW } from './paneTabs'
 
 /**
- * The inline note design 1a puts under a flagged move: what it cost and what was better.
+ * What the engine would have played for the move the board is on, where that move was a
+ * mistake: the answer to the question it raises, one click away.
  *
- * It carries the move it is about — `san`, and `ply` for the number to print in front of
- * it. The note hangs under a *pair* row, which is two moves wide, so without naming its
- * move a note under `12. e4 Nf6` says nothing about which of the two it is complaining
- * about; readers took a note about White's move for one about Black's and the other way
- * round. Now the note opens with `12… Nf6??` and there is nothing left to guess.
+ * It is only a line, with its evaluation. There was a sentence over it once, "21. Nh2?? Best was
+ * Kg1. −0.25 → −5.35 (−35.5% win)", and all of it is said elsewhere: the mark beside the move
+ * says that it was a mistake, the line opens with the move that was better, and the evaluation
+ * after the move is under the board, on the bar and in the graph. The change in evaluation alone
+ * was tried in a row of its own and was one place too many (the owner, 2026-12-27).
  */
-export interface MoveAnnotation {
+export interface BetterLine {
+  /** The game's move it is better than. */
   ply: number
-  san: string | null
-  classification: Classification
-  before: Score | null
-  after: Score | null
-  winLoss: number | null
-  bestSan: string | null
+  sans: string[]
+  moves: string[]
+  score: Score | null
 }
 
 /**
- * One line in the table, drawn inline under the move it hangs off.
+ * One line in the table, drawn inline under the move it is an alternative to.
  *
  * Every line the session has walked is here, in the order they were walked, and the one the
  * board is standing in is among them rather than pulled out in front of them: `cursor` says
@@ -52,7 +59,10 @@ export interface MoveListVariation {
    * for a line that only this session knows about.
    */
   lineId?: number | null
-  /** The number of game plies the line branches from — its first move is ply `base`. */
+  /**
+   * The number of game plies the line branches from. Its first move is ply `base`, and so is
+   * the game's move it stands in for, which is the one it is drawn under.
+   */
   base: number
   /** The line in SAN, whole, however far into it the board currently is. */
   sans: string[]
@@ -87,12 +97,12 @@ export interface MoveListProps {
   cursor: number
   /** Move number through which the opening is folded away, or null. */
   collapsedThrough: number | null
-  annotation: MoveAnnotation | null
+  better: BetterLine | null
   plyCount: number
   /** The game as PGN, for the title strip's export affordance. Built by `../pgn`. */
   pgn?: string
   /**
-   * The session's lines, drawn inline under the moves they hang off, oldest first — the one
+   * Every line of this game, drawn inline under the moves they replace, oldest first — the one
    * the board is standing in included, in the place its age gives it.
    */
   variations?: readonly MoveListVariation[]
@@ -106,6 +116,8 @@ export interface MoveListProps {
   onPinVariation?: (variation: MoveListVariation) => void
   /** Unpin a variation the server holds. */
   onUnpinVariation?: (lineId: number) => void
+  /** Walk into the `better` line, standing after its `index`-th move (0-based). */
+  onSelectBetterMove?: (index: number) => void
   onSelectPly: (ply: number) => void
   /**
    * Mainline move indices that carry a note, each with its text (`notesModel.notedMoveIndices`):
@@ -121,11 +133,10 @@ export interface MoveListProps {
    * game. It also stands in for the "no moves" sentence, which would be untrue.
    */
   footer?: ReactNode
-  /**
-   * A tool of the caller's in the title strip, before the PGN one. Retry mistakes sits here:
-   * it is about the marked moves in this table, and the row under the board has no width left.
-   */
-  tool?: ReactNode
+  /** What stands beside each move (`../moveFigure`): its clock, or the evaluation after it. */
+  figure?: MoveFigure
+  /** Switch between the two, in the title strip. Left out where there is no evaluation to show. */
+  onFigureChange?: (figure: MoveFigure) => void
   /**
    * Draw the title strip. False where the caller draws a strip of its own — the phone does,
    * and since the PGN affordance lives in this one, it has to place `PgnButton` itself.
@@ -148,8 +159,19 @@ export interface MoveListProps {
  * this list and went with that row): the current move's selected cell is already in that
  * row, and the tint was a second highlight for the same fact.
  *
- * A clicked engine line or Maia rollout is drawn inline as an indented variation under the
- * move it branches from, walkable move by move, and stays listed there for the rest of the
+ * A line is drawn under the move it replaces, as in a book, a PGN file and on Lichess: what
+ * else could have been played for 21.Nh2 stands under 21.Nh2. It hung one move higher first,
+ * under the move that led to the position it starts from, and read as being about that one
+ * (the owner, 2026-12-27). Where the move is White's its row is split, so that nothing stands
+ * between a line and its move, and Black's answer goes on in a row of its own below.
+ *
+ * Only a pinned line is always there. One that was merely walked shows while the board is on the
+ * move it replaces or on the position it starts from, and so does the engine's better line for a
+ * mistake, on its move: lines under every move they were ever walked from, or under all the
+ * mistakes at once as on Lichess, split the table so often that the game was hard to follow (the
+ * owner's choice among four mockups, 2026-12-27).
+ *
+ * A clicked engine line or Maia rollout is drawn that way too, walkable move by move, and stays listed there for the rest of the
  * session once the board has left it — a shade quieter, with nothing lit — so the table
  * remembers the reading rather than only the last detour. `variations` holds them all in
  * one order, oldest first: a line keeps its place when the board walks back into it, and
@@ -161,6 +183,10 @@ export interface MoveListProps {
  * what explains the late blunders, and putting the two in the same row lets that
  * correlation be read straight off the table instead of captioned under it.
  *
+ * The strip's `Time | Eval` switch puts the evaluation after each move in the clock's place, for
+ * following how a game went without looking from the table to the graph. In its place and not
+ * beside it: the cell has room for one number (the owner, 2026-12-27).
+ *
  * The pane wears a title strip, not tabs. The design's row was `Moves / Variations / Book`;
  * variations are drawn inline here and Book has a pane of its own. A `Flagged` tab filled
  * the slot for a while and was removed (#45): it said nothing the glyph badges, the eval
@@ -171,7 +197,7 @@ export function MoveList({
   pairs,
   cursor,
   collapsedThrough,
-  annotation,
+  better,
   plyCount,
   pgn,
   variations,
@@ -180,14 +206,17 @@ export function MoveList({
   onSelectLineMove,
   onPinVariation,
   onUnpinVariation,
+  onSelectBetterMove,
   onSelectPly,
   notedMoves,
   moveSymbols,
   footer,
-  tool,
+  figure = 'clock',
+  onFigureChange,
   showTitleStrip = true,
   className,
 }: MoveListProps) {
+  const { t } = useLingui()
   const [expanded, setExpanded] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   const activeRow = useRef<HTMLDivElement>(null)
@@ -204,55 +233,108 @@ export function MoveList({
   // the one that produced it, and the fold may well have taken that earlier move off screen.
   const clocks = useMemo(() => clocksAtMove(pairs), [pairs])
 
-  // Every line on screen, in the order it was handed over — which is the order they were
-  // walked. A line's place is its age and nothing else: walking back into one lights it and
-  // hands it the cursor where it stands, rather than lifting it to the front of its stack.
-  const lines: { anchor: number | null; node: React.ReactNode }[] = []
-  for (const entry of variations ?? []) {
+  const sans = useMemo(
+    () => new Map(pairs.flatMap((pair) => [pair.white, pair.black]).map((m) => [m?.ply, m?.san])),
+    [pairs],
+  )
+  const lines = (variations ?? []).map((entry) => {
+    const shared = sharedMoves((ply) => sans.get(ply), entry.base, entry.sans)
+    return { entry, shared, replaces: entry.base + shared }
+  })
+
+  // The line the board is standing in, if any, and whether the board has left the game in it.
+  // Then no move of the game is the current one: the lit move is in the line, and the game's
+  // move before it, a row further up, must not be lit beside it.
+  const walked = lines.find(({ entry }) => entry.cursor !== null)
+  const walkedTo = walked?.entry.cursor ?? 0
+  const inLine = walked !== undefined && walkedTo > walked.shared
+  const lit = inLine ? null : walked ? walked.entry.base + walkedTo - 1 : cursor
+  const current = inLine ? walked.replaces : lit
+
+  // What stands under each move: what was better first, then the other lines in the order they
+  // were handed over, which is the order they were walked. A line's place is its age and nothing
+  // else: walking back into one lights it and hands it the cursor where it stands, rather than
+  // lifting it to the front of its stack.
+  const shown = new Set(rows.flatMap((pair) => [pair.white?.ply, pair.black?.ply]))
+  const under = new Map<number, React.ReactNode[]>()
+  // A line whose move is folded away has nothing on screen to hang under, so it goes to the top
+  // of the list rather than disappearing with it.
+  const orphans: React.ReactNode[] = []
+  const isBetter = ({ entry, shared, replaces }: (typeof lines)[number]) =>
+    better !== null &&
+    replaces === better.ply &&
+    better.sans.every((san, at) => entry.sans[shared + at] === san)
+  // Walked into or pinned, the better line is one of the game's lines and is drawn as that one.
+  const known = lines.find(isBetter)
+  if (better && !known && shown.has(better.ply)) {
+    under.set(better.ply, [
+      <Variation
+        key="better"
+        testId="better-line"
+        variation={{
+          id: null,
+          base: better.ply,
+          sans: better.sans,
+          moves: better.moves,
+          cursor: null,
+        }}
+        score={better.score}
+        quiet
+        onSelectMove={onSelectBetterMove}
+        onPin={onPinVariation}
+      />,
+    ])
+  }
+  for (const item of known ? [known, ...lines.filter((other) => other !== known)] : lines) {
+    const { entry, shared, replaces } = item
     const id = entry.id
     const lineId = entry.lineId ?? null
     const walking = entry.cursor !== null
-    lines.push({
-      anchor: anchorOf(entry.base, offset),
-      node: (
-        <Variation
-          key={id !== null ? `kept-${id}` : lineId !== null ? `line-${lineId}` : 'active'}
-          variation={entry}
-          quiet={!walking}
-          onSelectMove={
-            walking
-              ? onSelectVariationMove
-              : onSelectKeptMove && id !== null
-                ? (index) => onSelectKeptMove(id, index)
-                : onSelectLineMove && lineId !== null
-                  ? (index) => onSelectLineMove(lineId, index)
-                  : undefined
-          }
-          onPin={onPinVariation}
-          onUnpin={onUnpinVariation}
-        />
-      ),
-    })
+    if (lineId === null && !walking && replaces !== current && replaces - 1 !== lit) continue
+    const node = (
+      <Variation
+        key={id !== null ? `kept-${id}` : lineId !== null ? `line-${lineId}` : 'active'}
+        ref={walking && inLine ? activeRow : undefined}
+        variation={entry}
+        from={shared}
+        score={item === known ? better?.score : null}
+        quiet={!walking}
+        onSelectMove={
+          walking
+            ? onSelectVariationMove
+            : onSelectKeptMove && id !== null
+              ? (index) => onSelectKeptMove(id, index)
+              : onSelectLineMove && lineId !== null
+                ? (index) => onSelectLineMove(lineId, index)
+                : undefined
+        }
+        onPin={onPinVariation}
+        onUnpin={onUnpinVariation}
+      />
+    )
+    // Past the last move there is nothing to replace: the line goes on from it, and stands
+    // under it.
+    const anchor = shown.has(replaces) ? replaces : replaces - 1
+    if (!shown.has(anchor)) orphans.push(node)
+    else under.set(anchor, [...(under.get(anchor) ?? []), node])
   }
 
-  // A line whose anchor is folded away has no move on screen to hang under, and one off the
-  // starting position never had one; either way it goes to the top of the list rather than
-  // disappearing with its anchor.
-  const shown = new Set(rows.map((pair) => pair.moveNumber))
-  const orphans: React.ReactNode[] = []
-  const anchored = new Map<number, React.ReactNode[]>()
-  for (const line of lines) {
-    if (line.anchor === null || !shown.has(line.anchor)) {
-      orphans.push(line.node)
-      continue
-    }
-    const group = anchored.get(line.anchor)
-    if (group) group.push(line.node)
-    else anchored.set(line.anchor, [line.node])
+  // The moves a line shares with the game are drawn on the game's own, and so is what the reader
+  // put on them there.
+  const onShared = <T,>(of: (entry: MoveListVariation) => ReadonlyMap<number, readonly T[]> | undefined, ply: number) =>
+    lines.flatMap(({ entry, shared }) =>
+      ply >= entry.base && ply < entry.base + shared ? (of(entry)?.get(ply - entry.base) ?? []) : [],
+    )
+  const notesOn = (ply: number) => {
+    const more = onShared((entry) => entry.noteTexts, ply)
+    return more.length > 0 ? [...(notedMoves?.get(ply) ?? []), ...more] : notedMoves?.get(ply)
   }
-
-  // The line the board is standing in, if any — the one whose walk the scroller follows.
-  const walked = (variations ?? []).find((entry) => entry.cursor !== null)
+  const symbolsOn = (ply: number) => {
+    const more = onShared((entry) => entry.symbols, ply)
+    return more.length > 0
+      ? [...new Set([...(moveSymbols?.get(ply) ?? []), ...more])]
+      : moveSymbols?.get(ply)
+  }
 
   // Keep the cursor's row in view *inside this box*. `scrollIntoView` would do it by
   // scrolling every scrollable ancestor as well — on this page that means the studio's own
@@ -265,10 +347,12 @@ export function MoveList({
     const top = row.offsetTop
     const bottom = top + row.offsetHeight
     if (top < box.scrollTop) box.scrollTop = top
-    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight
-    // Walking a variation moves nothing in the table, but the row it hangs off — which is
-    // the row it is drawn under — is what has to stay in view while it does.
-  }, [cursor, walked?.cursor, walked?.sans.length])
+    // With what stands under it, but never so far that the move itself goes out at the top.
+    else if (bottom > box.scrollTop + box.clientHeight)
+      box.scrollTop = Math.min(top, bottom - box.clientHeight)
+    // Walking a variation moves nothing in the table, but the line itself has to stay in view
+    // while it does.
+  }, [cursor, walkedTo, walked?.entry.sans.length])
 
   // The box also gets shorter under the reader, when the note box opens below it. A row that
   // was in view stays in view; one that had been scrolled away from is left alone.
@@ -314,18 +398,37 @@ export function MoveList({
         */}
         <div className="flex flex-none items-center gap-2 whitespace-nowrap">
           {/* And on a desktop whose track is at its 15.625rem floor, by the row's own width:
-              German's "Halbzüge" is longer than the word this was fitted to. A tool in the
-              strip needs the room sooner, and the total is what gives way to it. */}
+              German's "Halbzüge" is longer than the word this was fitted to. With the switch
+              in the strip the room is gone sooner, and the total is what gives way to it. */}
           <span
             className={cn(
               STRIP_FACTS,
               'font-mono max-md:hidden',
-              tool ? '@max-[22rem]:hidden' : '@max-[16.5rem]:hidden',
+              onFigureChange ? '@max-[20rem]:hidden' : '@max-[16.5rem]:hidden',
             )}
           >
             <Trans>{plyCount} plies</Trans>
           </span>
-          {tool}
+          {onFigureChange ? (
+            <Segmented
+              size="xs"
+              label={t`What to show beside each move`}
+              value={figure}
+              onChange={onFigureChange}
+              options={[
+                {
+                  value: 'clock',
+                  label: <Trans context="switch in the move list, very little room">Time</Trans>,
+                  title: t`The clock after each move`,
+                },
+                {
+                  value: 'eval',
+                  label: <Trans context="switch in the move list, very little room">Eval</Trans>,
+                  title: t`The evaluation after each move`,
+                },
+              ]}
+            />
+          ) : null}
           {pgn ? <span aria-hidden className={STRIP_RULE} /> : null}
           <PgnButton pgn={pgn} />
         </div>
@@ -354,50 +457,65 @@ export function MoveList({
         ) : null}
 
         <div className="flex flex-col font-mono text-lead">
-          {orphans}
+          {orphans.length > 0 ? <Lines>{orphans}</Lines> : null}
           {rows.map((pair) => {
-            const isActivePair =
-              pair.white?.ply === cursor || pair.black?.ply === cursor
-            const annotated = annotation
-              ? pair.white?.ply === annotation.ply || pair.black?.ply === annotation.ply
-              : false
-            return (
-              <div key={pair.moveNumber} ref={isActivePair ? activeRow : undefined}>
-                {/* A number gutter and two cells, capped at 22rem so a wide pane leaves its
-                    spare width after the row rather than between a move and its clock. */}
-                <div className="grid h-6 max-w-[22rem] grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)]">
-                  {/* The pair under the cursor says so in its number, accent and bold: the
-                      cell already carries the one selected fill, and a tinted row under it
-                      was a second highlight for the same fact. */}
-                  <span
-                    className={cn(
-                      'flex h-full items-center justify-end bg-panel pr-1.5 text-data tabular',
-                      isActivePair ? 'font-semibold text-accent-teal' : 'text-dim-2',
-                    )}
-                  >
-                    {pair.moveNumber}
-                  </span>
-                  <MoveCell
-                    move={pair.white}
-                    cursor={cursor}
-                    clock={clocks ? (clocks.get(pair.white?.ply ?? -1) ?? null) : undefined}
-                    note={pair.white ? notedMoves?.get(pair.white.ply) : undefined}
-                    symbols={pair.white ? moveSymbols?.get(pair.white.ply) : undefined}
-                    onSelectPly={onSelectPly}
-                  />
-                  <MoveCell
-                    move={pair.black}
-                    cursor={cursor}
-                    clock={clocks ? (clocks.get(pair.black?.ply ?? -1) ?? null) : undefined}
-                    note={pair.black ? notedMoves?.get(pair.black.ply) : undefined}
-                    symbols={pair.black ? moveSymbols?.get(pair.black.ply) : undefined}
-                    onSelectPly={onSelectPly}
-                    black
-                  />
+            const cell = (move: MoveRow | undefined, black = false) => (
+              <MoveCell
+                move={move}
+                cursor={lit}
+                figure={
+                  figure === 'eval' ? (
+                    <EvalCell score={whiteScoreAfter(move)} />
+                  ) : clocks ? (
+                    <ClockCell seconds={clocks.get(move?.ply ?? -1)} />
+                  ) : null
+                }
+                note={move ? notesOn(move.ply) : undefined}
+                symbols={move ? symbolsOn(move.ply) : undefined}
+                onSelectPly={onSelectPly}
+                black={black}
+              />
+            )
+            const row = (moves: (MoveRow | undefined)[], cells: ReactNode) => {
+              const active = moves.some((move) => move !== undefined && move.ply === lit)
+              return (
+                <div ref={active ? activeRow : undefined}>
+                  {/* A number gutter and two cells, capped at 22rem so a wide pane leaves its
+                      spare width after the row rather than between a move and its clock. */}
+                  <div className="grid h-6 max-w-[22rem] grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)]">
+                    {/* The pair under the cursor says so in its number, accent and bold: the
+                        cell already carries the one selected fill, and a tinted row under it
+                        was a second highlight for the same fact. */}
+                    <span
+                      className={cn(
+                        'flex h-full items-center justify-end bg-panel pr-1.5 text-data tabular',
+                        active ? 'font-semibold text-accent-teal' : 'text-dim-2',
+                      )}
+                    >
+                      {pair.moveNumber}
+                    </span>
+                    {cells}
+                  </div>
+                  {moves.map((move) =>
+                    move && under.has(move.ply) ? (
+                      <Lines key={move.ply}>{under.get(move.ply)}</Lines>
+                    ) : null,
+                  )}
                 </div>
-                {annotated && annotation ? <Annotation annotation={annotation} /> : null}
-                {anchored.get(pair.moveNumber)}
-              </div>
+              )
+            }
+            const split = pair.white && pair.black && under.has(pair.white.ply)
+            return (
+              <Fragment key={pair.moveNumber}>
+                {split ? (
+                  <>
+                    {row([pair.white], <>{cell(pair.white)}<Elsewhere black /></>)}
+                    {row([pair.black], <><Elsewhere />{cell(pair.black, true)}</>)}
+                  </>
+                ) : (
+                  row([pair.white, pair.black], <>{cell(pair.white)}{cell(pair.black, true)}</>)
+                )}
+              </Fragment>
             )
           })}
         </div>
@@ -465,6 +583,22 @@ function ClockCell({ seconds }: { seconds: number | undefined }) {
       )}
     >
       {formatRemaining(seconds)}
+    </span>
+  )
+}
+
+/**
+ * The evaluation after a move, in the clock's place and as quiet as it. From White's side, like
+ * every score on the screen, and with no colour of its own: the move and its mark say already
+ * whether it was a mistake. Empty where the position has none, as a missing clock is.
+ */
+function EvalCell({ score }: { score: Score | null }) {
+  return (
+    <span
+      data-testid="move-eval"
+      className="ml-auto flex-none pl-1.5 text-meta text-dim-2 tabular"
+    >
+      {formatScore(score, { empty: '' })}
     </span>
   )
 }
@@ -555,8 +689,8 @@ export function PgnButton({ pgn }: { pgn?: string }) {
  *
  * The whole cell is the target, and the current move fills it with the one selected blue.
  * The glyph is coloured text after the move rather than a boxed badge: a box on half the
- * moves of a game was most of what made the table look busy. `clock` is undefined for a
- * game played without one (no clock at all) and null for a move that has no reading.
+ * moves of a game was most of what made the table look busy. The evaluation takes the same
+ * place where the reader asks for it (`figure`).
  *
  * Pointing at a move shows a tooltip only where there is a note, and then the note itself
  * (owner's call, 2026-10-06). It used to repeat the move — "12.Nxd4" over a cell that
@@ -577,15 +711,17 @@ export function PgnButton({ pgn }: { pgn?: string }) {
 function MoveCell({
   move,
   cursor,
-  clock,
+  figure,
   note,
   symbols,
   onSelectPly,
   black = false,
 }: {
   move: MoveRow | undefined
-  cursor: number
-  clock?: number | null
+  /** The ply on the board, or null where the board is in a line and not on the game. */
+  cursor: number | null
+  /** The number at the cell's right edge, the clock or the evaluation, where there is one. */
+  figure?: ReactNode
   /** What is written on the position this move produced, if anything: marked, and read on hover. */
   note?: readonly string[]
   /** The owner's signs on this move. */
@@ -652,7 +788,7 @@ function MoveCell({
       ) : (
         said
       )}
-      {clock !== undefined ? <ClockCell seconds={clock ?? undefined} /> : null}
+      {figure}
     </button>
   )
 }
@@ -687,35 +823,57 @@ function NoteMark() {
   )
 }
 
-/** The move a line hangs off — the one that produced the position it left from. */
-function anchorOf(base: number, offset: number): number | null {
-  return base > 0 ? moveNumberOf(base - 1, offset) : null
+/** The other half of a split row: the pair's other move is in the row above, or the one below. */
+function Elsewhere({ black = false }: { black?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn('flex h-full items-center pl-2 text-faint', black && 'border-l border-hairline')}
+    >
+      …
+    </span>
+  )
+}
+
+/** The lines under one move, on the gutter's ground and no wider than the row above them. */
+function Lines({ children }: { children: ReactNode }) {
+  return <div className="max-w-[22rem] border-y border-hairline bg-panel">{children}</div>
 }
 
 /**
- * An analysis line, indented under the move it branches from and parenthesised the way a
- * variation is written on paper. Every move is a click that puts the board after it, and the
- * one the board is on is lit — walking the line with the wheel or the arrow keys moves this
- * mark along, which is the whole point of keeping the line rather than the position.
+ * An analysis line under the move it replaces, on a small branch like the ones Lichess draws.
+ * Every move is a click that puts the board after it, and the one the board is on is lit —
+ * walking the line with the wheel or the arrow keys moves this mark along, which is the whole
+ * point of keeping the line rather than the position. It is the table's one selected fill,
+ * since no move of the game is lit while the board is in a line.
  *
- * A line the board has left (`quiet`) is the same row a shade further back: nothing lit,
- * because the board is not in it, and dimmer text, because it is the reading behind the
- * reader rather than the thing they are looking at. It is still every bit as clickable —
- * that click is how they walk back into it.
+ * The moves it has in common with the game (`from`) are left out: they are in the table.
+ *
+ * What tells a pinned line from the others is its pin, which is always to be seen.
  */
 function Variation({
   variation,
+  from = 0,
+  score,
   quiet,
   onSelectMove,
   onPin,
   onUnpin,
+  testId = quiet ? 'kept-variation' : 'move-variation',
+  ref,
 }: {
   /** The line, and how many of its moves the board is standing past (`0` while quiet). */
   variation: MoveListVariation
+  /** The first of its moves that is not the game's own. */
+  from?: number
+  /** The engine's evaluation, on the line that is its own. */
+  score?: Score | null
   quiet?: boolean
   onSelectMove?: (index: number) => void
   onPin?: (variation: MoveListVariation) => void
   onUnpin?: (lineId: number) => void
+  testId?: string
+  ref?: Ref<HTMLDivElement>
 }) {
   const notate = useNotation()
   const numbering = usePlyNumbering()
@@ -726,76 +884,65 @@ function Variation({
 
   return (
     <div
-      data-testid={quiet ? 'kept-variation' : 'move-variation'}
+      ref={ref}
+      data-testid={testId}
       data-pinned={lineId !== null ? 'true' : undefined}
-      // `pl-[2.5rem]`: the 2rem number gutter plus the cell's own `pl-2`, so the line starts
-      // under the moves it continues.
-      className="group/line flex gap-2 py-1 pl-[2.5rem] pr-2 font-mono text-data leading-[1.5]"
+      className={cn(
+        'group/line relative flex flex-wrap items-baseline gap-x-1 gap-y-0.5 py-1 pr-2 pl-5 font-mono text-data leading-[1.5]',
+        // The branch goes on down to the next line.
+        'not-last:after:absolute not-last:after:inset-y-0 not-last:after:left-2 not-last:after:border-l not-last:after:border-edge-strong',
+      )}
     >
-      {/*
-        The rail is what says at a glance whether a line is only today's reading or something
-        the owner decided to keep: a pinned line's rail is solid, a session line's is the
-        same hairline it has always been. Nothing else about the row changes, because a
-        pinned line is read exactly like an unpinned one.
-      */}
-      <div
-        className={cn(
-          'w-0.5 flex-none rounded-sm bg-brilliant',
-          lineId !== null ? (quiet ? 'opacity-60' : 'opacity-90') : quiet ? 'opacity-20' : 'opacity-40',
-        )}
+      <span
+        aria-hidden
+        className="absolute top-0 left-2 h-[0.8125rem] w-2 rounded-bl-xs border-b border-l border-edge-strong"
       />
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-1 gap-y-0.5">
-        <span className={quiet ? 'text-faint-2' : 'text-faint'}>(</span>
-        {variation.sans.map((san, index) => {
-          const ply = variation.base + index
-          const active = !quiet && cursor === index + 1
-          // As on the game's own moves (`MoveCell`): a tooltip only where a note is, and
-          // then what it says.
-          const texts = variation.noteTexts?.get(index)
-          const written = noted.has(index) ? writtenIn(texts) : null
-          // Marked without its words where they were not handed over; not where there are none.
-          const marked = noted.has(index) && (texts === undefined || written !== null)
-          const signs = sortSymbols(variation.symbols?.get(index) ?? [])
-          return (
-            <span key={`${index}-${san}`} className="inline-flex items-baseline gap-1">
-              {numbering.side(ply) === 'white' || index === 0 ? (
-                <span className={cn('tabular', quiet ? 'text-faint' : 'text-dim-2')}>
-                  {numbering.moveNumber(ply)}
-                  {numbering.side(ply) === 'white' ? '.' : '…'}
-                </span>
-              ) : null}
-              <button
-                type="button"
-                disabled={!onSelectMove}
-                onClick={() => onSelectMove?.(index)}
-                title={written ?? undefined}
-                className={cn(
-                  'inline-flex items-center gap-0.5 rounded-sm px-0.5',
-                  active
-                    ? 'bg-brilliant/15 text-bright'
-                    : quiet
-                      ? cn('text-dim', onSelectMove && 'hover:text-ink')
-                      : onSelectMove
-                        ? 'text-soft hover:text-ink'
-                        : 'text-soft',
-                )}
-              >
-                {notate(san)}
-                {signs.length > 0 ? <SymbolMarks symbols={signs} max={MAX_SIGNS} /> : null}
-                {marked ? <NoteMark /> : null}
-              </button>
-            </span>
-          )
-        })}
-        <span className={quiet ? 'text-faint-2' : 'text-faint'}>)</span>
-        <PinButton
-          variation={variation}
-          lineId={lineId}
-          pinnedThrough={pinnedThrough}
-          onPin={onPin}
-          onUnpin={onUnpin}
-        />
-      </div>
+      {score ? <span className="text-label tabular text-soft">{formatScore(score)}</span> : null}
+      {variation.sans.map((san, index) => {
+        if (index < from) return null
+        const ply = variation.base + index
+        const active = !quiet && cursor === index + 1
+        // As on the game's own moves (`MoveCell`): a tooltip only where a note is, and
+        // then what it says.
+        const texts = variation.noteTexts?.get(index)
+        const written = noted.has(index) ? writtenIn(texts) : null
+        // Marked without its words where they were not handed over; not where there are none.
+        const marked = noted.has(index) && (texts === undefined || written !== null)
+        const signs = sortSymbols(variation.symbols?.get(index) ?? [])
+        return (
+          <span key={`${index}-${san}`} className="inline-flex items-baseline">
+            {numbering.side(ply) === 'white' || index === from ? (
+              <span className="text-label tabular text-dim-2">
+                {numbering.moveNumber(ply)}
+                {numbering.side(ply) === 'white' ? '.' : '…'}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              disabled={!onSelectMove}
+              onClick={() => onSelectMove?.(index)}
+              title={written ?? undefined}
+              className={cn(
+                'inline-flex items-center gap-0.5 rounded-sm px-0.5',
+                active
+                  ? 'bg-selected text-ink'
+                  : cn('text-body', onSelectMove && 'hover:bg-raised hover:text-ink'),
+              )}
+            >
+              {notate(san)}
+              {signs.length > 0 ? <SymbolMarks symbols={signs} max={MAX_SIGNS} /> : null}
+              {marked ? <NoteMark /> : null}
+            </button>
+          </span>
+        )
+      })}
+      <PinButton
+        variation={variation}
+        lineId={lineId}
+        pinnedThrough={pinnedThrough}
+        onPin={onPin}
+        onUnpin={onUnpin}
+      />
     </div>
   )
 }
@@ -861,51 +1008,3 @@ function PinButton({
     </button>
   )
 }
-
-/** The italic aside under a flagged move: which move, the swing it cost, and what beat it. */
-function Annotation({ annotation }: { annotation: MoveAnnotation }) {
-  const notate = useNotation()
-  const plyLabel = usePlyLabel()
-  const glyph = glyphFor(annotation.classification)
-  const color = glyph ? GLYPHS[glyph].color : 'var(--bb-blunder)'
-  const winLoss = formatWinLoss(annotation.winLoss)
-  return (
-    <div className="flex gap-2 py-1.5 pl-[2.5rem] pr-2 font-sans text-data italic leading-[1.5] text-soft">
-      <div className="w-0.5 flex-none rounded-sm opacity-50" style={{ background: color }} />
-      <div>
-        {/* Whose move this is about, first and in the move list's own mono, so the note is
-            read as belonging to one half of the pair above it rather than to the row. */}
-        {annotation.san ? (
-          <span className="font-mono not-italic" style={{ color }}>
-            {plyLabel(annotation.ply)} {notate(annotation.san)}
-            {glyph ? GLYPHS[glyph].glyph : ''}{' '}
-          </span>
-        ) : null}
-        {annotation.bestSan ? (
-          <>
-            {/* The space rides outside the message: Lingui trims a message's own edges, and
-                what separates the words from the move is layout rather than wording. */}
-            <span className="not-italic">
-              <Trans>Best was</Trans>{' '}
-            </span>
-            <span className="font-mono not-italic text-ink">{notate(annotation.bestSan)}</span>
-            <span className="not-italic">. </span>
-          </>
-        ) : null}
-        {annotation.before || annotation.after ? (
-          <span className="font-mono tabular not-italic text-dim">
-            {formatScore(annotation.before)} →{' '}
-            <span style={{ color }}>{formatScore(annotation.after)}</span>
-          </span>
-        ) : null}
-        {annotation.winLoss !== null ? (
-          <span className="font-mono tabular not-italic text-dim">
-            {' '}
-            <Trans>(<span style={{ color }}>{winLoss}</span> win)</Trans>
-          </span>
-        ) : null}
-      </div>
-    </div>
-  )
-}
-

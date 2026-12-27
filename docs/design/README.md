@@ -30,6 +30,21 @@ directory are local snapshots pulled 2026-08-25.
     the same place. While the question stands the box is about the move that was played; once answered,
     its title is the choice between that move and the better one.
 
+- **A line stands under the move it replaces (owner, 2026-12-27).** In the move table, what else
+  could have been played for 21.Nh2 is drawn under 21.Nh2, as on Lichess and in a PGN. It hung
+  under the move before first, whose position it starts from, and everything seemed one move off.
+  Where the move is White's its row is split in two, with `…` for the half that is elsewhere.
+  A line that starts with the game's own moves stands where it leaves them. While the board is in
+  a line, only the line's move is lit and none of the game's.
+  - On a flagged move the engine's better line stands under it, evaluation first and no words:
+    the mark beside the move already says "blunder". The sentence that was there ("Best was …")
+    is gone. The change in evaluation (`−0.25 → −5.35`) was tried in a row over the line and
+    taken out: the evaluation is on the screen in enough places. Instead the title strip has
+    `Time | Eval`, which puts the evaluation after each move where its clock stands.
+  - Only pinned lines are always there. The better line and lines that were merely walked show at
+    their move. Four versions were compared; lines under every mistake at once, as on Lichess,
+    split the table too often to follow the game.
+
 - **Clarity pass (owner, 2026-09-29)** (`prototypes/clarity/`). The owner turned down an
   Apple-look redesign but wanted its clarity in this design: "navigation is way more
   clear, tabs are visible as tabs, buttons, everything is clear". Nothing of the look

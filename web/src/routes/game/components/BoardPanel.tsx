@@ -483,7 +483,8 @@ export function BoardPanel({
       // stand 1.5rem wider than the board they belong to, which is the misalignment this
       // width exists to prevent.
       className={cn(
-        'flex flex-col gap-2',
+        // Named for the row under the board, whose labels give way by this width (`GamePage`).
+        '@container/panel flex flex-col gap-2',
         engineHidden
           ? 'md:w-[min(100%,calc(100dvh-12.8125rem))]'
           : 'md:w-[min(100%,calc(100dvh-11.3125rem))]',
@@ -702,8 +703,9 @@ export function BoardPanel({
         thing here that has to stay hittable. Wrapping, the row spends it on a second line
         instead; and a column narrow enough to wrap is by definition one where the board is
         limited by width rather than by the height budget, so the line it takes is height the
-        board was not going to use. Nothing wraps at a width that fits, so no ordinary window
-        sees any of this. The groups wrap whole for the same reason: a group split over two
+        board was not going to use. On a column between the two, wide enough for a tall board and
+        too narrow for the row, the labelled buttons give up their words first (`GamePage`'s
+        `ICONS_ON_GAME`): there a second line would be below the window. The groups wrap whole for the same reason: a group split over two
         lines is worse than a group that moved.
 
         Every labelled button in the row is the app's one tool button (`buttonVariants`,
@@ -777,7 +779,14 @@ export function BoardPanel({
             {noting === undefined ? (
               <Trans comment="Button in the transport row that opens the note composer">Note</Trans>
             ) : (
-              <Trans comment="Button that turns annotating the game on and off">Annotate</Trans>
+              // Back to game is in the row too while a line is walked, and on a board as tall as
+              // the window allows there is no second row for it: the word goes (`GamePage`'s
+              // `ICONS_IN_LINE` has the same for the other two).
+              <span
+                className={inLine ? '@min-[30rem]/panel:@max-[40rem]/panel:sr-only' : undefined}
+              >
+                <Trans comment="Button that turns annotating the game on and off">Annotate</Trans>
+              </span>
             )}
           </Button>
         ) : null}

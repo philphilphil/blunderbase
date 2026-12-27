@@ -6078,6 +6078,14 @@ msgid "Retry mistakes"
 msgstr "Fehler verbessern"
 
 #: src/routes/game/GamePage.tsx
+msgid "Show the clock beside the moves"
+msgstr "Uhr neben den Zügen zeigen"
+
+#: src/routes/game/GamePage.tsx
+msgid "Show the evaluation beside the moves"
+msgstr "Bewertung neben den Zügen zeigen"
+
+#: src/routes/game/GamePage.tsx
 msgid "Play this position out against the computer (P)"
 msgstr "Diese Stellung gegen den Computer ausspielen (P)"
 
@@ -6578,6 +6586,28 @@ msgid "{plyCount} plies"
 msgstr "{plyCount} Halbzüge"
 
 #: src/routes/game/components/MoveList.tsx
+msgid "What to show beside each move"
+msgstr "Was neben jedem Zug steht"
+
+#: src/routes/game/components/MoveList.tsx
+msgctxt "switch in the move list, very little room"
+msgid "Time"
+msgstr "Zeit"
+
+#: src/routes/game/components/MoveList.tsx
+msgid "The clock after each move"
+msgstr "Die Uhr nach jedem Zug"
+
+#: src/routes/game/components/MoveList.tsx
+msgctxt "switch in the move list, very little room"
+msgid "Eval"
+msgstr "Eval"
+
+#: src/routes/game/components/MoveList.tsx
+msgid "The evaluation after each move"
+msgstr "Die Bewertung nach jedem Zug"
+
+#: src/routes/game/components/MoveList.tsx
 msgid "moves 1–{collapsedThrough} collapsed"
 msgstr "Züge 1–{collapsedThrough} eingeklappt"
 
@@ -6620,14 +6650,6 @@ msgstr "Nur bis zu ihren ersten Zügen behalten – den Rest anheften"
 #: src/routes/game/components/MoveList.tsx
 msgid "Keep this line with the game"
 msgstr "Diese Variante bei der Partie behalten"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "Best was"
-msgstr "Am besten war"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "(<0>{winLoss}</0> win)"
-msgstr "(<0>{winLoss}</0> Gewinnchance)"
 
 #: src/routes/game/components/MoveTimeGraph.tsx
 msgid "{name}: {average} per move, longest {longest}, {remaining} left"

@@ -36,7 +36,7 @@ function renderList(moves: MoveRow[], props: Partial<Parameters<typeof MoveList>
       pairs={pairMoves(moves)}
       cursor={-1}
       collapsedThrough={null}
-      annotation={null}
+      better={null}
       plyCount={moves.length}
       onSelectPly={onSelectPly}
       onSelectVariationMove={onSelectVariationMove}
@@ -145,25 +145,6 @@ describe('MoveList', () => {
     expect(cellOf('e4')).not.toHaveClass('bg-selected')
   })
 
-  it('puts the inline annotation under the move it is about, and names that move', () => {
-    renderList([move(0, 'e4'), move(1, 'Nxe4', { classification: 'blunder' })], {
-      annotation: {
-        ply: 1,
-        san: 'Nxe4',
-        classification: 'blunder',
-        before: { cp: 18 },
-        after: { cp: 296 },
-        winLoss: 31.2,
-        bestSan: 'Rfe8',
-      },
-    })
-    expect(screen.getByText('Rfe8')).toBeInTheDocument()
-    expect(screen.getByText('−31.2%')).toBeInTheDocument()
-    expect(screen.getByText('+2.96')).toBeInTheDocument()
-    // The note hangs under a two-move row, so it says which of the two it is about.
-    expect(screen.getByText(/1… Nxe4\?\?/)).toBeInTheDocument()
-  })
-
   it('says so when a game has no moves', () => {
     renderList([])
     expect(screen.getByText('No moves — this game has an empty move list.')).toBeInTheDocument()
@@ -213,8 +194,8 @@ describe('MoveList', () => {
     expect(container.querySelector('.overflow-y-auto')!.scrollTop).toBe(0)
   })
 
-  it('draws the active variation under the move it hangs off', () => {
-    // 1.e4 d5, and a line played off the position after 1.e4 — so it hangs under move 1.
+  it('draws the active variation under the move it replaces', () => {
+    // 1.e4 d5, and a line played off the position after 1.e4 — so it stands in for 1…d5.
     renderList([move(0, 'e4'), move(1, 'd5'), move(2, 'exd5'), move(3, 'Qxd5')], {
       cursor: 0,
       variations: [{ id: null, base: 1, sans: ['c6', 'd4', 'Nf6'], cursor: 2 }],
@@ -222,8 +203,8 @@ describe('MoveList', () => {
 
     const line = screen.getByTestId('move-variation')
     // The gaps are flex, not text: the row reads `(1…c6 2.d4 Nf6)` on screen.
-    expect(line).toHaveTextContent('(1…c62.d4Nf6)')
-    // It is drawn inside the row of the move it left from, not appended to the table.
+    expect(line).toHaveTextContent('1…c62.d4Nf6')
+    // It is drawn inside the row of the move it replaces, not appended to the table.
     // The gutter numbers the row without a dot, the way an analysis board does.
     const row = screen.getByText('1').closest('div')!.parentElement!
     expect(row.contains(line)).toBe(true)
@@ -254,7 +235,7 @@ describe('MoveList', () => {
     const lit = () =>
       within(screen.getByTestId('move-variation'))
         .getAllByRole('button')
-        .filter((button) => button.className.includes('bg-brilliant'))
+        .filter((button) => button.className.includes('bg-selected'))
         .map((button) => button.textContent)
 
     expect(lit()).toEqual(['c6'])
@@ -264,7 +245,7 @@ describe('MoveList', () => {
         pairs={pairMoves([move(0, 'e4'), move(1, 'd5')])}
         cursor={0}
         collapsedThrough={null}
-        annotation={null}
+        better={null}
         plyCount={2}
         variations={[{ id: null, base: 1, sans: ['c6', 'd4'], cursor: 2 }]}
         onSelectPly={vi.fn()}
@@ -278,7 +259,7 @@ describe('MoveList', () => {
         pairs={pairMoves([move(0, 'e4'), move(1, 'd5')])}
         cursor={0}
         collapsedThrough={null}
-        annotation={null}
+        better={null}
         plyCount={2}
         variations={[{ id: null, base: 1, sans: ['c6', 'd4'], cursor: 0 }]}
         onSelectPly={vi.fn()}
@@ -298,38 +279,179 @@ describe('MoveList', () => {
     expect(onSelectVariationMove).toHaveBeenCalledWith(1)
   })
 
-  it('keeps a line off the starting position at the top of the table', () => {
+  it('splits the row for a line in place of White’s move, and says what goes on below', () => {
+    renderList([move(0, 'e4'), move(1, 'd5'), move(2, 'exd5'), move(3, 'Qxd5')], {
+      cursor: 3,
+      variations: [{ id: null, lineId: 1, base: 2, sans: ['e5', 'c5'], cursor: null }],
+    })
+    // 2 exd5 … / 2.e5 c5 / 2 … Qxd5: under the move it replaces and before the answer to it.
+    const table = screen.getByTestId('kept-variation').closest('.text-lead')!
+    expect(table).toHaveTextContent('1e4d52exd5…2.e5c52…Qxd5')
+    // Only the half with the current move is marked.
+    expect(screen.getAllByText('2').map((n) => n.classList.contains('text-accent-teal'))).toEqual([
+      false,
+      true,
+    ])
+  })
+
+  it('puts a line that goes on after the last move under that move', () => {
+    renderList([move(0, 'e4'), move(1, 'd5')], {
+      cursor: 1,
+      variations: [{ id: 1, base: 2, sans: ['exd5'], cursor: null }],
+    })
+    const table = screen.getByTestId('kept-variation').closest('.text-lead')!
+    expect(table).toHaveTextContent('1e4d52.exd5')
+  })
+
+  it('lights no move of the game while the board is in a line', () => {
+    const lines = (cursor: number) => [{ id: 1, base: 1, sans: ['c6', 'd4'], cursor }]
+    const { unmount } = renderList([move(0, 'e4'), move(1, 'd5')], { cursor: 0, variations: lines(1) })
+    expect(screen.getByRole('button', { name: 'e4' })).not.toHaveClass('bg-selected')
+    unmount()
+    // At its head the board is on the game again.
+    renderList([move(0, 'e4'), move(1, 'd5')], { cursor: 0, variations: lines(0) })
+    expect(screen.getByRole('button', { name: 'e4' })).toHaveClass('bg-selected')
+  })
+
+  it('shows the clock or the evaluation beside each move, never both', async () => {
+    const user = userEvent.setup()
+    const onFigureChange = vi.fn()
+    const moves = [
+      { ...move(0, 'e4'), clock: 180, eval_after_cp: 30, eval_after_mate: null },
+      // Stored from the mover's side, shown from White's.
+      { ...move(1, 'd5'), clock: 170, eval_after_cp: -45, eval_after_mate: null },
+      { ...move(2, 'exd5'), clock: 175 },
+    ]
+    const { unmount } = renderList(moves, { onFigureChange })
+    expect(screen.getAllByTestId('move-clock').map((cell) => cell.textContent)).toEqual([
+      '3:00',
+      '2:50',
+      '2:55',
+    ])
+    expect(screen.queryByTestId('move-eval')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Eval' }))
+    expect(onFigureChange).toHaveBeenCalledWith('eval')
+    unmount()
+
+    renderList(moves, { figure: 'eval' })
+    expect(screen.queryByTestId('move-clock')).not.toBeInTheDocument()
+    expect(screen.getAllByTestId('move-eval').map((cell) => cell.textContent)).toEqual([
+      '+0.30',
+      '+0.45',
+      '',
+    ])
+    // Nothing to choose between, no switch.
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+  })
+
+  it('offers the better line under a mistake, with its evaluation and no words', async () => {
+    const user = userEvent.setup()
+    const onSelectBetterMove = vi.fn()
+    const better = { ply: 0, sans: ['e4', 'e5'], moves: ['e2e4', 'e7e5'], score: { cp: 30 } }
+    const { unmount } = renderList([move(0, 'f3'), move(1, 'd5')], {
+      cursor: 0,
+      better,
+      onSelectBetterMove,
+    })
+    const line = screen.getByTestId('better-line')
+    expect(line.textContent).toBe('+0.301.e4e5')
+    await user.click(within(line).getByRole('button', { name: 'e5' }))
+    expect(onSelectBetterMove).toHaveBeenCalledWith(1)
+    unmount()
+    // Walked into, it is a line of the table like any other, and not there twice. It keeps its
+    // place before the older ones.
+    renderList([move(0, 'f3'), move(1, 'd5')], {
+      cursor: -1,
+      better,
+      variations: [
+        { id: 1, base: 0, sans: ['d4'], cursor: null },
+        { id: 2, base: 0, sans: ['e4', 'e5', 'Nf3'], cursor: 2 },
+      ],
+    })
+    expect(screen.queryByTestId('better-line')).not.toBeInTheDocument()
+    expect(screen.getAllByTestId(/-variation$/).map((row) => row.textContent)).toEqual([
+      '+0.301.e4e52.Nf3',
+      '1.d4',
+    ])
+  })
+
+  it('shows a line that is not pinned only at its move, and from where it starts', () => {
+    const at = (cursor: number, lineId?: number) => {
+      const { unmount } = renderList([move(0, 'e4'), move(1, 'd5'), move(2, 'exd5')], {
+        cursor,
+        variations: [{ id: lineId ? null : 1, lineId, base: 1, sans: ['c6'], cursor: null }],
+      })
+      const there = screen.queryByTestId('kept-variation') !== null
+      unmount()
+      return there
+    }
+    expect([-1, 0, 1, 2].map((cursor) => at(cursor))).toEqual([false, true, true, false])
+    expect([-1, 0, 1, 2].map((cursor) => at(cursor, 5))).toEqual([true, true, true, true])
+  })
+
+  it('puts a line that starts with the game’s own moves where it leaves them', async () => {
+    const user = userEvent.setup()
+    const onSelectLineMove = vi.fn()
+    const { unmount } = renderList([move(0, 'e4'), move(1, 'd5'), move(2, 'exd5')], {
+      cursor: 2,
+      onSelectLineMove,
+      variations: [
+        {
+          id: null,
+          lineId: 5,
+          base: 0,
+          sans: ['e4', 'c6', 'd4'],
+          cursor: null,
+          noted: [0],
+          noteTexts: new Map([[0, ['King’s pawn']]]),
+        },
+      ],
+    })
+    // 1.e4 c6 in a game that went 1.e4 d5 is an alternative to 1…d5.
+    const line = screen.getByTestId('kept-variation')
+    expect(line.textContent).toBe('1…c62.d4')
+    await user.click(within(line).getByRole('button', { name: 'c6' }))
+    expect(onSelectLineMove).toHaveBeenCalledWith(5, 1)
+    // What was written on the shared move is on the game's.
+    expect(screen.getByRole('button', { name: 'e4' })).toHaveAttribute('title', 'King’s pawn')
+    unmount()
+    // Standing on a shared move is standing on the game.
+    renderList([move(0, 'e4'), move(1, 'd5')], {
+      cursor: -1,
+      variations: [{ id: 1, base: 0, sans: ['e4', 'c6'], cursor: 1 }],
+    })
+    expect(screen.getByRole('button', { name: 'e4' })).toHaveClass('bg-selected')
+  })
+
+  it('draws a line off the starting position under the first move', () => {
     renderList([move(0, 'e4'), move(1, 'd5')], {
       variations: [{ id: null, base: 0, sans: ['d4', 'd5'], cursor: 1 }],
     })
     const line = screen.getByTestId('move-variation')
-    expect(line).toHaveTextContent('(1.d4d5)')
-    // There is no move it can hang under, so it leads the list rather than vanishing.
+    expect(line).toHaveTextContent('1.d4d5')
     expect(
-      line.compareDocumentPosition(screen.getByText('e4')) & Node.DOCUMENT_POSITION_FOLLOWING,
+      line.compareDocumentPosition(screen.getByText('e4')) & Node.DOCUMENT_POSITION_PRECEDING,
     ).toBeTruthy()
   })
 
-  it('stacks the kept lines under their anchors, in the order they were walked', () => {
-    // Two lines off the position after 1.e4 and one off the position after 1.e4 d5: the
-    // first two hang under move 1, the third under move 1 as well (ply 2 - 1 = 1).
+  it('stacks the kept lines under the moves they replace, in the order they were walked', () => {
+    // Two lines in place of 1…d5 and one in place of 2…Qxd5.
     renderList([move(0, 'e4'), move(1, 'd5'), move(2, 'exd5'), move(3, 'Qxd5')], {
       cursor: 3,
       variations: [
-        { id: 1, base: 1, sans: ['c6', 'd4'], cursor: null },
-        { id: 2, base: 1, sans: ['e5'], cursor: null },
-        { id: 3, base: 3, sans: ['Nc3', 'Qa5'], cursor: null },
+        { id: 1, lineId: 1, base: 1, sans: ['c6', 'd4'], cursor: null },
+        { id: 2, lineId: 2, base: 1, sans: ['e5'], cursor: null },
+        { id: 3, lineId: 3, base: 3, sans: ['Nc3', 'Qa5'], cursor: null },
       ],
     })
 
     const lines = screen.getAllByTestId('kept-variation')
     expect(lines.map((line) => line.textContent)).toEqual([
-      '(1…c62.d4)',
-      '(1…e5)',
-      '(2…Nc33.Qa5)',
+      '1…c62.d4',
+      '1…e5',
+      '2…Nc33.Qa5',
     ])
-    // Under move 1 for the first two, under move 2 for the third — each inside the row of
-    // the move that produced the position it left from.
+    // Under move 1 for the first two, under move 2 for the third.
     const rowOf = (san: string) =>
       screen.getByRole('button', { name: san }).closest('div')!.parentElement!
     expect(rowOf('e4').contains(lines[0]!)).toBe(true)
@@ -348,13 +470,13 @@ describe('MoveList', () => {
 
     // The line being walked keeps its lit move; the kept one is beside it, quiet and with
     // nothing lit.
-    expect(screen.getByTestId('move-variation')).toHaveTextContent('(1…c62.d4)')
+    expect(screen.getByTestId('move-variation')).toHaveTextContent('1…c62.d4')
     const quiet = screen.getByTestId('kept-variation')
-    expect(quiet).toHaveTextContent('(1…e5)')
+    expect(quiet).toHaveTextContent('1…e5')
     expect(
       within(quiet)
         .getAllByRole('button')
-        .some((button) => button.className.includes('bg-brilliant')),
+        .some((button) => button.className.includes('bg-selected')),
     ).toBe(false)
   })
 
@@ -371,9 +493,9 @@ describe('MoveList', () => {
     const rows = () =>
       screen.getAllByTestId(/-variation$/).map((row) => [row.dataset.testid, row.textContent])
     expect(rows()).toEqual([
-      ['kept-variation', '(1…c62.d4)'],
-      ['move-variation', '(1…e5)'],
-      ['kept-variation', '(1…Nf6)'],
+      ['kept-variation', '1…c62.d4'],
+      ['move-variation', '1…e5'],
+      ['kept-variation', '1…Nf6'],
     ])
 
     // The board walks into the oldest of them: the hot styling moves to its row, and not
@@ -383,7 +505,7 @@ describe('MoveList', () => {
         pairs={pairMoves([move(0, 'e4'), move(1, 'd5')])}
         cursor={0}
         collapsedThrough={null}
-        annotation={null}
+        better={null}
         plyCount={2}
         variations={lines.map((entry) => ({
           ...entry,
@@ -393,13 +515,13 @@ describe('MoveList', () => {
       />,
     )
     expect(rows()).toEqual([
-      ['move-variation', '(1…c62.d4)'],
-      ['kept-variation', '(1…e5)'],
-      ['kept-variation', '(1…Nf6)'],
+      ['move-variation', '1…c62.d4'],
+      ['kept-variation', '1…e5'],
+      ['kept-variation', '1…Nf6'],
     ])
     expect(
       within(screen.getByTestId('move-variation')).getByRole('button', { name: 'd4' }).className,
-    ).toContain('bg-brilliant')
+    ).toContain('bg-selected')
   })
 
   it('draws a line the store has not seen yet after the ones it has', () => {
@@ -415,29 +537,29 @@ describe('MoveList', () => {
     expect(
       screen.getAllByTestId(/-variation$/).map((row) => [row.dataset.testid, row.textContent]),
     ).toEqual([
-      ['kept-variation', '(1…c6)'],
-      ['kept-variation', '(1…e5)'],
-      ['move-variation', '(1…Nf62.d4)'],
+      ['kept-variation', '1…c6'],
+      ['kept-variation', '1…e5'],
+      ['move-variation', '1…Nf62.d4'],
     ])
   })
 
-  it('orders the lines with no move to hang under the same way', () => {
-    // Off the starting position there is no anchor row, so they lead the table — in the
-    // order they were walked, with the newest of them last there too.
-    renderList([move(0, 'e4'), move(1, 'd5')], {
+  it('orders the lines whose move is folded away the same way', () => {
+    // With no row to stand under they lead the table, the newest of them last there too.
+    renderList(longGame(), {
+      collapsedThrough: 18,
       variations: [
         { id: 1, base: 0, sans: ['d4'], cursor: null },
-        { id: null, base: 0, sans: ['c4'], cursor: 1 },
+        { id: null, base: 0, sans: ['c4'], cursor: 0 },
       ],
     })
 
     const rows = screen.getAllByTestId(/-variation$/)
     expect(rows.map((row) => [row.dataset.testid, row.textContent])).toEqual([
-      ['kept-variation', '(1.d4)'],
-      ['move-variation', '(1.c4)'],
+      ['kept-variation', '1.d4'],
+      ['move-variation', '1.c4'],
     ])
     expect(
-      rows[1]!.compareDocumentPosition(screen.getByText('e4')) & Node.DOCUMENT_POSITION_FOLLOWING,
+      rows[1]!.compareDocumentPosition(screen.getByText('m38')) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
   })
 
@@ -471,7 +593,7 @@ describe('MoveList', () => {
   it('keeps a kept line whose anchor is folded away at the top of the table', () => {
     renderList(longGame(), {
       collapsedThrough: 18,
-      variations: [{ id: 1, base: 3, sans: ['Nc3'], cursor: null }],
+      variations: [{ id: null, lineId: 1, base: 3, sans: ['Nc3'], cursor: null }],
     })
     // Move 2 is behind the fold, so the line leads the list rather than vanishing with it.
     const line = screen.getByTestId('kept-variation')

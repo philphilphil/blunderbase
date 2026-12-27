@@ -64,6 +64,11 @@ Rand jeder Zelle die Uhr, wie sie nach diesem Zug stand – unter 20 Sekunden in
 Zug, auf dem das Brett steht, füllt seine Zelle blau, und die Nummer seiner Zeile wird
 ebenfalls blau.
 
+**Zeit | Eval** in der Titelleiste der Spalte zeigt statt der Uhr die Bewertung nach jedem Zug.
+Die Wahl gilt auch für die nächste Partie. Auf dem Handy findest du sie hinter dem **⋯** unter
+dem Brett. Es gibt sie, sobald die Partie analysiert ist, aber nicht, solange die Engine
+ausgeblendet ist, du Fehler verbesserst oder eine Übungspartie spielst.
+
 Die Zugspalte kennzeichnet Züge mit `??`, `?`, `?!` oder `!` und färbt die betroffenen
 Züge ein. Von einem zum nächsten kommst du mit ↑ und ↓ oder den Schaltflächen unter dem
 Brett, oder mit einem Klick auf eine Markierung im Bewertungsverlauf; auf dem Handy listet
@@ -142,8 +147,14 @@ einzurichten; siehe [Engines](../operate/engines.md#the-engine-in-your-browser).
 ## Einen eigenen Zug ausprobieren { #try-a-move-of-your-own }
 
 Spiel einen Zug auf dem Brett, und du bist in einer Variante; `Esc` bringt dich zur Partie
-zurück. **Diese Variante anheften** speichert sie mit der Partie, sodass sie beim nächsten
-Mal wieder da ist und im PGN-Export steht.
+zurück. In der Zugliste steht sie unter dem Zug, den sie ersetzt: Was du statt `21.Sh2`
+probierst, steht unter `21.Sh2`, und du siehst es, solange du auf diesem Zug bist. **Diese
+Variante anheften** speichert sie mit der Partie: Dann steht sie immer in der Liste, ist beim
+nächsten Mal wieder da und kommt mit in den PGN-Export.
+
+Stehst du auf einer Ungenauigkeit, einem Fehler oder einem Patzer, zeigt die Liste darunter die
+bessere Variante der Engine mit ihrer Bewertung. Ein Klick auf einen ihrer Züge bringt ihn aufs
+Brett, ohne dass du vorher einen Zug zurückgehen musst.
 
 Du kannst die Züge auch tippen. `M`, oder die Tastatur-Schaltfläche neben **Hinweise** über
 dem Brett, öffnet ein kleines Feld in der Zeile darunter: Tipp `Sf3`, `exd5`, `O-O` oder `e8=D` – oder
@@ -157,7 +168,7 @@ die Partie.
 
 ## Die eigenen Fehler verbessern { #retry-your-mistakes }
 
-**Fehler verbessern** über der Zugliste, oder `R`, führt dich nacheinander zu jedem Fehler und
+**Fehler verbessern** unter dem Brett, oder `R`, führt dich nacheinander zu jedem Fehler und
 jedem groben Patzer zurück, der dir in dieser Partie unterlaufen ist, und fragt nach etwas
 Besserem. Auf dem Telefon steht die Schaltfläche in der Leiste unter dem Brett. Das geht bei
 jeder analysierten Partie, in der du selbst gespielt hast, ob die Engine ausgeblendet ist oder
