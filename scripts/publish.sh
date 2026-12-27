@@ -4,8 +4,8 @@
 # Driven by `make publish`.
 #
 # This is the step that leaves the machine. Everything before it is local and reversible;
-# publishing waits for main CI, then the release builds the image, moves `latest` and tells
-# Komodo to pull. It is deliberately a separate command you run after looking at the tag.
+# publishing waits for main CI, then the release builds the image and moves `latest`.
+# It is deliberately a separate command you run after looking at the tag.
 #
 # The release body is the changelog's section for this version, not the tag message —
 # `--notes-from-tag` would publish "Blunderbase v0.3.0" and nothing else, and the notes
@@ -248,5 +248,5 @@ printf '%s\n' "$notes" |
 	gh release create "$tag" --title "Blunderbase $tag" $prerelease --notes-file -
 upload_installers
 
-echo "publish: $tag released. The release builds the image and Komodo pulls it — watch it with"
+echo "publish: $tag released. The release builds the image; update the server to it once that is done. Watch it with"
 echo "  gh run watch \$(gh run list --workflow=release --limit=1 --json databaseId --jq '.[0].databaseId')"

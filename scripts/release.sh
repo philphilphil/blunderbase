@@ -14,7 +14,7 @@
 # CHANGELOG.md is written by hand before cutting a version (see CLAUDE.md), not here.
 #
 # Nothing is pushed. The tag is a local claim until you look at it and push it, and the
-# GitHub release — not the tag — is what ships the image and redeploys.
+# GitHub release — not the tag — is what ships the image.
 set -eu
 
 die() {
@@ -143,5 +143,5 @@ then ship it with
   make publish
 
 which pushes the tag and opens the GitHub release. That release, not the tag, is what
-builds the image and tells Komodo to pull.
+builds the image. Updating a server to it is done by hand.
 EOF

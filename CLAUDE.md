@@ -17,7 +17,7 @@ built (see "Where things are").
   the serve process, opened by keys minted on the Assistant page.
 - **Ship** — `docker/` holds the Dockerfile, both compose files and the entrypoint. The
   image is built from the repository root (`docker build -f docker/Dockerfile .`). A GitHub
-  release builds and pushes `ghcr.io/philphilphil/blunderbase` and tells Komodo to redeploy.
+  release builds and pushes `ghcr.io/philphilphil/blunderbase`; the server is updated by hand.
 
 ## Commands
 
@@ -116,7 +116,7 @@ Full reasoning in `docs/ARCHITECTURE.md`. The short version:
 | Code shape, invariants, why sync SQLAlchemy | `docs/ARCHITECTURE.md` |
 | Design tokens, layout decisions, brand assets | `docs/design/README.md` |
 | Image, compose files, entrypoint (the public demo is `docker-compose.demo.yml`) | `docker/` |
-| CI and the release-to-deploy pipeline | `.github/workflows/` |
+| CI and the release pipeline | `.github/workflows/` |
 | The landing page at blunderbase.org (static, Cloudflare Workers Builds, `make site` to assemble) | `site/`, `scripts/site.sh` |
 
 ## Working here
@@ -152,4 +152,4 @@ Full reasoning in `docs/ARCHITECTURE.md`. The short version:
 
 - Release-notes style. Every line starts with Added / Fixed / Changed / Removed and names the feature in a few words, under ten: "Added a clear button for the analysis queue", "Fixed the queue widget refreshing several times a second". No scopes, no file names, no sub-bullets, no explaining how it works. An upgrade step the owner must run may follow in parentheses.
 - Fold related commits into one line; leave out refactors and chores nobody would notice.
-- Write the changelog only when the owner asks for a release, and by hand — no script touches it. Collect what shipped since the last tag into short lines, put them under a `## vX.Y.Z — YYYY-MM-DD` heading (keep an empty `## Unreleased` above), commit that, then run `make release vX.Y.Z` (or `v=X.Y.Z`) to move the version and tag. Then `make desktop` builds both installers, and `make publish` pushes the tag, opens the GitHub release and uploads them named after the version (blunderbase.org links the release page, not a file) — that release, not the tag, is what builds and pushes the image and tells Komodo to redeploy, so nothing ships until you run it. The release body is CHANGELOG.md's `## vX.Y.Z` section verbatim, which is why the notes are written before the version moves and why `make publish` refuses a version that has none. Do not add entries commit-by-commit.
+- Write the changelog only when the owner asks for a release, and by hand — no script touches it. Collect what shipped since the last tag into short lines, put them under a `## vX.Y.Z — YYYY-MM-DD` heading (keep an empty `## Unreleased` above), commit that, then run `make release vX.Y.Z` (or `v=X.Y.Z`) to move the version and tag. Then `make desktop` builds both installers, and `make publish` pushes the tag, opens the GitHub release and uploads them named after the version (blunderbase.org links the release page, not a file) — that release, not the tag, is what builds and pushes the image, so nothing ships until you run it. Updating the server to the new image is done by hand, by the owner. The release body is CHANGELOG.md's `## vX.Y.Z` section verbatim, which is why the notes are written before the version moves and why `make publish` refuses a version that has none. Do not add entries commit-by-commit.

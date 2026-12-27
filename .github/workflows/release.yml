@@ -1,26 +1,25 @@
 name: release
 
-# Publishing a GitHub release is the deploy button. `make release` only moves the version
-# and cuts the tag locally; pushing that tag publishes nothing on its own. That split is
-# deliberate — the tag records what the code was, the release says it should go live.
+# Publishing a GitHub release builds and pushes the image. `make release` only moves the
+# version and cuts the tag locally; pushing that tag publishes nothing on its own. That
+# split is deliberate — the tag records what the code was, the release says it should ship.
+# Nothing here touches a server: pulling the new image there is done by hand.
 on:
   release:
     types: [published]
-  # Redeploy whatever `latest` currently is, without cutting anything. For when the
-  # server drifted, not for shipping code. Supplying an existing release tag rebuilds
-  # that image first — the recovery path when a release build itself failed.
+  # Rebuild the image of an existing release tag — the recovery path when a release build
+  # itself failed.
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Existing vX.Y.Z tag to rebuild; empty only redeploys latest
-        required: false
+        description: Existing vX.Y.Z tag to rebuild
+        required: true
         type: string
 
 jobs:
   image:
     # `make publish` waits for this commit's main CI before creating the release. Build
     # the artifact once here, where it is also published.
-    if: github.event_name == 'release' || inputs.release_tag != ''
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
@@ -68,48 +67,3 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-  deploy:
-    # A prerelease publishes its image but never moves `latest`, and `latest` is what the
-    # stack pulls — so there would be nothing new to deploy.
-    needs: image
-    if: >-
-      !cancelled()
-      && (needs.image.result == 'success' || needs.image.result == 'skipped')
-      && (github.event_name == 'workflow_dispatch' || !github.event.release.prerelease)
-    runs-on: ubuntu-latest
-    concurrency:
-      group: komodo-blunderbase
-      cancel-in-progress: false
-    env:
-      KOMODO_URL: ${{ secrets.KOMODO_URL }}
-      KOMODO_API_KEY: ${{ secrets.KOMODO_API_KEY }}
-      KOMODO_API_SECRET: ${{ secrets.KOMODO_API_SECRET }}
-      # Both stacks on the host run the same `latest` image — the owner's library and the
-      # public demo beside it — so a release that moves `latest` has to move both, or the
-      # demo quietly serves the previous version until someone notices. Each stack keeps
-      # its own volume, so redeploying the demo pulls the new image and migrates the
-      # library already in it; it never replaces that library.
-      KOMODO_STACKS: blunderbase blunderbase-demo
-    steps:
-      - name: Redeploy stacks
-        # One stack failing must not skip the other: the demo being unreachable is no
-        # reason to leave the owner's library on the old image, or the other way round.
-        # Both are attempted, and the job still fails if either did.
-        run: |
-          failed=
-          for stack in $KOMODO_STACKS; do
-            echo "::group::$stack"
-            curl -fsS --show-error --max-time 600 \
-              -X POST "$KOMODO_URL/execute/DeployStack" \
-              -H 'Content-Type: application/json' \
-              -H "X-Api-Key: $KOMODO_API_KEY" \
-              -H "X-Api-Secret: $KOMODO_API_SECRET" \
-              -d "{\"stack\":\"$stack\"}" || failed="$failed $stack"
-            echo
-            echo '::endgroup::'
-          done
-          if [ -n "$failed" ]; then
-            echo "::error::Komodo refused to deploy:$failed"
-            exit 1
-          fi

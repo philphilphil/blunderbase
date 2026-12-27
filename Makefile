@@ -147,7 +147,7 @@ release:
 
 # `make publish` — push the tag `make release` cut and open the GitHub release that
 # ships it. This is the step that leaves the machine: the release is what builds the
-# image, moves `latest` and tells Komodo to pull. `DRY=1` shows the notes and stops.
+# image and moves `latest`. `DRY=1` shows the notes and stops.
 publish:
 	@BB_DRY='$(DRY)' sh scripts/publish.sh
 

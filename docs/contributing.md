@@ -177,10 +177,9 @@ update signatures and `latest.json`, which is what installed desktop apps check;
 built without the key is left out of `latest.json` with a warning, and `DRY=1` prints the
 manifest. The release builds the image once and publishes
 `ghcr.io/philphilphil/blunderbase:0.2.0`, `:0.2`, `latest`, and `sha-<short>`.
-If that build fails, dispatch `release.yml` with the existing tag to rebuild and deploy it;
-dispatching it without a tag only redeploys the current `latest`. Deploying tells Komodo to
-redeploy both stacks that run that image — `blunderbase` and the public demo beside it,
-`blunderbase-demo`.
+If that build fails, dispatch `release.yml` with the existing tag to rebuild it.
+Nothing is deployed from here: once the image is up, update both stacks that run it by hand —
+`blunderbase` and the public demo beside it, `blunderbase-demo`.
 
 ## Testing
 
