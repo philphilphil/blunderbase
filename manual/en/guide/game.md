@@ -161,9 +161,10 @@ move on the board, type it with `M` or click it in the book.
 A move counts when it gives away less than the **inaccuracy** threshold in
 [Settings › Analysis](settings.md#how-much-work-does-a-pass-do), so it need not be the
 engine's first choice. A move that does not count goes back, and the strip says what it cost
-in win chance. **Their reply** shows how it would have been answered; `Esc` goes back to the
-question. For a move the analysis of the game never looked at, the live engine searches for a
-few seconds. If no engine can answer, the strip says so and the try is not counted.
+in win chance. **Their reply** shows how it would have been answered; **▶** or `→` goes on from
+there, and `Esc` goes back to the question. For a move the analysis of the game never looked at,
+the live engine searches for a few seconds. If no engine can answer, the strip says so and the
+try is not counted.
 
 - **Hint** circles the piece that should move.
 - **Show the answer** gives the move away.
@@ -173,8 +174,9 @@ A move that counts stays on the board, and `→` walks on into what follows it. 
 found a move or asked for the answer, the strip shows the best line, yours and the one from the
 game. Pointing at a line previews it the way you have set it for the
 [engine's lines](#engine-lines-and-the-preview), and a click on a move in it takes the board
-there. Below that is the [kind of mistake](stats.md#what-kind-of-blunder), what it cost and how
-long you thought.
+there. The line from the game stops short of a later mistake you have not solved yet, because it
+would show you the answer. Below that is the [kind of mistake](stats.md#what-kind-of-blunder),
+what it cost and how long you thought.
 **Try again** asks the same position once more, **Next** goes on. The numbers at the top of
 the strip are the mistakes: green for found at the first try, yellow for found later, a dash
 for shown or skipped. Click one to go to it.

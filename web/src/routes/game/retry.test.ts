@@ -12,6 +12,7 @@ import {
   missedIndices,
   movesOnBoard,
   remarkOn,
+  replyShown,
   retryMistakes,
   retryMoves,
   roundScore,
@@ -288,5 +289,37 @@ describe('what may be seen', () => {
     const blunders = goOn(withAnswerShown(startRound(mistakes, 'blunders')))
     expect(blunders.at).toBeNull()
     expect(mayRead(blunders, 5)).toBe(true)
+  })
+
+  it('stops the line after the game’s move where it would answer a later question', () => {
+    /** The mistakes at plies 1 and 5, with this as the engine's best play from ply 2. */
+    const withReply = (pv: string[]) =>
+      retryMistakes(
+        MOVES.map((move) =>
+          move.ply === 2
+            ? { ...move, uci: 'e4d5', best_lines: [{ multipv: 1, cp: 310, mate: null, pv }] }
+            : move,
+        ),
+      )
+    // The rows between the two questions all play a2a3, so this is the game up to ply 5.
+    const along = ['e4d5', 'a2a3', 'a2a3', 'b8c6', 'd2d4']
+    const game = withReply(along)
+    expect(game[0]!.followed).toBe(3)
+    const asking = startRound(game)
+    const shown = (round: typeof asking, uci = 'd7d5') => replyShown(round, game[0]!, uci, along)
+    expect(shown(asking)).toEqual(['e4d5', 'a2a3', 'a2a3'])
+    expect(shown(withAnswerShown(asking))).toEqual(['e4d5', 'a2a3', 'a2a3'])
+
+    // Nothing is given away after another move, once the later one is answered, or where the
+    // later one is not asked about.
+    expect(shown(asking, 'h7h6')).toEqual(along)
+    expect(shown(withAnswerShown(goOn(withAnswerShown(asking))))).toEqual(along)
+    expect(shown(startRound(game, 'blunders'))).toEqual(along)
+
+    // Nor by a line that has left the game before it gets there.
+    const other = ['e4d5', 'g8f6', 'a2a3', 'b8c6']
+    const parted = withReply(other)
+    expect(parted[0]!.followed).toBe(1)
+    expect(replyShown(startRound(parted), parted[0]!, 'd7d5', other)).toEqual(other)
   })
 })

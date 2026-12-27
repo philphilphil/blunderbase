@@ -180,8 +180,8 @@ mit `M` oder klick ihn im Buch an.
 Ein Zug zählt, wenn er weniger verschenkt als die Schwelle für **Ungenauigkeit** unter
 [Einstellungen › Analyse](settings.md#how-much-work-does-a-pass-do); die erste Wahl der Engine
 muss es also nicht sein. Ein Zug, der nicht zählt, geht zurück, und die Leiste sagt, wie viel
-Gewinnchance er gekostet hat. **Antwort zeigen** führt vor, was darauf gefolgt wäre; `Esc`
-bringt dich zur Aufgabe zurück. Hat die Analyse der Partie einen Zug nie betrachtet, rechnet
+Gewinnchance er gekostet hat. **Antwort zeigen** führt vor, was darauf gefolgt wäre; mit **▶**
+oder `→` geht es von dort weiter, `Esc` bringt dich zur Aufgabe zurück. Hat die Analyse der Partie einen Zug nie betrachtet, rechnet
 die Engine ein paar Sekunden live. Kann keine Engine antworten, sagt die Leiste das, und der
 Versuch zählt nicht.
 
@@ -194,7 +194,8 @@ Ein Zug, der zählt, bleibt auf dem Brett stehen, und `→` geht weiter in die F
 einen Zug gefunden oder dir die Lösung zeigen lassen, stehen in der Leiste die beste Variante,
 deine und die aus der Partie. Zeigst du auf eine davon, erscheint die Vorschau so, wie du sie für
 die [Engine-Varianten](#engine-lines-and-the-preview) eingestellt hast; ein Klick auf einen Zug
-darin bringt das Brett dorthin. Darunter stehen die [Art des Fehlers](stats.md#what-kind-of-blunder), was er gekostet
+darin bringt das Brett dorthin. Die Variante aus der Partie endet vor einem späteren Fehler, den
+du noch nicht gelöst hast, denn sie würde dir die Lösung zeigen. Darunter stehen die [Art des Fehlers](stats.md#what-kind-of-blunder), was er gekostet
 hat und wie lange du überlegt hast. **Erneut versuchen** fragt dieselbe Stellung noch einmal,
 **Weiter** geht zur nächsten. Die Zahlen oben in der Leiste sind die Fehler: grün für im ersten
 Versuch gefunden, gelb für später gefunden, ein Strich für gezeigt oder übersprungen. Ein Klick

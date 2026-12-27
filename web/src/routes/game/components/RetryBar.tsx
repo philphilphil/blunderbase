@@ -57,6 +57,7 @@ import {
   MAX_TRIES_SHOWN,
   missedIndices,
   remarkOn,
+  replyShown,
   roundScore,
   type RetryMistake,
   type RetryOnly,
@@ -85,6 +86,8 @@ export interface RetryBarProps {
   problem: RetryProblem | null
   /** The moves on the board past the question, in SAN: a reply being looked at. */
   walked: readonly string[]
+  /** The line being looked at goes on past the board. */
+  goesOn: boolean
   /** The board stands somewhere else in the game than at the question. */
   away: boolean
   onHint: () => void
@@ -278,6 +281,7 @@ function Question({
   pending,
   problem,
   walked,
+  goesOn,
   away,
   onHint,
   onShowAnswer,
@@ -309,9 +313,11 @@ function Question({
               </Trans>
             )}
           </p>
-          <p className="text-data text-dim">
-            <Trans>Step on to see where it leads.</Trans>
-          </p>
+          {goesOn ? (
+            <p className="text-data text-dim">
+              <Trans>Step on to see where it leads.</Trans>
+            </p>
+          ) : null}
         </div>
         <div className="flex">
           <Button size="sm" onClick={onBack}>
@@ -504,7 +510,7 @@ function Answer({
   if (!lines.some((line) => sameMove(line.pv[0]!, mistake.uci))) {
     lines.push({
       key: 'played',
-      pv: [mistake.uci, ...mistake.reply],
+      pv: [mistake.uci, ...replyShown(round, mistake, mistake.uci, mistake.reply)],
       score: mistake.playedScore,
       tag: t`played`,
     })

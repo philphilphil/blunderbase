@@ -59,6 +59,8 @@ export interface RetryMistake {
   playedScore: Score | null
   /** The other side's best play after the game's move; empty where the game ended on it. */
   reply: string[]
+  /** How many moves of `reply`, from its first, are the ones the game went on with. */
+  followed: number
 }
 
 /** What became of one tried move. */
@@ -141,6 +143,8 @@ export function retryMistakes(moves: readonly MoveRow[]): RetryMistake[] {
       .filter((line) => line.pv.length > 0)
     if (lines.length === 0) continue
     const next = [...(moves[index + 1]?.best_lines ?? [])].sort(bestFirst)[0]
+    const reply = next ? candidateMoves(next) : []
+    const parted = reply.findIndex((uci, at) => !sameMove(uci, moves[index + 1 + at]?.uci ?? ''))
     found.push({
       ply: move.ply,
       uci: move.uci,
@@ -152,7 +156,8 @@ export function retryMistakes(moves: readonly MoveRow[]): RetryMistake[] {
       winLoss: move.win_loss,
       lines,
       playedScore: scoreAfter(move),
-      reply: next ? candidateMoves(next) : [],
+      reply,
+      followed: parted === -1 ? reply.length : parted,
     })
   }
   return found
@@ -435,6 +440,30 @@ export function retryMoves(moves: readonly MoveRow[], round: RetryRound): MoveRo
   const seen = moves.slice(0, visiblePlies(round) ?? moves.length)
   const silent = withoutEngine(seen)
   return seen.map((move, index) => (answered.has(move.ply) ? move : silent[index]!))
+}
+
+/**
+ * As much of the best play after `uci` at `mistake` as may be shown yet.
+ *
+ * After the game's own move that play often is the game: the opponent found the reply, and
+ * the reader then went wrong again. The engine's next move from there is the answer to that
+ * later question, so the line stops where the question is put, for as long as it is open.
+ * After any other move the line is in positions the game never reached and gives nothing away.
+ */
+export function replyShown(
+  round: RetryRound,
+  mistake: RetryMistake,
+  uci: string,
+  reply: string[],
+): string[] {
+  if (!sameMove(uci, mistake.uci)) return reply
+  const next = askedIndices(round)
+    .filter((index) => !isAnswered(round, index))
+    .map((index) => round.mistakes[index]!.ply)
+    .find((ply) => ply > mistake.ply)
+  if (next === undefined) return reply
+  const before = next - mistake.ply - 1
+  return before <= mistake.followed ? reply.slice(0, before) : reply
 }
 
 /**

@@ -2723,6 +2723,73 @@ describe('GamePage retry mistakes', () => {
     expect(bar()).toHaveTextContent('Find a better move for Black.')
   })
 
+  /** `twoMistakes` where White found the reply, and the engine's play from there is known. */
+  function punished(): GameDetail {
+    const detail = twoMistakes()
+    return {
+      ...detail,
+      moves: detail.moves.map((entry) =>
+        entry.ply === 2
+          ? {
+              ...entry,
+              best_lines: [{ multipv: 1, cp: 300, mate: null, pv: ['e4d5', 'g8f6', 'd2d4'] }],
+            }
+          : entry,
+      ),
+    }
+  }
+
+  it('does not answer the next question in the line after the game move', async () => {
+    const user = await begin(punished())
+    const next = () => screen.getByRole('button', { name: 'Next' })
+    await answer(user, 'd5')
+    await waitFor(() => expect(bar()).toHaveTextContent('The move from the game'))
+    await user.click(button('Their reply'))
+    expect(bar()).toHaveTextContent('After 1…d5 the reply is 2.exd5.')
+    // The line ends here, so nobody is told to step on.
+    expect(bar()).not.toHaveTextContent('Step on')
+    expect(next()).toBeDisabled()
+
+    await user.click(button('Back to the question'))
+    await user.click(button('Show the answer'))
+    expect(bar()).toHaveTextContent('exd5')
+    expect(bar()).not.toHaveTextContent('Nf6')
+
+    // Both answered, there is nothing left to keep back.
+    await user.click(button('Next'))
+    await user.click(button('Show the answer'))
+    await user.click(button(/^Mistake 1/))
+    expect(bar()).toHaveTextContent('Nf6')
+  })
+
+  it('steps along a reply with the buttons under the board', async () => {
+    const detail = punished()
+    // The one question alone: the line has nothing to stop for.
+    detail.moves = detail.moves.map((entry) =>
+      entry.ply === 3 ? { ...entry, classification: 'good' } : entry,
+    )
+    const user = await begin(detail)
+    const press = (name: string) => user.click(screen.getByRole('button', { name }))
+    await answer(user, 'd5')
+    await waitFor(() => expect(bar()).toHaveTextContent('The move from the game'))
+    await user.click(button('Their reply'))
+    expect(bar()).toHaveTextContent('Step on to see where it leads.')
+
+    await press('Next')
+    await pawnOn('d5')
+    await press('Next')
+    await pawnOn('d4')
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    expect(bar()).not.toHaveTextContent('Step on')
+
+    // Back along the line to the question, and from there along the game as ever.
+    for (let moves = 0; moves < 4; moves += 1) await press('Previous')
+    expect(bar()).toHaveTextContent('Find a better move for Black.')
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    await press('Previous')
+    expect(bar()).toHaveTextContent('You are looking back.')
+  })
+
   it('gives the reader their own Hints setting back when it ends', async () => {
     vi.stubGlobal('fetch', stubFetch({ '/games/14': asBlack() }))
     const user = userEvent.setup()

@@ -133,6 +133,7 @@ import {
   isAnswered,
   mayRead,
   movesOnBoard,
+  replyShown,
   retryMistakes,
   retryMoves,
   scoredVerdict,
@@ -2004,11 +2005,12 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   )
   const showReply = useCallback(
     (verdict: RetryVerdict) => {
-      if (!mistake) return
+      if (!round || !mistake) return
       placeForRetry(mistake.ply)
-      setBranch({ base: mistake.ply, moves: [verdict.uci, ...verdict.reply], cursor: 2 })
+      const reply = replyShown(round, mistake, verdict.uci, verdict.reply)
+      setBranch({ base: mistake.ply, moves: [verdict.uci, ...reply], cursor: 2 })
     },
-    [mistake, placeForRetry],
+    [mistake, placeForRetry, round],
   )
   /** A line of the answer, walked from the question's position wherever the board stands now. */
   const playAnswerLine = useCallback(
@@ -2359,6 +2361,10 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     />
   ) : null
 
+  /** The line on the board where it starts at the question: a try and what follows it. */
+  const offQuestion = exploring && analysis && analysis.base === mistake?.ply ? analysis : null
+  const lineGoesOn = offQuestion !== null && offQuestion.cursor < offQuestion.moves.length
+
   const retryBar = round ? (
     <RetryBar
       round={round}
@@ -2370,11 +2376,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       pending={tried}
       problem={retry.problem}
       // A line off an earlier move is looking back, not a try: it says nothing of the question.
-      walked={
-        exploring && analysis && analysis.base === mistake?.ply
-          ? analysis.sans.slice(0, analysis.cursor)
-          : []
-      }
+      walked={offQuestion ? offQuestion.sans.slice(0, offQuestion.cursor) : []}
+      goesOn={lineGoesOn}
       away={asking && (exploring ? analysis?.base : boardIndex) !== mistake?.ply}
       onHint={retry.toggleHint}
       onShowAnswer={retry.showAnswer}
@@ -2505,6 +2508,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       nextFlagged={nextFlagged}
       previousFlagged={previousFlagged}
       onStep={stepFromBoard}
+      lineGoesOn={asking && offQuestion ? lineGoesOn : undefined}
       finishedRun={best}
       activeRun={analysisRequest.activeRun}
       progress={analysisRequest.progress}
