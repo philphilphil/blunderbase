@@ -6065,6 +6065,10 @@ msgid "“{id}” is not a game id."
 msgstr "„{id}“ ist keine Partie-ID."
 
 #: src/routes/game/GamePage.tsx
+msgid "Note not saved ({label}): {message}"
+msgstr "Notiz nicht gespeichert ({label}): {message}"
+
+#: src/routes/game/GamePage.tsx
 msgid "The game payload was empty."
 msgstr "Die Antwort zu dieser Partie war leer."
 

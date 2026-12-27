@@ -315,7 +315,9 @@ neue Zeile. Notizen erscheinen in jeder Partie, die diese Stellung erreicht – 
 Das Feld nennt den Zug, um den es geht. Geht das Brett weiter, zeigt es, was du dort
 geschrieben hast. Gespeichert wird mit **Enter**, mit einem Klick irgendwo anders und wenn du zu einem
 anderen Zug gehst, immer bei dem Zug, zu dem du geschrieben hast. Schlägt das Speichern fehl,
-sagt das Feld es und behält deinen Text; **Notiz speichern** versucht es noch einmal. Die
+sagt das Feld es und behält deinen Text; **Notiz speichern** versucht es noch einmal. Bist du
+schon weitergegangen, nennt eine Meldung den Zug: Geh dorthin zurück, und dein Text steht noch da,
+solange du die Partie nicht verlassen hast. Die
 Schlagwörter stehen unter dem Text. Leerst du den Text, bleiben Symbole, Pfeile und Schlagwörter
 stehen; der Papierkorb löscht die ganze Notiz mit allem, was dazugehört. Bei einer Partie, die nicht in deiner Bibliothek ist, fehlt die Schaltfläche
 **Kommentieren**, und der Reiter **Notizen** erklärt, warum. Auf dem Handy musst du nichts

@@ -46,6 +46,11 @@ export interface NoteApi {
   save: (body: NoteCreate) => Promise<SavedNote>
   update: (id: number, body: NoteUpdate) => Promise<SavedNote>
   remove: (id: number) => Promise<unknown>
+  /**
+   * A write was refused. The entry keeps the error for the box to show, but the box shows the
+   * place it is on now, and a save that goes out as the reader steps on fails behind their back.
+   */
+  failed?: (target: NoteTarget, error: Error) => void
 }
 
 type SavedNote = Pick<GameNote, 'id' | 'text' | 'tags' | 'symbols' | 'shapes' | 'updated_at'>
@@ -281,6 +286,7 @@ export class NoteWriter {
       }
       entry.error = error instanceof Error ? error : new Error(String(error))
       this.changed()
+      this.api.failed?.(target, entry.error)
     }
   }
 

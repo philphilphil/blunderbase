@@ -200,6 +200,19 @@ describe('NoteWriter', () => {
     expect(writer.view(TARGET, null).error).toBeNull()
   })
 
+  it('says which place a refused save was for, since the box may be on another by then', async () => {
+    const { api, refuse } = server()
+    const failed = vi.fn()
+    const writer = new NoteWriter()
+    writer.connect({ ...api, failed })
+    writer.write(TARGET, null, { text: 'kept' })
+    await refuse('offline')
+    expect(failed).toHaveBeenCalledExactlyOnceWith(
+      TARGET,
+      expect.objectContaining({ message: 'offline' }),
+    )
+  })
+
   it('lets go once the payload has caught up, so a note deleted elsewhere is gone', async () => {
     const { api, answer } = server()
     const writer = writerOn(api)

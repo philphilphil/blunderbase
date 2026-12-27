@@ -321,6 +321,7 @@ function stubFetch(
     if (url.includes('/lines') || url.includes('/notes')) {
       const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null
       if (method === 'POST') {
+        if (refusePost) return json(refusePost.body, refusePost.status)
         posted.push({ url, body })
         return url.includes('/notes')
           ? json(savedNote(body ?? {}), 201)
@@ -1133,6 +1134,41 @@ describe('GamePage', () => {
         text: 'hold r 5',
       }),
     )
+  })
+
+  it('says a save failed once the box has moved on, and leaves it to the box until then', async () => {
+    const user = userEvent.setup()
+    refusePost = { status: 500, body: { error: 'internal', detail: 'the disk is full' } }
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    const box = () => screen.getByLabelText('Note text')
+
+    await user.keyboard('{Shift>}N{/Shift}')
+    await user.keyboard('hold r 5{Enter}')
+    expect(await screen.findByText(/^Not saved: .*the disk is full/)).toBeInTheDocument()
+    expect(toast.error).not.toHaveBeenCalled()
+
+    // Changed again, and saved by stepping on: the box is about another move when it fails.
+    await user.type(box(), '!')
+    fireEvent.wheel(screen.getByTestId('board'), { deltaY: 120 })
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringMatching(/^Note not saved \(the game\): .*the disk is full/),
+      ),
+    )
+    expect(box()).toHaveValue('')
+  })
+
+  it('says a save failed when the page was left before the answer', async () => {
+    const user = userEvent.setup()
+    refusePost = { status: 500, body: { error: 'internal', detail: 'the disk is full' } }
+    const view = renderPage()
+    await screen.findByText('Scandinavian Defense')
+    await user.keyboard('{Shift>}N{/Shift}')
+    await user.keyboard('hold r 5')
+    fireEvent.blur(screen.getByLabelText('Note text'))
+    view.unmount()
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1))
   })
 
   it('opens and closes the live search with e', async () => {

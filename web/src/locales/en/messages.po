@@ -6065,6 +6065,10 @@ msgid "“{id}” is not a game id."
 msgstr "“{id}” is not a game id."
 
 #: src/routes/game/GamePage.tsx
+msgid "Note not saved ({label}): {message}"
+msgstr "Note not saved ({label}): {message}"
+
+#: src/routes/game/GamePage.tsx
 msgid "The game payload was empty."
 msgstr "The game payload was empty."
 

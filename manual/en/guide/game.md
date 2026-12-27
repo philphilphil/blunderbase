@@ -288,7 +288,8 @@ new line. Notes come back in every game that reaches that position — see [Note
 The box names the move it is about. The board moves, and the box shows what you wrote there.
 What you typed is saved when you press **Enter**, click somewhere else or step to another move, always
 on the move you typed it on. If a save fails, the box says so and keeps your text; **Save
-note** tries again. The tags stand under the text. Emptying the text leaves the symbols, arrows
+note** tries again. If you had already moved on, a message names the move instead: go back to it
+and your text is still there, as long as you have not left the game. The tags stand under the text. Emptying the text leaves the symbols, arrows
 and tags where they are; the bin takes the whole note away with all of them. A game that is not in your library has no **Annotate** button, and
 its **Notes** tab says why. On a phone there is nothing to switch on: the box is at the top of
 the **Notes** tab, and **Note** under the board takes you there.

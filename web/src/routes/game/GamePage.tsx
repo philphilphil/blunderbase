@@ -44,6 +44,7 @@ import { useLibraryPlace } from '@/lib/libraryPlace'
 import { readUci } from '@/lib/runner/board'
 import { terminalScore } from '@/lib/runner/plan'
 import type { Thresholds } from '@/lib/runner/protocol'
+import { toast } from '@/lib/toast'
 import { useEngineHidden } from '@/lib/ui/engineVisibility'
 import { useIsMobile } from '@/lib/ui/media'
 import { WAY_BACK } from '@/lib/ui/wayBack'
@@ -450,6 +451,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const removeNote = useDeleteNote()
   /** Every write to a note goes through it, one at a time for each place (`./noteWriter`). */
   const [writer] = useState(() => new NoteWriter())
+  /** The place the note box is showing, or null while there is no box, or no page any more. */
+  const boxPlace = useRef<string | null>(null)
   useSyncExternalStore(writer.subscribe, writer.snapshot)
   const { mutateAsync: postNote } = saveNote
   const { mutateAsync: patchNote } = updateNote
@@ -459,8 +462,15 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       save: (body) => postNote(body),
       update: (id, body) => patchNote({ id, body }),
       remove: (id) => dropNote(id),
+      failed: (at, error) => {
+        // The box says it itself while it is still on that move.
+        if (boxPlace.current === targetPlace(at)) return
+        const { label } = at
+        const { message } = error
+        toast.error(t`Note not saved (${label}): ${message}`)
+      },
     })
-  }, [dropNote, patchNote, postNote, writer])
+  }, [dropNote, patchNote, postNote, t, writer])
   const noteSymbols = useNoteSymbols()
   const ownSymbols = noteSymbols.data?.own
   const pinnedSymbols = noteSymbols.data?.pinned
@@ -1495,6 +1505,13 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    */
   const [drawingAt, setDrawingAt] = useState<string | null>(null)
   const boxInSight = noteBox && (!mobile || mobileTab === (round ? 'retry' : 'notes'))
+  const shownPlace = boxInSight && !noteHeldBack ? notePlace : null
+  useEffect(() => {
+    boxPlace.current = shownPlace
+    return () => {
+      boxPlace.current = null
+    }
+  }, [shownPlace])
   /** What is drawn now goes to the note. Only with the box in sight, or it is written unseen. */
   const noteOnBoard = boxInSight && noteAboutBoard
   if (drawingAt !== null && (drawingAt !== notePlace || !boxInSight)) setDrawingAt(null)
