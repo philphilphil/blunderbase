@@ -210,10 +210,11 @@ The `dependency audit` workflow checks every push to main, pull request, Monday,
 manual dispatch against current advisory databases. It scans all Python lockfile groups
 and platforms (including documentation and desktop build tools), both pnpm lockfiles,
 and the desktop Cargo lockfile. Vulnerabilities fail the job; Rust maintenance notices
-remain warnings. The sole vulnerability exception is `RUSTSEC-2024-0429` in Linux-only
-GTK3 `glib`, which our macOS/Windows desktop releases do not use. Remove that exception
-before adding Linux desktop support. These checks cover package advisories, not Docker
-OS packages or bundled engine binaries.
+remain warnings. The two vulnerability exceptions are in Linux-only packages that our
+macOS/Windows desktop releases do not use: `RUSTSEC-2024-0429` in GTK3 `glib`, and
+`RUSTSEC-2026-0724` in the D-Bus library `zbus`, which goes once Tauri's plugins take a
+fixed version. Remove both before adding Linux desktop support. These checks cover package
+advisories, not Docker OS packages or bundled engine binaries.
 
 The audit only reports; `.github/dependabot.yml` opens the fix. App dependencies (Python,
 both pnpm trees, the Tauri Cargo tree) get security updates only, so a routine React or

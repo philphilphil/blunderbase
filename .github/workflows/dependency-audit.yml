@@ -63,5 +63,12 @@ jobs:
         # glib 0.18 is in Tauri's Linux GTK3 tree, absent from our macOS/Windows
         # releases. Remove this exception before supporting Linux desktop builds.
         # https://rustsec.org/advisories/RUSTSEC-2024-0429.html
+        # zbus is D-Bus, so Linux only as well. The fix is in 6.9, and Tauri's notification,
+        # opener and single-instance plugins still ask for 5. Remove this exception once they
+        # take a fixed version, and before supporting Linux desktop builds.
+        # https://rustsec.org/advisories/RUSTSEC-2026-0724.html
         # Maintenance/yanked notices remain visible warnings, not blocking vulnerabilities.
-        run: cargo audit --file desktop/src-tauri/Cargo.lock --ignore RUSTSEC-2024-0429
+        run: >-
+          cargo audit --file desktop/src-tauri/Cargo.lock
+          --ignore RUSTSEC-2024-0429
+          --ignore RUSTSEC-2026-0724
