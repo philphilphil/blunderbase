@@ -12,7 +12,7 @@ import {
   StickyNote,
   Undo2,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 
 import { SideDot } from '@/components/badges/SideDot'
 import { Board, type BoardArrow, type BoardSquare } from '@/components/board/Board'
@@ -43,6 +43,9 @@ import type { RunProgress } from '../useAnalysisRequest'
 import { EvalBar } from './EvalBar'
 import { MoveInput } from './MoveInput'
 import { RowMenu, type RowMenuItem } from './RowMenu'
+
+/** One line of the row under the board, `h-7`: what the board's height cap budgets for it. */
+const CONTROL_ROW_REM = 1.75
 
 export interface BoardPanelProps {
   /** The game position the cursor is on. */
@@ -394,6 +397,26 @@ export function BoardPanel({
   useWheelStep(column, { cursor, onSeek, onStep })
   const walksLine = lineGoesOn !== undefined && onStep !== undefined
 
+  // The board's cap below budgets one line for the row under it. How many lines that row takes
+  // is up to its labels, the language, the window and whether a line is being walked, so what it
+  // takes beyond the one is measured and comes off the board: the arrows are the last thing in
+  // the row, and unmeasured they were what fell below the window. Only the board gives way and
+  // the panel keeps its width, so the row never narrows because of its own height.
+  const controls = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const row = controls.current
+    if (!row || typeof ResizeObserver === 'undefined') return
+    const measure = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+      const extra = Math.max(0, row.offsetHeight / rem - CONTROL_ROW_REM)
+      column.current?.style.setProperty('--row-extra', `${extra}rem`)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [])
+
   // Off the game line the board shows the analysis line's own position, and its last move
   // is the one the reader just played rather than the game's. At the head of a line — walked
   // all the way back — the two are the same position, and the game's own last-move highlight
@@ -525,7 +548,8 @@ export function BoardPanel({
            1.25    the board column's `py-2.5`, both ends
            3       the two player rows flanking the board, `h-6` each
            1.5     this panel's three `gap-2`s: player → board row → player → transport
-           1.75    the transport row: Button `sm` and the transport groups, both `h-7`
+           1.75    the transport row: Button `sm` and the transport groups, both `h-7`. What
+                   it takes beyond one line is `--row-extra`, measured above
           -------
           12.8125  which is `calc(100dvh-12.8125rem)`
 
@@ -636,7 +660,7 @@ export function BoardPanel({
           // binds on a short phone (at 812 the board is already full width and the `100%`
           // wins), and short phones are the un-notched ones whose insets are zero.
           className={cn(
-            'min-w-0 max-w-[min(100%,calc(100dvh-12.8125rem))] flex-1 max-md:max-w-[min(100%,calc(100dvh-22.75rem))]',
+            'min-w-0 max-w-[min(100%,calc(100dvh-12.8125rem-var(--row-extra,0rem)))] flex-1 max-md:max-w-[min(100%,calc(100dvh-22.75rem))]',
             previewDim && 'bb-preview-dim',
           )}
         >
@@ -692,7 +716,7 @@ export function BoardPanel({
         analysis buttons and Note come to about 341 and make the second. The `flex-1`
         spacer is dropped there: in a wrapping row it is a forced line break.
 
-        Two lines is what `BoardPanel`'s `100dvh` cap budgets for. "Back to game" appears
+        Two lines is what the phone's `100dvh` cap budgets for. "Back to game" appears
         only while a line is being walked and can push it to three; the pane below is
         `flex-1 min-h-0` and gives up the height, which is the right way round.
 
@@ -702,10 +726,11 @@ export function BoardPanel({
         that shortfall by squeezing the four transport arrows into a sliver, which is the one
         thing here that has to stay hittable. Wrapping, the row spends it on a second line
         instead; and a column narrow enough to wrap is by definition one where the board is
-        limited by width rather than by the height budget, so the line it takes is height the
-        board was not going to use. On a column between the two, wide enough for a tall board and
-        too narrow for the row, the labelled buttons give up their words first (`GamePage`'s
-        `ICONS_ON_GAME`): there a second line would be below the window. The groups wrap whole for the same reason: a group split over two
+        limited by width rather than by the height budget, so the line it takes is mostly height
+        the board was not going to use, and `--row-extra` takes the rest off the board. On a
+        column between the two, wide enough for a tall board and too narrow for the row, the
+        labelled buttons give up their words first (`GamePage`'s `ICONS_ON_GAME`), which costs
+        the board less than a second line would. The groups wrap whole for the same reason: a group split over two
         lines is worse than a group that moved.
 
         Every labelled button in the row is the app's one tool button (`buttonVariants`,
@@ -716,7 +741,7 @@ export function BoardPanel({
         told apart by their order and a hairline rule, not by boxes round them: a box per
         group would make the row wider and busier to say what the order already says.
       */}
-      <div className="flex flex-wrap items-center gap-2 max-md:gap-1.5">
+      <div ref={controls} className="flex flex-wrap items-center gap-2 max-md:gap-1.5">
         {inRow ? (
           <>
             <div className="flex flex-none items-center gap-2 max-md:gap-1.5">{tools}</div>
@@ -783,7 +808,13 @@ export function BoardPanel({
               // the window allows there is no second row for it: the word goes (`GamePage`'s
               // `ICONS_IN_LINE` has the same for the other two).
               <span
-                className={inLine ? '@min-[30rem]/panel:@max-[40rem]/panel:sr-only' : undefined}
+                className={
+                  !inLine
+                    ? undefined
+                    : onAnalyse && !readOnly
+                      ? '@min-[30rem]/panel:@max-[47rem]/panel:sr-only'
+                      : '@min-[30rem]/panel:@max-[40rem]/panel:sr-only'
+                }
               >
                 <Trans comment="Button that turns annotating the game on and off">Annotate</Trans>
               </span>

@@ -229,12 +229,15 @@ const DEFAULT_RIGHT_REM = 36
 /**
  * When Retry mistakes and Practise… are their icons alone, by the width of the row under the
  * board (`@container/panel` in `BoardPanel`). Between these widths the row would break, and the
- * board there is as tall as the window allows, so a second row falls off the bottom of it.
+ * board there is as tall as the window allows, so a second row would come off its height.
  * Narrower than that the board leaves room below it, and the row may break and keep its words.
- * In a line the row has Back to game as well and needs more.
+ * In a line the row has Back to game as well and needs more, and with the engine hidden it has
+ * Analyse…, whose own pane is gone then. The widths are the German row's, which is the longer.
  */
 const ICONS_ON_GAME = '@min-[30rem]/panel:@max-[41rem]/panel:sr-only'
 const ICONS_IN_LINE = '@min-[30rem]/panel:@max-[50rem]/panel:sr-only'
+const ICONS_ON_GAME_UNAIDED = '@min-[30rem]/panel:@max-[49rem]/panel:sr-only'
+const ICONS_IN_LINE_UNAIDED = '@min-[30rem]/panel:@max-[58rem]/panel:sr-only'
 
 /** How much of the better line stands under a mistake: two rows of the table, or three. */
 const BETTER_LINE_PLIES = 12
@@ -2684,7 +2687,14 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * owner moved it, 2026-12-27). Gone while a round or a practice game is on, whose own strips
    * carry Stop.
    */
-  const rowLabel = exploring ? ICONS_IN_LINE : ICONS_ON_GAME
+  const analyseInRow = engineHidden && !retrying
+  const rowLabel = exploring
+    ? analyseInRow
+      ? ICONS_IN_LINE_UNAIDED
+      : ICONS_IN_LINE
+    : analyseInRow
+      ? ICONS_ON_GAME_UNAIDED
+      : ICONS_ON_GAME
   const retryButton =
     canRetry && !practiceGame && !retrying ? (
       <Button
@@ -2773,7 +2783,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       queuePaused={analysisRequest.queuePaused}
       // The button lives in the engine pane's title strip; the board row carries it only
       // while ⇧E has taken that pane off the screen, when asking is exactly what comes next.
-      onAnalyse={engineHidden && !retrying ? analysisRequest.openDialog : undefined}
+      onAnalyse={analyseInRow ? analysisRequest.openDialog : undefined}
       // The phone's Moves tab has no title strip, so the switch that stands there is in here.
       menu={
         mobile && hasEvals
