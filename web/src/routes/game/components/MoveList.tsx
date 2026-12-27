@@ -9,6 +9,7 @@ import { GLYPHS, glyphFor } from '@/lib/chess/classification'
 import { formatScore, type Score } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { glyphOfSign, moveMarkOf, sortSymbols } from '@/lib/chess/noteSymbols'
+import { copyPending, copyText } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 
 import {
@@ -99,8 +100,8 @@ export interface MoveListProps {
   collapsedThrough: number | null
   better: BetterLine | null
   plyCount: number
-  /** The game as PGN, for the title strip's export affordance. Built by `../pgn`. */
-  pgn?: string
+  /** The game as PGN, for the title strip's export affordance. */
+  pgn?: PgnSource
   /**
    * Every line of this game, drawn inline under the moves they replace, oldest first — the one
    * the board is standing in included, in the place its age gives it.
@@ -619,12 +620,20 @@ function EvalCell({ score }: { score: Score | null }) {
 export const PGN_BUTTON_ID = 'game-pgn-copy'
 
 /**
+ * What the button copies: the text, or where to get it. A game in the library is asked for from
+ * the server when the button is pressed, since only that knows the notes as they are then.
+ */
+export type PgnSource = string | (() => Promise<string>)
+
+/**
  * Copy the whole game as PGN. Exported because the title strip it normally sits in is switched
  * off below `md` (`showTitleStrip`), and the phone layout has to put it somewhere of its own.
  */
-export function PgnButton({ pgn }: { pgn?: string }) {
+export function PgnButton({ pgn }: { pgn?: PgnSource }) {
   const { t } = useLingui()
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  /** Why the PGN could not be had, where it was that and not the clipboard. */
+  const [refusal, setRefusal] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => () => {
@@ -635,11 +644,14 @@ export function PgnButton({ pgn }: { pgn?: string }) {
 
   async function copy() {
     if (timer.current !== null) clearTimeout(timer.current)
+    setRefusal(null)
     try {
-      await navigator.clipboard.writeText(pgn!)
-      setState('copied')
-    } catch {
-      // No clipboard permission, or no clipboard at all (an insecure origin).
+      const copied = typeof pgn === 'string' ? await copyText(pgn) : await copyPending(pgn!())
+      setState(copied ? 'copied' : 'failed')
+    } catch (error) {
+      // The server did not hand it over. Not the bare moves instead: a copy without the notes
+      // that looks like one with them is found out only where it was pasted.
+      setRefusal(error instanceof Error ? error.message : String(error))
       setState('failed')
     }
     timer.current = setTimeout(() => setState('idle'), 1_600)
@@ -648,7 +660,13 @@ export function PgnButton({ pgn }: { pgn?: string }) {
   // The name stays "Copy PGN" whatever the flash says, so the key's target is findable;
   // the flash is the glyph, the title and a polite announcement.
   const said =
-    state === 'copied' ? t`PGN copied` : state === 'failed' ? t`No clipboard to copy to` : null
+    state === 'copied'
+      ? t`PGN copied`
+      : state === 'failed'
+        ? refusal !== null
+          ? t`PGN not copied: ${refusal}`
+          : t`No clipboard to copy to`
+        : null
   const Glyph = state === 'copied' ? Check : state === 'failed' ? X : Copy
   return (
     <>

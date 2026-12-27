@@ -723,21 +723,94 @@ describe('GamePage', () => {
     expect(posted[0].body).toEqual({ game_id: 14, engine_id: 1, seconds: 5, ply_start: 1, ply_end: 2 })
   })
 
-  it('copies the PGN with c, through the button that owns the clipboard', async () => {
-    const user = userEvent.setup()
-    renderPage()
-    await screen.findByText('Scandinavian Defense')
-
+  /** The stub, with the server's PGN of the game; `refused` is the server down. */
+  function stubPgn(overrides: Record<string, unknown> = {}, refused = false) {
+    const rest = stubFetch(overrides)
+    const asked = vi.fn()
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input).includes('/games/14/pgn')) return rest(input, init)
+      asked(posted.length)
+      return Promise.resolve(
+        refused
+          ? json({ error: 'internal', detail: 'the disk is full' }, 500)
+          : new Response('1. e4 { with notes } d5 *'),
+      )
+    })
+    return asked
+  }
+  /** After `userEvent.setup()`, which installs a clipboard of its own. */
+  function stubClipboard() {
     const copied: string[] = []
     vi.stubGlobal('navigator', {
       ...navigator,
       clipboard: { writeText: (text: string) => (copied.push(text), Promise.resolve()) },
     })
+    return copied
+  }
+
+  it('copies the PGN with c, notes and all, through the button that owns the clipboard', async () => {
+    const user = userEvent.setup()
+    stubPgn()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    const copied = stubClipboard()
 
     await user.keyboard('c')
     // The button's own flash is the receipt, which is the point of going through it.
     expect(await screen.findByText('PGN copied')).toBeInTheDocument()
+    expect(copied).toEqual(['1. e4 { with notes } d5 *'])
+  })
+
+  it('asks for the PGN only after the note being written has been saved', async () => {
+    const user = userEvent.setup()
+    const asked = stubPgn()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    stubClipboard()
+    await user.keyboard('{Shift>}N{/Shift}')
+    await user.keyboard('hold r 5')
+    expect(posted).toHaveLength(0)
+
+    await user.click(screen.getByRole('button', { name: 'Copy PGN' }))
+    expect(await screen.findByText('PGN copied')).toBeInTheDocument()
+    // The press took the focus out of the box, which sent the note first.
+    expect(asked).toHaveBeenCalledExactlyOnceWith(1)
+  })
+
+  it('says why there is no PGN, and does not copy the bare moves in its place', async () => {
+    const user = userEvent.setup()
+    stubPgn({}, true)
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    const copied = stubClipboard()
+    await user.click(screen.getByRole('button', { name: 'Copy PGN' }))
+    expect(await screen.findByText('PGN not copied: the disk is full')).toBeInTheDocument()
+    expect(copied).toEqual([])
+  })
+
+  it('copies the game without its notes from the menu, where it has any', async () => {
+    const user = userEvent.setup()
+    const note = { ...savedNote({ text: 'secret', ply: 2, game_id: 14 }), scope: 'game' }
+    const asked = stubPgn({ '/games/14': { ...DETAIL, notes: [note] } })
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    const copied = stubClipboard()
+
+    await user.click(screen.getByRole('button', { name: 'More for this game' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Copy PGN without notes' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('PGN copied without notes'))
     expect(copied[0]).toContain('[White "phib"]')
+    expect(copied[0]).not.toContain('secret')
+    expect(asked).not.toHaveBeenCalled()
+
+    cleanup()
+    stubPgn()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    await user.click(screen.getByRole('button', { name: 'More for this game' }))
+    expect(
+      screen.queryByRole('menuitem', { name: 'Copy PGN without notes' }),
+    ).not.toBeInTheDocument()
   })
 
   it('jumps five moves at a time with shift and an arrow', async () => {

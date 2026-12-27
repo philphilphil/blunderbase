@@ -15,6 +15,26 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 /**
+ * The same for a string that is still being fetched. Rejects as the fetch does.
+ *
+ * Safari takes a write only in the press itself, and by the time an answer is back that is
+ * over. So the promise is handed to the clipboard at once, where the browser can wait for it.
+ * Where it cannot, the text is written once it is there, which every other browser allows for
+ * a few seconds after the press.
+ */
+export async function copyPending(text: Promise<string>): Promise<boolean> {
+  try {
+    const plain = text.then((value) => new Blob([value], { type: 'text/plain' }))
+    // Refused below as `text` too, which is where it is reported.
+    plain.catch(() => {})
+    await navigator.clipboard.write([new ClipboardItem({ 'text/plain': plain })])
+    return true
+  } catch {
+    return copyText(await text)
+  }
+}
+
+/**
  * The fallback: a throwaway textarea, selected and copied from.
  *
  * It has to take the focus for a moment, which is not free. The note composer saves and folds

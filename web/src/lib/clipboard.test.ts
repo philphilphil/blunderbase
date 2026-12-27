@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { copyText } from './clipboard'
+import { copyPending, copyText } from './clipboard'
 
 /** What `execCommand('copy')` would have taken: the text selected when it was called. */
 let taken: string | null
@@ -28,6 +28,47 @@ beforeEach(() => {
 afterEach(() => {
   Reflect.deleteProperty(document, 'execCommand')
   Reflect.deleteProperty(navigator, 'clipboard')
+})
+
+describe('copyPending', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('hands the clipboard the promise at once, before there is any text', async () => {
+    let arrive: (text: string) => void = () => {}
+    const text = new Promise<string>((resolve) => (arrive = resolve))
+    class Item {
+      parts: Record<string, Promise<Blob>>
+      constructor(parts: Record<string, Promise<Blob>>) {
+        this.parts = parts
+      }
+    }
+    vi.stubGlobal('ClipboardItem', Item)
+    let written = ''
+    const write = vi.fn(async ([item]: Item[]) => {
+      written = String((await item!.parts['text/plain']!).size)
+    })
+    stubClipboard({ write })
+
+    const copied = copyPending(text)
+    expect(write).toHaveBeenCalledTimes(1)
+    arrive('1. e4 *')
+    expect(await copied).toBe(true)
+    expect(written).toBe('7')
+  })
+
+  it('writes the text once it is there where the clipboard cannot wait for it', async () => {
+    const writeText = vi.fn(async () => {})
+    stubClipboard({ writeText })
+    expect(await copyPending(Promise.resolve('1. e4 *'))).toBe(true)
+    expect(writeText).toHaveBeenCalledWith('1. e4 *')
+  })
+
+  it('fails as the text does, and copies nothing', async () => {
+    const writeText = vi.fn(async () => {})
+    stubClipboard({ writeText })
+    await expect(copyPending(Promise.reject(new Error('offline')))).rejects.toThrow('offline')
+    expect(writeText).not.toHaveBeenCalled()
+  })
 })
 
 describe('copyText', () => {

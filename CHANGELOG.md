@@ -5,10 +5,10 @@ One line per change, newest first. Written by hand when a release is cut — see
 ## Unreleased
 
 - Added Annotate: comments, symbols and arrows on any move
-- Added your own symbols, and pins for the ones you use
 - Added Retry mistakes: find a better move at your own errors (#66)
 - Added evaluations in the move list, in place of the clock
 - Changed lines to stand under the move they replace
+- Changed Copy PGN to include your comments, symbols, arrows and lines
 - Fixed a remote runner's analysis getting stuck after a disconnect
 
 ## v1.17.0 — 2026-12-23

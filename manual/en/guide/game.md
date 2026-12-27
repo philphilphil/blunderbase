@@ -67,7 +67,10 @@ What earns each badge is in [Analysis](analysis.md). A mark you gave a move
 [yourself](#symbols) replaces the engine's. The column's title strip, **Moves**,
 says how many plies the game has and, at its right end, carries **Copy PGN** (the copy
 icon, or `C`), which puts the whole game on the clipboard as PGN; the icon turns into a
-tick when it has.
+tick when it has. Your comments, symbols, arrows and pinned lines on this game are copied with
+it, the way other chess programs read them. The clock times are left out. To paste a game without what you wrote,
+choose **Copy PGN without notes** behind the **⋯** under the board; the entry is there once
+there is something to leave out.
 
 ## Read the evaluation graph
 

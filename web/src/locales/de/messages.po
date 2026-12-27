@@ -869,6 +869,7 @@ msgid "Lichess could not complete the sign-in. Try again."
 msgstr "Lichess konnte die Anmeldung nicht abschließen. Versuch es noch einmal."
 
 #: src/components/notes/CopyNoteLink.tsx
+#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/MoveList.tsx
 msgid "No clipboard to copy to"
 msgstr "Keine Zwischenablage zum Kopieren"
@@ -6069,6 +6070,14 @@ msgid "Note not saved ({label}): {message}"
 msgstr "Notiz nicht gespeichert ({label}): {message}"
 
 #: src/routes/game/GamePage.tsx
+msgid "Copy PGN without notes"
+msgstr "PGN ohne Notizen kopieren"
+
+#: src/routes/game/GamePage.tsx
+msgid "PGN copied without notes"
+msgstr "PGN ohne Notizen kopiert"
+
+#: src/routes/game/GamePage.tsx
 msgid "The game payload was empty."
 msgstr "Die Antwort zu dieser Partie war leer."
 
@@ -6622,6 +6631,10 @@ msgstr "Keine Züge – diese Partie hat eine leere Zugliste."
 #: src/routes/game/components/MoveList.tsx
 msgid "PGN copied"
 msgstr "PGN kopiert"
+
+#: src/routes/game/components/MoveList.tsx
+msgid "PGN not copied: {refusal}"
+msgstr "PGN nicht kopiert: {refusal}"
 
 #: src/routes/game/components/MoveList.tsx
 msgid "Copy PGN"

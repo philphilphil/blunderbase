@@ -1980,6 +1980,18 @@ def test_complete_library_exports_as_a_pgn_download(api: TestClient) -> None:
     assert "Berlin endgames need work" in response.text
 
 
+def test_one_game_is_served_as_pgn(api: TestClient) -> None:
+    game = api.get("/games").json()["games"][0]
+    api.post("/notes", json={"text": "worth another look", "game_id": game["id"], "ply": 1})
+    response = api.get(f"/games/{game['id']}/pgn")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/x-chess-pgn")
+    assert response.text.count('[Event "') == 1
+    assert "worth another look" in response.text
+    assert api.get("/games/999999/pgn").status_code == 404
+
+
 def test_complete_database_download_is_a_verified_sqlite_backup(
     api: TestClient, tmp_path: Path
 ) -> None:

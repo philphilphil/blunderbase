@@ -77,7 +77,11 @@ Markierung bekommt, steht unter [Analyse](analysis.md). Ein Zeichen, das [du sel
 einem Zug gibst, ersetzt das der Engine. Die Titelleiste der Spalte,
 **Züge**, nennt die Zahl der Halbzüge und trägt ganz rechts **PGN kopieren** (das
 Kopiersymbol, oder `C`): Es legt die ganze Partie als PGN in die
-Zwischenablage, und das Symbol wird zum Haken, sobald das geklappt hat.
+Zwischenablage, und das Symbol wird zum Haken, sobald das geklappt hat. Deine Kommentare,
+Symbole, Pfeile und angehefteten Varianten zu dieser Partie kommen mit, so geschrieben, wie
+andere Schachprogramme sie lesen. Die Bedenkzeiten bleiben weg. Willst du eine Partie ohne deine Notizen
+weitergeben, nimm **PGN ohne Notizen kopieren** hinter dem **⋯** unter dem Brett; den Eintrag gibt
+es, sobald es etwas wegzulassen gibt.
 
 ## Der Bewertungsverlauf { #read-the-evaluation-graph }
 

@@ -213,6 +213,20 @@ describe('NoteWriter', () => {
     )
   })
 
+  it('is idle only when the last of several writes has been answered', async () => {
+    const { api, answer } = server()
+    const writer = writerOn(api)
+    await writer.idle()
+    writer.write(TARGET, null, { text: 'one' })
+    writer.write(TARGET, null, { text: 'two' })
+    const idle = vi.fn()
+    void writer.idle().then(idle)
+    await answer()
+    expect(idle).not.toHaveBeenCalled()
+    await answer()
+    expect(idle).toHaveBeenCalledTimes(1)
+  })
+
   it('lets go once the payload has caught up, so a note deleted elsewhere is gone', async () => {
     const { api, answer } = server()
     const writer = writerOn(api)

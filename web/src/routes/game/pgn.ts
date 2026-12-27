@@ -1,10 +1,9 @@
 /**
- * The game as PGN, assembled from the `/games/{id}` payload.
+ * The game as bare PGN, assembled from the `/games/{id}` payload: the seven-tag roster comes
+ * off `GameSummary` and the movetext off the SAN in the move rows.
  *
- * The API has no PGN export — the import side takes PGN in, nothing sends it back out — but
- * the payload carries everything the format needs: the seven-tag roster comes off
- * `GameSummary` and the movetext off the SAN in the move rows. So design 1a's `PGN`
- * affordance is answered here rather than by an endpoint that does not exist.
+ * For a model game, which the server does not hold, and for "Copy PGN without notes". What
+ * Copy PGN copies of a library game, notes and all, is `GET /games/{id}/pgn`.
  *
  * Unknown tag values are `?` and an unknown date is `????.??.??`, which is what the standard
  * says and what every reader expects.

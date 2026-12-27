@@ -12,7 +12,7 @@ import { formatScore, type Score } from '@/lib/chess/evaluation'
 import { cn } from '@/lib/utils'
 
 import { formatResult } from '../gameModel'
-import { PgnButton } from './MoveList'
+import { PgnButton, type PgnSource } from './MoveList'
 import { PaneTab, PaneTabList } from './PaneTabList'
 
 /**
@@ -64,7 +64,7 @@ export interface MobileGameViewProps {
   /** A run queued or running right now, which the chip reports instead. */
   active: RunResponse | null
   /** The game as PGN. The tab row that normally holds this affordance is switched off. */
-  pgn?: string
+  pgn?: PgnSource
   /** The ply last played; `-1` for the starting position. */
   cursor: number
   plyCount: number
@@ -273,7 +273,7 @@ function CompactHeader({
   game: GameSummary
   best: GameRunSummary | null
   active: RunResponse | null
-  pgn?: string
+  pgn?: PgnSource
   cursor: number
   plyCount: number
   score: Score | null

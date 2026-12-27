@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { liveBest, liveScore, useStreamSession } from '@/lib/analysis'
 import { Segmented } from '@/components/ui/segmented'
 import { SETTING_DEFAULTS } from '@/lib/api/appSettings'
+import { getGamePgn } from '@/lib/api/endpoints'
 import {
   useAppSettings,
   useDeleteLine,
@@ -40,6 +41,7 @@ import { isFlagged } from '@/lib/chess/classification'
 import { whiteWinPercent } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { MAX_PINS, QUICK_MARKS, toggleSymbol } from '@/lib/chess/noteSymbols'
+import { copyText } from '@/lib/clipboard'
 import { useLibraryPlace } from '@/lib/libraryPlace'
 import { readUci } from '@/lib/runner/board'
 import { terminalScore } from '@/lib/runner/plan'
@@ -1791,12 +1793,39 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const best = useMemo(() => bestRun(finishedRuns), [finishedRuns])
   const engineRun = useMemo(() => runFor(finishedRuns, upcoming), [finishedRuns, upcoming])
 
-  // Design 1a's `PGN` affordance in the move list's title strip. No endpoint exports one, so it
-  // is assembled from this payload (`./pgn`).
-  const pgn = useMemo(
+  // The bare game, which is all there is of a model game (`./pgn`).
+  const plainPgn = useMemo(
     () => (detail ? buildPgn(detail.game, gameMoves) : undefined),
     [detail, gameMoves],
   )
+  /**
+   * What Copy PGN copies: of a library game, everything written on it. After whatever is still
+   * being saved, since the press on the button is also what takes the focus out of the note.
+   */
+  const pgn = useMemo(
+    () =>
+      gameId === null || !plainPgn
+        ? plainPgn
+        : () => writer.idle().then(() => getGamePgn(gameId)),
+    [gameId, plainPgn, writer],
+  )
+  /** For pasting the game where the notes are nobody's business. No row where it has none. */
+  const annotated = allLines.length > 0 || everyNote.some((note) => note.scope !== 'position')
+  const copyPlain =
+    gameId !== null && plainPgn && annotated
+      ? [
+          {
+            id: 'copy-plain-pgn',
+            label: <Trans>Copy PGN without notes</Trans>,
+            onSelect: () =>
+              void copyText(plainPgn).then((copied) =>
+                copied
+                  ? toast.success(t`PGN copied without notes`)
+                  : toast.error(t`No clipboard to copy to`),
+              ),
+          },
+        ]
+      : []
 
   const orientation: Side = useMemo(() => {
     const owner = detail?.game.color === 'black' ? 'black' : 'white'
@@ -2759,9 +2788,10 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
                   ),
                 onSelect: () => moveFigure.set(figure === 'eval' ? 'clock' : 'eval'),
               },
+              ...copyPlain,
               ...studioMenu.items,
             ]
-          : studioMenu.items
+          : [...copyPlain, ...studioMenu.items]
       }
       // The phone has no player rows to hang the toggles and the readouts on, so there they
       // stay in the control row, where they have always been.

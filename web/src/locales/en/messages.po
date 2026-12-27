@@ -869,6 +869,7 @@ msgid "Lichess could not complete the sign-in. Try again."
 msgstr "Lichess could not complete the sign-in. Try again."
 
 #: src/components/notes/CopyNoteLink.tsx
+#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/MoveList.tsx
 msgid "No clipboard to copy to"
 msgstr "No clipboard to copy to"
@@ -6069,6 +6070,14 @@ msgid "Note not saved ({label}): {message}"
 msgstr "Note not saved ({label}): {message}"
 
 #: src/routes/game/GamePage.tsx
+msgid "Copy PGN without notes"
+msgstr "Copy PGN without notes"
+
+#: src/routes/game/GamePage.tsx
+msgid "PGN copied without notes"
+msgstr "PGN copied without notes"
+
+#: src/routes/game/GamePage.tsx
 msgid "The game payload was empty."
 msgstr "The game payload was empty."
 
@@ -6622,6 +6631,10 @@ msgstr "No moves — this game has an empty move list."
 #: src/routes/game/components/MoveList.tsx
 msgid "PGN copied"
 msgstr "PGN copied"
+
+#: src/routes/game/components/MoveList.tsx
+msgid "PGN not copied: {refusal}"
+msgstr "PGN not copied: {refusal}"
 
 #: src/routes/game/components/MoveList.tsx
 msgid "Copy PGN"

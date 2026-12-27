@@ -166,6 +166,20 @@ def get_game(
     return GameDetail.model_validate(detail)
 
 
+@router.get(
+    "/{game_id}/pgn",
+    summary="One game as PGN, with its notes and saved lines",
+    response_class=Response,
+    responses={200: {"content": {"application/x-chess-pgn": {}}}},
+)
+def get_game_pgn(session: SessionDep, game_id: int) -> Response:
+    """What "Copy PGN" copies: comments, symbols, arrows and pinned variations included."""
+    document = notes_service.export_game_pgn(session, game_id)
+    if document is None:
+        raise not_found("unknown_game", f"no game with id {game_id}")
+    return Response(content=document, media_type="application/x-chess-pgn; charset=utf-8")
+
+
 @router.put(
     "/{game_id}/engine",
     response_model=GameSummary,

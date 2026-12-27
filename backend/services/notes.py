@@ -675,6 +675,47 @@ def export_library_pgn(session: Session) -> str:
     return _write_pgn(exported)
 
 
+def export_game_pgn(session: Session, game_id: int) -> str | None:
+    """One game with everything written on it, to paste somewhere. None for no such game.
+
+    The library export's document for this game, less two things. The clock and engine tags its
+    source put on every move are left out, because between them nobody finds what the owner
+    wrote; a comment in words that came with the game stays. And it is one game whatever
+    happens, where an export adds a position of its own for a drawing whose move is gone: a
+    program that is pasted two games opens the wrong one, or neither. Such a note keeps its
+    words, on the game as a whole.
+    """
+    import chess.pgn
+
+    game = session.get(Game, game_id)
+    if game is None:
+        return None
+    found = list(session.scalars(select(Note).where(Note.game_id == game_id).order_by(Note.id)))
+    by_game, loose, _free = _grouped(session, found)
+    marks = _marks(session, found)
+
+    try:
+        document = chess.pgn.read_game(io.StringIO(game.pgn))
+    except Exception:
+        document = None
+    if document is None or document.errors:
+        document = chess.pgn.read_game(io.StringIO(games_service.rebuild_pgn(game)))
+    assert document is not None
+    for header, value in (("ECO", game.eco), ("Opening", game.opening_name)):
+        if value and header not in document.headers:
+            document.headers[header] = value
+    _without_readings(document)
+
+    adrift: list[Note] = []
+    rows = [note for _game, noted in by_game for note in noted]
+    _annotate_pgn(session, game, rows, marks, adrift, document)
+    for note in (*adrift, *loose):
+        if note.text:
+            said = _pgn_comment(note, marks, on_move=False)
+            document.comment = _joined(document.comment, said)
+    return _write_pgn([document])
+
+
 def export_markdown(session: Session, notes: Sequence[Note]) -> str:
     """Notes as Markdown: one section per game, then loose positions, then free notes.
 
@@ -1448,6 +1489,17 @@ def _draw_on_node(node: Any, shapes: Sequence[Mapping[str, Any]]) -> None:
         head = chess.parse_square(shape["dest"]) if shape["dest"] is not None else tail
         drawn[tail, head] = chess.svg.Arrow(tail, head, color=shape["brush"])
     node.set_arrows(drawn.values())
+
+
+def _without_readings(document: Any) -> None:
+    """Take the clock, move time and evaluation tags off every move, variations included."""
+    waiting: list[Any] = [document]
+    while waiting:
+        node = waiting.pop()
+        node.set_clock(None)
+        node.set_emt(None)
+        node.set_eval(None)
+        waiting.extend(node.variations)
 
 
 def _pgn_for_free_notes(notes: Sequence[Note], marks: _Marks) -> Any:

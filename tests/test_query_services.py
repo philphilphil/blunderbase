@@ -3677,6 +3677,97 @@ def test_library_pgn_exports_every_game_with_original_headers_and_annotations(
     assert [variation.san() for variation in branch.variations] == ["Nc6", "d6"]
 
 
+def test_one_game_is_copied_with_what_was_written_on_it(library: Library) -> None:
+    """Comments, symbols, drawings and lines; the source's own words, and not its clocks."""
+    import io
+
+    import chess.pgn
+
+    session = library.session
+    game = library["qg000001"]
+    source = chess.pgn.read_game(io.StringIO(game.pgn))
+    assert source is not None
+    first = source.next()
+    assert first is not None
+    first.comment = "a book move"
+    first.set_clock(600)
+    first.set_eval(chess.engine.PovScore(chess.engine.Cp(31), chess.WHITE))
+    game.pgn = str(source)
+    session.commit()
+    arrow = {"orig": "e2", "dest": "e4", "brush": "green"}
+    notes.save_note(
+        session,
+        "the tempo goes here",
+        ["plan"],
+        game_id=game.id,
+        ply=4,
+        symbols=["?"],
+        shapes=[arrow],
+    )
+    notes.save_line(session, game.id, 3, ["d7d6", "d2d4"])
+    notes.save_note(session, "about another game", game_id=library["qg000002"].id)
+
+    document = notes.export_game_pgn(session, game.id)
+    assert document is not None
+    assert "%clk" not in document
+    assert "%eval" not in document
+    assert "about another game" not in document
+    stream = io.StringIO(document)
+    copied = chess.pgn.read_game(stream)
+    assert copied is not None
+    assert chess.pgn.read_game(stream) is None
+    assert [move.uci() for move in copied.mainline_moves()] == list(game.moves_uci)
+    assert copied.headers["WhiteElo"] == "1750"
+    nodes = [copied, *copied.mainline()]
+    assert nodes[1].comment == "a book move"
+    assert "the tempo goes here [plan]" in nodes[4].comment
+    assert nodes[4].nags == {chess.pgn.NAG_MISTAKE}
+    assert [(a.tail, a.head) for a in nodes[4].arrows()] == [(chess.E2, chess.E4)]
+    assert [variation.san() for variation in nodes[3].variations] == ["Nc6", "d6"]
+
+
+def test_a_copied_game_is_one_game_even_where_a_note_has_lost_its_move(library: Library) -> None:
+    """The export gives a stray drawing a board of its own; a paste has room for one game."""
+    import io
+
+    import chess.pgn
+
+    session = library.session
+    game = library["qg000001"]
+    line = notes.save_line(session, game.id, 3, ["d7d6", "d2d4"])
+    notes.save_note(
+        session,
+        "what d6 does",
+        game_id=game.id,
+        line_id=line.id,
+        ply=4,
+        shapes=[{"orig": "d6", "dest": None, "brush": "red"}],
+    )
+    notes.delete_line(session, line.id)
+    assert notes.export_library_pgn(session).count("what d6 does") == 1
+
+    document = notes.export_game_pgn(session, game.id)
+    assert document is not None
+    stream = io.StringIO(document)
+    copied = chess.pgn.read_game(stream)
+    assert copied is not None
+    assert copied.comment == "what d6 does"
+    assert chess.pgn.read_game(stream) is None
+
+
+def test_a_game_without_a_readable_pgn_is_copied_from_its_moves(library: Library) -> None:
+    session = library.session
+    game = library["qg000001"]
+    game.pgn = ""
+    session.commit()
+    notes.save_note(session, "still here", game_id=game.id, ply=1)
+    document = notes.export_game_pgn(session, game.id)
+    assert document is not None
+    assert f'[White "{game.white_name}"]' in document
+    assert "{ still here }" in document
+    assert notes.export_game_pgn(session, 999_999) is None
+
+
 def test_an_unknown_export_format_is_refused(session: Session) -> None:
     with pytest.raises(ValueError, match="unknown export format"):
         notes.export_notes(session, [], fmt="docx")

@@ -139,6 +139,22 @@ export class NoteWriter {
     }
   }
 
+  /** Resolves once nothing is on its way, for whoever is about to ask the server what it holds. */
+  idle(): Promise<void> {
+    const resting = () => !this.entries.some((entry) => entry.busy)
+    if (resting()) return Promise.resolve()
+    return new Promise((resolve) => {
+      const stop = this.subscribe(() => {
+        // Looked at a moment later: an answered entry may have one more write to send.
+        queueMicrotask(() => {
+          if (!resting()) return
+          stop()
+          resolve()
+        })
+      })
+    })
+  }
+
   /** Whether something written here is still between the reader and the payload. */
   holds(target: NoteTarget): boolean {
     const place = targetPlace(target)

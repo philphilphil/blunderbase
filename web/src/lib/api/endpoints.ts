@@ -268,6 +268,10 @@ export const setGamesEngineHidden = (gameIds: number[], hidden: boolean) =>
 export const exportLibrary = () =>
   requestDownload('/games/export', { fallbackName: 'blunderbase-library.pgn' })
 
+/** One game as PGN, with its notes, symbols, drawings and pinned lines: what is copied. */
+export const getGamePgn = async (id: number): Promise<string> =>
+  (await requestDownload(`/games/${id}/pgn`)).blob.text()
+
 /** Approximate snapshot size without creating or scanning the backup. */
 export const getBackupEstimate = () => http.get<BackupEstimate>('/library/backup/estimate')
 
