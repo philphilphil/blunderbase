@@ -61,7 +61,7 @@ lichess, chess.com, GitHub – öffnen sich in deinem Browser.
 
 | Plattform | Hinweise |
 |---|---|
-| macOS | Apple Silicon. Der Build ist nicht signiert, erlaub ihn also beim ersten Start in den Systemeinstellungen |
+| macOS | Apple Silicon. Signiert und von Apple notarisiert |
 | Windows | x64, ein NSIS-Installer. Nicht signiert, Windows zeigt also einen SmartScreen-Hinweis |
 
 Wo die Bibliothek liegt:

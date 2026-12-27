@@ -59,7 +59,7 @@ browser.
 
 | Platform | Notes |
 |---|---|
-| macOS | Apple silicon. The build is unsigned, so allow it in System Settings the first time |
+| macOS | Apple silicon. Signed and notarized |
 | Windows | x64, an NSIS installer. Unsigned, so Windows shows a SmartScreen notice |
 
 Where the library lives:
