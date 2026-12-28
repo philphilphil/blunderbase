@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
@@ -993,34 +994,50 @@ def test_notes_get_their_marks_and_stay_searchable_both_ways(settings: Settings)
     assert (matching("berlin"), matching("rook")) == ([], [3, 4])
 
 
-def test_runner_ids_are_never_reused(settings: Settings) -> None:
+@pytest.mark.parametrize(
+    ("table", "columns", "values", "before"),
+    [
+        (
+            "runners",
+            "name, token_hash, slots, connected, created_at",
+            ":name, :name, 1, 0, :now",
+            "0041_note_symbols",
+        ),
+        (
+            "engines",
+            "name, kind, path, options, enabled, created_at",
+            ":name, 'uci', '/usr/bin/sf', '{}', 1, :now",
+            "0042_runner_ids",
+        ),
+    ],
+)
+def test_ids_are_never_reused(
+    settings: Settings, table: str, columns: str, values: str, before: str
+) -> None:
     """The rebuild keeps the rows and their ids, and from then on a deleted id stays spent."""
     upgrade_to_head(settings)
     config = alembic_config(settings)
-    command.downgrade(config, "0041_note_symbols")
+    command.downgrade(config, before)
     engine = get_engine(settings)
 
-    def register(name: str) -> int:
+    def add(name: str) -> int:
         with engine.begin() as connection:
             return connection.execute(
-                text(
-                    "INSERT INTO runners (name, token_hash, slots, connected, created_at) "
-                    "VALUES (:name, :name, 1, 0, :now) RETURNING id"
-                ),
+                text(f"INSERT INTO {table} ({columns}) VALUES ({values}) RETURNING id"),
                 {"name": name, "now": "2026-12-01 12:00:00"},
             ).scalar_one()
 
-    def revoke(runner_id: int) -> None:
+    def remove(row_id: int) -> None:
         with engine.begin() as connection:
-            connection.execute(text("DELETE FROM runners WHERE id = :id"), {"id": runner_id})
+            connection.execute(text(f"DELETE FROM {table} WHERE id = :id"), {"id": row_id})
 
-    kept = register("kept")
-    revoke(register("old"))
-    assert register("reuses") == kept + 1
+    kept = add("kept")
+    remove(add("old"))
+    assert add("reuses") == kept + 1
 
     command.upgrade(config, "head")
     with engine.connect() as connection:
-        rows = connection.execute(text("SELECT id, name FROM runners ORDER BY id")).all()
+        rows = connection.execute(text(f"SELECT id, name FROM {table} ORDER BY id")).all()
     assert rows == [(kept, "kept"), (kept + 1, "reuses")]
-    revoke(kept + 1)
-    assert register("fresh") == kept + 2
+    remove(kept + 1)
+    assert add("fresh") == kept + 2
