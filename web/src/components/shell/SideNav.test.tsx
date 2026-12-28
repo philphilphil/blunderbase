@@ -877,7 +877,29 @@ describe('collections', () => {
     const buttons = screen.getAllByRole('button', { name: /^Forget the saved filter/ })
     expect(buttons).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: 'Forget the saved filter “Blunders”' }))
-    expect(forget).toHaveBeenCalledWith(2)
+
+    // Asked first, by name, and nothing is gone until the answer.
+    const dialog = screen.getByRole('dialog', { name: 'Forget the saved filter “Blunders”?' })
+    expect(forget).not.toHaveBeenCalled()
+    await user.click(within(dialog).getByRole('button', { name: 'Forget' }))
+    expect(forget).toHaveBeenCalledExactlyOnceWith(2)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('keeps the filter when the question is cancelled or escaped', async () => {
+    const user = userEvent.setup()
+    forget.mockClear()
+    draw({ path: '/games' })
+    const cross = screen.getByRole('button', { name: 'Forget the saved filter “Blunders”' })
+
+    await user.click(cross)
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(cross)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(forget).not.toHaveBeenCalled()
   })
 
   it('says there are none only once the server has said so', () => {
@@ -1200,6 +1222,18 @@ describe('the phone drawer', () => {
     await userEvent.keyboard('{Escape}')
 
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('leaves Escape to a question asked from it, and stays open', async () => {
+    const onClose = drawDrawer({ path: '/games' })
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Forget the saved filter “Blunders”' }),
+    )
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('closes when a link in it is followed', async () => {

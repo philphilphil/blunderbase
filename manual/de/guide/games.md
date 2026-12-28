@@ -65,8 +65,8 @@ ihn in der Seitenleiste unter **Partien** ein, mit der Trefferzahl daneben. Sola
 Filter gesetzt ist, bleibt die Schaltfläche grau: Es gibt noch nichts zu speichern. Eine
 neue Bibliothek beginnt mit zweien, **Losses as black** (Niederlagen mit Schwarz) und
 **Blunders** (grobe Patzer); ihre Namen sind in jeder Sprache englisch. Fährst du über einen
-gespeicherten Filter, erscheint das Kreuz zum Entfernen. Auch diese beiden kannst du
-entfernen, und sie kommen nicht wieder. Wählst du einen aus, dort oder über `⌘K`, bleibt die
+gespeicherten Filter, erscheint das Kreuz zum Entfernen; vorher fragt Blunderbase noch
+einmal nach. Auch diese beiden kannst du entfernen, und sie kommen nicht wieder. Wählst du einen aus, dort oder über `⌘K`, bleibt die
 Tabelle so sortiert, wie sie war, und der Eintrag bleibt hervorgehoben, egal wie du
 sortierst oder blätterst.
 

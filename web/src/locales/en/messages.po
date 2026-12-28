@@ -185,6 +185,7 @@ msgstr "From {moveName} to the end of the game."
 #: src/routes/game/components/PracticeDialog.tsx
 #: src/routes/games/components/CollectionDialog.tsx
 #: src/routes/games/components/DeleteGamesDialog.tsx
+#: src/routes/games/components/ForgetFilterDialog.tsx
 #: src/routes/import/DeleteAllGamesDialog.tsx
 #: src/routes/mcp/McpKeys.tsx
 #: src/routes/notes/components/NoteEditor.tsx
@@ -7841,6 +7842,19 @@ msgstr "Yes"
 msgid "No"
 msgstr "No"
 
+#: src/routes/games/components/ForgetFilterDialog.tsx
+msgid "Forget the saved filter “{name}”?"
+msgstr "Forget the saved filter “{name}”?"
+
+#: src/routes/games/components/ForgetFilterDialog.tsx
+msgid "It goes from every device. The games it shows stay. There is no undo."
+msgstr "It goes from every device. The games it shows stay. There is no undo."
+
+#: src/routes/games/components/ForgetFilterDialog.tsx
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "Forget"
+msgstr "Forget"
+
 #: src/routes/games/components/GameRow.tsx
 msgid "Waiting in the analysis queue"
 msgstr "Waiting in the analysis queue"
@@ -8161,10 +8175,6 @@ msgstr "deleted {when}"
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "Forget the deletion of {white} vs {black}"
 msgstr "Forget the deletion of {white} vs {black}"
-
-#: src/routes/import/DeletedGamesCard.tsx
-msgid "Forget"
-msgstr "Forget"
 
 #: src/routes/import/JobProgress.tsx
 msgid "Stopping"

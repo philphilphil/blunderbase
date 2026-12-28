@@ -89,6 +89,7 @@ import { SITE_URL } from '@/lib/links'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { paramsFromFilters, toGameQuery } from '@/routes/games/filters'
 import { placeFor } from '@/lib/ui/lastPlace'
+import { ForgetFilterDialog } from '@/routes/games/components/ForgetFilterDialog'
 import { carrySort, showsCut } from '@/routes/games/libraryLinks'
 import { useSavedFilters, type SavedFilter } from '@/routes/games/savedFilters'
 import { cn } from '@/lib/utils'
@@ -642,7 +643,8 @@ function EnginesLine({ correspondence }: { correspondence: boolean }) {
 /**
  * Design 2b's "Saved filters": the cuts of the library worth one click, put there by the
  * filter row's "Save filter…" — see `routes/games/savedFilters.ts`. All alike: one dot, and
- * every one can be forgotten, the two a new library starts with included.
+ * every one can be forgotten, the two a new library starts with included. The × asks first
+ * (`ForgetFilterDialog`).
  */
 function SavedFilterRow({
   filter,
@@ -656,6 +658,7 @@ function SavedFilterRow({
   const { t } = useLingui()
   const { id, name, filters } = filter
   const forget = useForgetFilter()
+  const [asking, setAsking] = useState(false)
   const params = paramsFromFilters(filters)
   const count = useGames({ ...toGameQuery(filters), limit: 1 })
 
@@ -680,11 +683,22 @@ function SavedFilterRow({
         aria-label={t`Forget the saved filter “${name}”`}
         title={t`Forget this filter`}
         disabled={forget.isPending}
-        onClick={() => forget.mutate(id)}
+        onClick={() => setAsking(true)}
         className="absolute top-1/2 right-0.5 hidden size-5 -translate-y-1/2 text-dim group-focus-within/saved:flex group-hover/saved:flex hover:not-disabled:text-blunder"
       >
         <X className="size-3" aria-hidden />
       </Button>
+      {asking ? (
+        <ForgetFilterDialog
+          name={name}
+          // Closed straight away: the row going is the answer, and a failure is a toast.
+          onConfirm={() => {
+            setAsking(false)
+            forget.mutate(id)
+          }}
+          onClose={() => setAsking(false)}
+        />
+      ) : null}
     </div>
   )
 }
@@ -1326,7 +1340,10 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
   useEffect(() => {
     if (!open) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key !== 'Escape') return
+      // A modal opened from the drawer is what Escape is for while it is up.
+      if (document.querySelector('[aria-modal="true"]')) return
+      onClose()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
