@@ -14,6 +14,10 @@ concurrency:
 jobs:
   installer:
     runs-on: windows-latest
+    # Holds the updater key, and decides which branches may have it: a run builds whatever ref
+    # it was dispatched on, so a repository secret would be there for any branch's scripts to
+    # read. The limits are set on GitHub (desktop/README.md, "The updater key").
+    environment: desktop-build
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
