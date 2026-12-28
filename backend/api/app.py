@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from starlette.middleware.gzip import GZipMiddleware
 
 from backend.api.auth import install_auth
+from backend.api.body_limit import install_body_limit
 from backend.api.errors import install_error_handlers
 from backend.api.events import EventBroker
 from backend.api.readonly import install_read_only
@@ -402,6 +403,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # paths, and it answers before a handler could have touched anything.
     if capabilities.read_only:
         install_read_only(app)
+    # In front of both, and for the paths they let a stranger through on.
+    install_body_limit(app, demo=settings.demo)
     # The manual is a mounted route rather than middleware, and independent of whether the
     # page was built: in development the Vite dev server proxies `/manual` here.
     app.state.manual = install_manual(app, settings.manual_dir)

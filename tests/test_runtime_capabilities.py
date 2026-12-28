@@ -10,6 +10,7 @@ from pydantic import SecretStr, ValidationError
 
 from backend.api.app import create_app
 from backend.api.auth import COOKIE_NAME, DESKTOP_TOKEN_HEADER
+from backend.api.body_limit import OPEN_BODY_BYTES
 from backend.config import Settings
 from tests.conftest import API_BASE_URL, assistant_on_for
 from tests.test_mcp_http import INITIALIZE, MCP_HEADERS
@@ -249,6 +250,11 @@ def test_demo_reads_no_path_with_a_control_character(demo: TestClient, path: str
     """A route's `$` matches before a final newline, so the router would take these for the
     downloads the guard refuses by name."""
     assert demo.get(path).status_code == 404
+
+
+def test_demo_takes_no_large_body(demo: TestClient) -> None:
+    response = demo.post("/analysis/position", content=b" " * (OPEN_BODY_BYTES + 1))
+    assert response.status_code == 413
 
 
 def test_demo_has_no_coach_and_mints_no_runner(demo: TestClient) -> None:
