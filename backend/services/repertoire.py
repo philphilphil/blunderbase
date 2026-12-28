@@ -50,8 +50,10 @@ UNCHANGED: Any = object()
 # importing it would replace the repertoire with it.
 MAX_IMPORT_MOVES = 20_000
 
-# `[%eval 0.3]`, `[%clk 0:05:00]`, `[%csl Gd4]`: what other programs write into comments.
-_COMMENT_COMMAND = re.compile(r"\[%[^\]]*\]")
+# `[%eval 0.3]`, `[%clk 0:05:00]`, `[%csl Gd4]`: what other programs write into comments. A
+# command holds no `[`, and saying so keeps a comment full of unclosed ones from being read to
+# its end again from each of them.
+_COMMENT_COMMAND = re.compile(r"\[%[^\[\]]*\]")
 
 
 class RepertoireError(ValueError):

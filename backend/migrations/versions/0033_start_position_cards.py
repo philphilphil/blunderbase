@@ -38,7 +38,7 @@ down_revision = "0032_import_job_unfinished"
 branch_labels = None
 depends_on = None
 
-_FEN_HEADER = re.compile(r'^\s*\[FEN\s+"([^"]*)"\s*\]', re.MULTILINE)
+_FEN_HEADER = re.compile(r'^[ \t]*\[FEN[ \t]+"([^"\n]*)"[ \t]*\]', re.MULTILINE)
 
 
 def _shifted(pgn: str | None) -> bool:

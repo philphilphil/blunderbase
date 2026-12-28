@@ -8,6 +8,7 @@ what a delete takes with it — and about nothing being written that could not b
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Iterator
 from typing import Any
 
@@ -566,3 +567,12 @@ async def test_a_line_the_coach_cannot_play_is_a_structured_error(coach: MCPServ
 async def test_a_colour_the_coach_invented_is_a_structured_error(coach: MCPServer) -> None:
     payload = await failure(coach, "get_repertoire", color="purple")
     assert payload["error"] == "bad_argument"
+
+
+def test_a_comment_of_unclosed_commands_is_read_once() -> None:
+    """Read again from every `[%`, this one would hold the process for minutes."""
+    started = time.perf_counter()
+    text = "[%" * 200_000
+    assert repertoire_service._plain_comment(text) == text
+    assert time.perf_counter() - started < 5
+    assert repertoire_service._plain_comment("a [%csl Gd4,Rd5] b [%eval 0.3]") == "a b"

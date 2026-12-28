@@ -8,6 +8,7 @@ chess960 game's king-takes-rook castling still replays. Standard games are uncha
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 from sqlalchemy import select
@@ -210,3 +211,11 @@ def test_chess960_is_said_by_variant_or_by_castling_rights_only_960_can_have(
     assert games_service.is_chess960(set_up) is True
     assert games_service.start_board(set_up).chess960 is True
     assert games_service.is_chess960(Game(variant="standard", pgn='[FEN "not a fen"]')) is False
+
+
+def test_a_long_run_of_empty_lines_is_read_once() -> None:
+    """A comment may hold any number of them. Read again from each, this one would hold the
+    process for minutes, and again for every list the game is in."""
+    started = time.perf_counter()
+    assert games_service.start_fen(Game(pgn="1. e4 { a" + "\n" * 200_000 + "b } *")) is None
+    assert time.perf_counter() - started < 5
