@@ -130,12 +130,22 @@ export TAURI_SIGNING_PRIVATE_KEY="$HOME/.tauri/blunderbase-updater.key"
 export TAURI_SIGNING_PRIVATE_KEY_PASSWORD=""
 ```
 
-For the Windows build, give the `desktop-windows` workflow the key's contents as a
-repository secret, once:
+For the Windows build, the `desktop-windows` workflow reads the key from the GitHub
+environment `desktop-build`, which only gives it to runs on `main`. A repository secret would
+be there for a run on any branch, and so for anyone who can push one. Set it up once:
 
 ```bash
-gh secret set TAURI_SIGNING_PRIVATE_KEY --repo philphilphil/blunderbase < ~/.tauri/blunderbase-updater.key
+repo=philphilphil/blunderbase
+gh api -X PUT "repos/$repo/environments/desktop-build" \
+  -F 'deployment_branch_policy[protected_branches]=false' \
+  -F 'deployment_branch_policy[custom_branch_policies]=true'
+gh api -X POST "repos/$repo/environments/desktop-build/deployment-branch-policies" -f name=main
+gh secret set TAURI_SIGNING_PRIVATE_KEY --env desktop-build --repo "$repo" < ~/.tauri/blunderbase-updater.key
+gh secret delete TAURI_SIGNING_PRIVATE_KEY --repo "$repo"
 ```
+
+The workflow then runs on `main` only. To build another branch, add it to the environment's
+branches for as long as that takes.
 
 A build without the key still succeeds: both build scripts switch the updater artifacts off
 (`--config src-tauri/no-updater.conf.json`) and say so on stderr. That build installs and

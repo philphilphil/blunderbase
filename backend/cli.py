@@ -419,7 +419,7 @@ def command_runners(args: argparse.Namespace, settings: Settings) -> int:
         name, runner_id = runner.name, runner.id
         runners_service.delete_runner(session, runner_id)
     print(f"runner {name!r} revoked; its token and its advertised engines are gone")
-    print("A runner still connected to a running server is given no further work.")
+    print("If it is still connected, the running server closes that link within seconds.")
     return 0
 
 

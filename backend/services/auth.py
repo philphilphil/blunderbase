@@ -33,7 +33,7 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
@@ -127,8 +127,9 @@ def set_password(session: Session, password: str) -> None:
 def reset_password(session: Session, password: str) -> None:
     """Store a password whether or not there was one, and sign every browser out.
 
-    This is what `blunderbase set-password` and a password change both do; only the
-    first-run route needs the "there must be none yet" guard `set_password` adds.
+    This is what `blunderbase set-password` does: whoever runs it has the machine. The two
+    ways in over HTTP each carry a condition — `set_password` that there is no password yet,
+    `change_password` that it is still the one the caller proved to know.
     """
     values = _password_values(password)
     credential = _credential(session)
@@ -169,10 +170,16 @@ def verify_password(session: Session, password: str, *, source: str = "local") -
     handling. Never take an arbitrary forwarded header as the source. Legacy credential
     lockout columns are no longer consulted: upgrading must also free existing lockouts.
     """
+    return _verified(session, password, source=source) is not None
+
+
+def _verified(session: Session, password: str, *, source: str) -> tuple[str, str] | None:
+    """The stored hash and salt this password was checked against, or None if it is wrong."""
     credential = _credential(session)
     if credential is None:
-        return False
+        return None
     attempt = _reserve_login_attempt(source)
+    checked = (credential.password_hash, credential.salt)
     matched = _matches(credential, password)
     if matched:
         with _LOGIN_LIMITER_LOCK:
@@ -182,14 +189,32 @@ def verify_password(session: Session, password: str, *, source: str = "local") -
         credential.locked_until = None
         credential.last_login_at = utcnow()
         session.commit()
-    return matched
+    return checked if matched else None
 
 
 def change_password(session: Session, current: str, new: str, *, source: str = "local") -> None:
-    """Swap the password, ending every session that was opened with the old one."""
-    if not verify_password(session, current, source=source):
+    """Swap the password, ending every session that was opened with the old one.
+
+    The write names the credential that was verified. Checking one password and deriving the
+    next takes long enough for another change to land in between, and that one is the newer
+    word: whoever still knew the old password must not put it aside.
+    """
+    checked = _verified(session, current, source=source)
+    if checked is None:
         raise InvalidPasswordError("the current password is not right")
-    reset_password(session, new)
+    password_hash, salt = checked
+    result = session.execute(
+        update(Credential)
+        .where(Credential.password_hash == password_hash, Credential.salt == salt)
+        .values(**_password_values(new))
+    )
+    if result.rowcount != 1:
+        session.rollback()
+        raise InvalidPasswordError("the current password is not right")
+    session.execute(delete(AuthSession))
+    session.commit()
+    forget_valid_tokens()
+    reset_login_limiter()
 
 
 def verify_bearer(session: Session, token: str) -> bool:

@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from starlette.websockets import WebSocketDisconnect
 
 from backend.api.app import create_app
-from backend.api.auth import COOKIE_NAME, WS_CLOSE_UNAUTHORIZED
+from backend.api.auth import COOKIE_NAME, WS_CLOSE_CROSS_ORIGIN, WS_CLOSE_UNAUTHORIZED
 from backend.config import MAIA_DEFAULT_RATING, Settings
 from backend.db.migrate import alembic_config, upgrade_to_head
 from backend.db.models import AuthSession, Credential
@@ -171,6 +171,30 @@ def test_changing_the_password_needs_the_old_one(session: Session) -> None:
 
     assert auth_service.verify_password(session, OTHER) is True
     assert auth_service.verify_password(session, PASSWORD) is False
+
+
+def test_a_change_does_not_undo_one_that_landed_while_it_was_under_way(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The old password was right when it was checked. By the time the new one is derived
+    the owner has moved on, and whoever knew the old one must not take that back."""
+    auth_service.set_password(session, PASSWORD)
+    values = auth_service._password_values
+
+    def slow(password: str) -> dict[str, object]:
+        monkeypatch.setattr(auth_service, "_password_values", values)
+        with Session(session.get_bind()) as owner:
+            auth_service.reset_password(owner, OTHER)
+            auth_service.create_session(owner)
+        return values(password)
+
+    monkeypatch.setattr(auth_service, "_password_values", slow)
+    with pytest.raises(auth_service.InvalidPasswordError):
+        auth_service.change_password(session, PASSWORD, "what-the-intruder-wants")
+
+    session.expire_all()
+    assert auth_service.verify_password(session, OTHER)
+    assert auth_service.open_session_count(session) == 1
 
 
 def test_a_reset_replaces_whatever_was_there(session: Session) -> None:
@@ -721,6 +745,68 @@ def test_the_events_socket_is_refused_without_a_cookie(signed_in: TestClient) ->
             socket.receive_text()
 
     assert caught.value.code == WS_CLOSE_UNAUTHORIZED
+
+
+# --- requests another origin's page started ---------------------------------
+
+HERE = API_BASE_URL
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"sec-fetch-site": "same-site"},
+        {"sec-fetch-site": "cross-site", "origin": HERE},
+    ],
+)
+def test_a_write_from_another_origin_is_refused(
+    signed_in: TestClient, headers: dict[str, str]
+) -> None:
+    for path in ("/import/pgn", "/auth/logout"):
+        response = signed_in.post(path, headers=headers)
+        assert (response.status_code, response.json()["error"]) == (403, "cross_origin"), path
+    assert signed_in.get("/games", headers=headers).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {},
+        {"origin": HERE},
+        {"sec-fetch-site": "none"},
+        # nginx's bare `proxy_pass` sends its upstream's name as `Host`, and `$host` drops the
+        # port. Neither may lock the owner out, over TLS or over plain HTTP, where the
+        # browser leaves `Sec-Fetch-Site` out.
+        {"sec-fetch-site": "same-origin", "origin": "https://chess.example.com"},
+        {"origin": "http://chess.example.com"},
+        {"origin": "http://chess.example.com:8080", "host": "chess.example.com"},
+    ],
+)
+def test_a_write_from_this_servers_own_page_is_not(
+    signed_in: TestClient, headers: dict[str, str]
+) -> None:
+    assert signed_in.post("/auth/logout", headers=headers).status_code == 204
+
+
+def test_the_events_socket_is_refused_to_another_origin(signed_in: TestClient) -> None:
+    cookie = socket_headers(signed_in)
+    foreign = {**cookie, "sec-fetch-site": "same-site"}
+    with pytest.raises(WebSocketDisconnect) as caught:
+        with signed_in.websocket_connect("/events", headers=foreign) as ws:
+            ws.receive_text()
+    assert caught.value.code == WS_CLOSE_CROSS_ORIGIN
+
+    # Behind a proxy that rewrites `Host`, from a browser that says nothing about its sockets.
+    proxied = {**cookie, "origin": "https://chess.example.com"}
+    with signed_in.websocket_connect("/events", headers=proxied):
+        pass
+
+
+def test_the_bearer_doors_take_any_origin(signed_in: TestClient) -> None:
+    """An MCP client in a web page is somebody else's origin by design; its key is the door."""
+    foreign = {"sec-fetch-site": "cross-site", "origin": "https://chat.example.com"}
+    assert signed_in.post("/mcp", headers=foreign).status_code == 401
+    assert signed_in.post("/runner/poll", headers=foreign, json={}).status_code == 401
 
 
 # --- the shortcut past re-reading a cookie ---------------------------------

@@ -204,7 +204,11 @@ class Runner(Base):
     the runs a dead process left `running`.
     """
 
+    # AUTOINCREMENT, so an id is never handed out twice. The gateway knows a link by the id
+    # its token opened, and a revoked runner's link that outlives its row must find nothing
+    # under that id rather than the runner registered after it.
     __tablename__ = "runners"
+    __table_args__ = {"sqlite_autoincrement": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)

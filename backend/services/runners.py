@@ -130,6 +130,11 @@ def get_runner(session: Session, runner_id: int) -> Runner | None:
     return session.get(Runner, runner_id)
 
 
+def registered_ids(session: Session) -> set[int]:
+    """The ids that still have a row: what the gateway holds its open links against."""
+    return set(session.scalars(select(Runner.id)))
+
+
 def require_runner(session: Session, runner_id: int) -> Runner:
     runner = get_runner(session, runner_id)
     if runner is None:

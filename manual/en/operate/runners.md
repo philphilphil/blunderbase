@@ -307,8 +307,9 @@ advertised are deleted.
 
 Revoking from the app also closes the open link and hands back whatever the runner was
 running, with the attempt refunded — a machine you took away did not fail. The command-line
-version is not the server process, so it cannot close a link it does not hold: it deletes
-the engines, the runner is given no further work, and the link ends at its next reconnect.
+version is not the server process, so it cannot close the link itself. The running server
+notices within a few seconds and does the same; until then the runner is given no further
+work, and no result from it is accepted.
 
 Runs that were in flight are queued again either way. The database is the queue; runners are
 expendable.

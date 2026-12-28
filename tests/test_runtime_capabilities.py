@@ -242,6 +242,15 @@ def test_demo_hands_out_no_whole_library_download(demo: TestClient) -> None:
     assert demo.get("/library/deleted-games").status_code == 200
 
 
+@pytest.mark.parametrize(
+    "path", ["/library/backup%0A", "/api/library/backup%0A", "/games/export%0A", "/api/games%0A"]
+)
+def test_demo_reads_no_path_with_a_control_character(demo: TestClient, path: str) -> None:
+    """A route's `$` matches before a final newline, so the router would take these for the
+    downloads the guard refuses by name."""
+    assert demo.get(path).status_code == 404
+
+
 def test_demo_has_no_coach_and_mints_no_runner(demo: TestClient) -> None:
     assert demo.get("/api/mcp-keys").status_code == 404
     # No `/mcp` either: nothing is mounted, so there is no door for any key to open.
