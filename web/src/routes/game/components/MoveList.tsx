@@ -21,7 +21,10 @@ import {
 } from '../gameModel'
 import type { MoveFigure } from '../moveFigure'
 import { usePlyNumbering, usePlyOffset } from '../plyNumbering'
+import { isPrefix } from '../sessionVariations'
+import { useMoveMenu, type MenuAnchor } from '../useMoveMenu'
 import { PANE_TOOL, STRIP_FACTS, STRIP_RULE, TAB_ROW } from './paneTabs'
+import { VariationMenu, type Removal } from './VariationMenu'
 
 /**
  * What the engine would have played for the move the board is on, where that move was a
@@ -68,9 +71,9 @@ export interface MoveListVariation {
   /** The line in SAN, whole, however far into it the board currently is. */
   sans: string[]
   /**
-   * The same line in UCI. Nothing in the table reads it — it rides along so that a click on
-   * the pin affordance can name the line to keep without the page having to look it up
-   * again by shape.
+   * The same line in UCI. Nothing the table draws comes from it — it rides along so that the
+   * pin affordance and the menu can name the line without the page having to look it up again
+   * by shape, and an open menu can find its line again (`MoveList`).
    */
   moves?: readonly string[]
   /**
@@ -90,6 +93,14 @@ export interface MoveListVariation {
   noteTexts?: ReadonlyMap<number, readonly string[]>
   /** The owner's signs on its moves (`lib/chess/noteSymbols`), by the same index. */
   symbols?: ReadonlyMap<number, readonly string[]>
+}
+
+/** What the menu on a variation's moves can do to the line (`VariationMenu`). */
+export interface VariationEdits {
+  /** Pin its first `length` moves. */
+  onPin: (variation: MoveListVariation, length: number) => void
+  /** Take away what comes after its first `length` moves: `0` is the whole line. */
+  onRemove: (variation: MoveListVariation, length: number) => void
 }
 
 export interface MoveListProps {
@@ -117,6 +128,11 @@ export interface MoveListProps {
   onPinVariation?: (variation: MoveListVariation) => void
   /** Unpin a variation the server holds. */
   onUnpinVariation?: (lineId: number) => void
+  /**
+   * The menu on the moves of these lines. Without it there is none, and a right-click is the
+   * browser's. Never on `better`, which is the engine's line and not the reader's to edit.
+   */
+  variationEdits?: VariationEdits
   /** Walk into the `better` line, standing after its `index`-th move (0-based). */
   onSelectBetterMove?: (index: number) => void
   onSelectPly: (ply: number) => void
@@ -207,6 +223,7 @@ export function MoveList({
   onSelectLineMove,
   onPinVariation,
   onUnpinVariation,
+  variationEdits,
   onSelectBetterMove,
   onSelectPly,
   notedMoves,
@@ -243,6 +260,39 @@ export function MoveList({
     return { entry, shared, replaces: entry.base + shared }
   })
 
+  /**
+   * The move a menu is open on, and the removal being pointed at in it.
+   *
+   * Held here and not in the line's own row, and against the line's moves rather than its ids:
+   * a note saved by the very click that opens the menu pins the line, and the row it was opened
+   * on is then drawn anew under another id.
+   */
+  const [menu, setMenu] = useState<{
+    base: number
+    moves: readonly string[]
+    index: number
+    anchor: MenuAnchor
+  } | null>(null)
+  const [removal, setRemoval] = useState<Removal | null>(null)
+  const closeMenu = () => {
+    setMenu(null)
+    setRemoval(null)
+  }
+  const menuOn =
+    menu && variationEdits
+      ? (lines.find(({ entry }) => {
+          const { base, moves = [] } = entry
+          return (
+            base === menu.base &&
+            moves.length > menu.index &&
+            (isPrefix(moves, menu.moves) || isPrefix(menu.moves, moves))
+          )
+        })?.entry ?? null)
+      : null
+  // Its line has gone from under it, or may not be edited any more. Forgotten rather than only
+  // not drawn, or it would be back with the line.
+  if (menu && !menuOn) closeMenu()
+
   // The line the board is standing in, if any, and whether the board has left the game in it.
   // Then no move of the game is the current one: the lit move is in the line, and the game's
   // move before it, a row further up, must not be lit beside it.
@@ -266,7 +316,12 @@ export function MoveList({
     replaces === better.ply &&
     better.sans.every((san, at) => entry.sans[shared + at] === san)
   // Walked into or pinned, the better line is one of the game's lines and is drawn as that one.
-  const known = lines.find(isBetter)
+  // So is one that was cut short: beside it the engine's would put the removed moves back.
+  const isBetterCut = ({ entry, shared, replaces }: (typeof lines)[number]) =>
+    better !== null &&
+    replaces === better.ply &&
+    entry.sans.slice(shared).every((san, at) => better.sans[at] === san)
+  const known = lines.find(isBetter) ?? lines.find(isBetterCut)
   if (better && !known && shown.has(better.ply)) {
     under.set(better.ply, [
       <Variation
@@ -311,6 +366,18 @@ export function MoveList({
         }
         onPin={onPinVariation}
         onUnpin={onUnpinVariation}
+        onMenu={
+          variationEdits && entry.moves
+            ? (index, anchor) => {
+                setRemoval(null)
+                setMenu({ base: entry.base, moves: entry.moves ?? [], index, anchor })
+              }
+            : undefined
+        }
+        menuAt={menu && entry === menuOn ? menu.index : null}
+        goingFrom={
+          menu && removal && entry === menuOn ? (removal === 'line' ? 0 : menu.index + 1) : null
+        }
       />
     )
     // Past the last move there is nothing to replace: the line goes on from it, and stands
@@ -522,6 +589,17 @@ export function MoveList({
         </div>
         {footer ? <p className="px-3 py-2 text-label text-dim">{footer}</p> : null}
       </div>
+      {menu && menuOn && variationEdits ? (
+        <VariationMenu
+          anchor={menu.anchor}
+          pinned={(menuOn.pinnedThrough ?? 0) > menu.index}
+          last={menu.index === menuOn.sans.length - 1}
+          onPin={() => variationEdits.onPin(menuOn, menu.index + 1)}
+          onRemove={(what) => variationEdits.onRemove(menuOn, what === 'line' ? 0 : menu.index + 1)}
+          onPreview={setRemoval}
+          onClose={closeMenu}
+        />
+      ) : null}
     </div>
   )
 }
@@ -877,6 +955,9 @@ function Variation({
   onSelectMove,
   onPin,
   onUnpin,
+  onMenu,
+  menuAt = null,
+  goingFrom = null,
   testId = quiet ? 'kept-variation' : 'move-variation',
   ref,
 }: {
@@ -890,10 +971,17 @@ function Variation({
   onSelectMove?: (index: number) => void
   onPin?: (variation: MoveListVariation) => void
   onUnpin?: (lineId: number) => void
+  /** Open the menu on the `index`-th move. Without it the browser's own menu stays. */
+  onMenu?: (index: number, anchor: MenuAnchor) => void
+  /** The move the menu is open on, which stays lit under the pointer that has left it. */
+  menuAt?: number | null
+  /** Struck through from this move on: what the removal pointed at in the menu would take. */
+  goingFrom?: number | null
   testId?: string
   ref?: Ref<HTMLDivElement>
 }) {
   const notate = useNotation()
+  const asksForMenu = useMoveMenu(onMenu)
   const numbering = usePlyNumbering()
   const cursor = variation.cursor ?? 0
   const lineId = variation.lineId ?? null
@@ -904,11 +992,15 @@ function Variation({
     <div
       ref={ref}
       data-testid={testId}
+      data-line
       data-pinned={lineId !== null ? 'true' : undefined}
       className={cn(
         'group/line relative flex flex-wrap items-baseline gap-x-1 gap-y-0.5 py-1 pr-2 pl-5 font-mono text-data leading-[1.5]',
         // The branch goes on down to the next line.
         'not-last:after:absolute not-last:after:inset-y-0 not-last:after:left-2 not-last:after:border-l not-last:after:border-edge-strong',
+        // A finger resting on a move asks for the menu, and must not select the text or bring
+        // up iOS' callout with it.
+        onMenu && 'pointer-coarse:select-none [-webkit-touch-callout:none]',
       )}
     >
       <span
@@ -927,6 +1019,7 @@ function Variation({
         // Marked without its words where they were not handed over; not where there are none.
         const marked = noted.has(index) && (texts === undefined || written !== null)
         const signs = sortSymbols(variation.symbols?.get(index) ?? [])
+        const going = goingFrom !== null && index >= goingFrom
         return (
           <span key={`${index}-${san}`} className="inline-flex items-baseline">
             {numbering.side(ply) === 'white' || index === from ? (
@@ -939,12 +1032,19 @@ function Variation({
               type="button"
               disabled={!onSelectMove}
               onClick={() => onSelectMove?.(index)}
+              {...asksForMenu?.(index)}
               title={written ?? undefined}
+              data-going={going ? 'true' : undefined}
               className={cn(
                 'inline-flex items-center gap-0.5 rounded-sm px-0.5',
                 active
                   ? 'bg-selected text-ink'
-                  : cn('text-body', onSelectMove && 'hover:bg-raised hover:text-ink'),
+                  : cn(
+                      'text-body',
+                      onSelectMove && 'hover:bg-raised hover:text-ink',
+                      menuAt === index && 'bg-raised text-ink',
+                    ),
+                going && 'text-dim line-through decoration-blunder',
               )}
             >
               {notate(san)}

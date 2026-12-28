@@ -138,10 +138,10 @@ export function variationRows({
       (isPrefix(row.moves, walked.moves) || isPrefix(walked.moves, row.moves)),
   )
   if (claimed) {
-    // The walk is what is on the board, so it is what is drawn — and it is never shorter
-    // than the row it claims in practice, the branch carrying the whole line and walking it
-    // with a cursor. Where it is longer, the pinned prefix is unchanged and `pinnedThrough`
-    // still names it.
+    // The walk is what is on the board, so it is what is drawn, unless the row goes on after
+    // it: a line played by hand can be the start of one that is kept, and so can what is left
+    // of a line that was shortened. Where the walk is longer, the pinned prefix is unchanged
+    // and `pinnedThrough` still names it.
     if (walked.sans.length >= claimed.sans.length) {
       claimed.moves = [...walked.moves]
       claimed.sans = [...walked.sans]

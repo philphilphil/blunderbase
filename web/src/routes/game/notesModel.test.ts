@@ -247,7 +247,7 @@ describe('noteTarget', () => {
     })
   })
 
-  it('pins the whole walk when the board is off the game line', () => {
+  it('pins the walk up to the noted move when the board is off the game line', () => {
     const target = noteTarget({
       ...base,
       boardIndex: 1,
@@ -257,8 +257,8 @@ describe('noteTarget', () => {
       kind: 'line',
       // One move into a line off ply 1 is count 2.
       ply: 2,
-      // The whole line, not the part walked so far: the tail is still the reader's.
-      line: { game_id: 14, base_ply: 1, moves: ['c7c6', 'd2d4'] },
+      // Not what comes after it, which was only clicked through.
+      line: { game_id: 14, base_ply: 1, moves: ['c7c6'] },
       label: '1…c6 (variation)',
     })
   })
@@ -377,6 +377,25 @@ describe('noteAtTarget', () => {
       lineId: 7,
     })
     expect(found?.id).toBe(5)
+  })
+
+  it('finds the note further up a line that is pinned longer, from the target of that move', () => {
+    const lines = [{ ...LINE, moves: ['c7c6', 'd2d4'], sans: ['c6', 'd4'] }]
+    const here = note({ id: 4, ply: LINE.base_ply + 1, line_id: LINE.id })
+    const target = noteTarget({
+      gameId: 14,
+      moves: MOVES,
+      boardIndex: LINE.base_ply,
+      fen: 'fen',
+      branch: {
+        base: LINE.base_ply,
+        moves: ['c7c6', 'd2d4'],
+        sans: ['c6', 'd4'],
+        cursor: 1,
+      },
+    })
+    expect(target.line?.moves).toEqual(['c7c6'])
+    expect(noteAtTarget({ target, notes: [here], lines, lineId: LINE.id })?.id).toBe(4)
   })
 
   it('will not take a note off another line, or off a line the board is not in', () => {

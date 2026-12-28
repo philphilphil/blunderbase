@@ -307,7 +307,7 @@ export function NoteComposer({
               </span>
               {target.line && content.id === null ? (
                 <span className="flex-none text-label text-dim">
-                  <Trans>keeps this line</Trans>
+                  <Trans>keeps the line up to here</Trans>
                 </span>
               ) : null}
             </h2>

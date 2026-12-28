@@ -183,6 +183,7 @@ msgstr "Von {moveName} bis zum Ende der Partie."
 #: src/routes/engines/EngineDetail.tsx
 #: src/routes/engines/RunnerPane.tsx
 #: src/routes/game/components/PracticeDialog.tsx
+#: src/routes/game/components/RemoveMovesDialog.tsx
 #: src/routes/games/components/CollectionDialog.tsx
 #: src/routes/games/components/DeleteGamesDialog.tsx
 #: src/routes/games/components/ForgetFilterDialog.tsx
@@ -5235,6 +5236,7 @@ msgid "Remove {engineName}? Analysis already stored keeps its runs."
 msgstr "{engineName} entfernen? Bereits gespeicherte Analysen behalten ihre Durchläufe."
 
 #: src/routes/engines/EngineDetail.tsx
+#: src/routes/game/components/RemoveMovesDialog.tsx
 #: src/routes/games/components/TableFooter.tsx
 msgctxt "button"
 msgid "Remove"
@@ -5711,12 +5713,13 @@ msgid "{used}/{total} slots"
 msgstr "{used}/{total} Slots"
 
 #: src/routes/explorer/ExplorerPage.tsx
-msgid "The initial position"
-msgstr "Die Anfangsstellung"
-
-#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/game/components/VariationMenu.tsx
 msgid "This line"
 msgstr "Diese Variante"
+
+#: src/routes/explorer/ExplorerPage.tsx
+msgid "The initial position"
+msgstr "Die Anfangsstellung"
 
 #: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/repertoire/RepertoirePage.tsx
@@ -6073,6 +6076,14 @@ msgstr "„{id}“ ist keine Partie-ID."
 #: src/routes/game/GamePage.tsx
 msgid "Note not saved ({label}): {message}"
 msgstr "Notiz nicht gespeichert ({label}): {message}"
+
+#: src/routes/game/GamePage.tsx
+msgid "Line not pinned: {message}"
+msgstr "Variante nicht angeheftet: {message}"
+
+#: src/routes/game/GamePage.tsx
+msgid "Moves not removed: {message}"
+msgstr "Züge nicht entfernt: {message}"
 
 #: src/routes/game/GamePage.tsx
 msgid "Copy PGN without notes"
@@ -6713,8 +6724,8 @@ msgid "The whole game"
 msgstr "Die ganze Partie"
 
 #: src/routes/game/components/NoteComposer.tsx
-msgid "keeps this line"
-msgstr "behält diese Variante"
+msgid "keeps the line up to here"
+msgstr "behält die Variante bis hierher"
 
 #: src/routes/game/components/NoteComposer.tsx
 #: src/routes/notes/filters.ts
@@ -7017,6 +7028,18 @@ msgstr "Meisterpartien"
 #: src/routes/game/components/ReferenceBook.tsx
 msgid "Lichess games"
 msgstr "Lichess-Partien"
+
+#: src/routes/game/components/RemoveMovesDialog.tsx
+msgid "Remove this line?"
+msgstr "Diese Variante entfernen?"
+
+#: src/routes/game/components/RemoveMovesDialog.tsx
+msgid "Remove the moves after {after}?"
+msgstr "Die Züge nach {after} entfernen?"
+
+#: src/routes/game/components/RemoveMovesDialog.tsx
+msgid "Text and arrows on these moves are kept as notes on the game, and symbols are lost."
+msgstr "Text und Pfeile zu diesen Zügen bleiben als Notizen zur Partie erhalten, die Symbole gehen verloren."
 
 #: src/routes/game/components/RetryBar.tsx
 msgid "Which mistakes to retry"
@@ -7337,6 +7360,26 @@ msgstr "{sign} aus deinen Symbolen entfernen"
 #: src/routes/game/components/SymbolPicker.tsx
 msgid "Remove {sign} from your symbols. Notes that carry it keep it."
 msgstr "{sign} aus deinen Symbolen entfernen. Notizen, die es tragen, behalten es."
+
+#: src/routes/game/components/VariationMenu.tsx
+msgid "The line is already pinned this far"
+msgstr "Die Variante ist schon bis hierher angeheftet"
+
+#: src/routes/game/components/VariationMenu.tsx
+msgid "Pin up to here"
+msgstr "Bis hierher anheften"
+
+#: src/routes/game/components/VariationMenu.tsx
+msgid "This is the last move of the line"
+msgstr "Das ist der letzte Zug der Variante"
+
+#: src/routes/game/components/VariationMenu.tsx
+msgid "Remove moves after this"
+msgstr "Züge danach entfernen"
+
+#: src/routes/game/components/VariationMenu.tsx
+msgid "Remove line"
+msgstr "Variante entfernen"
 
 #: src/routes/game/gameModel.ts
 msgid "undated"

@@ -7,6 +7,7 @@ import {
   isPrefix,
   keepVariation,
   resetSessionVariations,
+  shortenVariation,
   useSessionVariations,
 } from './sessionVariations'
 
@@ -116,5 +117,52 @@ describe('dropVariation', () => {
     dropVariation(1, 999)
     dropVariation(2, 1)
     expect(read(1)).toHaveLength(1)
+  })
+})
+
+describe('shortenVariation', () => {
+  it('cuts a line where it stands and keeps its id', () => {
+    keepVariation(1, 0, ['e2e4', 'e7e5', 'g1f3'])
+    keepVariation(1, 0, ['d2d4'])
+    const id = read(1)[0]!.id
+    shortenVariation(1, 0, ['e2e4', 'e7e5', 'g1f3'], 2)
+    expect(shape(read(1))).toEqual(['0:e2e4 e7e5', '0:d2d4'])
+    expect(read(1)[0]!.id).toBe(id)
+  })
+
+  it('leaves a line that only shares its first moves', () => {
+    keepVariation(1, 0, ['e2e4', 'e7e5', 'g1f3'])
+    keepVariation(1, 0, ['e2e4', 'e7e5', 'f2f4', 'e5f4'])
+    shortenVariation(1, 0, ['e2e4', 'e7e5', 'f2f4', 'e5f4'], 3)
+    expect(shape(read(1))).toEqual(['0:e2e4 e7e5 g1f3', '0:e2e4 e7e5 f2f4'])
+  })
+
+  it('drops what is left where it is only the head of another line', () => {
+    keepVariation(1, 0, ['e2e4', 'e7e5', 'g1f3'])
+    keepVariation(1, 0, ['e2e4', 'c7c5'])
+    // The same head off another position is another line, and does not count.
+    keepVariation(1, 2, ['e2e4', 'c7c5'])
+    shortenVariation(1, 0, ['e2e4', 'e7e5', 'g1f3'], 1)
+    expect(shape(read(1))).toEqual(['0:e2e4 c7c5', '2:e2e4 c7c5'])
+  })
+
+  it('cuts a walk that has gone on past the line it was asked about', () => {
+    keepVariation(1, 0, ['e2e4', 'e7e5', 'g1f3', 'b8c6'])
+    shortenVariation(1, 0, ['e2e4', 'e7e5'], 1)
+    expect(shape(read(1))).toEqual(['0:e2e4'])
+  })
+
+  it('forgets the line at zero, and only that one', () => {
+    keepVariation(1, 0, ['e2e4', 'e7e5'])
+    keepVariation(1, 0, ['e2e4', 'c7c5'])
+    shortenVariation(1, 0, ['e2e4', 'e7e5'], 0)
+    expect(shape(read(1))).toEqual(['0:e2e4 c7c5'])
+  })
+
+  it('changes nothing about a line that is that short already', () => {
+    keepVariation(1, 0, ['e2e4', 'e7e5'])
+    const before = read(1)
+    shortenVariation(1, 0, ['e2e4', 'e7e5', 'g1f3'], 2)
+    expect(read(1)).toBe(before)
   })
 })

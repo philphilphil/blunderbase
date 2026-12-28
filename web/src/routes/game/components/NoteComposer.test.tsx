@@ -145,7 +145,7 @@ describe('NoteComposer', () => {
     expect(screen.getByRole('heading')).toHaveTextContent('The whole game')
     const line = { game_id: 10, base_ply: 7, moves: ['f8c5'] }
     again({ target: { ...TARGET, kind: 'line', line } })
-    expect(screen.getByRole('heading')).toHaveTextContent('keeps this line')
+    expect(screen.getByRole('heading')).toHaveTextContent('keeps the line up to here')
   })
 
   it('has the six marks, lit where the move has them, and shows whatever else is on it', async () => {

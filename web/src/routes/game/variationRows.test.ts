@@ -131,6 +131,22 @@ describe('variationRows', () => {
     expect(rows[0]).toMatchObject({ lineId: 7, cursor: 1, pinnedThrough: 1 })
   })
 
+  it('draws the rest of a row whose start is what the board is walking', () => {
+    const rows = variationRows({
+      line: LINE,
+      persisted: [pinned({ moves: ['c7c6', 'd2d4'], sans: ['c6', 'd4'] })],
+      kept: [],
+      walked: { base: 1, moves: ['c7c6'], sans: ['c6'], cursor: 1 },
+    })
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      moves: ['c7c6', 'd2d4'],
+      sans: ['c6', 'd4'],
+      cursor: 1,
+      pinnedThrough: 2,
+    })
+  })
+
   it('keeps a walked line that diverges from the pinned one as its own row', () => {
     const rows = variationRows({
       line: LINE,

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -707,6 +707,132 @@ describe('MoveList', () => {
     const line = within(screen.getByTestId('kept-variation'))
     expect(line.getByRole('button', { name: /d4/ })).toHaveAttribute('title', 'The Caro-Kann plan.')
     expect(line.getByRole('button', { name: 'c6' })).not.toHaveAttribute('title')
+  })
+
+  describe('the menu on a line’s moves', () => {
+    const GAME = [move(0, 'e4'), move(1, 'd5')]
+    const LINE: MoveListVariation = {
+      id: null,
+      lineId: 5,
+      base: 1,
+      sans: ['c6', 'd4', 'd5', 'Nc3'],
+      moves: ['c7c6', 'd2d4', 'd7d5', 'b1c3'],
+      cursor: null,
+      pinnedThrough: 2,
+    }
+    const edits = () => ({ onPin: vi.fn(), onRemove: vi.fn() })
+    const at = (san: string) =>
+      within(screen.getByTestId('kept-variation')).getByRole('button', { name: san })
+    const entry = (name: string) => screen.getByRole('menuitem', { name })
+    const going = () =>
+      [...document.querySelectorAll('[data-going]')].map((button) => button.textContent)
+
+    it('offers what can be done from the move that was clicked, and moves no board', async () => {
+      const user = userEvent.setup()
+      const variationEdits = edits()
+      const onSelectLineMove = vi.fn()
+      renderList(GAME, { variations: [LINE], variationEdits, onSelectLineMove })
+      // Pinned as far as 2.d4: only beyond it is there something to pin.
+      await user.pointer({ target: at('d4'), keys: '[MouseRight]' })
+      expect(entry('Pin up to here')).toBeDisabled()
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+      expect(at('d4')).toHaveFocus()
+
+      await user.pointer({ target: at('d5'), keys: '[MouseRight]' })
+      await user.click(entry('Pin up to here'))
+      expect(variationEdits.onPin).toHaveBeenCalledWith(LINE, 3)
+      await user.pointer({ target: at('d5'), keys: '[MouseRight]' })
+      await user.click(entry('Remove moves after this'))
+      expect(variationEdits.onRemove).toHaveBeenLastCalledWith(LINE, 3)
+      await user.pointer({ target: at('Nc3'), keys: '[MouseRight]' })
+      expect(entry('Remove moves after this')).toBeDisabled()
+      await user.click(entry('Remove line'))
+      expect(variationEdits.onRemove).toHaveBeenLastCalledWith(LINE, 0)
+      expect(onSelectLineMove).not.toHaveBeenCalled()
+    })
+
+    it('strikes through the moves the entry pointed at would take, in this line only', async () => {
+      const user = userEvent.setup()
+      renderList(GAME, {
+        variations: [LINE, { ...LINE, lineId: 6, sans: ['c6', 'Nc3'], moves: ['c7c6', 'b1c3'] }],
+        variationEdits: edits(),
+        onSelectLineMove: vi.fn(),
+      })
+      const [first] = screen.getAllByTestId('kept-variation')
+      const d4 = within(first!).getByRole('button', { name: 'd4' })
+      await user.pointer({ target: d4, keys: '[MouseRight]' })
+      expect(going()).toEqual([])
+      await user.hover(entry('Remove moves after this'))
+      expect(going()).toEqual(['d5', 'Nc3'])
+      await user.hover(entry('Remove line'))
+      expect(going()).toEqual(['c6', 'd4', 'd5', 'Nc3'])
+      await user.hover(entry('Pin up to here'))
+      expect(going()).toEqual([])
+      await user.hover(entry('Remove line'))
+      await user.click(document.body)
+      expect(going()).toEqual([])
+    })
+
+    it('stays open while its line is pinned under it, and closes when the line goes', async () => {
+      const user = userEvent.setup()
+      const variationEdits = edits()
+      const walked = { ...LINE, lineId: null, pinnedThrough: 0, cursor: 2 }
+      const { rerender } = renderList(GAME, { variations: [walked], variationEdits })
+      const list = (variations: MoveListVariation[]) => (
+        <MoveList
+          pairs={pairMoves(GAME)}
+          cursor={-1}
+          collapsedThrough={null}
+          better={null}
+          plyCount={2}
+          onSelectPly={vi.fn()}
+          onSelectVariationMove={vi.fn()}
+          variations={variations}
+          variationEdits={variationEdits}
+        />
+      )
+      await user.pointer({
+        target: screen.getByRole('button', { name: 'd4' }),
+        keys: '[MouseRight]',
+      })
+      expect(entry('Pin up to here')).toBeEnabled()
+      const pinned = { ...walked, lineId: 9, pinnedThrough: 2 }
+      rerender(list([pinned]))
+      expect(entry('Pin up to here')).toBeDisabled()
+      await user.click(entry('Remove moves after this'))
+      expect(variationEdits.onRemove).toHaveBeenCalledWith(pinned, 2)
+
+      await user.pointer({
+        target: screen.getByRole('button', { name: 'd4' }),
+        keys: '[MouseRight]',
+      })
+      rerender(list([]))
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+      rerender(list([pinned]))
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    })
+
+    it('has none on the engine’s line, on the game’s moves, or without the edits', () => {
+      const better = { ply: 1, sans: ['c6'], moves: ['c7c6'], score: null }
+      const { unmount } = renderList(GAME, { cursor: 1, better, variationEdits: edits() })
+      expect(fireEvent.contextMenu(screen.getByRole('button', { name: 'c6' }))).toBe(true)
+      expect(fireEvent.contextMenu(screen.getByRole('button', { name: 'e4' }))).toBe(true)
+      unmount()
+      renderList(GAME, { variations: [LINE], onSelectLineMove: vi.fn() })
+      expect(fireEvent.contextMenu(at('d4'))).toBe(true)
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    })
+  })
+
+  it('does not put the moves cut off a better line back beside it', () => {
+    renderList([move(0, 'f3'), move(1, 'd5')], {
+      cursor: 0,
+      better: { ply: 0, sans: ['e4', 'e5'], moves: ['e2e4', 'e7e5'], score: { cp: 30 } },
+      variations: [{ id: 1, base: 0, sans: ['e4'], cursor: null }],
+    })
+    expect(screen.queryByTestId('better-line')).not.toBeInTheDocument()
+    expect(screen.getByTestId('kept-variation').textContent).toBe('+0.301.e4')
   })
 
   describe('the owner’s signs', () => {

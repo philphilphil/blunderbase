@@ -285,15 +285,16 @@ export interface WalkedLine {
  *
  * On the game's own line that is the position on the board: the game, the half-move count
  * and the FEN. Off it — the reader has walked a variation — a note *always* pins the line
- * first, so the anchor carries the whole walk as a `line` to keep rather than a `line_id`:
- * the backend's own prefix rule turns "pin this again" into the row that already holds it,
- * and turns a longer walk into that row extended, which is exactly what is wanted and is
- * not something this side can work out on its own.
+ * first, so the anchor carries the moves as a `line` to keep rather than a `line_id`: the
+ * backend's own prefix rule turns "pin this again" into the row that already holds it, and
+ * turns a longer walk into that row extended, which is exactly what is wanted and is not
+ * something this side can work out on its own.
  *
- * The line handed over is the whole walk, not the part walked so far, for the same reason
- * `keepBranch` keeps the whole thing: the tail the reader has not stepped through yet is
- * still the line they are reading. The count, though, is where the board actually stands —
- * `base + cursor` — because that is the position the note is about.
+ * The line handed over ends at the move the note is about, where the board stands. It was the
+ * whole walk once, and a comment on the second move of a line somebody had clicked ten moves
+ * into kept all ten (#76). What comes after the move is not lost by leaving it out: the session
+ * still has it (`./sessionVariations`), and a line that is pinned further is not cut back by
+ * the same prefix rule, so a note further up it never shortens it.
  */
 export interface NoteTarget {
   /**
@@ -307,7 +308,7 @@ export interface NoteTarget {
   ply: number | null
   /** The position to send as `fen`; null for a note on the game entire. */
   fen: string | null
-  /** The variation to keep and pin the note to, or null on the game's own line. */
+  /** The variation to keep, up to the noted move, or null on the game's own line. */
   line: { game_id: number; base_ply: number; moves: string[] } | null
   /** What the composer says it is about: `2…d5`, `the starting position`, `1…c6`. */
   label: string
@@ -320,7 +321,7 @@ export function noteTarget(input: {
   boardIndex: number
   /** The FEN of the position actually on the board, mainline or not. */
   fen: string
-  /** The variation being walked, or null while the board is on the game. */
+  /** The variation being walked, whole, or null while the board is on the game. */
   branch: WalkedLine | null
   /** The reader's notation for the label; English SAN when absent. */
   notate?: Notate
@@ -345,7 +346,7 @@ export function noteTarget(input: {
       gameId,
       ply,
       fen,
-      line: { game_id: gameId, base_ply: branch.base, moves: [...branch.moves] },
+      line: { game_id: gameId, base_ply: branch.base, moves: branch.moves.slice(0, index) },
       label: move ? t`${move} (variation)` : t`a variation`,
     }
   }
@@ -366,8 +367,7 @@ export function noteTarget(input: {
 /**
  * The place a target names, as one string: which move of which line of which game (the page
  * stays mounted from one game to the next), and nothing about how far
- * the walk goes on. `targetKey` below also changes when the line grows past the board, which
- * is right for "has the reader moved" and wrong for "is this the same note".
+ * the walk goes on, whatever line the target carries: this answers "is this the same note".
  */
 export function targetPlace(target: NoteTarget): string {
   const { line, ply } = target
