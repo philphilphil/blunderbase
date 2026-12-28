@@ -751,7 +751,6 @@ def test_the_events_socket_is_refused_without_a_cookie(signed_in: TestClient) ->
 # --- requests another origin's page started ---------------------------------
 
 HERE = API_BASE_URL
-NEIGHBOUR = "http://127.0.0.1:9999"
 
 
 @pytest.mark.parametrize(
@@ -759,9 +758,6 @@ NEIGHBOUR = "http://127.0.0.1:9999"
     [
         {"sec-fetch-site": "same-site"},
         {"sec-fetch-site": "cross-site", "origin": HERE},
-        {"origin": NEIGHBOUR},
-        {"origin": "null"},
-        {"origin": "http://127.0.0.1:port"},
     ],
 )
 def test_a_write_from_another_origin_is_refused(
@@ -779,35 +775,39 @@ def test_a_write_from_another_origin_is_refused(
         {},
         {"origin": HERE},
         {"sec-fetch-site": "none"},
-        # A proxy that rewrites `Host`: the browser's own word stands.
+        # nginx's bare `proxy_pass` sends its upstream's name as `Host`, and `$host` drops the
+        # port. Neither may lock the owner out, over TLS or over plain HTTP, where the
+        # browser leaves `Sec-Fetch-Site` out.
         {"sec-fetch-site": "same-origin", "origin": "https://chess.example.com"},
-        {"origin": "https://chess.example.com", "host": "chess.example.com:443"},
-        {"origin": "https://chess.example.com", "x-forwarded-host": "chess.example.com"},
-        {"origin": "https://public.example.com"},
+        {"origin": "http://chess.example.com"},
+        {"origin": "http://chess.example.com:8080", "host": "chess.example.com"},
     ],
 )
 def test_a_write_from_this_servers_own_page_is_not(
     signed_in: TestClient, headers: dict[str, str]
 ) -> None:
-    signed_in.app.state.settings.public_url = "https://public.example.com/"
     assert signed_in.post("/auth/logout", headers=headers).status_code == 204
 
 
 def test_the_events_socket_is_refused_to_another_origin(signed_in: TestClient) -> None:
     cookie = socket_headers(signed_in)
+    foreign = {**cookie, "sec-fetch-site": "same-site"}
     with pytest.raises(WebSocketDisconnect) as caught:
-        with signed_in.websocket_connect("/events", headers={**cookie, "origin": NEIGHBOUR}) as ws:
+        with signed_in.websocket_connect("/events", headers=foreign) as ws:
             ws.receive_text()
     assert caught.value.code == WS_CLOSE_CROSS_ORIGIN
 
-    with signed_in.websocket_connect("/events", headers={**cookie, "origin": "http://testserver"}):
+    # Behind a proxy that rewrites `Host`, from a browser that says nothing about its sockets.
+    proxied = {**cookie, "origin": "https://chess.example.com"}
+    with signed_in.websocket_connect("/events", headers=proxied):
         pass
 
 
 def test_the_bearer_doors_take_any_origin(signed_in: TestClient) -> None:
     """An MCP client in a web page is somebody else's origin by design; its key is the door."""
-    assert signed_in.post("/mcp", headers={"origin": NEIGHBOUR}).status_code == 401
-    assert signed_in.post("/runner/poll", headers={"origin": NEIGHBOUR}, json={}).status_code == 401
+    foreign = {"sec-fetch-site": "cross-site", "origin": "https://chat.example.com"}
+    assert signed_in.post("/mcp", headers=foreign).status_code == 401
+    assert signed_in.post("/runner/poll", headers=foreign, json={}).status_code == 401
 
 
 # --- how much a stranger may send -------------------------------------------
