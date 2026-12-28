@@ -183,6 +183,7 @@ msgstr "From {moveName} to the end of the game."
 #: src/routes/engines/EngineDetail.tsx
 #: src/routes/engines/RunnerPane.tsx
 #: src/routes/game/components/PracticeDialog.tsx
+#: src/routes/game/components/RemoveMovesDialog.tsx
 #: src/routes/games/components/CollectionDialog.tsx
 #: src/routes/games/components/DeleteGamesDialog.tsx
 #: src/routes/games/components/ForgetFilterDialog.tsx
@@ -5235,6 +5236,7 @@ msgid "Remove {engineName}? Analysis already stored keeps its runs."
 msgstr "Remove {engineName}? Analysis already stored keeps its runs."
 
 #: src/routes/engines/EngineDetail.tsx
+#: src/routes/game/components/RemoveMovesDialog.tsx
 #: src/routes/games/components/TableFooter.tsx
 msgctxt "button"
 msgid "Remove"
@@ -5711,12 +5713,13 @@ msgid "{used}/{total} slots"
 msgstr "{used}/{total} slots"
 
 #: src/routes/explorer/ExplorerPage.tsx
-msgid "The initial position"
-msgstr "The initial position"
-
-#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/game/components/VariationMenu.tsx
 msgid "This line"
 msgstr "This line"
+
+#: src/routes/explorer/ExplorerPage.tsx
+msgid "The initial position"
+msgstr "The initial position"
 
 #: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/repertoire/RepertoirePage.tsx
@@ -6073,6 +6076,14 @@ msgstr "“{id}” is not a game id."
 #: src/routes/game/GamePage.tsx
 msgid "Note not saved ({label}): {message}"
 msgstr "Note not saved ({label}): {message}"
+
+#: src/routes/game/GamePage.tsx
+msgid "Line not pinned: {message}"
+msgstr "Line not pinned: {message}"
+
+#: src/routes/game/GamePage.tsx
+msgid "Moves not removed: {message}"
+msgstr "Moves not removed: {message}"
 
 #: src/routes/game/GamePage.tsx
 msgid "Copy PGN without notes"
@@ -6713,8 +6724,8 @@ msgid "The whole game"
 msgstr "The whole game"
 
 #: src/routes/game/components/NoteComposer.tsx
-msgid "keeps this line"
-msgstr "keeps this line"
+msgid "keeps the line up to here"
+msgstr "keeps the line up to here"
 
 #: src/routes/game/components/NoteComposer.tsx
 #: src/routes/notes/filters.ts
@@ -7017,6 +7028,18 @@ msgstr "Masters games"
 #: src/routes/game/components/ReferenceBook.tsx
 msgid "Lichess games"
 msgstr "Lichess games"
+
+#: src/routes/game/components/RemoveMovesDialog.tsx
+msgid "Remove this line?"
+msgstr "Remove this line?"
+
+#: src/routes/game/components/RemoveMovesDialog.tsx
+msgid "Remove the moves after {after}?"
+msgstr "Remove the moves after {after}?"
+
+#: src/routes/game/components/RemoveMovesDialog.tsx
+msgid "Text and arrows on these moves are kept as notes on the game, and symbols are lost."
+msgstr "Text and arrows on these moves are kept as notes on the game, and symbols are lost."
 
 #: src/routes/game/components/RetryBar.tsx
 msgid "Which mistakes to retry"
@@ -7337,6 +7360,26 @@ msgstr "Remove {sign} from your symbols"
 #: src/routes/game/components/SymbolPicker.tsx
 msgid "Remove {sign} from your symbols. Notes that carry it keep it."
 msgstr "Remove {sign} from your symbols. Notes that carry it keep it."
+
+#: src/routes/game/components/VariationMenu.tsx
+msgid "The line is already pinned this far"
+msgstr "The line is already pinned this far"
+
+#: src/routes/game/components/VariationMenu.tsx
+msgid "Pin up to here"
+msgstr "Pin up to here"
+
+#: src/routes/game/components/VariationMenu.tsx
+msgid "This is the last move of the line"
+msgstr "This is the last move of the line"
+
+#: src/routes/game/components/VariationMenu.tsx
+msgid "Remove moves after this"
+msgstr "Remove moves after this"
+
+#: src/routes/game/components/VariationMenu.tsx
+msgid "Remove line"
+msgstr "Remove line"
 
 #: src/routes/game/gameModel.ts
 msgid "undated"

@@ -156,6 +156,22 @@ probierst, steht unter `21.Sh2`, und du siehst es, solange du auf diesem Zug bis
 Variante anheften** speichert sie mit der Partie: Dann steht sie immer in der Liste, ist beim
 nächsten Mal wieder da und kommt mit in den PGN-Export.
 
+Bist du ein paar Züge zu tief geraten, klick mit der rechten Maustaste auf einen Zug der Variante
+oder halte ihn auf dem Handy gedrückt:
+
+- **Bis hierher anheften** behält die Variante bis zu diesem Zug. Die Züge dahinter kannst du
+  noch anklicken, bis du die Seite neu lädst.
+- **Züge danach entfernen** behält diesen Zug und nimmt alles weg, was danach kommt.
+- **Variante entfernen** nimmt die ganze Variante weg.
+
+Zeigst du auf einen der beiden letzten Einträge, werden die Züge durchgestrichen, die wegfallen
+würden. Hängt an einem davon eine Notiz, ein Symbol oder ein Pfeil, fragt Blunderbase erst nach:
+Text und Pfeile bleiben dann als Notiz zur Partie erhalten, die Symbole nicht. Während du übst
+oder deine Fehler verbesserst, gibt es das Menü nicht.
+
+Schreibst du eine Notiz zu einem Zug in einer Variante oder gibst ihm ein Symbol oder einen
+Pfeil, wird die Variante von selbst bis zu diesem Zug angeheftet.
+
 Stehst du auf einer Ungenauigkeit, einem Fehler oder einem Patzer, zeigt die Liste darunter die
 bessere Variante der Engine mit ihrer Bewertung. Ein Klick auf einen ihrer Züge bringt ihn aufs
 Brett, ohne dass du vorher einen Zug zurückgehen musst.
@@ -350,7 +366,8 @@ Nimmst du eines aus der Liste, bleibt es bei den Notizen stehen, die es schon tr
 
 Ein Symbol braucht keinen Text. Es gehört zu diesem Zug in dieser Partie: Erreicht eine andere
 Partie dieselbe Stellung, zeigt sie deinen Text und deine Pfeile, aber nicht das Symbol. Löst du
-eine angeheftete Variante, verschwinden die Symbole an ihren Zügen mit ihr.
+eine angeheftete Variante oder entfernst Züge daraus, verschwinden die Symbole an diesen Zügen mit
+ihnen.
 
 ### Pfeile und Kreise { #arrows-and-circles }
 

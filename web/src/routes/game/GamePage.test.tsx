@@ -327,6 +327,15 @@ function stubFetch(
           ? json(savedNote(body ?? {}), 201)
           : json(lineRows[0] ?? { id: 7, game_id: 14, base_ply: 0, moves: [], sans: [] }, 201)
       }
+      if (method === 'PATCH' && url.includes('/lines/')) {
+        posted.push({ url, body })
+        if (refusePost) return json(refusePost.body, refusePost.status)
+        const { length } = body as { length: number }
+        const asked = lineRows.find((row) => url.endsWith(`/lines/${row.id}`))!
+        const cut = { ...asked, moves: asked.moves.slice(0, length), sans: asked.sans.slice(0, length) }
+        lineRows = lineRows.map((row) => (row === asked ? cut : row))
+        return json(cut)
+      }
       // The note as it is now, its line named: that is what has the lines read again.
       if (method === 'PATCH' && url.includes('/notes')) {
         const held = lineRows.flatMap((row) => row.notes ?? [])[0]
@@ -3884,15 +3893,15 @@ describe('GamePage notes', () => {
     expect(screen.getByText('analysis +1')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Annotate' }))
-    expect(screen.getByTestId('note-composer')).toHaveTextContent('keeps this line')
+    expect(screen.getByTestId('note-composer')).toHaveTextContent('keeps the line up to here')
     await user.type(screen.getByLabelText('Note text'), 'The Caro is the move.')
     await user.click(screen.getByRole('button', { name: /Save note/ }))
 
     await waitFor(() => expect(noteBodies()).toHaveLength(1))
     expect(noteBodies()[0]!.body).toMatchObject({
       ply: 2,
-      // The whole walk is pinned, tail and all — not only the move the board stands on.
-      line: { game_id: 14, base_ply: 1, moves: ['c7c6', 'd2d4'] },
+      // As far as the move the board stands on, and not what the line goes on with.
+      line: { game_id: 14, base_ply: 1, moves: ['c7c6'] },
     })
   })
 
@@ -3963,6 +3972,279 @@ describe('GamePage notes', () => {
     // Drawn once, lit, and no longer listed as a line the board has left.
     expect(screen.queryByTestId('kept-variation')).not.toBeInTheDocument()
     expect(screen.getByTestId('move-variation')).toHaveTextContent('1…c62.d4')
+  })
+
+  describe('editing a line from the menu on its moves', () => {
+    const UCIS = ['c7c6', 'd2d4', 'd7d5', 'b1c3']
+    const SANS = ['c6', 'd4', 'd5', 'Nc3']
+    const LONG: LineResponse = { ...PINNED, moves: UCIS, sans: SANS }
+    const now = '2026-08-02T10:00:00Z'
+    const noteOnLine = (ply: number, over: Partial<NoteResponse> = {}) =>
+      ({
+        id: 12,
+        text: 'The point.',
+        tags: [],
+        game_id: 14,
+        line_id: 7,
+        ply,
+        created_at: now,
+        updated_at: now,
+        ...over,
+      }) as NoteResponse
+
+    /** The game with the engine going on as long as `UCIS` at 1…d5. */
+    const longer = (): GameDetail => ({
+      ...DETAIL,
+      moves: DETAIL.moves.map((entry) =>
+        entry.ply === 1
+          ? { ...entry, best_lines: [{ multipv: 1, cp: 40, mate: null, pv: UCIS }] }
+          : entry,
+      ),
+    })
+    const line = () => screen.getByTestId(/^(kept|move)-variation$/)
+    // A sign on the move is part of its button's name.
+    const at = (san: string) =>
+      within(line()).getByRole('button', { name: new RegExp(`^${san}`) })
+    const menu = async (user: ReturnType<typeof userEvent.setup>, san: string, name: string) => {
+      await user.pointer({ target: at(san), keys: '[MouseRight]' })
+      await user.click(screen.getByRole('menuitem', { name }))
+    }
+    const lineCalls = () => posted.filter((call) => /\/lines(\/\d+)?$/.test(call.url))
+    async function begin(entry = '/games/14') {
+      vi.stubGlobal('fetch', stubFetch({ '/games/14': longer() }))
+      const user = userEvent.setup()
+      renderPage(entry)
+      await screen.findByText('Scandinavian Defense')
+      return user
+    }
+    /** Walk the engine's line up to `san`; it is longer than that. */
+    async function walk(san: string) {
+      const user = await begin()
+      await user.keyboard('.')
+      await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: san }))
+      return user
+    }
+
+    it('pins up to the move, and the rest is still there to be walked', async () => {
+      const user = await walk('Nc3')
+      await user.click(screen.getByRole('button', { name: /Back to game/ }))
+      lineRows = [PINNED]
+      await menu(user, 'd4', 'Pin up to here')
+      await waitFor(() => expect(lineCalls()).toHaveLength(1))
+      expect(lineCalls()[0]!.body).toEqual({ game_id: 14, base_ply: 1, moves: ['c7c6', 'd2d4'] })
+      await waitFor(() => expect(line().dataset.pinned).toBe('true'))
+      expect(line()).toHaveTextContent('1…c62.d4d53.Nc3')
+      await user.click(at('Nc3'))
+      expect(screen.getByText('analysis +4')).toBeInTheDocument()
+      // Pinned that far already: nothing left to do there.
+      await user.pointer({ target: at('d4'), keys: '[MouseRight]' })
+      expect(screen.getByRole('menuitem', { name: 'Pin up to here' })).toBeDisabled()
+    })
+
+    it('says why where a pin was refused', async () => {
+      const user = await walk('c6')
+      refusePost = { status: 500, body: { error: 'internal', detail: 'the disk is full' } }
+      await menu(user, 'd4', 'Pin up to here')
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith('Line not pinned: the disk is full'),
+      )
+      expect(line()).toHaveTextContent('1…c62.d4d53.Nc3')
+    })
+
+    it('cuts a walked line without asking the server, and brings the board back to its end', async () => {
+      const user = await walk('Nc3')
+      expect(screen.getByText('analysis +4')).toBeInTheDocument()
+      await menu(user, 'd4', 'Remove moves after this')
+      expect(screen.getByText('analysis +2')).toBeInTheDocument()
+      expect(line()).toHaveTextContent('1…c62.d4')
+      expect(line()).not.toHaveTextContent('Nc3')
+      // Stepped out of and back into, it is still that short.
+      await user.click(screen.getByRole('button', { name: /Back to game/ }))
+      expect(line()).toHaveTextContent('1…c62.d4')
+      expect(line()).not.toHaveTextContent('Nc3')
+      expect(screen.queryByTestId('better-line')).not.toBeInTheDocument()
+      expect(lineCalls()).toEqual([])
+    })
+
+    it('does not move a board that stands before the cut', async () => {
+      const user = await walk('c6')
+      await menu(user, 'd4', 'Remove moves after this')
+      expect(screen.getByText('analysis +1')).toBeInTheDocument()
+      expect(line()).not.toHaveTextContent('Nc3')
+    })
+
+    it('cuts a line that is pinned, walked further and on the board in all three places', async () => {
+      lineRows = [{ ...PINNED, moves: UCIS.slice(0, 3), sans: SANS.slice(0, 3) }]
+      const user = await walk('Nc3')
+      // Out and in again, so that the session has its own copy of it as well.
+      await user.click(screen.getByRole('button', { name: /Back to game/ }))
+      await user.click(at('Nc3'))
+
+      // Past the pin, only the walk is cut.
+      await menu(user, 'd5', 'Remove moves after this')
+      expect(line()).toHaveTextContent('1…c62.d4d5')
+      expect(line()).not.toHaveTextContent('Nc3')
+      expect(lineCalls()).toEqual([])
+
+      await menu(user, 'c6', 'Remove moves after this')
+      await waitFor(() => expect(lineCalls()).toHaveLength(1))
+      expect(lineCalls()[0]).toMatchObject({ body: { length: 1 } })
+      expect(lineCalls()[0]!.url).toContain('/lines/7')
+      await waitFor(() => expect(line()).not.toHaveTextContent('d4'))
+      expect(screen.getByText('analysis +1')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: /Back to game/ }))
+      expect(line()).toHaveTextContent('1…c6')
+      expect(line()).not.toHaveTextContent('d4')
+      expect(line().dataset.pinned).toBe('true')
+    })
+
+    it('changes nothing where the server refuses', async () => {
+      lineRows = [LONG]
+      const user = await begin('/games/14?line=7')
+      await screen.findByText('analysis +4')
+      refusePost = { status: 500, body: { error: 'internal', detail: 'the disk is full' } }
+      await menu(user, 'c6', 'Remove moves after this')
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith('Moves not removed: the disk is full'),
+      )
+      expect(screen.getByText('analysis +4')).toBeInTheDocument()
+      expect(line()).toHaveTextContent('1…c62.d4d53.Nc3')
+    })
+
+    it('asks first where a removed move has something written on it', async () => {
+      lineRows = [{ ...LONG, notes: [noteOnLine(4, { text: '', symbols: ['!'] })] }]
+      const user = await begin('/games/14?line=7')
+      await screen.findByText('analysis +4')
+      // The note is on 2…d5, which stays.
+      await menu(user, 'd5', 'Remove moves after this')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      await waitFor(() => expect(lineCalls()).toHaveLength(1))
+      await waitFor(() => expect(line()).not.toHaveTextContent('Nc3'))
+
+      await menu(user, 'd4', 'Remove moves after this')
+      const dialog = () => screen.getByRole('dialog', { name: 'Remove the moves after 2.d4?' })
+      expect(dialog()).toHaveTextContent('kept as notes on the game, and symbols are lost')
+      // Escape closes the dialog and leaves the board in the line.
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByText('analysis +3')).toBeInTheDocument()
+      expect(lineCalls()).toHaveLength(1)
+
+      await menu(user, 'd4', 'Remove moves after this')
+      await user.click(within(dialog()).getByRole('button', { name: 'Remove' }))
+      await waitFor(() => expect(lineCalls()).toHaveLength(2))
+      expect(lineCalls()[1]!.body).toEqual({ length: 2 })
+      await waitFor(() => expect(screen.getByText('analysis +2')).toBeInTheDocument())
+    })
+
+    it('removes a whole line and takes the board out of it', async () => {
+      const user = await walk('d4')
+      await menu(user, 'c6', 'Remove line')
+      expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
+      expect(screen.queryByTestId('move-variation')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('kept-variation')).not.toBeInTheDocument()
+      expect(lineCalls()).toEqual([])
+    })
+
+    it('unpins a pinned line on removing it', async () => {
+      lineRows = [LONG]
+      const user = await begin()
+      await screen.findByTestId('kept-variation')
+      await user.pointer({ target: at('d4'), keys: '[MouseRight]' })
+      lineRows = []
+      await user.click(screen.getByRole('menuitem', { name: 'Remove line' }))
+      await waitFor(() => expect(screen.queryByTestId('kept-variation')).not.toBeInTheDocument())
+      expect(lineCalls()).toEqual([{ url: expect.stringContaining('/lines/7'), body: null }])
+    })
+
+    it('leaves the line beside it alone, and can still walk that one', async () => {
+      lineRows = [
+        LONG,
+        { ...PINNED, id: 8, moves: ['c7c6', 'g1f3'], sans: ['c6', 'Nf3'] },
+      ]
+      const user = await begin('/games/14?line=7')
+      await screen.findByText('analysis +4')
+      // Taken over by the other line, as the server does with what is only the start of one.
+      const serve = stubFetch({ '/games/14': longer() })
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          if (init?.method !== 'PATCH') return serve(input, init)
+          lineRows = lineRows.slice(1)
+          return json(lineRows[0])
+        }),
+      )
+      const own = screen.getByTestId('move-variation')
+      await user.pointer({
+        target: within(own).getByRole('button', { name: 'c6' }),
+        keys: '[MouseRight]',
+      })
+      await user.click(screen.getByRole('menuitem', { name: 'Remove moves after this' }))
+      await screen.findByText('analysis +1')
+      expect(line()).toHaveTextContent('1…c62.Nf3')
+      await user.click(at('Nf3'))
+      expect(screen.getByText('analysis +2')).toBeInTheDocument()
+    })
+
+    it('keeps the page’s keys out of the open menu', async () => {
+      const user = await walk('d4')
+      await user.pointer({ target: at('d4'), keys: '[MouseRight]' })
+      await user.keyboard('{ArrowDown}{ArrowLeft}f')
+      expect(screen.getByText('analysis +2')).toBeInTheDocument()
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+      expect(screen.getByText('analysis +2')).toBeInTheDocument()
+      await user.keyboard('{Escape}')
+      expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
+    })
+
+    it('has no menu while a practice game is played', async () => {
+      const user = await walk('d4')
+      await user.keyboard('p')
+      const dialog = await screen.findByRole('dialog', { name: 'Practise from here' })
+      await user.click(within(dialog).getByRole('button', { name: 'Play' }))
+      await screen.findByTestId('practice-bar')
+      expect(fireEvent.contextMenu(within(screen.getByTestId('move-variation')).getByRole('button', { name: 'c6' }))).toBe(true)
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    })
+
+    it('keeps the moves after a noted one in the session', async () => {
+      const user = await walk('d4')
+      await user.click(screen.getByRole('button', { name: /Back to game/ }))
+      await user.click(at('d4'))
+      await user.click(screen.getByRole('button', { name: 'Annotate' }))
+      await user.type(screen.getByLabelText('Note text'), 'The point.')
+      lineRows = [{ ...PINNED, notes: [noteOnLine(3)] }]
+      await user.click(screen.getByRole('button', { name: /Save note/ }))
+      await waitFor(() => expect(noteBodies()).toHaveLength(1))
+      expect(noteBodies()[0]!.body).toMatchObject({
+        ply: 3,
+        line: { game_id: 14, base_ply: 1, moves: ['c7c6', 'd2d4'] },
+      })
+      await waitFor(() => expect(line().dataset.pinned).toBe('true'))
+      expect(line()).toHaveTextContent('1…c62.d4d53.Nc3')
+      await user.click(screen.getByRole('button', { name: /Back to game/ }))
+      expect(line()).toHaveTextContent('1…c62.d4d53.Nc3')
+      // And from the note in the Notes tab the line goes on into them too.
+      await user.click(notesTab())
+      await user.click(within(screen.getByTestId('game-notes')).getByText('The point.'))
+      expect(screen.getByText('analysis +2')).toBeInTheDocument()
+      await user.click(at('Nc3'))
+      expect(screen.getByText('analysis +4')).toBeInTheDocument()
+    })
+
+    it('finds the note on a shared move from a line that leaves the pinned one after it', async () => {
+      lineRows = [{ ...LONG, notes: [noteOnLine(2)] }]
+      const user = await begin('/games/14?line=7&ply=2')
+      await screen.findByText('analysis +1')
+      await user.keyboard('m')
+      await user.type(screen.getByRole('textbox', { name: 'Type a move' }), 'Nf3')
+      expect(await screen.findByText('analysis +2')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Annotate' }))
+      expect(screen.getByLabelText('Note text')).toHaveValue('')
+      fireEvent.wheel(screen.getByTestId('board'), { deltaY: -120 })
+      await waitFor(() => expect(screen.getByLabelText('Note text')).toHaveValue('The point.'))
+    })
   })
 
   it('marks the line move a pinned note hangs off, and lists it after the game’s own', async () => {

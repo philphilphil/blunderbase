@@ -30,6 +30,7 @@ import {
   useSaveLine,
   useSaveNote,
   useSaveNoteSymbols,
+  useShortenLine,
   useUpdateNote,
 } from '@/lib/api/queries'
 import type { LineResponse, MoveRow, OwnSymbol, ReferenceSource } from '@/lib/api/types'
@@ -85,6 +86,7 @@ import { COMPOSER_TEXT_ID, NoteComposer, type ComposerFocus } from './components
 import { NotesTrack, type NotesTrackTab } from './components/NotesTrack'
 import { PracticeBar } from './components/PracticeBar'
 import { PracticeDialog } from './components/PracticeDialog'
+import { RemoveMovesDialog } from './components/RemoveMovesDialog'
 import { RetryBar } from './components/RetryBar'
 import { StudioActions, useStudioMenu } from './components/StudioActions'
 import {
@@ -160,7 +162,7 @@ import {
   writeRetryNotes,
   writeRetryOnly,
 } from './retryPreferences'
-import { useSessionVariations } from './sessionVariations'
+import { isPrefix, useSessionVariations } from './sessionVariations'
 import { variationRows } from './variationRows'
 import { useAnalysisRequest } from './useAnalysisRequest'
 import { useBoardKeys } from './useBoardKeys'
@@ -439,7 +441,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * left them. Held outside the component, so they survive navigating to another game and
    * back within the open app (`./sessionVariations`).
    */
-  const { kept, keep, drop } = useSessionVariations(
+  const { kept, keep, drop, shorten } = useSessionVariations(
     gameId ?? `${from.kind === 'reference' ? from.source : ''}:${from.id}`,
   )
   /**
@@ -451,6 +453,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const gameLines = useGameLines(gameId ?? 0, { enabled: gameId !== null })
   const saveLine = useSaveLine()
   const removeLine = useDeleteLine()
+  const { mutateAsync: deletePinned } = removeLine
+  const { mutateAsync: shortenPinned } = useShortenLine()
   const saveNote = useSaveNote()
   const updateNote = useUpdateNote()
   const removeNote = useDeleteNote()
@@ -1052,40 +1056,6 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     )
   }, [])
 
-  /** Put the board after the `index`-th move of the line the reader is walking. */
-  const seekVariation = useCallback(
-    (index: number) => {
-      if (!analysis) return
-      setHoverMove(null)
-      setPreview(null)
-      setBranch({ base: analysis.base, moves: analysis.moves, cursor: index + 1 })
-    },
-    [analysis],
-  )
-
-  /**
-   * Walk back into a line kept from earlier in the session: it becomes the active branch,
-   * standing after its `index`-th move, and is walkable from there like a fresh one.
-   *
-   * A branch hangs off the game position after `base` plies, and that position is the one
-   * the page derives from the game cursor — `boardIndex` is `cursor + 1`. So the game
-   * cursor is put one ply short of the base: it is what makes `branch.base` and
-   * `boardIndex` agree, and it is where stepping back out of the line will land.
-   */
-  const enterKeptVariation = useCallback(
-    (id: number, index: number) => {
-      const target = kept.find((entry) => entry.id === id)
-      if (!target) return
-      // Clicking into another line is leaving this one, which is what keeps it.
-      keepBranch()
-      setHoverMove(null)
-      setPreview(null)
-      setCursor(Math.max(-1, Math.min(plyCount - 1, target.base - 1)))
-      setBranch({ base: target.base, moves: target.moves, cursor: index + 1 })
-    },
-    [keepBranch, kept, plyCount],
-  )
-
   /**
    * One move forwards or back — the arrow keys and the wheel over the board.
    *
@@ -1180,6 +1150,46 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   }, [allLines, kept, line, round, rows, walked])
 
   /**
+   * Put the board after the `index`-th move of the line the reader is walking. The line as the
+   * table draws it: where the walk is only the start of that row, its other moves are clicked
+   * into as well.
+   */
+  const seekVariation = useCallback(
+    (index: number) => {
+      const row = rows.find((entry) => entry.cursor !== null)
+      if (!row) return
+      setHoverMove(null)
+      setPreview(null)
+      setBranch({ base: row.base, moves: row.moves, cursor: index + 1 })
+    },
+    [rows],
+  )
+
+  /**
+   * Walk back into a line kept from earlier in the session: it becomes the active branch,
+   * standing after its `index`-th move, and is walkable from there like a fresh one. As the
+   * table draws it, again: the session's copy can be shorter than the pinned line it is on.
+   *
+   * A branch hangs off the game position after `base` plies, and that position is the one
+   * the page derives from the game cursor — `boardIndex` is `cursor + 1`. So the game
+   * cursor is put one ply short of the base: it is what makes `branch.base` and
+   * `boardIndex` agree, and it is where stepping back out of the line will land.
+   */
+  const enterKeptVariation = useCallback(
+    (id: number, index: number) => {
+      const target = rows.find((row) => row.keptId === id)
+      if (!target) return
+      // Clicking into another line is leaving this one, which is what keeps it.
+      keepBranch()
+      setHoverMove(null)
+      setPreview(null)
+      setCursor(Math.max(-1, Math.min(plyCount - 1, target.base - 1)))
+      setBranch({ base: target.base, moves: target.moves, cursor: index + 1 })
+    },
+    [keepBranch, plyCount, rows],
+  )
+
+  /**
    * The way back to this exact position, for whichever screen the reader leaves for — and
    * below it the Book tab's arrow, which opens that position in `/explorer`.
    *
@@ -1238,7 +1248,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * `base` plies, and the page derives that position from `cursor + 1`, so the game cursor
    * goes one ply short of the base — which is also where stepping back out of the line
    * lands. The whole line is handed to the branch, not the part being entered, so the tail
-   * is still there to step through.
+   * is still there to step through — and so is what the session has walked past the pin.
    */
   const enterLine = useCallback(
     (lineId: number, movesIn: number) => {
@@ -1248,37 +1258,49 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       setHoverMove(null)
       setPreview(null)
       setCursor(Math.max(-1, Math.min(plyCount - 1, target.base_ply - 1)))
+      const ucis = rows.find((row) => row.lineId === lineId)?.moves ?? target.moves
       setBranch({
         base: target.base_ply,
-        moves: target.moves,
-        cursor: Math.max(0, Math.min(target.moves.length, movesIn)),
+        moves: ucis,
+        cursor: Math.max(0, Math.min(ucis.length, movesIn)),
       })
     },
-    [allLines, keepBranch, plyCount],
+    [allLines, keepBranch, plyCount, rows],
   )
 
   /**
-   * Keep a line with the game — or extend a pin the reading has grown past, which is the
-   * same call: the backend folds a line that continues a kept one into that row.
-   *
-   * The session store hands the line over on success rather than keeping a second copy of
-   * what the server now holds. It may well be handed back the moment the reader steps out
-   * of the line again, which the fold absorbs.
+   * Hand kept line `id` over to the server, which has just been sent `moves`: a second copy of
+   * what it holds is no use. Only where that is all of the copy. A line pinned up to some move
+   * goes on in the session, where its other moves stay to be walked until the page is loaded
+   * again. A copy handed over may well be back the moment the reader steps out of the line,
+   * which the fold absorbs.
+   */
+  const handOver = useCallback(
+    (id: number | null, moves: readonly string[]) => {
+      const copy = kept.find((entry) => entry.id === id)
+      if (copy && isPrefix(copy.moves, moves)) drop(copy.id)
+    },
+    [drop, kept],
+  )
+
+  /**
+   * Keep a line with the game, whole or only its first `length` moves — or extend a pin the
+   * reading has grown past, which is the same call: the backend folds a line that continues a
+   * kept one into that row.
    */
   const pinVariation = useCallback(
-    (variation: MoveListVariation) => {
-      const moves = [...(variation.moves ?? [])]
+    (variation: MoveListVariation, length?: number) => {
+      const moves = (variation.moves ?? []).slice(0, length)
       if (moves.length === 0 || gameId === null) return
       saveLine.mutate(
         { game_id: gameId, base_ply: variation.base, moves },
         {
-          onSuccess: () => {
-            if (variation.id !== null) drop(variation.id)
-          },
+          onSuccess: () => handOver(variation.id, moves),
+          onError: ({ message }) => toast.error(t`Line not pinned: ${message}`),
         },
       )
     },
-    [drop, gameId, saveLine],
+    [gameId, handOver, saveLine, t],
   )
 
   const unpinVariation = useCallback(
@@ -1298,7 +1320,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     (exploring ? asking && analysis?.base === mistake.ply : boardIndex === mistake.ply)
   /**
    * What a new note would hang on: the position on the board, and off the game's own line
-   * the whole walk as a variation to pin. Derived rather than chosen — see `./notesModel` —
+   * the walk up to it as a variation to pin. Derived rather than chosen — see `./notesModel` —
    * with the one exception of the Notes tab's *game* row (and `⇧N`), which makes it the
    * game entire.
    */
@@ -1326,15 +1348,13 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         analysis && analysis.cursor > 0
           ? {
               base: analysis.base,
-              // In a round the line on the board goes on with the engine's play after the
-              // reader's move. What they write is about the move, so that is what is kept.
-              moves: round ? analysis.moves.slice(0, analysis.cursor) : analysis.moves,
+              moves: analysis.moves,
               sans: analysis.sans,
               cursor: analysis.cursor,
             }
           : null,
     })
-  }, [aboutPlayed, analysis, boardIndex, boardPosition, detail, gameId, mistake, moves, notate, round])
+  }, [aboutPlayed, analysis, boardIndex, boardPosition, detail, gameId, mistake, moves, notate])
   const wholeGame = gameScopeAt !== null && gameScopeAt === targetKey(positionTarget)
   const target = useMemo(
     () =>
@@ -1381,6 +1401,19 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   }, [setNoteScope])
 
   /**
+   * The pinned line a note here belongs to. Usually the row the board is walking; where that
+   * one is not pinned, a line that starts with the same moves up to here, since a note would be
+   * pinned to that one. Pinned up to its noted move, a line is easily walked on in another
+   * direction, and the note on the moves they share must be found from there too.
+   */
+  const noteLineId = useMemo(() => {
+    const at = target.line
+    const shared = at
+      ? allLines.find((entry) => entry.base_ply === at.base_ply && isPrefix(at.moves, entry.moves))
+      : undefined
+    return walkedRow?.lineId ?? shared?.id ?? null
+  }, [allLines, target, walkedRow])
+  /**
    * The note already hanging where the composer is pointed, which it rewrites rather than
    * laying a second one beside. Only this game's own: a note that came here because some
    * other game reached the same position belongs to that game (`./notesModel`).
@@ -1391,10 +1424,10 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         target,
         notes: allNotes,
         lines: allLines,
-        lineId: walkedRow?.lineId ?? null,
+        lineId: noteLineId,
         preferId: preferredNote,
       }),
-    [allLines, allNotes, preferredNote, target, walkedRow],
+    [allLines, allNotes, noteLineId, preferredNote, target],
   )
   /**
    * There is a note here and a round is holding it back. The composer steps aside for a line
@@ -1415,9 +1448,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         target,
         notes: everyNote,
         lines: allLines,
-        lineId: walkedRow?.lineId ?? null,
+        lineId: noteLineId,
       }) !== null,
-    [allLines, editedNote, everyNote, noteHeld, round, target, walkedRow],
+    [allLines, editedNote, everyNote, noteHeld, noteLineId, round, target],
   )
   const noteView = writer.view(target, editedNote)
 
@@ -1435,12 +1468,11 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
               : current,
           )
         }
-        // The note has just pinned the walk, so the session's copy of it is redundant. Not in a
-        // round, where only the noted move is kept and the copy still has the rest of the line.
-        if (target.line && !round && walkedRow?.keptId != null) drop(walkedRow.keptId)
+        // The note has just pinned the line, as far as its move.
+        if (target.line) handOver(walkedRow?.keptId ?? null, target.line.moves)
       })
     },
-    [drop, editedNote, gameId, question, round, target, walkedRow, writer],
+    [editedNote, gameId, handOver, question, round, target, walkedRow, writer],
   )
   const forgetNote = useCallback(
     () => writer.clear(target, editedNote),
@@ -1785,6 +1817,71 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       setBranch({ base: better.ply, moves: better.moves, cursor: index + 1 })
     },
     [better, keepBranch],
+  )
+
+  // --- removing moves of a variation -------------------------------------------
+  //
+  // From the menu on a line's move (`VariationMenu`). A line can be in three places at once, on
+  // the server, in the session store and on the board, and the move list draws the longest of
+  // them, so moves are gone only once they are gone from all three. The server goes first: it
+  // is the one that can refuse, and then nothing has changed.
+
+  /** What the board is doing by the time the server has answered. */
+  const onBoard = useRef({ analysis, branch, free })
+  useEffect(() => {
+    onBoard.current = { analysis, branch, free }
+  })
+  /** Cut this browser's copies of a line to its first `length` moves; `0` is all of it. */
+  const cutWalk = useCallback(
+    ({ base, moves: ucis = [], cursor: at }: MoveListVariation, length: number) => {
+      shorten(base, ucis, length)
+      const now = onBoard.current
+      if (!now.branch || !now.analysis || !now.free || now.analysis.base !== base) return
+      const { moves: walking, cursor: standing } = now.analysis
+      // On the board is this line, or, where its row was the lit one, the start of it. The start
+      // of it can also be that of a line beside it, whose row is then the lit one.
+      const here = isPrefix(ucis, walking) || (at !== null && isPrefix(walking, ucis))
+      if (!here || walking.length <= length) return
+      setHoverMove(null)
+      setPreview(null)
+      setBranch(
+        length === 0
+          ? null
+          : { base, moves: walking.slice(0, length), cursor: Math.min(standing, length) },
+      )
+    },
+    [shorten],
+  )
+  const removeMoves = useCallback(
+    async (variation: MoveListVariation, length: number) => {
+      const { lineId = null, pinnedThrough = 0 } = variation
+      try {
+        if (lineId !== null && gameId !== null && pinnedThrough > length) {
+          await (length === 0
+            ? deletePinned({ id: lineId, gameId })
+            : shortenPinned({ id: lineId, length }))
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        toast.error(t`Moves not removed: ${message}`)
+        return
+      }
+      cutWalk(variation, length)
+    },
+    [cutWalk, deletePinned, gameId, shortenPinned, t],
+  )
+  /** The removal waiting to be confirmed, because something is written on what would go. */
+  const [removing, setRemoving] = useState<{
+    variation: MoveListVariation
+    length: number
+  } | null>(null)
+  const askToRemove = useCallback(
+    (variation: MoveListVariation, length: number) => {
+      // Every note on a move is counted here, be it words, symbols or arrows.
+      if (variation.noted?.some((index) => index >= length)) setRemoving({ variation, length })
+      else void removeMoves(variation, length)
+    },
+    [removeMoves],
   )
 
   const finishedRuns = useMemo(() => detail?.runs ?? [], [detail])
@@ -3163,6 +3260,10 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // the affordance is not offered. The lines walked here are still kept for the session.
       onPinVariation={readOnly ? undefined : pinVariation}
       onUnpinVariation={readOnly ? undefined : unpinVariation}
+      // Nor in a round or a practice game: the line on the board is what is being played there.
+      variationEdits={
+        readOnly || !free ? undefined : { onPin: pinVariation, onRemove: askToRemove }
+      }
       onSelectBetterMove={playBetter}
       onSelectPly={selectPly}
       notedMoves={notedMoves}
@@ -3259,6 +3360,22 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     />
   ) : null
 
+  const lastLeft = removing?.variation.sans[removing.length - 1]
+  const removeDialog = removing ? (
+    <RemoveMovesDialog
+      after={
+        lastLeft
+          ? `${plyLabel(removing.variation.base + removing.length - 1, line.offset)}${notate(lastLeft)}`
+          : null
+      }
+      onConfirm={() => {
+        setRemoving(null)
+        void removeMoves(removing.variation, removing.length)
+      }}
+      onClose={() => setRemoving(null)}
+    />
+  ) : null
+
   if (mobile) {
     return (
       <PlyOffsetContext value={line.offset}>
@@ -3266,6 +3383,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         {analysisRequest.setupDialog}
         {analyseDialog}
         {practiceDialog}
+        {removeDialog}
         {studioMenu.dialog}
         <MobileGameView
           game={detail.game}
@@ -3314,6 +3432,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       {analysisRequest.setupDialog}
       {analyseDialog}
       {practiceDialog}
+      {removeDialog}
       {studioMenu.dialog}
 
       {/*

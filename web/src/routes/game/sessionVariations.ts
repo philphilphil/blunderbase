@@ -108,8 +108,9 @@ export function keepVariation(
 }
 
 /**
- * Forget one kept line — what pinning it is: the server holds it now, so the session store
- * has no business holding a second copy of the same walk. Silent about an id it does not
+ * Forget one kept line — what pinning all of it is: the server holds it now, so the session
+ * store has no business holding a second copy of the same walk. One pinned only as far as some
+ * move is not handed here: its other moves are nowhere else. Silent about an id it does not
  * have, so a pin that lands twice is not an error.
  */
 export function dropVariation(gameId: GameKey, id: number): void {
@@ -117,6 +118,49 @@ export function dropVariation(gameId: GameKey, id: number): void {
   const next = current.filter((kept) => kept.id !== id)
   if (next.length === current.length) return
   store.set(gameId, next)
+  notify()
+}
+
+/**
+ * Cut a line down to its first `length` moves, or forget it at `0`.
+ *
+ * The line is named by its moves and not by an id, because one line can be here as a longer or
+ * a shorter walk of itself, and, by the time the server has shortened its own copy, as an entry
+ * that was not there when it was asked. Every one of those is cut: any that kept its tail would
+ * bring the removed moves back into the move list (`./variationRows`). A line that only shares
+ * its first moves with this one is another line and stays whole.
+ *
+ * What is left can be the start of such a line. Then it goes, by the same rule `keepVariation`
+ * holds to: no entry is the head of another off the same position.
+ */
+export function shortenVariation(
+  gameId: GameKey,
+  base: number,
+  moves: readonly string[],
+  length: number,
+): void {
+  const current = read(gameId)
+  const cut = current.map((kept) =>
+    kept.base === base &&
+    kept.moves.length > length &&
+    (isPrefix(kept.moves, moves) || isPrefix(moves, kept.moves))
+      ? { ...kept, moves: kept.moves.slice(0, length) }
+      : kept,
+  )
+  if (cut.every((kept, at) => kept === current[at])) return
+  const covered = (kept: KeptVariation, at: number) =>
+    cut.some(
+      (other, index) =>
+        index !== at &&
+        other.base === kept.base &&
+        isPrefix(kept.moves, other.moves) &&
+        // Of two that are now the same line, the older one stays.
+        (other.moves.length > kept.moves.length || index < at),
+    )
+  store.set(
+    gameId,
+    cut.filter((kept, at) => kept.moves.length > 0 && !covered(kept, at)),
+  )
   notify()
 }
 
@@ -133,6 +177,8 @@ export interface SessionVariations {
   keep: (base: number, moves: readonly string[]) => void
   /** Forget one, because the server has taken it over. */
   drop: (id: number) => void
+  /** Cut one down to its first `length` moves, or take it away at `0`. */
+  shorten: (base: number, moves: readonly string[], length: number) => void
 }
 
 /** The kept lines for one game, and the way to add to and remove from them. */
@@ -144,5 +190,10 @@ export function useSessionVariations(gameId: GameKey): SessionVariations {
     [gameId],
   )
   const drop = useCallback((id: number) => dropVariation(gameId, id), [gameId])
-  return { kept, keep, drop }
+  const shorten = useCallback(
+    (base: number, moves: readonly string[], length: number) =>
+      shortenVariation(gameId, base, moves, length),
+    [gameId],
+  )
+  return { kept, keep, drop, shorten }
 }

@@ -139,6 +139,20 @@ list it stands under the move it replaces: what you try instead of `21.Nh2` is u
 and you see it while you are on that move. **Pin this line** keeps one with the game: it is then
 always in the list, there next time and in the PGN export.
 
+If you went a few moves too deep, right-click a move of the variation, or hold it on a phone:
+
+- **Pin up to here** keeps the line as far as that move. The moves behind it can still be
+  clicked until you reload the page.
+- **Remove moves after this** keeps that move and takes away everything behind it.
+- **Remove line** takes the whole variation away.
+
+Pointing at one of the last two strikes through the moves that would go. If one of them has a
+note, a symbol or an arrow, Blunderbase asks first: your text and arrows are then kept as a note
+on the game, the symbols are not. The menu is not there while you practise or retry your mistakes.
+
+Writing a note on a move of a variation, or putting a symbol or an arrow on it, pins the
+variation up to that move by itself.
+
 When you are on an inaccuracy, a mistake or a blunder, the engine's better line stands under it,
 with its evaluation. Click any move in it to put it on the board. You do not have to step back
 first.
@@ -318,7 +332,7 @@ leaves it on the notes that carry it.
 
 A symbol needs no text beside it. It belongs to this move in this game, so another game that
 reaches the same position shows your text and your arrows but not the symbol. If you unpin a
-variation, the symbols on its moves go with it.
+variation or remove moves from it, the symbols on those moves go with them.
 
 ### Arrows and circles
 

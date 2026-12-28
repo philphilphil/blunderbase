@@ -64,6 +64,7 @@ import type {
   ImportRequest,
   SyncSchedule,
   LineCreate,
+  LineResponse,
   McpKeyCreate,
   NoteCreate,
   NoteExportFormat,
@@ -1967,6 +1968,39 @@ export function useSaveLine(
     onSuccess: (...args) => {
       void client.invalidateQueries({ queryKey: queryKeys.lines() })
       void client.invalidateQueries({ queryKey: queryKeys.gameDetail(args[0].game_id) })
+      options?.onSuccess?.(...args)
+    },
+  })
+}
+
+/**
+ * Shorten a pinned variation. The answer goes into the game's lines at once rather than only
+ * marking them stale: the move list would otherwise go on drawing the moves that were just cut
+ * off until the lines had been read again. The row asked for is gone where another one that
+ * starts with the same moves has taken it over. Notes on the cut moves leave the line, so the
+ * notes and the game are read again as on unpinning.
+ */
+export function useShortenLine(
+  options?: UseMutationOptions<
+    Awaited<ReturnType<typeof api.shortenLine>>,
+    Error,
+    { id: number; length: number }
+  >,
+) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, length }: { id: number; length: number }) => api.shortenLine(id, length),
+    ...options,
+    onSuccess: (...args) => {
+      const [line, { id }] = args
+      client.setQueryData<LineResponse[]>(queryKeys.gameLines(line.game_id), (rows) =>
+        rows
+          ?.filter((row) => row.id !== id || row.id === line.id)
+          .map((row) => (row.id === line.id ? { ...row, ...line } : row)),
+      )
+      void client.invalidateQueries({ queryKey: queryKeys.lines() })
+      void client.invalidateQueries({ queryKey: queryKeys.notes() })
+      void client.invalidateQueries({ queryKey: queryKeys.gameDetail(line.game_id) })
       options?.onSuccess?.(...args)
     },
   })

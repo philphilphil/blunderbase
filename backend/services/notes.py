@@ -169,42 +169,76 @@ def get_lines(session: Session, game_id: int) -> list[Line]:
 
 
 def delete_line(session: Session, line_id: int) -> bool:
-    """Unpin a line. Its notes survive with `line_id` cleared — see the model.
-
-    Their symbols do not: they judged a move that is no longer kept anywhere, and the note's
-    `ply` now reads against the game, which played another one there. Decided here because
-    only here are both moves still known — a line that transposes back into the game stands
-    in the game's position with a different last move. A note that was nothing but symbols
-    or tags has nothing left to say and goes with the line.
-    """
+    """Unpin a line. Its notes survive with `line_id` cleared — see `_take_off_line`."""
     line = session.get(Line, int(line_id))
     if line is None:
         return False
-    payload = line_payload(session, line)
-    emptied: list[int] = []
-    for note in list(line.notes):
-        if _is_game_move(line, payload["moves"], note.ply):
-            continue
-        if note.symbols:
-            note.symbols = []
-        if not note.text and not note.shapes:
-            emptied.append(note.id)
-            session.delete(note)
+    game_id, gone = line.game_id, line.id
+    emptied = _take_off_line(session, line, list(line.notes), line_moves(line))
     session.delete(line)
     session.commit()
-    for note_id in emptied:
-        events_service.emit(
-            {
-                "event": EVENT_NOTE_DELETED,
-                "note_id": note_id,
-                "game_id": payload["game_id"],
-                "line_id": payload["id"],
-            }
-        )
-    events_service.emit(
-        {"event": EVENT_LINE_DELETED, "line_id": payload["id"], "game_id": payload["game_id"]}
-    )
+    _announce_emptied(emptied, game_id, gone)
+    events_service.emit({"event": EVENT_LINE_DELETED, "line_id": gone, "game_id": game_id})
     return True
+
+
+def shorten_line(session: Session, line_id: int, length: int) -> Line | None:
+    """Keep only the first `length` moves of a line. None for no such line.
+
+    Notes on the moves cut off leave the line as they would if it were unpinned
+    (`_take_off_line`); the ones up to the cut stay as they are.
+
+    What is left may be another stored line, or the start of one, and a line is stored once
+    (`save_line`): the remaining notes then move to that one, this row goes, and that one is
+    returned — so the id that comes back may not be the id that was asked for.
+    """
+    line = session.get(Line, int(line_id))
+    if line is None:
+        return None
+    moves = line_moves(line)
+    keep = int(length)
+    if not 1 <= keep <= len(moves):
+        raise ValueError(f"length {keep} is outside line {line.id}, which has {len(moves)} moves")
+    if keep == len(moves):
+        return line
+
+    game_id, asked = line.game_id, line.id
+    tip = line.base_ply + keep
+    cut = [note for note in line.notes if note.ply is not None and note.ply > tip]
+    emptied = _take_off_line(session, line, cut, moves)
+
+    wanted = moves[:keep]
+    start = _board_at(line.game, line.base_ply)
+    others = session.scalars(
+        select(Line)
+        .where(Line.game_id == game_id, Line.base_ply == line.base_ply, Line.id != asked)
+        .order_by(Line.id)
+    )
+    survivor = next(
+        (
+            other
+            for other in others
+            if _is_prefix(wanted, _spelled_leniently(start, other.moves or ()))
+        ),
+        None,
+    )
+    if survivor is None:
+        line.moves = wanted
+        line.updated_at = utcnow()
+    else:
+        # Moved through the relationship, so that deleting the row does not null them.
+        for note in list(line.notes):
+            if note not in session.deleted:
+                note.line = survivor
+        session.delete(line)
+    session.commit()
+
+    _announce_emptied(emptied, game_id, asked)
+    if survivor is not None:
+        events_service.emit({"event": EVENT_LINE_DELETED, "line_id": asked, "game_id": game_id})
+    kept = line if survivor is None else survivor
+    _announce_line(session, EVENT_LINE_CREATED, kept)
+    return kept
 
 
 def line_payload(session: Session, line: Line, *, with_notes: bool = False) -> dict[str, Any]:
@@ -1012,6 +1046,45 @@ def _is_on_a_move(line: Line | None, game_id: int | None, ply: int | None) -> bo
     if ply is None or (line is None and game_id is None):
         return False
     return ply > (line.base_ply if line is not None else 0)
+
+
+def _take_off_line(
+    session: Session, line: Line, leaving: Sequence[Note], moves: Sequence[str]
+) -> list[int]:
+    """Unpin some of a line's notes, returning the ids of those deleted. Commits nothing.
+
+    Their symbols do not survive: they judged a move that is no longer kept anywhere, and the
+    note's `ply` now reads against the game, which played another one there. Decided here
+    because only here are both moves still known — a line that transposes back into the game
+    stands in the game's position with a different last move. A note that was nothing but
+    symbols or tags has nothing left to say and is deleted. One whose move is the game's own
+    keeps everything.
+    """
+    emptied: list[int] = []
+    for note in leaving:
+        if not _is_game_move(line, moves, note.ply):
+            if note.symbols:
+                note.symbols = []
+            if not note.text and not note.shapes:
+                emptied.append(note.id)
+                session.delete(note)
+        # Clears `line_id` and takes the note out of `line.notes`, which sessions that do
+        # not expire on commit would otherwise go on listing.
+        note.line = None
+    return emptied
+
+
+def _announce_emptied(note_ids: Sequence[int], game_id: int, line_id: int) -> None:
+    """`note.deleted` for the notes a line took with it."""
+    for note_id in note_ids:
+        events_service.emit(
+            {
+                "event": EVENT_NOTE_DELETED,
+                "note_id": note_id,
+                "game_id": game_id,
+                "line_id": line_id,
+            }
+        )
 
 
 def _is_game_move(line: Line, moves: Sequence[str], ply: int | None) -> bool:

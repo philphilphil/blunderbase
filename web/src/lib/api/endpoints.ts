@@ -840,6 +840,13 @@ export const saveLine = (body: LineCreate) => http.post<LineResponse>('/lines', 
 export const listLines = (gameId: number) =>
   http.get<LineResponse[]>(`/games/${gameId}/lines`)
 
+/**
+ * Keep only the first `length` moves of a pinned line. What is left may already be the start of
+ * another one, and then that is the row that answers: the id can differ from the one asked for.
+ */
+export const shortenLine = (id: number, length: number) =>
+  http.patch<LineResponse>(`/lines/${id}`, { body: { length } })
+
 /** Unpin it. Notes written about the line survive with their `line_id` cleared. */
 export const deleteLine = (id: number) => http.delete<void>(`/lines/${id}`)
 
