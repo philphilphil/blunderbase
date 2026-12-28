@@ -991,3 +991,36 @@ def test_notes_get_their_marks_and_stay_searchable_both_ways(settings: Settings)
     with engine.begin() as connection:
         connection.execute(text("DELETE FROM notes WHERE id = 1"))
     assert (matching("berlin"), matching("rook")) == ([], [3, 4])
+
+
+def test_runner_ids_are_never_reused(settings: Settings) -> None:
+    """The rebuild keeps the rows and their ids, and from then on a deleted id stays spent."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0041_note_symbols")
+    engine = get_engine(settings)
+
+    def register(name: str) -> int:
+        with engine.begin() as connection:
+            return connection.execute(
+                text(
+                    "INSERT INTO runners (name, token_hash, slots, connected, created_at) "
+                    "VALUES (:name, :name, 1, 0, :now) RETURNING id"
+                ),
+                {"name": name, "now": "2026-12-01 12:00:00"},
+            ).scalar_one()
+
+    def revoke(runner_id: int) -> None:
+        with engine.begin() as connection:
+            connection.execute(text("DELETE FROM runners WHERE id = :id"), {"id": runner_id})
+
+    kept = register("kept")
+    revoke(register("old"))
+    assert register("reuses") == kept + 1
+
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        rows = connection.execute(text("SELECT id, name FROM runners ORDER BY id")).all()
+    assert rows == [(kept, "kept"), (kept + 1, "reuses")]
+    revoke(kept + 1)
+    assert register("fresh") == kept + 2

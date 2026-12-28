@@ -324,8 +324,9 @@ Engines, die es angeboten hat, werden gelöscht.
 Ein Widerruf aus der App schließt außerdem die offene Verbindung und gibt zurück, was der
 Runner gerade gerechnet hat, mit erstattetem Versuch – eine Maschine, die du weggenommen
 hast, ist nicht gescheitert. Die Kommandozeilen-Variante ist nicht der Serverprozess und kann
-deshalb keine Verbindung schließen, die sie nicht hält: Sie löscht die Engines, der Runner
-bekommt keine Arbeit mehr, und die Verbindung endet beim nächsten Reconnect.
+die Verbindung deshalb nicht selbst schließen. Der laufende Server merkt es nach wenigen
+Sekunden und tut dann dasselbe; bis dahin bekommt der Runner keine Arbeit mehr, und
+Ergebnisse nimmt der Server von ihm nicht mehr an.
 
 Durchläufe, die gerade unterwegs waren, werden so oder so wieder eingereiht. Die Datenbank
 ist die Warteschlange; Runner sind entbehrlich.

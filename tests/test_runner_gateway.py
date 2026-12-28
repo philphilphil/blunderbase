@@ -21,8 +21,10 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from starlette.websockets import WebSocketDisconnect
 
 from backend.api.app import create_app
+from backend.api.routes import runner_gateway as runner_routes
 from backend.config import Settings
 from backend.db.enums import EngineKind, RunStatus
 from backend.db.models import AnalysisRun, Engine, MoveEval, Runner
@@ -813,6 +815,96 @@ def test_a_link_that_missed_its_pings_is_closed_so_the_runner_dials_back_in(
 
     assert (code, reason) == (runner_gateway.WS_CLOSE_GOING_AWAY, runner_gateway.REASON_TIMEOUT)
     assert gateway.state(runner_id) is None
+
+
+def revoke_from_the_cli(settings: Settings, runner_id: int) -> None:
+    """What `blunderbase runners revoke` does: the rows, and nothing in this process."""
+    with get_sessionmaker(settings)() as session:
+        assert runners_service.delete_runner(session, runner_id)
+
+
+def test_a_runner_revoked_by_another_process_is_disconnected_by_the_next_beat(
+    api: TestClient, settings: Settings
+) -> None:
+    runner_id, token = register(settings)
+    _other_id, other_token = register(settings, "laptop")
+    gateway = api.app.state.gateway
+    game_id = seed_game(api)
+
+    with connect(api, other_token, name="laptop", engines=[]) as other:
+        with connect(api, token) as runner:
+            run_id = enqueue(api, game_id, runner.engine_ids["sf-remote"])
+            dispatch_for(runner)
+            revoke_from_the_cli(settings, runner_id)
+            api.portal.call(gateway.beat)
+            code, reason = runner.closed()
+
+        assert (code, reason) == (protocol.WS_CLOSE_REVOKED, runner_gateway.REASON_REVOKED)
+        assert gateway.state(runner_id) is None
+        assert other.welcome is not None and gateway.state(other.welcome["runner_id"]) is not None
+    assert wait_for(settings, run_id, RunStatus.QUEUED).attempts == 0
+
+
+@pytest.mark.parametrize("answer", ["complete", "fail"])
+def test_a_revoked_runner_cannot_answer_for_the_run_it_held(
+    api: TestClient, settings: Settings, answer: str
+) -> None:
+    runner_id, token = register(settings)
+    game_id = seed_game(api)
+
+    with connect(api, token) as runner:
+        run_id = enqueue(api, game_id, runner.engine_ids["sf-remote"])
+        dispatch = dispatch_for(runner)
+        revoke_from_the_cli(settings, runner_id)
+        with pytest.raises(WebSocketDisconnect) as closed:
+            if answer == "complete":
+                runner.complete(dispatch, [eval_row(0)])
+            else:
+                runner.fail(dispatch, "no")
+
+    assert closed.value.code == protocol.WS_CLOSE_REVOKED
+    assert wait_for(settings, run_id, RunStatus.QUEUED).attempts == 0
+    with get_sessionmaker(settings)() as session:
+        assert session.scalars(select(MoveEval)).all() == []
+
+
+def test_a_socket_opened_before_a_revocation_is_not_the_next_runner(
+    api: TestClient, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its token was good when the socket opened, and the row it opened is gone by the
+    `hello`. The runner registered since then has another id, so there is nothing to be."""
+    runner_id, token = register(settings)
+    authenticated = threading.Event()
+    read_hello = runner_routes._hello
+
+    async def hello(websocket: Any) -> Any:
+        authenticated.set()
+        return await read_hello(websocket)
+
+    monkeypatch.setattr(runner_routes, "_hello", hello)
+
+    with connect(api, token, say_hello=False) as runner:
+        assert authenticated.wait(SETTLE_SECONDS)
+        assert api.delete(f"/runners/{runner_id}").status_code == 204
+        replacement_id, _token = register(settings, "replacement")
+        with pytest.raises(WebSocketDisconnect) as closed:
+            runner.hello()
+
+    assert replacement_id != runner_id
+    assert closed.value.code == protocol.WS_CLOSE_REVOKED
+    assert api.app.state.gateway.state(replacement_id) is None
+
+
+def test_a_socket_that_never_says_hello_is_closed(
+    api: TestClient, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(runner_routes, "HELLO_TIMEOUT_SECONDS", 0.05)
+    _runner_id, token = register(settings)
+
+    with connect(api, token, say_hello=False) as runner:
+        code, _reason = runner.closed()
+
+    assert code == runner_routes.WS_CLOSE_BAD_HELLO
 
 
 def test_progress_for_a_run_that_moved_on_is_answered_with_a_cancel(

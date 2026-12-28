@@ -13,6 +13,7 @@ whole of the poll fallback: announce and take work in one request, beat, then an
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import logging
 
@@ -29,6 +30,7 @@ from backend.api.schemas import (
     RunnerResultResponse,
 )
 from backend.runners import protocol
+from backend.services.runners import UnknownRunnerError
 from backend.workers.runner_gateway import (
     ProtoMismatchError,
     RunnerGateway,
@@ -42,6 +44,10 @@ logger = logging.getLogger(__name__)
 # A first frame that is not a usable `hello`. Not one of the protocol's own 4000-range
 # codes, because it is not a policy the runner can do anything about but a bug in it.
 WS_CLOSE_BAD_HELLO = 1008
+
+# A runner sends its `hello` as soon as the socket opens. Until then the socket is in no list
+# a revocation could close it from, so it does not get to stay there.
+HELLO_TIMEOUT_SECONDS = 15.0
 
 NO_GATEWAY = "this server is not accepting runners"
 
@@ -82,6 +88,12 @@ async def runner_socket(websocket: WebSocket) -> None:
         except protocol.ProtocolError as exc:
             await deny_socket(websocket, WS_CLOSE_BAD_HELLO, protocol.ERROR_BAD_PAYLOAD, str(exc))
             return
+        except UnknownRunnerError as exc:
+            # Revoked between the token check and the `hello`.
+            await deny_socket(
+                websocket, protocol.WS_CLOSE_REVOKED, protocol.ERROR_REVOKED, str(exc)
+            )
+            return
         await gateway.pump(runner.id)
 
         while True:
@@ -110,8 +122,18 @@ async def runner_socket(websocket: WebSocket) -> None:
 async def _hello(websocket: WebSocket) -> dict | None:
     """The runner's first frame, or None because it was not one and the socket is closed."""
     try:
-        frame = protocol.validate(protocol.decode(await websocket.receive_text()))
+        async with asyncio.timeout(HELLO_TIMEOUT_SECONDS):
+            text = await websocket.receive_text()
+        frame = protocol.validate(protocol.decode(text))
     except WebSocketDisconnect:
+        return None
+    except TimeoutError:
+        await deny_socket(
+            websocket,
+            WS_CLOSE_BAD_HELLO,
+            protocol.ERROR_BAD_PAYLOAD,
+            f"no {protocol.HELLO} within {HELLO_TIMEOUT_SECONDS:g} seconds",
+        )
         return None
     except protocol.ProtocolError as exc:
         await deny_socket(websocket, WS_CLOSE_BAD_HELLO, protocol.ERROR_BAD_PAYLOAD, str(exc))

@@ -733,8 +733,12 @@ class RunnerGateway:
             await self._refuse(runner_id, protocol.ERROR_BAD_PAYLOAD, str(exc))
             return
         accepted, reason = await self._db(
-            self._complete, run_id, token, evals, frame.get("note")
+            self._complete, runner_id, run_id, token, evals, frame.get("note")
         )
+        if reason == protocol.ERROR_REVOKED:
+            # Before the run is forgotten: dropping the link is what gives it back.
+            await self._drop_revoked()
+            return
         self._forget(runner_id, run_id, token)
         await self.send(
             runner_id, protocol.run_ack(run_id=run_id, accepted=accepted, reason=reason)
@@ -746,12 +750,16 @@ class RunnerGateway:
         token = str(frame["attempt_token"])
         accepted, reason = await self._db(
             self._fail,
+            runner_id,
             run_id,
             token,
             str(frame["error"]),
             frame.get("stderr"),
             bool(frame.get("retry", True)),
         )
+        if reason == protocol.ERROR_REVOKED:
+            await self._drop_revoked()
+            return
         self._forget(runner_id, run_id, token)
         await self.send(
             runner_id, protocol.run_ack(run_id=run_id, accepted=accepted, reason=reason)
@@ -907,7 +915,12 @@ class RunnerGateway:
                 logger.exception("a keepalive round failed")
 
     async def beat(self) -> None:
-        """One keepalive round: ping the sockets, and drop whichever links went quiet."""
+        """One keepalive round: ping the sockets, and drop whichever links went quiet.
+
+        And whichever have no row any more. `blunderbase runners revoke` is another process
+        and cannot close a link this one holds, so this is where its revocation arrives.
+        """
+        await self._drop_revoked()
         now = time.monotonic()
         silence = self._poll_deadline()
         for state in list(self._states.values()):
@@ -931,6 +944,25 @@ class RunnerGateway:
                 continue
             state.missed_pings += 1
             await self.send(state.runner_id, protocol.ping(time.time()))
+
+    async def _drop_revoked(self) -> None:
+        # Copied before the read: a runner that registers and attaches while it is on its
+        # way is not in the answer, and must not be taken for one that was revoked.
+        attached = list(self._states.values())
+        if not attached:
+            return
+        registered = await self._db(self._registered)
+        for state in attached:
+            if state.runner_id in registered or self._states.get(state.runner_id) is not state:
+                continue
+            await self.detach(
+                state.runner_id,
+                reason=REASON_REVOKED,
+                link=state.link,
+                close_code=protocol.WS_CLOSE_REVOKED,
+            )
+            # `detach` announces it off the row, and there is none.
+            self._emit_disconnected(state, REASON_REVOKED)
 
     def _poll_deadline(self) -> float:
         """How long a poller may say nothing before its link is treated as gone."""
@@ -1073,12 +1105,20 @@ class RunnerGateway:
         """`POST /runner/runs/{id}/complete`, carrying either a success or a failure."""
         if error is None:
             accepted, reason = await self._db(
-                self._complete, run_id, attempt_token, protocol.decode_evals(evals or []), note
+                self._complete,
+                runner_id,
+                run_id,
+                attempt_token,
+                protocol.decode_evals(evals or []),
+                note,
             )
         else:
             accepted, reason = await self._db(
-                self._fail, run_id, attempt_token, error, stderr, retry
+                self._fail, runner_id, run_id, attempt_token, error, stderr, retry
             )
+        if reason == protocol.ERROR_REVOKED:
+            await self._drop_revoked()
+            return accepted, reason
         self._forget(runner_id, run_id, attempt_token)
         await self.pump(runner_id)
         return accepted, reason
@@ -1401,10 +1441,17 @@ class RunnerGateway:
         with self.sessions() as session:
             return analysis.heartbeat_run(session, run_id, attempt_token)
 
+    def _registered(self) -> set[int]:
+        with self.sessions() as session:
+            return runners_service.registered_ids(session)
+
     def _complete(
-        self, run_id: int, attempt_token: str, evals: Sequence[Any], note: Any
+        self, runner_id: int, run_id: int, attempt_token: str, evals: Sequence[Any], note: Any
     ) -> tuple[bool, str | None]:
         with self.sessions() as session:
+            if runners_service.get_runner(session, runner_id) is None:
+                # Revoked, and the round that closes its link has not come by yet.
+                return False, protocol.ERROR_REVOKED
             try:
                 run = analysis.guard_attempt(session, run_id, attempt_token)
             except analysis.UnknownRunError:
@@ -1419,9 +1466,17 @@ class RunnerGateway:
         return True, None
 
     def _fail(
-        self, run_id: int, attempt_token: str, error: str, stderr: Any, retry: bool
+        self,
+        runner_id: int,
+        run_id: int,
+        attempt_token: str,
+        error: str,
+        stderr: Any,
+        retry: bool,
     ) -> tuple[bool, str | None]:
         with self.sessions() as session:
+            if runners_service.get_runner(session, runner_id) is None:
+                return False, protocol.ERROR_REVOKED
             try:
                 run = analysis.guard_attempt(session, run_id, attempt_token)
             except analysis.UnknownRunError:
