@@ -139,6 +139,9 @@ import type {
   Speed,
   StatsDashboardResponse,
   StatsResponse,
+  StoredFilter,
+  StoredFilterCreate,
+  StoredFilterList,
   StreamCreate,
   StreamResponse,
   StreamUpdate,
@@ -338,6 +341,17 @@ export const removeFromCollection = (id: number, gameIds: number[]) =>
 /** Run the collection's rule over the games already in the library, once. */
 export const applyCollectionRule = (id: number) =>
   http.post<CollectionGamesAdded>(`/collections/${id}/apply-rule`)
+
+// --- saved filters ----------------------------------------------------------
+
+/** Every saved filter, in the order they were saved. */
+export const listSavedFilters = () => http.get<StoredFilterList>('/saved-filters')
+
+/** A cut that is already saved answers with the row it has, under its old name. */
+export const saveFilter = (body: StoredFilterCreate) =>
+  http.post<StoredFilter>('/saved-filters', { body })
+
+export const forgetFilter = (id: number) => http.delete<void>(`/saved-filters/${id}`)
 
 // --- import ---------------------------------------------------------------
 

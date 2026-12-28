@@ -30,7 +30,7 @@ sich also wegdrücken.
 
 Die Titelleiste sagt, woher die Partie kommt und wer sie gespielt hat: zuerst die Liste,
 aus der du sie geöffnet hast – **Partien**, ein gespeicherter Filter wie **Partien ›
-Niederlagen mit Schwarz** oder **Sammlungen › Liga 2026** –, dann als Titel der Seite die
+Losses as black** oder **Sammlungen › Liga 2026** –, dann als Titel der Seite die
 beiden Spieler. Ein Klick auf die Liste führt dorthin zurück, mit Filtern, Sortierung und
 Seite, wie du sie verlassen hast. Auf dem Telefon steht in der Leiste stattdessen
 **‹ Partien** (oder **‹ Sammlungen**).

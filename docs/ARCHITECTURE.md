@@ -399,6 +399,14 @@ re-run on their own, so a game taken out by hand stays out; `apply_rule` is the 
 catch-up. A page of games reads its memberships in one query
 (`collections.collections_of`), never one per row.
 
+**Saved filters** (`services/saved_filters.py`) are a name and a set of the library's filters
+in the page's own spelling (`FILTER_KEYS`, which mirrors `LibraryFilters` in
+`web/src/routes/games/filters.ts` — a filter added there is added here). They are stored in
+one normal form, so `filters` is unique in the table and saving a cut twice answers with the
+row it has. That makes the one-time hand-over from a browser's `localStorage`
+(`web/src/routes/games/savedFilterHandover.ts`) safe to repeat. "Losses as black" and
+"Blunders" are written by migration 0044 and are rows like any other.
+
 ## Testing
 
 `tests/conftest.py` gives every later test the same two starting points: `session`, an

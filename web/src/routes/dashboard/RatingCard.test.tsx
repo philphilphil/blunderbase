@@ -12,7 +12,7 @@ const useProfile = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/api/queries', () => ({ useProfile }))
 
 /** jsdom in this setup exposes no `localStorage`, so the tests bring their own (see
- *  `games/savedFilters.test.ts`). */
+ *  `games/savedFilterHandover.test.ts`). */
 function memoryStorage(): Storage {
   const map = new Map<string, string>()
   return {

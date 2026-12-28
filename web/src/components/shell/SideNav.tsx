@@ -75,6 +75,7 @@ import {
   useCorrespondenceGames,
   useCorrespondenceStatus,
   useEngines,
+  useForgetFilter,
   useGames,
   useLiveState,
 } from '@/lib/api/queries'
@@ -89,12 +90,7 @@ import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { paramsFromFilters, toGameQuery } from '@/routes/games/filters'
 import { placeFor } from '@/lib/ui/lastPlace'
 import { carrySort, showsCut } from '@/routes/games/libraryLinks'
-import {
-  filterLabel,
-  removeSavedFilter,
-  useSavedFilters,
-  type SavedFilter,
-} from '@/routes/games/savedFilters'
+import { useSavedFilters, type SavedFilter } from '@/routes/games/savedFilters'
 import { cn } from '@/lib/utils'
 
 import { HelpMenu } from './HelpMenu'
@@ -644,9 +640,9 @@ function EnginesLine({ correspondence }: { correspondence: boolean }) {
 }
 
 /**
- * Design 2b's "Saved filters": the cuts of the library worth one click. Three built-ins
- * plus whatever the filter row's "Save filter" has put there — see `routes/games/
- * savedFilters.ts` for where they live.
+ * Design 2b's "Saved filters": the cuts of the library worth one click, put there by the
+ * filter row's "Save filter…" — see `routes/games/savedFilters.ts`. All alike: one dot, and
+ * every one can be forgotten, the two a new library starts with included.
  */
 function SavedFilterRow({
   filter,
@@ -657,11 +653,9 @@ function SavedFilterRow({
   lit: boolean
   search: string
 }) {
-  const { t, i18n } = useLingui()
-  const { id, filters, dotClass, builtin } = filter
-  // The shipped cuts are named by the catalog; a cut the owner saved keeps the words they
-  // typed. See `filterLabel`.
-  const name = filterLabel(i18n, filter)
+  const { t } = useLingui()
+  const { id, name, filters } = filter
+  const forget = useForgetFilter()
   const params = paramsFromFilters(filters)
   const count = useGames({ ...toGameQuery(filters), limit: 1 })
 
@@ -673,27 +667,24 @@ function SavedFilterRow({
         to={carrySort(`/games?${params.toString()}`, '/games', search)}
         lit={lit}
         marker="dot"
-        markerClass={dotClass}
+        markerClass="bg-accent-teal"
         trailing={count.data === undefined ? '' : count.data.total.toLocaleString()}
         // The count gives its place to the forget button while the row is pointed at.
-        trailingClass={
-          builtin ? undefined : 'group-hover/saved:invisible group-focus-within/saved:invisible'
-        }
+        trailingClass="group-hover/saved:invisible group-focus-within/saved:invisible"
       >
         {name}
       </DotRow>
-      {builtin ? null : (
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label={t`Forget the saved filter “${name}”`}
-          title={t`Forget this filter`}
-          onClick={() => removeSavedFilter(id)}
-          className="absolute top-1/2 right-0.5 hidden size-5 -translate-y-1/2 text-dim group-focus-within/saved:flex group-hover/saved:flex hover:not-disabled:text-blunder"
-        >
-          <X className="size-3" aria-hidden />
-        </Button>
-      )}
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={t`Forget the saved filter “${name}”`}
+        title={t`Forget this filter`}
+        disabled={forget.isPending}
+        onClick={() => forget.mutate(id)}
+        className="absolute top-1/2 right-0.5 hidden size-5 -translate-y-1/2 text-dim group-focus-within/saved:flex group-hover/saved:flex hover:not-disabled:text-blunder"
+      >
+        <X className="size-3" aria-hidden />
+      </Button>
     </div>
   )
 }
@@ -709,18 +700,18 @@ function SavedFilters({ search }: { search: string }) {
       </FoldLabel>
       <CappedRows
         more="/games"
-        rows={filters.map((filter) => {
+        rows={(filters ?? []).map((filter) => {
           // Lit only when the library is showing exactly this cut and nothing else — however
           // it is sorted and whichever page it is on, since those are how it is read.
           const lit = showsCut(paramsFromFilters(filter.filters), search)
           return {
-            key: filter.id,
+            key: String(filter.id),
             lit,
             node: <SavedFilterRow filter={filter} lit={lit} search={search} />,
           }
         })}
       />
-      {filters.length === 0 ? (
+      {filters?.length === 0 ? (
         <div className="px-2 py-[0.4375rem] text-data text-dim-2">
           <Trans>No saved filters yet</Trans>
         </div>

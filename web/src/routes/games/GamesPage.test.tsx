@@ -659,6 +659,52 @@ describe('GamesPage — the keyboard, and the run it hands on', () => {
   })
 })
 
+describe('GamesPage — saving a filter', () => {
+  /** `/saved-filters` answering a POST with `status`, over the ordinary library. */
+  function stubSave(status: number, body: unknown) {
+    const games = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).split('?')[0]!.endsWith('/api/saved-filters')) {
+        return init?.method === 'POST' ? json(status, body) : json(200, { filters: [] })
+      }
+      return games(input, init)
+    })
+  }
+
+  async function save(name: string) {
+    await userEvent.click(screen.getByRole('button', { name: 'Save filter…' }))
+    const box = screen.getByRole('textbox', { name: 'Filter name' })
+    await userEvent.clear(box)
+    await userEvent.type(box, `${name}{Enter}`)
+  }
+
+  it('sends the name and the cut, and closes the box', async () => {
+    stubSave(201, { id: 3, name: 'Bad days', filters: { color: 'black', outcome: 'loss' } })
+    draw('/games?color=black&outcome=loss')
+    await loaded()
+    await save('Bad days')
+
+    await waitFor(() => expect(postedTo('/saved-filters')).toHaveLength(1))
+    expect(postedTo('/saved-filters')[0]).toEqual({
+      name: 'Bad days',
+      filters: { color: 'black', outcome: 'loss' },
+    })
+    await waitFor(() =>
+      expect(screen.queryByRole('textbox', { name: 'Filter name' })).not.toBeInTheDocument(),
+    )
+  })
+
+  it('stays open with the reason and the name when the save fails', async () => {
+    stubSave(422, { error: 'invalid_saved_filter', detail: 'since is a date, YYYY-MM-DD' })
+    draw('/games?color=black')
+    await loaded()
+    await save('Bad days')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('since is a date, YYYY-MM-DD')
+    expect(screen.getByRole('textbox', { name: 'Filter name' })).toHaveValue('Bad days')
+  })
+})
+
 describe('GamesPage — collections', () => {
   const LEAGUE = {
     id: 7,

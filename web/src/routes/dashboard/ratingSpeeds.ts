@@ -3,7 +3,7 @@
  * set is what's HIDDEN rather than what's shown, so a speed that starts appearing later
  * (a first bullet game, say) defaults to visible without this module ever having heard of
  * it. Lives beside `stats/kit` window prefs in spirit but is its own tiny store, following
- * `games/savedFilters.ts`'s localStorage + `useSyncExternalStore` idiom.
+ * `lib/board/arrowPrefs.ts`'s localStorage + `useSyncExternalStore` idiom.
  */
 import { useSyncExternalStore } from 'react'
 

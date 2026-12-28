@@ -31,6 +31,7 @@ from backend.services import practice as practice_service
 from backend.services import reference as reference_service
 from backend.services import repertoire as repertoire_service
 from backend.services import runners as runners_service
+from backend.services import saved_filters as saved_filters_service
 from backend.services import stats as stats_service
 from backend.services import streams as streams_service
 
@@ -174,6 +175,8 @@ MAPPINGS: tuple[tuple[type[Exception], int, str], ...] = (
     (collections_service.NoRuleError, 422, "no_rule"),
     (collections_service.CollectionRuleError, 422, "invalid_rule"),
     (collections_service.CollectionError, 422, "invalid_collection"),
+    (saved_filters_service.UnknownSavedFilterError, 404, "unknown_saved_filter"),
+    (saved_filters_service.SavedFilterError, 422, "invalid_saved_filter"),
     (notes_service.NoteNotFoundError, 404, "unknown_note"),
     (notes_service.LineNotFoundError, 404, "unknown_line"),
     (notes_service.UnknownGameError, 404, "unknown_game"),

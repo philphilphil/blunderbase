@@ -73,6 +73,12 @@ export const queryKeys = {
    */
   collectionOverview: (): QueryKey => ['collections', 'overview'],
 
+  /**
+   * The rail's Filters fold and `⌘K`. A root of its own: only saving or forgetting one moves
+   * it (`saved_filters.changed`), and neither moves a game.
+   */
+  savedFilters: (): QueryKey => ['saved-filters'],
+
   library: (): QueryKey => ['library'],
   backupEstimate: (): QueryKey => ['library', 'backup-estimate'],
   /**

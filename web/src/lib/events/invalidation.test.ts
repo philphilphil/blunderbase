@@ -377,6 +377,11 @@ describe('invalidationsFor — collections', () => {
     expect(names(keys)).toEqual(names(moved))
   })
 
+  it('refreshes the saved filters alone when one was saved or forgotten', () => {
+    const event = parseEvent(JSON.stringify({ event: 'saved_filters.changed' }))
+    expect(names(invalidationsFor(event as AnyEvent))).toEqual(names([queryKeys.savedFilters()]))
+  })
+
   it('treats a change about several collections the same way', () => {
     const one = invalidationsFor({ event: 'collections.changed', collection_id: 3, membership: true })
     const many = invalidationsFor({

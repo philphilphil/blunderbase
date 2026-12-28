@@ -5,13 +5,13 @@ import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { SERVER_CAPABILITIES } from '@/lib/api/types'
+import { SERVER_CAPABILITIES, type StoredFilter } from '@/lib/api/types'
 import type { ConnectionStatus } from '@/lib/events/EventsProvider'
 import { pinnedCollectionHref } from '@/lib/libraryPlace'
 import { RuntimeCapabilitiesProvider } from '@/lib/runtime/RuntimeCapabilitiesProvider'
 import { ThemeProvider } from '@/lib/ui/theme'
 import { paramsFromFilters } from '@/routes/games/filters'
-import { resetSavedFilters, saveFilter } from '@/routes/games/savedFilters'
+import { SHIPPED_FILTERS, storedFilter } from '@/routes/games/savedFilters.fixtures'
 
 import { PageChromeProvider, SetPageChrome } from './PageChrome'
 import { NavDrawer, SideNav } from './SideNav'
@@ -24,6 +24,8 @@ const {
   useAppSettings,
   useCorrespondenceGames,
   useCorrespondenceStatus,
+  useStoredFilters,
+  forget,
 } = vi.hoisted(() => ({
   useCollections: vi.fn(),
   useEngines: vi.fn(),
@@ -32,6 +34,8 @@ const {
   useAppSettings: vi.fn(),
   useCorrespondenceGames: vi.fn(),
   useCorrespondenceStatus: vi.fn(),
+  useStoredFilters: vi.fn(),
+  forget: vi.fn(),
 }))
 vi.mock('@/lib/api/queries', () => ({
   useCollections,
@@ -41,6 +45,8 @@ vi.mock('@/lib/api/queries', () => ({
   useAppSettings,
   useCorrespondenceGames,
   useCorrespondenceStatus,
+  useStoredFilters,
+  useForgetFilter: () => ({ mutate: forget, isPending: false }),
 }))
 
 const { useEvents } = vi.hoisted(() => ({ useEvents: vi.fn() }))
@@ -93,6 +99,7 @@ const COLLECTIONS = [
 /** Everything the rail asks the API for, answered with "still loading". */
 function stub(status: ConnectionStatus, reconnects: number) {
   useCollections.mockReturnValue(pending)
+  useStoredFilters.mockReturnValue({ data: { filters: SHIPPED_FILTERS }, isPending: false })
   useEngines.mockReturnValue(pending)
   useGames.mockReturnValue(pending)
   useLiveState.mockReturnValue(pending)
@@ -111,6 +118,7 @@ function draw({
   demo,
   desktop,
   collections,
+  filters,
   settings,
 }: {
   status?: ConnectionStatus
@@ -120,12 +128,17 @@ function draw({
   demo?: boolean
   desktop?: boolean
   collections?: typeof COLLECTIONS
+  /** The saved filters; the two a library starts with unless a test is about others. */
+  filters?: StoredFilter[]
   /** The deployment's settings, for a test about what Settings › General › Features switches on. */
   settings?: Record<string, number | null>
 } = {}) {
   stub(status, reconnects)
   if (collections) {
     useCollections.mockReturnValue({ data: { collections }, isPending: false })
+  }
+  if (filters) {
+    useStoredFilters.mockReturnValue({ data: { filters }, isPending: false })
   }
   if (settings) {
     useAppSettings.mockReturnValue({ data: settings, isPending: false })
@@ -834,29 +847,54 @@ describe('collections', () => {
   })
 
   it('keeps a fold to four rows, More (n) to Games among them, never hiding the lit one', () => {
-    resetSavedFilters()
-    saveFilter('Wins', { outcome: 'win' })
-    saveFilter('Draws', { outcome: 'draw' })
-    saveFilter('As white', { color: 'white' })
-    try {
-      draw({ path: '/games' })
-      const fold = screen.getByText('Filters').parentElement!
-      const rows = within(fold).getAllByRole('link')
-      expect(rows).toHaveLength(4)
-      expect(rows[3]).toHaveTextContent('More (2)')
-      expect(rows[3]).toHaveAttribute('href', '/games')
-      expect(within(fold).queryByRole('link', { name: /As white/ })).not.toBeInTheDocument()
-      cleanup()
+    const filters = [
+      ...SHIPPED_FILTERS,
+      storedFilter(3, 'Wins', { outcome: 'win' }),
+      storedFilter(4, 'Draws', { outcome: 'draw' }),
+      storedFilter(5, 'As white', { color: 'white' }),
+    ]
+    draw({ path: '/games', filters })
+    const fold = screen.getByText('Filters').parentElement!
+    const rows = within(fold).getAllByRole('link')
+    expect(rows).toHaveLength(4)
+    expect(rows[3]).toHaveTextContent('More (2)')
+    expect(rows[3]).toHaveAttribute('href', '/games')
+    expect(within(fold).queryByRole('link', { name: /As white/ })).not.toBeInTheDocument()
+    cleanup()
 
-      // The fifth lit: it takes the last place before More, and the fold does not grow.
-      draw({ path: `/games?${paramsFromFilters({ color: 'white' }).toString()}` })
-      const lit = screen.getByText('Filters').parentElement!
-      expect(within(lit).getAllByRole('link')).toHaveLength(4)
-      expect(screen.getByRole('link', { name: /As white/ })).toHaveAttribute('aria-current', 'page')
-      expect(screen.getByRole('link', { name: /More \(2\)/ })).toBeInTheDocument()
-    } finally {
-      resetSavedFilters()
-    }
+    // The fifth lit: it takes the last place before More, and the fold does not grow.
+    draw({ path: `/games?${paramsFromFilters({ color: 'white' }).toString()}`, filters })
+    const lit = screen.getByText('Filters').parentElement!
+    expect(within(lit).getAllByRole('link')).toHaveLength(4)
+    expect(screen.getByRole('link', { name: /As white/ })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: /More \(2\)/ })).toBeInTheDocument()
+  })
+
+  it('lets every saved filter be forgotten, the two a library starts with included', async () => {
+    const user = userEvent.setup()
+    forget.mockClear()
+    draw({ path: '/games' })
+    const buttons = screen.getAllByRole('button', { name: /^Forget the saved filter/ })
+    expect(buttons).toHaveLength(2)
+    await user.click(screen.getByRole('button', { name: 'Forget the saved filter “Blunders”' }))
+    expect(forget).toHaveBeenCalledWith(2)
+  })
+
+  it('says there are none only once the server has said so', () => {
+    draw({ path: '/games', filters: [] })
+    expect(screen.getByText('No saved filters yet')).toBeInTheDocument()
+    cleanup()
+
+    stub('open', 0)
+    useStoredFilters.mockReturnValue(pending)
+    render(
+      <Shell>
+        <MemoryRouter initialEntries={['/games']}>
+          <SideNav />
+        </MemoryRouter>
+      </Shell>,
+    )
+    expect(screen.queryByText('No saved filters yet')).not.toBeInTheDocument()
   })
 })
 
@@ -960,58 +998,57 @@ describe('the fit at 1920×1080', () => {
    * to spare; a 900px window scrolls the middle by 83px, about two rows.
    */
   it('fits the worst case, Settings open with all five pages, without scrolling', () => {
-    resetSavedFilters()
-    for (const [label, outcome] of [
-      ['Wins', 'win'],
-      ['Draws', 'draw'],
-      ['Losses', 'loss'],
-    ] as const) {
-      saveFilter(label, { outcome })
-    }
-    try {
-      stub('open', 0)
-      useCollections.mockReturnValue({ data: { collections: COLLECTIONS }, isPending: false })
-      useGames.mockReturnValue({ data: { total: 3000, games: [] }, isPending: false })
-      useAppSettings.mockReturnValue({
-        data: { correspondence_enabled: 1, assistant_enabled: 1, repertoire_enabled: 1 },
-        isPending: false,
-      })
-      useCorrespondenceGames.mockReturnValue({
-        data: { games: [], counts: { ongoing: 3, finished: 0, your_move: 2 } },
-        isPending: false,
-      })
-      useCorrespondenceStatus.mockReturnValue({
-        data: { slots: 2, in_use: 1, queued: 0, paused: 0, parked: [], hosts: [], engines: [] },
-        isPending: false,
-      })
-      useEngines.mockReturnValue({
-        data: [
-          { id: 1, name: 'Stockfish 17', label: 'Stockfish 17', enabled: true },
-          { id: 2, name: 'maia3', label: 'Maia', enabled: true },
+    stub('open', 0)
+    useStoredFilters.mockReturnValue({
+      data: {
+        filters: [
+          ...SHIPPED_FILTERS,
+          storedFilter(3, 'Wins', { outcome: 'win' }),
+          storedFilter(4, 'Draws', { outcome: 'draw' }),
+          storedFilter(5, 'Losses', { outcome: 'loss' }),
         ],
-        isPending: false,
-      })
-      render(
-        <Shell>
-          <MemoryRouter initialEntries={['/settings/engines']}>
-            <SideNav />
-          </MemoryRouter>
-        </Shell>,
-      )
-      const nav = screen.getByRole('navigation', { name: 'Sections' })
-      const pages = within(nav)
-        .getAllByRole('link')
-        .filter((link) => link.closest('.ml-3') && link.getAttribute('href')?.startsWith('/settings/'))
-      expect(pages).toHaveLength(5)
-      expect(within(nav).getAllByRole('link', { name: /League|Club/ })).toHaveLength(2)
-      expect(screen.getByText('1/2')).toBeInTheDocument()
-      const height = railHeight(nav)
-      expect(height).toBeLessThanOrEqual(1080)
-      // What the comment above reports, so the two cannot drift apart unnoticed.
-      expect(height).toBe(983)
-    } finally {
-      resetSavedFilters()
-    }
+      },
+      isPending: false,
+    })
+    useCollections.mockReturnValue({ data: { collections: COLLECTIONS }, isPending: false })
+    useGames.mockReturnValue({ data: { total: 3000, games: [] }, isPending: false })
+    useAppSettings.mockReturnValue({
+      data: { correspondence_enabled: 1, assistant_enabled: 1, repertoire_enabled: 1 },
+      isPending: false,
+    })
+    useCorrespondenceGames.mockReturnValue({
+      data: { games: [], counts: { ongoing: 3, finished: 0, your_move: 2 } },
+      isPending: false,
+    })
+    useCorrespondenceStatus.mockReturnValue({
+      data: { slots: 2, in_use: 1, queued: 0, paused: 0, parked: [], hosts: [], engines: [] },
+      isPending: false,
+    })
+    useEngines.mockReturnValue({
+      data: [
+        { id: 1, name: 'Stockfish 17', label: 'Stockfish 17', enabled: true },
+        { id: 2, name: 'maia3', label: 'Maia', enabled: true },
+      ],
+      isPending: false,
+    })
+    render(
+      <Shell>
+        <MemoryRouter initialEntries={['/settings/engines']}>
+          <SideNav />
+        </MemoryRouter>
+      </Shell>,
+    )
+    const nav = screen.getByRole('navigation', { name: 'Sections' })
+    const pages = within(nav)
+      .getAllByRole('link')
+      .filter((link) => link.closest('.ml-3') && link.getAttribute('href')?.startsWith('/settings/'))
+    expect(pages).toHaveLength(5)
+    expect(within(nav).getAllByRole('link', { name: /League|Club/ })).toHaveLength(2)
+    expect(screen.getByText('1/2')).toBeInTheDocument()
+    const height = railHeight(nav)
+    expect(height).toBeLessThanOrEqual(1080)
+    // What the comment above reports, so the two cannot drift apart unnoticed.
+    expect(height).toBe(983)
   })
 
   it('lets only the middle scroll, between a fixed brand row and foot', () => {

@@ -47,6 +47,7 @@ export const EVENT_NAMES = [
   'correspondence.snapshot',
   'lichess.connection',
   'collections.changed',
+  'saved_filters.changed',
 ] as const
 
 export type EventName = (typeof EVENT_NAMES)[number]
@@ -240,6 +241,11 @@ export interface CollectionsChangedEvent {
   membership?: boolean
 }
 
+/** A filter saved or forgotten, in any tab. The list is short, so the frame only says so. */
+export interface SavedFiltersChangedEvent {
+  event: 'saved_filters.changed'
+}
+
 /**
  * The Lichess connection changed. With `stream`, it is only the live import reporting its
  * own state; without, somebody connected or disconnected.
@@ -411,6 +417,7 @@ export type BlunderbaseEvent =
   | CorrespondenceSearchEvent
   | CorrespondenceSnapshotEvent
   | CollectionsChangedEvent
+  | SavedFiltersChangedEvent
 
 /** A frame carrying an event name we do not model yet. */
 export interface UnknownEvent {

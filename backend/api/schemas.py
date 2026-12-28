@@ -2973,3 +2973,26 @@ class CollectionGamesAdded(BaseModel):
 class CollectionGamesRemoved(BaseModel):
     removed: int
     collection: CollectionResponse
+
+
+# --- saved filters --------------------------------------------------------
+
+
+class SavedFilterResponse(Row):
+    """One named cut. `filters` carries only the keys it narrows by."""
+
+    id: int
+    name: str
+    filters: dict[str, Any]
+    created_at: datetime
+
+
+class SavedFilterList(BaseModel):
+    filters: list[SavedFilterResponse]
+
+
+class SavedFilterCreate(Input):
+    """`POST /saved-filters`. The service says which keys and values `filters` may hold."""
+
+    name: str = Field(max_length=200)
+    filters: dict[str, Any]

@@ -26,7 +26,7 @@ import { useCollections } from '@/lib/api/queries'
 import type { Collection } from '@/lib/api/types'
 import { paramsFromFilters } from '@/routes/games/filters'
 import { showsCut } from '@/routes/games/libraryLinks'
-import { filterLabel, useSavedFilters, type SavedFilter } from '@/routes/games/savedFilters'
+import { useSavedFilters, type SavedFilter } from '@/routes/games/savedFilters'
 
 /** The address a pinned collection opens: its games, everyone's, as the Collections page does. */
 export function pinnedCollectionHref(id: number): string {
@@ -113,17 +113,20 @@ export function libraryPlace(
     return {
       kind: 'cut',
       cut,
-      crumbs: [{ label: games, to: '/games' }, { label: filterLabel(i18n, cut) }],
+      crumbs: [{ label: games, to: '/games' }, { label: cut.name }],
     }
   }
   if (narrowsNothing(search)) return { kind: 'all', crumbs: [{ label: games }] }
   return { kind: 'filtered', crumbs: [{ label: i18n._(NAMES.filtered) }] }
 }
 
+/** Until the saved filters arrive, a cut reads as "Games (filtered)", which it is. */
+const NONE: readonly SavedFilter[] = []
+
 /** `libraryPlace` for the address `search`, with the saved cuts and collection names it needs. */
 export function useLibraryPlace(search: string): LibraryPlace {
   const { i18n } = useLingui()
-  const saved = useSavedFilters()
+  const saved = useSavedFilters() ?? NONE
   const collections = useCollections().data?.collections
   return useMemo(
     () => libraryPlace(search, { i18n, saved, collections }),

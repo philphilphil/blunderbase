@@ -63,7 +63,7 @@ import { paramsFromFilters } from '@/routes/games/filters'
 import { formatGameDate, formatResult, outcomeTone } from '@/routes/games/format'
 import { placeFor } from '@/lib/ui/lastPlace'
 import { carrySort } from '@/routes/games/libraryLinks'
-import { filterLabel, useSavedFilters } from '@/routes/games/savedFilters'
+import { useSavedFilters, type SavedFilter } from '@/routes/games/savedFilters'
 import { noteHref, oneLine } from '@/routes/notes/presentation'
 
 import { pageKeyHint } from './pageKeys'
@@ -272,7 +272,7 @@ function matches(query: string, ...fields: (string | undefined)[]): boolean {
 function pageItems(
   i18n: I18n,
   query: string,
-  saved: ReturnType<typeof useSavedFilters>,
+  saved: readonly SavedFilter[],
   capabilities: RuntimeCapabilities,
   features: Features,
   collections: readonly Collection[] = [],
@@ -303,14 +303,11 @@ function pageItems(
 
   const savedLabel = i18n._(SAVED_FILTER)
   for (const filter of saved) {
-    // The shipped cuts are named by the catalog, so they are searched by that name too —
-    // typing the English one in a German UI should not find a row that reads differently.
-    const name = filterLabel(i18n, filter)
-    if (!matches(query, name, savedLabel)) continue
+    if (!matches(query, filter.name, savedLabel)) continue
     items.push({
       id: `filter:${filter.id}`,
       group: 'Pages',
-      label: name,
+      label: filter.name,
       hint: savedLabel,
       icon: Signpost,
       to: `/games?${paramsFromFilters(filter.filters).toString()}`,
@@ -487,7 +484,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
   const answered = search.data
 
   const items = useMemo(() => {
-    const pages = pageItems(i18n, needle, saved, capabilities, features, collections)
+    const pages = pageItems(i18n, needle, saved ?? [], capabilities, features, collections)
     if (needle.length < MIN_QUERY || !answered) return pages
     return [
       ...pages,

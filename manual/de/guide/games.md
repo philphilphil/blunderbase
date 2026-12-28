@@ -1,7 +1,7 @@
 # Partien
 
 Die Titelleiste sagt, welche Liste du gerade liest: **Partien** für die ganze Bibliothek,
-**Partien › Niederlagen mit Schwarz** für einen deiner gespeicherten Filter,
+**Partien › Losses as black** für einen deiner gespeicherten Filter,
 **Sammlungen › Liga 2026** für eine Sammlung, die in der Seitenleiste angeheftet ist, und
 **Partien (gefiltert)** für jeden anderen Filter. **Partien importieren** am rechten Ende
 führt zu [Bibliothek › Importieren](library.md).
@@ -62,12 +62,18 @@ hinein; **Esc** holt ihn wieder heraus, die Suche bleibt stehen.
 
 **Filter speichern …** neben dem Suchfeld gibt dem aktuellen Filter einen Namen und hängt
 ihn in der Seitenleiste unter **Partien** ein, mit der Trefferzahl daneben. Solange kein
-Filter gesetzt ist, bleibt die Schaltfläche grau: Es gibt noch nichts zu speichern. Zwei
-sind vorgegeben:
-**Niederlagen mit Schwarz** und **Grobe Patzer**. Fährst du über
-einen selbst gespeicherten, erscheint das Kreuz zum Entfernen. Wählst du einen aus, dort
-oder über `⌘K`, bleibt die Tabelle so sortiert, wie sie war, und der Eintrag bleibt
-hervorgehoben, egal wie du sortierst oder blätterst.
+Filter gesetzt ist, bleibt die Schaltfläche grau: Es gibt noch nichts zu speichern. Eine
+neue Bibliothek beginnt mit zweien, **Losses as black** (Niederlagen mit Schwarz) und
+**Blunders** (grobe Patzer); ihre Namen sind in jeder Sprache englisch. Fährst du über einen
+gespeicherten Filter, erscheint das Kreuz zum Entfernen. Auch diese beiden kannst du
+entfernen, und sie kommen nicht wieder. Wählst du einen aus, dort oder über `⌘K`, bleibt die
+Tabelle so sortiert, wie sie war, und der Eintrag bleibt hervorgehoben, egal wie du
+sortierst oder blätterst.
+
+Gespeicherte Filter liegen in deiner Bibliothek. Sie sind deshalb auf jedem Gerät dieselben
+und in einer Datenbanksicherung enthalten. Filter, die eine ältere Version in deinem Browser
+abgelegt hat, ziehen von selbst um, sobald du Blunderbase dort das erste Mal öffnest. In der
+öffentlichen Demo lassen sich keine speichern.
 
 ## Spalten auswählen und anordnen { #choose-and-arrange-the-columns }
 

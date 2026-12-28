@@ -28,7 +28,7 @@ import { Button } from '@/components/ui/button'
 import { CollectionSwatch } from '@/components/collections/CollectionChip'
 import { Input, SearchInput } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
-import { useCollections } from '@/lib/api/queries'
+import { useCollections, useSaveFilter } from '@/lib/api/queries'
 import type { Collection, Color, Whose } from '@/lib/api/types'
 import { collectionPath, ruleFromFilters } from '@/lib/collections'
 import { presetOf, presetStart } from '@/lib/days'
@@ -48,7 +48,7 @@ import {
   type LibraryFilters,
 } from '../filters'
 import { formatCount, OUTCOME_LABELS, SOURCE_LABELS } from '../format'
-import { MAX_LABEL_LENGTH, saveFilter, suggestLabel } from '../savedFilters'
+import { MAX_LABEL_LENGTH, suggestLabel } from '../savedFilters'
 import { useCollectionNames } from '../useCollectionNames'
 import { CollectionDialog } from './CollectionDialog'
 import { ColumnsMenu } from './ColumnsMenu'
@@ -286,6 +286,9 @@ function WhoseToggle({ value, onChange }: { value: Whose; onChange: (whose: Whos
  * "…" rather than the accent text it was (accent text is a link). Nothing to save is not an
  * error: with no filter set there is no cut, so the button takes the one disabled look (no
  * face) and its title says why, rather than pretending or vanishing.
+ *
+ * The box closes once the server has the filter. A save that fails leaves it open with the
+ * reason under the name, which is still there to send again.
  */
 function SaveFilter({
   filters,
@@ -316,8 +319,11 @@ function SaveFilter({
     }
   }, [open])
 
+  const save = useSaveFilter({ onSuccess: () => setOpen(false) })
+  const ready = active && label.trim() !== '' && !save.isPending
+
   function commit() {
-    if (saveFilter(label, filters)) setOpen(false)
+    if (ready) save.mutate({ name: label.trim(), filters: { ...prune(filters) } })
   }
 
   return (
@@ -336,6 +342,7 @@ function SaveFilter({
         }
         onClick={() => {
           setLabel(suggestLabel(filters, collectionName))
+          save.reset()
           setOpen((current) => !current)
         }}
         className="aria-expanded:bg-raised aria-expanded:shadow-none"
@@ -361,7 +368,12 @@ function SaveFilter({
               if (event.key === 'Enter') commit()
             }}
           />
-          <Button type="button" size="sm" disabled={label.trim() === ''} onClick={commit}>
+          {save.error ? (
+            <p role="alert" className="text-label text-blunder">
+              {save.error.message}
+            </p>
+          ) : null}
+          <Button type="button" size="sm" disabled={!ready} onClick={commit}>
             <Trans context="button">Save</Trans>
           </Button>
         </div>

@@ -58,10 +58,14 @@ on the screen; **Esc** takes the cursor back out and leaves the search as it is.
 
 **Save filter…**, beside the search field, names the current filter and puts it in the
 rail under **Games**, with its count beside it. It stays greyed out until a filter is set,
-since there is nothing to save yet. Two come with the app: **Losses as black** and
-**Blunders**. Hovering one
-you saved shows the × that forgets it. Picking one, there or from `⌘K`, keeps the order
-you had the table in, and it stays highlighted however you sort or page it.
+since there is nothing to save yet. A new library starts with two, **Losses as black** and
+**Blunders**. Hovering a saved filter shows the × that forgets it; those two can go as well,
+and they do not come back. Picking one, there or from `⌘K`, keeps the order you had the
+table in, and it stays highlighted however you sort or page it.
+
+Saved filters are stored with your library, so they are the same on every device and part of
+a database backup. Filters an older version kept in your browser are moved over by themselves
+the first time you open Blunderbase there. The public demo saves none.
 
 ## Choose and arrange the columns
 

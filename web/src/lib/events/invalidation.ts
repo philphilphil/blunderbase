@@ -164,6 +164,9 @@ export function invalidationsFor(event: AnyEvent): QueryKey[] {
         ? [queryKeys.collections()]
         : [queryKeys.collections(), queryKeys.games(), queryKeys.stats(), queryKeys.explorer()]
 
+    case 'saved_filters.changed':
+      return [queryKeys.savedFilters()]
+
     // Carried whole on the socket, and a keepalive is not news. `stream.snapshot` arrives
     // twice a second per open board — refetching on it would be a refetch loop, and
     // `correspondence.snapshot` is the same thing over a search that runs for days. Both

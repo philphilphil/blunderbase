@@ -26,6 +26,7 @@ import { featureOn } from './appSettings'
 import { ApiError, type Download } from './client'
 import * as api from './endpoints'
 import { queryKeys } from './keys'
+import { READ_ONLY } from './readOnly'
 import { DEFAULT_MAIA_TARGET_ELO, SERVER_CAPABILITIES } from './types'
 import type {
   AnalysisRequest,
@@ -74,6 +75,8 @@ import type {
   RepertoireMoveUpdate,
   RunnerCreate,
   RunnerUpdate,
+  StoredFilter,
+  StoredFilterCreate,
   SampleRequest,
   Source,
   TourState,
@@ -583,6 +586,49 @@ export function useDeleteGames(
       }
       options?.onSuccess?.(...args)
     },
+  })
+}
+
+// --- saved filters --------------------------------------------------------
+
+/** The saved filters as the server stores them; screens read `useSavedFilters` instead. */
+export function useStoredFilters(options?: Options<Awaited<ReturnType<typeof api.listSavedFilters>>>) {
+  return useQuery({
+    queryKey: queryKeys.savedFilters(),
+    queryFn: api.listSavedFilters,
+    ...options,
+  })
+}
+
+/**
+ * Save a cut, and forget one. The tab that wrote refetches the list itself rather than
+ * waiting for the socket, which may be down; the echo asks once more, for a handful of rows.
+ */
+export function useSaveFilter(options?: UseMutationOptions<StoredFilter, Error, StoredFilterCreate>) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: StoredFilterCreate) => api.saveFilter(body),
+    ...options,
+    onSuccess: (...args) => {
+      void client.invalidateQueries({ queryKey: queryKeys.savedFilters() })
+      options?.onSuccess?.(...args)
+    },
+  })
+}
+
+export function useForgetFilter() {
+  const client = useQueryClient()
+  const { t } = useLingui()
+  return useMutation({
+    mutationFn: (id: number) => api.forgetFilter(id),
+    onError: (error) => {
+      // Already gone, forgotten in another tab: the refetch below takes the row away. And
+      // the shell says why the demo refuses (`lib/api/readOnly.ts`).
+      if (error instanceof ApiError && (error.status === 404 || error.error === READ_ONLY)) return
+      // The rail has no place for a red line, so this one is a toast.
+      toast.error(t`Could not forget the filter`)
+    },
+    onSettled: () => void client.invalidateQueries({ queryKey: queryKeys.savedFilters() }),
   })
 }
 

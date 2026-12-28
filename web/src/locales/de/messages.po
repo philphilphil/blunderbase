@@ -1758,6 +1758,10 @@ msgstr "Ein anderes Analysebrett hat diese Stellung übernommen."
 msgid "Could not save the columns"
 msgstr "Die Spalten konnten nicht gespeichert werden"
 
+#: src/lib/api/queries.ts
+msgid "Could not forget the filter"
+msgstr "Der Filter konnte nicht entfernt werden"
+
 #: src/lib/board/linePreview.ts
 msgid "after {at}"
 msgstr "nach {at}"
@@ -7023,7 +7027,6 @@ msgid "All"
 msgstr "Alle"
 
 #: src/routes/game/components/RetryBar.tsx
-#: src/routes/games/savedFilters.ts
 #: src/routes/stats/BlundersPage.tsx
 msgid "Blunders"
 msgstr "Grobe Patzer"
@@ -8017,10 +8020,6 @@ msgstr "Niederlage"
 #: src/routes/games/format.ts
 msgid "Draw"
 msgstr "Remis"
-
-#: src/routes/games/savedFilters.ts
-msgid "Losses as black"
-msgstr "Niederlagen mit Schwarz"
 
 #: src/routes/import/AccountCard.tsx
 msgid "Walks the NDJSON archive from the last cursor. The first sync of a long account takes minutes."
