@@ -111,6 +111,11 @@ def build_adapter(spec: EngineSpec) -> Adapter:
     return StockfishAdapter(spec.path, options=spec.option_dict)
 
 
+def _quit(adapter: Adapter) -> None:
+    with contextlib.suppress(Exception):
+        adapter.close()
+
+
 class _Slot:
     """One warm process, or none. Serializes its own users and times itself out."""
 
@@ -129,6 +134,10 @@ class _Slot:
         # Not reentrant: one UCI process serves one caller at a time.
         self._lock = asyncio.Lock()
         self._engine: Adapter | None = None
+        # A process on its way up. It belongs to the slot rather than to the caller that
+        # asked for it — see `_start`.
+        self._starting: asyncio.Task[Adapter] | None = None
+        self._retired = False
         self._stopping = False
         self._detached = False
         self._last_used = clock()
@@ -139,7 +148,7 @@ class _Slot:
 
     @property
     def busy(self) -> bool:
-        return self._lock.locked()
+        return self._lock.locked() or self._starting is not None
 
     @property
     def detached(self) -> bool:
@@ -162,11 +171,11 @@ class _Slot:
     @asynccontextmanager
     async def acquire(self) -> AsyncIterator[Adapter]:
         async with self._lock:
-            if self._engine is None:
-                # Starting a process is blocking, and Maia's weights take seconds.
-                self._engine = await asyncio.to_thread(self._factory, self.spec)
+            engine = self._engine
+            if engine is None:
+                engine = await self._start()
             try:
-                yield self._engine
+                yield engine
             except BaseException:
                 # A call that raised may have left a dead process behind, and the reaper
                 # cannot collect one the next caller keeps touching. Drop it now so the
@@ -174,6 +183,34 @@ class _Slot:
                 await self._shutdown()
                 raise
             self._last_used = self._clock()
+
+    async def _start(self) -> Adapter:
+        """Start the process, or wait for the one an earlier caller left starting.
+
+        Starting is blocking — Maia's weights take seconds — so it happens on a thread, and
+        no cancellation reaches a thread. A caller that gives up meanwhile (a board closed
+        before its engine was up) must therefore not take the start down with it: the
+        process would come up with nobody holding it, and nothing would ever end it.
+        `asyncio.wait` leaves the start running, `_adopt` puts what it brings up on this
+        slot, and from there the next caller or the reaper has it.
+        """
+        if self._starting is None:
+            self._starting = asyncio.create_task(asyncio.to_thread(self._factory, self.spec))
+            self._starting.add_done_callback(self._adopt)
+        start = self._starting
+        await asyncio.wait({start})
+        return start.result()
+
+    def _adopt(self, start: asyncio.Task[Adapter]) -> None:
+        self._starting = None
+        if start.cancelled() or start.exception() is not None:
+            return
+        if self._retired:
+            # The pool closed without waiting any longer for this one.
+            asyncio.get_running_loop().run_in_executor(None, _quit, start.result())
+            return
+        self._engine = start.result()
+        self._last_used = self._clock()
 
     async def reap(self) -> bool:
         """Shut the process down if it is idle and unused. In-use slots are left alone."""
@@ -195,6 +232,9 @@ class _Slot:
             # An engine that will not finish must not hold up the server's shutdown.
             pass
         try:
+            if self._starting is not None:
+                await asyncio.wait({self._starting}, timeout=timeout)
+            self._retired = True
             await self._shutdown()
         finally:
             if acquired:

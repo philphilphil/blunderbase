@@ -613,6 +613,65 @@ async def test_a_cancelled_call_does_not_leave_a_searching_engine_behind() -> No
     await pool.close()
 
 
+async def abandon_start(pool: EnginePool, entered: threading.Event) -> None:
+    """Ask for an engine and give up while its process is still coming up."""
+
+    async def work() -> None:
+        async with pool.acquire(STOCKFISH):
+            raise AssertionError("the caller was gone before the engine was up")
+
+    task = asyncio.create_task(work())
+    assert await asyncio.to_thread(entered.wait, 5)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
+def held_start(log: list[str]) -> tuple[EnginePool, threading.Event, threading.Event, Clock]:
+    entered, let_go, clock = threading.Event(), threading.Event(), Clock()
+
+    def factory(spec: EngineSpec) -> FakeAdapter:
+        entered.set()
+        assert let_go.wait(5)
+        return FakeAdapter(spec, log)
+
+    pool = EnginePool(factory=factory, reap_interval=0, clock=clock)  # type: ignore[arg-type]
+    return pool, entered, let_go, clock
+
+
+async def test_giving_up_during_a_start_leaves_the_process_to_the_next_caller() -> None:
+    """A board opened and closed over and over must not cost a process each time."""
+    log: list[str] = []
+    pool, entered, let_go, clock = held_start(log)
+
+    for _ in range(3):
+        await abandon_start(pool, entered)
+    await pool.reap_idle()
+    assert log == []
+    let_go.set()
+    async with pool.acquire(STOCKFISH):
+        pass
+
+    assert log == ["start:Stockfish"]
+    clock.advance(IDLE_SECONDS)
+    assert await pool.reap_idle() == [STOCKFISH.key]
+    assert log == ["start:Stockfish", "close:Stockfish"]
+    await pool.close()
+
+
+async def test_closing_the_pool_ends_a_process_nobody_waited_for() -> None:
+    log: list[str] = []
+    pool, entered, let_go, _clock = held_start(log)
+    await abandon_start(pool, entered)
+
+    closing = asyncio.create_task(pool.close())
+    await asyncio.sleep(0)
+    let_go.set()
+    await closing
+
+    assert log == ["start:Stockfish", "close:Stockfish"]
+
+
 # --- idle reaping and shutdown -------------------------------------------
 
 
