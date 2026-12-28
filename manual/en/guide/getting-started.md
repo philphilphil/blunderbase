@@ -52,6 +52,21 @@ On a phone the rail is behind the ☰ and slides in with the same contents. A pa
 a list, such as a game, shows `‹ Games` instead of the ☰ to take you back. The page's
 buttons move to a row under the bar.
 
+## Install it as an app
+
+Blunderbase can sit on your home screen or in your dock and open in a window of its own,
+without the browser's bars. It is the same app on the same server, so it needs the
+connection it always needed.
+
+- **iPhone and iPad** (Safari): **Share › Add to Home Screen**.
+- **Android** (Chrome): **⋮ › Add to home screen › Install**.
+- **Computer** (Chrome or Edge): the install icon at the right end of the address bar.
+
+Chrome and Edge offer it only over HTTPS, or on the machine Blunderbase runs on
+([Deploy behind a reverse proxy](../operate/deploy.md)). On an iPhone or iPad the installed
+app does not share Safari's sign-in, so you sign in once more there. For an app that brings
+its own server, see [the desktop application](../operate/install.md#the-desktop-application).
+
 ## Register your engines
 
 On its first start Blunderbase looks for Stockfish on this machine and, when it finds one,
