@@ -12,6 +12,7 @@ work, and leaving it running would only make the tests slower to read.
 
 from __future__ import annotations
 
+import asyncio
 import threading
 import time
 from collections.abc import Iterator
@@ -643,6 +644,31 @@ def test_the_sweep_takes_a_silent_run_back_and_tells_the_runner_so(
     assert redispatched["attempt_token"] != frame["attempt_token"]
 
 
+def test_a_run_the_sweep_took_is_cancelled_before_it_is_handed_out_again(
+    api: TestClient, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """However late the cancel is: a dispatch that overtook it would leave the runner
+    searching the old attempt with nobody ever telling it to stop."""
+    _runner_id, token = register(settings)
+    game_id = seed_game(api)
+    gateway = api.app.state.gateway
+    release = gateway._release
+
+    async def late(*args: Any) -> None:
+        await asyncio.sleep(3 * runner_gateway.PUMP_FLOOR_SECONDS)
+        await release(*args)
+
+    monkeypatch.setattr(gateway, "_release", late)
+    with connect(api, token) as runner:
+        run_id = enqueue(api, game_id, runner.engine_ids["sf-remote"])
+        dispatch_for(runner)
+        go_stale(settings, run_id)
+        api.portal.call(gateway.sweep)
+        order = [runner.recv()["type"], runner.recv()["type"]]
+
+    assert order == [protocol.RUN_CANCEL, protocol.RUN_DISPATCH]
+
+
 def test_a_result_for_a_run_the_sweep_took_away_is_dropped(
     api: TestClient, settings: Settings
 ) -> None:
@@ -673,9 +699,9 @@ def test_a_result_for_a_run_the_sweep_took_away_is_dropped(
 def test_a_sweep_does_not_cancel_the_attempt_that_replaced_the_one_it_collected(
     api: TestClient, settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Requeueing wakes the pump, which can have handed the run straight back out — to this
-    same runner — before the release loop runs. A `run_cancel` names a run and not an
-    attempt, so sending one now would stop the search that is actually under way."""
+    """The sweep keeps the pump off a link until its cancels are out. Should the run be back
+    on it all the same, a `run_cancel` names a run and not an attempt, so sending one now
+    would stop the search that is actually under way."""
     # One slot, and it is held: the gateway's own pump has no room to race the re-claim
     # staged below, so this is a test about the ordering rather than about which claim won.
     runner_id, token = register(settings, slots=1)

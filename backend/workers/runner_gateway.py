@@ -886,21 +886,30 @@ class RunnerGateway:
                 logger.exception("the stale-run sweep failed")
 
     async def sweep(self) -> list[int]:
-        """Collect what a vanished runner left `running`, then look for work to give out."""
-        # Read before the sweep rather than after it: requeueing emits `analysis.queued`,
-        # which wakes the pump, which can have handed the very same run back out under a
-        # new attempt by the time the loop below runs. What that loop has to cancel is the
-        # attempt the sweep collected, and this is the only moment it can be named.
-        held = {
-            run.run_id: (state, run.attempt_token)
-            for state in list(self._states.values())
-            for run in state.runs.values()
-        }
-        stale = await self._db(self._requeue_stale)
-        for run_id in stale:
-            collected = held.get(run_id)
-            if collected is not None:
-                await self._release(collected[0], run_id, CANCEL_REQUEUED, collected[1])
+        """Collect what a vanished runner left `running`, then look for work to give out.
+
+        Requeueing emits `analysis.queued`, which wakes the pump, and the pump would hand the
+        very same run back to the same runner under a new attempt before the loop below had
+        told it to drop the old one. Then there is nothing left to cancel by — a `run_cancel`
+        names a run, not an attempt — and the runner goes on searching both. So no link that
+        holds a run is dispatched to until its cancels are out: a round takes `state.lock`.
+        """
+        async with contextlib.AsyncExitStack() as locks:
+            holding = [state for state in self._states.values() if state.runs]
+            for state in holding:
+                await locks.enter_async_context(state.lock)
+            # Read before the sweep: what has to be cancelled is the attempt it collects, and
+            # this is the only moment that one can be named.
+            held = {
+                run.run_id: (state, run.attempt_token)
+                for state in holding
+                for run in state.runs.values()
+            }
+            stale = await self._db(self._requeue_stale)
+            for run_id in stale:
+                collected = held.get(run_id)
+                if collected is not None:
+                    await self._release(collected[0], run_id, CANCEL_REQUEUED, collected[1])
         await self._pump_all()
         return stale
 

@@ -393,6 +393,10 @@ def test_a_runner_that_is_away_keeps_its_backlog_off_this_host(
 
     with connect(api, token) as runner:
         engine_id = runner.engine_ids["sf-remote"]
+    # The socket is closed here before the server has written down that it is.
+    deadline = time.monotonic() + SETTLE_SECONDS
+    while runner_row(api, runner_id)["connected"] and time.monotonic() < deadline:
+        time.sleep(0.02)
     enqueue(api, game_id, engine_id)
 
     with get_sessionmaker(settings)() as session:
