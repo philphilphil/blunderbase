@@ -1626,6 +1626,12 @@ class LineCreate(Input):
     moves: list[str] = Field(min_length=1)
 
 
+class LineShorten(Input):
+    """How many of a kept line's moves stay."""
+
+    length: int = Field(ge=1)
+
+
 class NoteShape(Input):
     """An arrow drawn on a note's board, or a circle where `dest` is null."""
 
