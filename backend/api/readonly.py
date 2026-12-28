@@ -27,6 +27,11 @@ the first byte goes out, and a PGN export renders every game; both are seconds o
 hundreds of megabytes per request, to anyone, unauthenticated, and a loop of them is the
 cheapest way to take the demo — and the host it shares — down. Nothing in the demo needs
 them: its data is synthetic and the person who wants a copy runs `blunderbase demo create`.
+
+That second list is compared with the path as text, so the text must mean the same here as
+it does to the router. It does not when it ends in a newline: a route's pattern ends in `$`,
+which in Python also matches before a final newline. No route has a control character in it,
+so a path that carries one is answered 404 here and never compared at all.
 """
 
 from __future__ import annotations
@@ -58,6 +63,11 @@ def _under(path: str, prefixes: tuple[str, ...]) -> bool:
     return any(path == prefix or path.startswith(f"{prefix}/") for prefix in prefixes)
 
 
+def malformed(path: str) -> bool:
+    """Whether this path holds a control character — see the module docstring."""
+    return any(ord(character) < 0x20 or ord(character) == 0x7F for character in path)
+
+
 def exempt(path: str) -> bool:
     """Whether this path is one of the few POSTs the demo answers."""
     return path in EXEMPT_EXACT or _under(path, EXEMPT_PREFIXES)
@@ -77,6 +87,9 @@ class ReadOnlyGuard:
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http":
             path = scope["path"]
+            if malformed(path):
+                await error_response(404, "not_found", "Not Found")(scope, receive, send)
+                return
             if scope["method"] not in SAFE_METHODS and not exempt(path):
                 await error_response(403, READ_ONLY, DETAIL)(scope, receive, send)
                 return
