@@ -5,6 +5,11 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
+      What makes the app installable. Fetched with credentials because a browser asks for a
+      manifest without them otherwise, and a proxy with a login of its own would refuse it.
+    -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+    <!--
       `viewport-fit=cover` lets the app paint under an iPhone's notch and home indicator
       when it is installed to the home screen; the chrome puts the space back with
       `env(safe-area-inset-*)` padding, so nothing lands under either.

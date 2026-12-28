@@ -7,7 +7,7 @@
  * The fixed sizes are for a window someone wants more rows in than it can show at once.
  *
  * The choice is a preference rather than part of the query, so it lives in `localStorage`
- * beside the saved filters instead of in the URL: a link to a filtered library is about
+ * instead of in the URL: a link to a filtered library is about
  * the filter, and it should open at whatever size the person following it reads at.
  */
 export const PAGE_SIZE_KEY = 'blunderbase.gamesPageSize'

@@ -726,11 +726,19 @@ def test_the_page_loads_without_a_cookie_so_it_can_show_the_login_screen(
     (settings.web_dist / "assets").mkdir(parents=True)
     (settings.web_dist / "index.html").write_text(INDEX)
     (settings.web_dist / "assets" / "app-1234.js").write_text("console.log('blunderbase')")
+    (settings.web_dist / "manifest.webmanifest").write_text('{"name": "Blunderbase"}')
+    (settings.web_dist / "icon-192.png").write_bytes(b"\x89PNG")
     settings.analysis_workers = False
 
     with running_app(create_app(settings), password=None) as client:
         assert client.get("/").text == INDEX
         assert client.get("/assets/app-1234.js").status_code == 200
+        # What a browser reads to install the app, which it may do from the login screen.
+        manifest = client.get("/manifest.webmanifest")
+        assert manifest.status_code == 200
+        assert manifest.headers["content-type"].startswith("application/manifest+json")
+        icon = client.get("/icon-192.png")
+        assert (icon.status_code, icon.headers["content-type"]) == (200, "image/png")
         # A client-side route reached by a reload is still the page's.
         assert client.get("/games/7").text == INDEX
         # And the data behind it is still not.

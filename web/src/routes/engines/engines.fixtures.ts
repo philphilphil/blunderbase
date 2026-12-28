@@ -21,7 +21,7 @@ import type {
 } from '@/lib/api/types'
 
 /** jsdom in this setup exposes no `localStorage`, so the tests bring their own (see
- *  `games/savedFilters.test.ts`). */
+ *  `games/savedFilterHandover.test.ts`). */
 export function memoryStorage(): Storage {
   const map = new Map<string, string>()
   return {

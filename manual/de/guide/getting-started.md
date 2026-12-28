@@ -58,6 +58,22 @@ herein. Eine Seite, die du aus einer Liste geöffnet hast, etwa eine Partie, zei
 des ☰ ein `‹ Partien`, das dich zurückbringt. Die Knöpfe der Seite stehen dort in einer
 eigenen Zeile unter der Leiste.
 
+## Als App installieren { #install-it-as-an-app }
+
+Du kannst Blunderbase auf den Startbildschirm oder ins Dock legen. Es öffnet sich dann in
+einem eigenen Fenster ohne die Leisten des Browsers. Es bleibt dieselbe App auf demselben
+Server und braucht deshalb weiterhin die Verbindung dorthin.
+
+- **iPhone und iPad** (Safari): **Teilen › Zum Home-Bildschirm**.
+- **Android** (Chrome): **⋮ › Zum Startbildschirm hinzufügen › Installieren**.
+- **Computer** (Chrome oder Edge): das Installieren-Symbol am rechten Ende der Adressleiste.
+
+Chrome und Edge bieten das nur über HTTPS an oder auf dem Rechner, auf dem Blunderbase läuft
+([Hinter einem Reverse Proxy betreiben](../operate/deploy.md)). Auf iPhone und iPad übernimmt
+die installierte App die Anmeldung aus Safari nicht, dort meldest du dich also noch einmal
+an. Eine App, die ihren eigenen Server mitbringt, ist die
+[Desktop-App](../operate/install.md#the-desktop-application).
+
 ## Engines einrichten { #register-your-engines }
 
 Beim ersten Start sucht Blunderbase auf diesem Rechner nach Stockfish und trägt es, wenn es

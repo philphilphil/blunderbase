@@ -818,6 +818,26 @@ export interface CollectionCreate {
   game_ids?: number[]
 }
 
+/**
+ * `GET /saved-filters` rows. `filters` is the library's vocabulary as the page's address
+ * spells it; `routes/games/savedFilters.ts` reads it into `LibraryFilters`.
+ */
+export interface StoredFilter extends Extra {
+  id: number
+  name: string
+  filters: Record<string, unknown>
+  created_at: string
+}
+
+export interface StoredFilterList {
+  filters: StoredFilter[]
+}
+
+export interface StoredFilterCreate {
+  name: string
+  filters: Record<string, unknown>
+}
+
 /** A key left out is unchanged; `rule: null` clears the rule. */
 export interface CollectionUpdate {
   name?: string

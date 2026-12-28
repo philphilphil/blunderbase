@@ -51,7 +51,7 @@ const DOM_LOGIC_TESTS = [
   'src/routes/game/sessionVariations.test.ts',
   'src/routes/games/gameTrail.test.ts',
   'src/routes/games/paging.test.ts',
-  'src/routes/games/savedFilters.test.ts',
+  'src/routes/games/savedFilterHandover.test.ts',
 ]
 
 export default defineConfig({

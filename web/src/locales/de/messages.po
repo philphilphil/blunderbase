@@ -185,6 +185,7 @@ msgstr "Von {moveName} bis zum Ende der Partie."
 #: src/routes/game/components/PracticeDialog.tsx
 #: src/routes/games/components/CollectionDialog.tsx
 #: src/routes/games/components/DeleteGamesDialog.tsx
+#: src/routes/games/components/ForgetFilterDialog.tsx
 #: src/routes/import/DeleteAllGamesDialog.tsx
 #: src/routes/mcp/McpKeys.tsx
 #: src/routes/notes/components/NoteEditor.tsx
@@ -1757,6 +1758,10 @@ msgstr "Ein anderes Analysebrett hat diese Stellung übernommen."
 #: src/lib/api/queries.ts
 msgid "Could not save the columns"
 msgstr "Die Spalten konnten nicht gespeichert werden"
+
+#: src/lib/api/queries.ts
+msgid "Could not forget the filter"
+msgstr "Der Filter konnte nicht entfernt werden"
 
 #: src/lib/board/linePreview.ts
 msgid "after {at}"
@@ -7023,7 +7028,6 @@ msgid "All"
 msgstr "Alle"
 
 #: src/routes/game/components/RetryBar.tsx
-#: src/routes/games/savedFilters.ts
 #: src/routes/stats/BlundersPage.tsx
 msgid "Blunders"
 msgstr "Grobe Patzer"
@@ -7786,6 +7790,10 @@ msgid "Filter name"
 msgstr "Filtername"
 
 #: src/routes/games/components/FilterBar.tsx
+msgid "This cut is already saved as “{savedAs}”. To rename it, forget that one in the sidebar and save again."
+msgstr "Dieser Ausschnitt ist schon als „{savedAs}“ gespeichert. Zum Umbenennen vergiss ihn in der Seitenleiste und speichere ihn neu."
+
+#: src/routes/games/components/FilterBar.tsx
 msgctxt "button"
 msgid "Save"
 msgstr "Speichern"
@@ -7837,6 +7845,19 @@ msgstr "Ja"
 #: src/routes/games/components/FilterPopover.tsx
 msgid "No"
 msgstr "Nein"
+
+#: src/routes/games/components/ForgetFilterDialog.tsx
+msgid "Forget the saved filter “{name}”?"
+msgstr "Gespeicherten Filter „{name}“ vergessen?"
+
+#: src/routes/games/components/ForgetFilterDialog.tsx
+msgid "It goes from every device. The games it shows stay. There is no undo."
+msgstr "Er verschwindet auf jedem Gerät. Die Partien, die er zeigt, bleiben. Das lässt sich nicht rückgängig machen."
+
+#: src/routes/games/components/ForgetFilterDialog.tsx
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "Forget"
+msgstr "Vergessen"
 
 #: src/routes/games/components/GameRow.tsx
 msgid "Waiting in the analysis queue"
@@ -8018,10 +8039,6 @@ msgstr "Niederlage"
 msgid "Draw"
 msgstr "Remis"
 
-#: src/routes/games/savedFilters.ts
-msgid "Losses as black"
-msgstr "Niederlagen mit Schwarz"
-
 #: src/routes/import/AccountCard.tsx
 msgid "Walks the NDJSON archive from the last cursor. The first sync of a long account takes minutes."
 msgstr "Läuft das NDJSON-Archiv ab dem letzten Cursor durch. Die erste Synchronisierung eines langen Kontos dauert Minuten."
@@ -8162,10 +8179,6 @@ msgstr "gelöscht {when}"
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "Forget the deletion of {white} vs {black}"
 msgstr "Die Löschung von {white} gegen {black} vergessen"
-
-#: src/routes/import/DeletedGamesCard.tsx
-msgid "Forget"
-msgstr "Vergessen"
 
 #: src/routes/import/JobProgress.tsx
 msgid "Stopping"

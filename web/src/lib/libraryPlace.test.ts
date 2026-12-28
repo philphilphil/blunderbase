@@ -2,7 +2,8 @@ import { i18n } from '@lingui/core'
 import { describe, expect, it } from 'vitest'
 
 import { paramsFromFilters } from '@/routes/games/filters'
-import { BUILT_IN_FILTERS } from '@/routes/games/savedFilters'
+import { savedFiltersFrom } from '@/routes/games/savedFilters'
+import { SHIPPED_FILTERS } from '@/routes/games/savedFilters.fixtures'
 
 import {
   libraryPlace,
@@ -15,8 +16,9 @@ const collections = [
   { id: 7, name: 'League 2026' },
   { id: 9, name: 'Club OTB' },
 ]
+const saved = savedFiltersFrom(SHIPPED_FILTERS)
 const place = (search: string) =>
-  libraryPlace(search, { i18n, saved: BUILT_IN_FILTERS, collections })
+  libraryPlace(search, { i18n, saved, collections })
 
 describe('pinned collections', () => {
   it('opens one as everyone’s games in it', () => {
@@ -48,9 +50,9 @@ describe('the library’s place', () => {
     const blunders = paramsFromFilters({ has_blunders: true }).toString()
     const answer = place(`?${blunders}&order=black`)
     expect(answer.kind).toBe('cut')
-    expect(answer.cut?.id).toBe('with-blunders')
+    expect(answer.cut?.name).toBe('Blunders')
     expect(answer.crumbs).toEqual([{ label: 'Games', to: '/games' }, { label: 'Blunders' }])
-    expect(savedCutFromSearch(`?${blunders}`, BUILT_IN_FILTERS)?.id).toBe('with-blunders')
+    expect(savedCutFromSearch(`?${blunders}`, saved)?.name).toBe('Blunders')
   })
 
   it('is Collections › the name for a collection shown whole', () => {

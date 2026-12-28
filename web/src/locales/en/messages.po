@@ -185,6 +185,7 @@ msgstr "From {moveName} to the end of the game."
 #: src/routes/game/components/PracticeDialog.tsx
 #: src/routes/games/components/CollectionDialog.tsx
 #: src/routes/games/components/DeleteGamesDialog.tsx
+#: src/routes/games/components/ForgetFilterDialog.tsx
 #: src/routes/import/DeleteAllGamesDialog.tsx
 #: src/routes/mcp/McpKeys.tsx
 #: src/routes/notes/components/NoteEditor.tsx
@@ -1757,6 +1758,10 @@ msgstr "Another analysis board took this position over."
 #: src/lib/api/queries.ts
 msgid "Could not save the columns"
 msgstr "Could not save the columns"
+
+#: src/lib/api/queries.ts
+msgid "Could not forget the filter"
+msgstr "Could not forget the filter"
 
 #: src/lib/board/linePreview.ts
 msgid "after {at}"
@@ -7023,7 +7028,6 @@ msgid "All"
 msgstr "All"
 
 #: src/routes/game/components/RetryBar.tsx
-#: src/routes/games/savedFilters.ts
 #: src/routes/stats/BlundersPage.tsx
 msgid "Blunders"
 msgstr "Blunders"
@@ -7786,6 +7790,10 @@ msgid "Filter name"
 msgstr "Filter name"
 
 #: src/routes/games/components/FilterBar.tsx
+msgid "This cut is already saved as “{savedAs}”. To rename it, forget that one in the sidebar and save again."
+msgstr "This cut is already saved as “{savedAs}”. To rename it, forget that one in the sidebar and save again."
+
+#: src/routes/games/components/FilterBar.tsx
 msgctxt "button"
 msgid "Save"
 msgstr "Save"
@@ -7837,6 +7845,19 @@ msgstr "Yes"
 #: src/routes/games/components/FilterPopover.tsx
 msgid "No"
 msgstr "No"
+
+#: src/routes/games/components/ForgetFilterDialog.tsx
+msgid "Forget the saved filter “{name}”?"
+msgstr "Forget the saved filter “{name}”?"
+
+#: src/routes/games/components/ForgetFilterDialog.tsx
+msgid "It goes from every device. The games it shows stay. There is no undo."
+msgstr "It goes from every device. The games it shows stay. There is no undo."
+
+#: src/routes/games/components/ForgetFilterDialog.tsx
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "Forget"
+msgstr "Forget"
 
 #: src/routes/games/components/GameRow.tsx
 msgid "Waiting in the analysis queue"
@@ -8018,10 +8039,6 @@ msgstr "Loss"
 msgid "Draw"
 msgstr "Draw"
 
-#: src/routes/games/savedFilters.ts
-msgid "Losses as black"
-msgstr "Losses as black"
-
 #: src/routes/import/AccountCard.tsx
 msgid "Walks the NDJSON archive from the last cursor. The first sync of a long account takes minutes."
 msgstr "Walks the NDJSON archive from the last cursor. The first sync of a long account takes minutes."
@@ -8162,10 +8179,6 @@ msgstr "deleted {when}"
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "Forget the deletion of {white} vs {black}"
 msgstr "Forget the deletion of {white} vs {black}"
-
-#: src/routes/import/DeletedGamesCard.tsx
-msgid "Forget"
-msgstr "Forget"
 
 #: src/routes/import/JobProgress.tsx
 msgid "Stopping"

@@ -28,8 +28,8 @@ import { Button } from '@/components/ui/button'
 import { CollectionSwatch } from '@/components/collections/CollectionChip'
 import { Input, SearchInput } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
-import { useCollections } from '@/lib/api/queries'
-import type { Collection, Color, Whose } from '@/lib/api/types'
+import { useCollections, useSaveFilter } from '@/lib/api/queries'
+import type { Collection, Color, StoredFilter, StoredFilterCreate, Whose } from '@/lib/api/types'
 import { collectionPath, ruleFromFilters } from '@/lib/collections'
 import { presetOf, presetStart } from '@/lib/days'
 
@@ -48,7 +48,7 @@ import {
   type LibraryFilters,
 } from '../filters'
 import { formatCount, OUTCOME_LABELS, SOURCE_LABELS } from '../format'
-import { MAX_LABEL_LENGTH, saveFilter, suggestLabel } from '../savedFilters'
+import { MAX_LABEL_LENGTH, suggestLabel } from '../savedFilters'
 import { useCollectionNames } from '../useCollectionNames'
 import { CollectionDialog } from './CollectionDialog'
 import { ColumnsMenu } from './ColumnsMenu'
@@ -277,6 +277,12 @@ function WhoseToggle({ value, onChange }: { value: Whose; onChange: (whose: Whos
   )
 }
 
+/** Whether the server answered with a row saved earlier under another name. It folds runs of
+ * spaces in the name it is sent, which is not another name. */
+function keptOldName(stored: StoredFilter, sent: StoredFilterCreate): boolean {
+  return stored.name !== sent.name.trim().replace(/\s+/g, ' ')
+}
+
 /**
  * "Save filter…": names the current cut and adds it to the rail's Filters fold under Games
  * (`../savedFilters`). It sits in the row's right-hand cluster beside the text field, since
@@ -286,6 +292,12 @@ function WhoseToggle({ value, onChange }: { value: Whose; onChange: (whose: Whos
  * "…" rather than the accent text it was (accent text is a link). Nothing to save is not an
  * error: with no filter set there is no cut, so the button takes the one disabled look (no
  * face) and its title says why, rather than pretending or vanishing.
+ *
+ * The box closes once the server has the filter. A save that fails leaves it open with the
+ * reason under the name, which is still there to send again.
+ *
+ * A cut that is already saved keeps the name it has, so a new name for it was not taken. The
+ * box stays open and says which name that is: closing would look like the new one was saved.
  */
 function SaveFilter({
   filters,
@@ -316,8 +328,17 @@ function SaveFilter({
     }
   }, [open])
 
+  const save = useSaveFilter({
+    onSuccess: (stored, sent) => {
+      if (!keptOldName(stored, sent)) setOpen(false)
+    },
+  })
+  const savedAs =
+    save.data && save.variables && keptOldName(save.data, save.variables) ? save.data.name : null
+  const ready = active && label.trim() !== '' && !save.isPending
+
   function commit() {
-    if (saveFilter(label, filters)) setOpen(false)
+    if (ready) save.mutate({ name: label.trim(), filters: { ...prune(filters) } })
   }
 
   return (
@@ -336,6 +357,7 @@ function SaveFilter({
         }
         onClick={() => {
           setLabel(suggestLabel(filters, collectionName))
+          save.reset()
           setOpen((current) => !current)
         }}
         className="aria-expanded:bg-raised aria-expanded:shadow-none"
@@ -361,7 +383,20 @@ function SaveFilter({
               if (event.key === 'Enter') commit()
             }}
           />
-          <Button type="button" size="sm" disabled={label.trim() === ''} onClick={commit}>
+          {save.error ? (
+            <p role="alert" className="text-label text-blunder">
+              {save.error.message}
+            </p>
+          ) : null}
+          {savedAs !== null ? (
+            <p role="status" className="text-label text-dim">
+              <Trans>
+                This cut is already saved as “{savedAs}”. To rename it, forget that one in the
+                sidebar and save again.
+              </Trans>
+            </p>
+          ) : null}
+          <Button type="button" size="sm" disabled={!ready} onClick={commit}>
             <Trans context="button">Save</Trans>
           </Button>
         </div>

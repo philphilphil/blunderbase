@@ -923,6 +923,27 @@ class GameCollection(Base):
     added_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
 
 
+class SavedFilter(Base):
+    """A named cut of the library: one row of the rail's Filters fold.
+
+    `filters` is what `services.saved_filters.normalize_filters` makes of it — the keys in one
+    fixed order and none that narrows nothing — so its text is the cut's identity and the
+    unique constraint is what keeps one cut from being saved twice. `name` is plain text and
+    may repeat. AUTOINCREMENT, so a stale tab's "forget" can never reach a newer filter.
+    """
+
+    __tablename__ = "saved_filters"
+    __table_args__ = (
+        UniqueConstraint("filters", name="uq_saved_filters_filters"),
+        {"sqlite_autoincrement": True},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(40), nullable=False)
+    filters: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
+
+
 class RepertoireMove(Base):
     """One move in one of the owner's two opening repertoires: what they intend to play.
 

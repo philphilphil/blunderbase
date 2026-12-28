@@ -7,7 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { SERVER_CAPABILITIES } from '@/lib/api/types'
 import { RuntimeCapabilitiesProvider } from '@/lib/runtime/RuntimeCapabilitiesProvider'
 import { ThemeProvider } from '@/lib/ui/theme'
-import { resetSavedFilters } from '@/routes/games/savedFilters'
+import { SHIPPED_FILTERS } from '@/routes/games/savedFilters.fixtures'
 
 import { CommandPaletteProvider } from './CommandPalette'
 import { PageChromeProvider } from './PageChrome'
@@ -20,6 +20,7 @@ const {
   useChangePassword,
   useQueueStatus,
   useCollections,
+  useStoredFilters,
   useAppSettings,
 } = vi.hoisted(() => ({
   useSearch: vi.fn(),
@@ -28,6 +29,7 @@ const {
   useChangePassword: vi.fn(),
   useQueueStatus: vi.fn(),
   useCollections: vi.fn(),
+  useStoredFilters: vi.fn(),
   useAppSettings: vi.fn(),
 }))
 vi.mock('@/lib/api/queries', () => ({
@@ -37,6 +39,7 @@ vi.mock('@/lib/api/queries', () => ({
   useChangePassword,
   useQueueStatus,
   useCollections,
+  useStoredFilters,
   // What the owner has switched on under Settings › General › Features, which the palette follows.
   useAppSettings,
   // The titlebar's latest game; `LatestGame.test.tsx` is where it is exercised.
@@ -75,6 +78,7 @@ function draw(
   useAppSettings.mockReturnValue({ data: settings, isPending: false })
   useSearch.mockReturnValue({ data, isFetching: false })
   useCollections.mockReturnValue({ data: { collections }, isPending: false })
+  useStoredFilters.mockReturnValue({ data: { filters: SHIPPED_FILTERS }, isPending: false })
   useProfile.mockReturnValue({ data: undefined, isPending: true })
   useQueueStatus.mockReturnValue({ data: undefined, isPending: true })
   useLogout.mockReturnValue({ mutate: vi.fn(), isPending: false })
@@ -99,9 +103,6 @@ function draw(
 
 beforeEach(() => {
   vi.clearAllMocks()
-  // The saved-filter store caches its first read; this jsdom has no storage behind it, so
-  // what the palette sees is the three built-ins and nothing else.
-  resetSavedFilters()
 })
 
 describe('the ⌘K palette', () => {
@@ -153,7 +154,7 @@ describe('the ⌘K palette', () => {
     await user.keyboard('{Meta>}k{/Meta}')
     await user.keyboard('blunder')
 
-    // The built-in saved cut and the Stats page, by its hint, both answer to the word. There is
+    // The saved cut and the Stats page, by its hint, both answer to the word. There is
     // no separate page entry for the cut: the saved filter *is* how the palette offers it.
     expect(screen.getByRole('option', { name: /^Blunders/ })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: /^Stats/ })).toBeInTheDocument()

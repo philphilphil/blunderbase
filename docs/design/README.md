@@ -493,6 +493,11 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
   drawn for a light ground, so the dark theme inverts it in CSS
   (`dark:[filter:invert(1)_hue-rotate(180deg)]`) rather than shipping a second
   asset; the light theme uses it as-is.
+  The icons an operating system draws (`icon-192`, `icon-512`, `icon-maskable-512` and
+  `apple-touch-icon`) are the logo on an opaque `#efefec`, the light theme's panel, because
+  a home screen may be dark and nothing inverts them there. The maskable one is drawn at
+  80 %, which keeps the pawn inside the circle a launcher may cut. `web/public/` holds
+  copies of all of them, listed by `manifest.webmanifest`.
 - **120 % is the base scale** (owner feedback, 2026-08-26). The design file's
   sizes are read at 120 % browser zoom, so that is what the app ships at:
   `web/src/index.css` sets `html { font-size: 120% }` and every length in the

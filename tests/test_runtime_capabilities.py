@@ -200,6 +200,8 @@ def test_demo_answers_every_read_to_a_stranger(demo: TestClient) -> None:
         ("PATCH", "/collections/1", {"name": "renamed"}),
         ("POST", "/collections/1/games", {"game_ids": [1]}),
         ("DELETE", "/collections/1", None),
+        ("POST", "/saved-filters", {"name": "a stranger's cut", "filters": {"color": "white"}}),
+        ("DELETE", "/saved-filters/1", None),
     ],
 )
 def test_demo_refuses_every_write_before_a_handler_sees_it(

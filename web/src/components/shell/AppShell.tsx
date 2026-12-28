@@ -16,6 +16,7 @@ import { TourProvider } from '@/lib/tour/TourProvider'
 import { placeFor, rememberPlace } from '@/lib/ui/lastPlace'
 import { useIsMobile } from '@/lib/ui/media'
 import { useCorrespondenceSearchToasts } from '@/routes/correspondence/useSearchToasts'
+import { useSavedFilterHandover } from '@/routes/games/savedFilterHandover'
 
 import { CommandPaletteProvider } from './CommandPalette'
 import { ShortcutsOverlayProvider } from './ShortcutsOverlay'
@@ -143,6 +144,9 @@ export function AppShell() {
   // "Connect Lichess" leaves the app and comes back to the screen it was pressed on, so the
   // sentence saying how it went belongs to whichever screen that is.
   useLichessSignInResult()
+
+  // Saved filters used to be this browser's own; what is left of them moves to the server.
+  useSavedFilterHandover()
 
   // The desktop shell paints its next launch in the app's theme (`lib/desktop/theme.ts`).
   useShellTheme()
