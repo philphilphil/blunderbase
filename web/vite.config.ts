@@ -29,13 +29,6 @@ const { version } = JSON.parse(
 const BACKEND = 'http://127.0.0.1:8765'
 
 /**
- * The backend refuses a write or a socket whose `Origin` is not its own address, and this
- * proxy changes the `Host` it would compare with. `xfwd` passes the real one along for
- * requests; for sockets Vite's proxy does not, so their `Origin` is rewritten instead.
- */
-const SAME_ORIGIN = { changeOrigin: true, xfwd: true, rewriteWsOrigin: true }
-
-/**
  * The split between the two test projects below is by extension — a `.tsx` test renders
  * something and needs a DOM, a `.ts` test is pure logic and does not. These are the
  * exceptions: `.ts` files that still want jsdom, for `renderHook` or for `localStorage`.
@@ -97,7 +90,7 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: BACKEND,
-        ...SAME_ORIGIN,
+        changeOrigin: true,
         // A browser tab that registers as a runner dials `/api/runner/ws`, and only the
         // paths listed here are proxied at all — without this the socket would try to
         // upgrade against Vite itself and be answered by the HMR endpoint.
@@ -105,7 +98,7 @@ export default defineConfig({
       },
       '/events': {
         target: BACKEND,
-        ...SAME_ORIGIN,
+        changeOrigin: true,
         ws: true,
       },
       // A copied link to a note, with link previews on: the page and its images are the
