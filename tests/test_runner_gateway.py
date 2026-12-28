@@ -843,6 +843,39 @@ def test_a_link_that_missed_its_pings_is_closed_so_the_runner_dials_back_in(
     assert gateway.state(runner_id) is None
 
 
+def test_a_runner_that_stops_reading_is_dropped_and_holds_nobody_up(
+    api: TestClient, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A send to it waits for room in a buffer nobody empties, in the loop every other
+    runner's keepalive goes out from."""
+    stuck_id, stuck_token = register(settings, "stuck")
+    other_id, other_token = register(settings, "laptop")
+    gateway = api.app.state.gateway
+    monkeypatch.setattr(runner_gateway, "SEND_TIMEOUT_SECONDS", 0.05)
+
+    async def never(*_args: Any, **_kwargs: Any) -> None:
+        await asyncio.Event().wait()
+
+    with (
+        connect(api, stuck_token, name="stuck", engines=[]),
+        connect(api, other_token, name="laptop", engines=[]) as other,
+    ):
+        link = gateway.state(stuck_id).link
+        monkeypatch.setattr(link.websocket, "send_text", never)
+        monkeypatch.setattr(link.websocket, "close", never)
+        api.portal.call(gateway.beat)
+
+        assert other.socket.receive_json()["type"] == protocol.PING
+        deadline = time.monotonic() + SETTLE_SECONDS
+        while gateway.state(stuck_id) is not None and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert gateway.state(stuck_id) is None
+        assert gateway.state(other_id) is not None
+        # And revoking it answers.
+        assert api.delete(f"/runners/{stuck_id}").status_code == 204
+        monkeypatch.undo()
+
+
 def revoke_from_the_cli(settings: Settings, runner_id: int) -> None:
     """What `blunderbase runners revoke` does: the rows, and nothing in this process."""
     with get_sessionmaker(settings)() as session:

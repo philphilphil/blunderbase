@@ -21,6 +21,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from backend.api.app import create_app
 from backend.api.auth import COOKIE_NAME, WS_CLOSE_CROSS_ORIGIN, WS_CLOSE_UNAUTHORIZED
+from backend.api.body_limit import OPEN_BODY_BYTES, RUNNER_BODY_BYTES
 from backend.config import MAIA_DEFAULT_RATING, Settings
 from backend.db.migrate import alembic_config, upgrade_to_head
 from backend.db.models import AuthSession, Credential
@@ -807,6 +808,36 @@ def test_the_bearer_doors_take_any_origin(signed_in: TestClient) -> None:
     foreign = {"sec-fetch-site": "cross-site", "origin": "https://chat.example.com"}
     assert signed_in.post("/mcp", headers=foreign).status_code == 401
     assert signed_in.post("/runner/poll", headers=foreign, json={}).status_code == 401
+
+
+# --- how much a stranger may send -------------------------------------------
+
+
+@pytest.mark.parametrize("chunked", [False, True])
+@pytest.mark.parametrize(
+    ("path", "size"),
+    [
+        ("/auth/login", OPEN_BODY_BYTES),
+        ("/api/auth/setup", OPEN_BODY_BYTES),
+        ("/runner/poll", RUNNER_BODY_BYTES),
+    ],
+)
+def test_a_stranger_cannot_send_a_body_without_end(
+    unconfigured: TestClient, path: str, size: int, chunked: bool
+) -> None:
+    """Counted as it arrives too: a chunked body never says how long it is."""
+    pieces = [b" " * (size // 4)] * 5
+    response = unconfigured.post(
+        path,
+        content=iter(pieces) if chunked else b"".join(pieces),
+        headers={"content-type": "application/json"},
+    )
+    assert (response.status_code, response.json()["error"]) == (413, "too_large")
+
+
+def test_the_owner_may_import_a_library_of_any_size(signed_in: TestClient) -> None:
+    response = signed_in.post("/import/pgn/upload", content=b" " * (OPEN_BODY_BYTES + 1))
+    assert response.json()["error"] == "empty_upload"
 
 
 # --- the shortcut past re-reading a cookie ---------------------------------

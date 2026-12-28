@@ -1196,6 +1196,23 @@ describe('EngineDetail', () => {
     expect(screen.getAllByText('sf-fast').length).toBeGreaterThan(0)
   })
 
+  it('never probes a runner engine the runner list does not have yet', async () => {
+    // The list is a read of its own and can be older than the engine. Not finding it there is
+    // no proof that its path is on this host, and probing starts what the path names.
+    const requests = stubFetch({ '/api/engines/probe': PROBE })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <Providers client={client}>
+        <MemoryRouter>
+          <EngineDetail engine={{ ...SF_REMOTE, runner_id: 3 }} hostKnown onDeleted={() => {}} />
+        </MemoryRouter>
+      </Providers>,
+    )
+    await screen.findByLabelText('Path')
+    expect(screen.getByRole('button', { name: 'Probe' })).toBeDisabled()
+    expect(requests).not.toHaveBeenCalled()
+  })
+
   it('describes a browser engine as where it runs, never as a file', () => {
     // `wasm:stockfish-18` is an identifier, not a location. Under a label reading "Path" it
     // would have the owner looking for a file, and the remote wording would send them to a

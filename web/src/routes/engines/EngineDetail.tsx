@@ -105,6 +105,8 @@ function Section({
  * fetched the row — so there is a third state, `hostKnown === false`, while that read is in
  * flight or after it failed. Nothing that touches the binary happens in it: "not known to be
  * remote" is not the same claim as "local", and the probe is the difference between the two.
+ * An answer that is there can also be older than the engine and not list it, so the row's own
+ * `runner_id` is asked as well: it locks the form whatever the other read says.
  *
  * **Threads and Hash** are fields beside Name and Path for a local search engine, because
  * they are what the local machine's budget multiplies and the budget's warning sends the
@@ -147,7 +149,7 @@ export function EngineDetail({
   const localName = localMachineName(useRuntimeCapabilities().remote_runners)
   const remote = isRemote(host)
   /** Known to be somebody else's, or not yet known to be ours. */
-  const locked = remote || !hostKnown
+  const locked = remote || !hostKnown || engine.runner_id != null
   const runnerName = host?.runnerName ?? t`that machine`
   const engineName = engine.label
   const engineId = engine.name

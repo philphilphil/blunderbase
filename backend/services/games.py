@@ -803,8 +803,10 @@ def start_board(game: Game) -> Any:
 
 
 # The PGN's `FEN` tag, read without parsing the game: `game_summary` runs over every row of
-# a list, and a full parse per row is exactly what a list cannot afford.
-_FEN_HEADER = re.compile(r'^\s*\[FEN\s+"([^"]*)"\s*\]', re.MULTILINE)
+# a list, and a full parse per row is exactly what a list cannot afford. Blanks and never
+# `\s`: that takes newlines too, and a long run of empty lines in a comment would be read
+# again from each of them, with the whole process waiting.
+_FEN_HEADER = re.compile(r'^[ \t]*\[FEN[ \t]+"([^"\n]*)"[ \t]*\]', re.MULTILINE)
 STANDARD_START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
 

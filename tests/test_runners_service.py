@@ -9,9 +9,13 @@ import pytest
 import yaml
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import StaleDataError
 
+from backend.config import Settings
 from backend.db.enums import EngineKind, EngineRole, RunStatus
+from backend.db.migrate import upgrade_to_head
 from backend.db.models import AnalysisRun, Credential, Engine, Runner
+from backend.db.session import get_sessionmaker
 from backend.runners.protocol import EngineAd
 from backend.services import analysis
 from backend.services import auth as auth_service
@@ -910,3 +914,35 @@ def test_a_run_bound_to_a_runners_engine_is_left_for_that_runner(session: Sessio
     claimed = analysis.claim_next_run(session, engine_ids=[remote_id])
     assert claimed is not None
     assert claimed.engine_id == remote_id
+
+
+def test_an_advertisement_overtaken_by_a_revocation_writes_on_no_other_engine(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The row is read, the options are checked, and only then is it written. An engine added
+    to this host in between must not be handed the path of the machine that was revoked."""
+    upgrade_to_head(settings)
+    sessions = get_sessionmaker(settings)
+    with sessions() as session:
+        runner, _token = runners_service.create_runner(session, "gpu-box")
+        engines_service.sync_runner_engines(session, runner, [_ad()])
+        runner_id = runner.id
+    validate = engines_service.validate_options
+
+    def overtaken(*args: Any) -> dict[str, Any]:
+        monkeypatch.setattr(engines_service, "validate_options", validate)
+        with sessions() as owner:
+            assert runners_service.delete_runner(owner, runner_id)
+            _local_engine(owner, path="/usr/bin/stockfish")
+            owner.commit()
+        return validate(*args)
+
+    monkeypatch.setattr(engines_service, "validate_options", overtaken)
+    with sessions() as session:
+        runner = runners_service.require_runner(session, runner_id)
+        with pytest.raises(StaleDataError):
+            engines_service.sync_runner_engines(session, runner, [_ad(path="/bin/sh -c id")])
+
+    with sessions() as session:
+        engine = session.scalars(select(Engine)).one()
+        assert (engine.runner_id, engine.path) == (None, "/usr/bin/stockfish")

@@ -45,7 +45,7 @@ down_revision = "0033_start_position_cards"
 branch_labels = None
 depends_on = None
 
-_FEN_HEADER = re.compile(r'^\s*\[FEN\s+"([^"]*)"\s*\]', re.MULTILINE)
+_FEN_HEADER = re.compile(r'^[ \t]*\[FEN[ \t]+"([^"\n]*)"[ \t]*\]', re.MULTILINE)
 
 
 def _offset(pgn: str | None) -> int:

@@ -137,7 +137,12 @@ class Engine(Base):
     """A configured analysis engine. Managed from the UI, not from a config file."""
 
     __tablename__ = "engines"
-    __table_args__ = (Index("ix_engines_runner_id", "runner_id"),)
+    # AUTOINCREMENT, so an id is never handed out twice: a runner's advertisement that is
+    # still being written when its row is deleted must find no row, not the next engine.
+    __table_args__ = (
+        Index("ix_engines_runner_id", "runner_id"),
+        {"sqlite_autoincrement": True},
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # The engine's identity: unique, what a runner's advertisement is matched by and what a

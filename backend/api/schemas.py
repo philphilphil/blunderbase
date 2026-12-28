@@ -1452,6 +1452,9 @@ class EngineResponse(Row):
     options: dict[str, Any] = Field(default_factory=dict)
     enabled: bool = True
     created_at: datetime
+    # The runner whose engine this is, None for one on this host. It comes with the row, so a
+    # page never has to conclude "local" from a runner list that is older than the engine.
+    runner_id: int | None = None
     # None means `path` is a path on some filesystem. A scheme — `wasm` — means it is not,
     # and the UI has to say where the engine lives ("in this browser") instead of showing
     # `wasm:stockfish-18` as though it were a file. Derived here so no client has to parse
@@ -1474,7 +1477,8 @@ class EngineResponse(Row):
     @model_validator(mode="wrap")
     @classmethod
     def _problem(cls, data: Any, handler: ModelWrapValidatorHandler[EngineResponse]) -> Any:
-        """Read off the row itself, because where the engine runs is not a response field."""
+        """Read off the row itself: a payload that does not say where the engine runs is not
+        one of this host's, which the field's default cannot tell apart."""
         from backend.services.engines import missing_binary_reason, path_scheme
 
         response = handler(data)

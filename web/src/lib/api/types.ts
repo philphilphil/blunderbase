@@ -1652,6 +1652,8 @@ export interface EngineResponse {
   options: Record<string, unknown>
   enabled: boolean
   created_at: string
+  /** The runner whose engine this is; null ⇒ it is on the host Blunderbase runs on. */
+  runner_id?: number | null
   /**
    * null ⇒ `path` is a path on some filesystem. A scheme — `wasm` — means it is not one at
    * all, and the page has to say where the engine lives ("in this browser") rather than
