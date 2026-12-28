@@ -96,6 +96,14 @@ TOUCH_WRITE_SECONDS = 30.0
 # was abandoned; a third of it leaves room for two skipped beats and still no false steal.
 HEARTBEAT_WRITE_SECONDS = analysis.STALE_AFTER_SECONDS / 3
 
+# How long one frame, or the close, may take to leave for a runner. A peer that stops reading
+# fills the socket's buffer, and a send then waits for it with no end — in loops and under
+# locks that every other runner and every open board share.
+SEND_TIMEOUT_SECONDS = 10.0
+
+# The most of an error a runner is told. Some quote what it sent.
+ERROR_MESSAGE_CHARS = 500
+
 WEBSOCKET = "websocket"
 POLL = "poll"
 
@@ -162,12 +170,19 @@ class WebsocketLink:
     async def send(self, frame: Mapping[str, Any]) -> None:
         if self.closed:
             raise ConnectionError(f"the link to {self.name!r} is closed")
-        await self.websocket.send_text(protocol.encode(frame))
+        try:
+            async with asyncio.timeout(SEND_TIMEOUT_SECONDS):
+                await self.websocket.send_text(protocol.encode(frame))
+        except TimeoutError:
+            # Nothing sent after this would get through either, and each would wait as long.
+            self.closed = True
+            raise
 
     async def close(self, code: int, reason: str) -> None:
         self.closed = True
         with contextlib.suppress(Exception):
-            await self.websocket.close(code=code, reason=reason)
+            async with asyncio.timeout(SEND_TIMEOUT_SECONDS):
+                await self.websocket.close(code=code, reason=reason)
 
 
 class PollLink:
@@ -648,6 +663,18 @@ class RunnerGateway:
         """
         try:
             await state.link.send(frame)
+        except TimeoutError:
+            logger.warning("runner %r has stopped reading; dropping its link", state.name)
+            # On a task of its own: the caller may hold the lock the handback waits for.
+            self._spawn(
+                self.detach(
+                    state.runner_id,
+                    reason=REASON_TIMEOUT,
+                    link=state.link,
+                    close_code=WS_CLOSE_GOING_AWAY,
+                )
+            )
+            return False
         except Exception:
             logger.info("runner %r did not take a %s", state.name, frame.get("type"))
             return False
@@ -684,6 +711,7 @@ class RunnerGateway:
                 logger.exception("runner %s: a registered %s handler failed", runner_id, kind)
 
     async def _refuse(self, runner_id: int, code: str, message: str) -> None:
+        message = message[:ERROR_MESSAGE_CHARS]
         logger.info("runner %s sent something unusable (%s): %s", runner_id, code, message)
         await self.send(runner_id, protocol.error(code, message))
 
