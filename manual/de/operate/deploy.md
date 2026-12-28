@@ -203,6 +203,12 @@ Maschine –, erfährt von hier auch, unter welchem Namen er durch den Proxy ang
 wird: `/mcp` weist jeden `Host` außer `localhost` und dem Host dieser URL mit
 `421 Invalid Host header` ab.
 
+Sie entscheidet auch mit, welche Seiten etwas ändern dürfen. Eine Änderung oder eine
+`/events`-Verbindung, die eine Seite unter einer anderen Adresse angestoßen hat, lehnt der
+Server mit `403 cross_origin` ab. Seine eigene Adresse liest er aus dem `Host`-Header. Ersetzt
+dein Proxy `Host`, oder lässt er einen ungewöhnlichen Port weg, wie es `$host` in nginx tut,
+muss diese URL gesetzt sein.
+
 `FORWARDED_ALLOW_IPS` ist eine Variable von uvicorn, keine von Blunderbase. Sie nennt die
 Adressen, deren `X-Forwarded-For` und `X-Forwarded-Proto` geglaubt wird – und das sollte
 genau dein Proxy sein. So erfährt die App, dass eine Anfrage über TLS kam, und auf wessen

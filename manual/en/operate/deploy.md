@@ -193,6 +193,11 @@ on the default `BLUNDERBASE_HOST` with the proxy on the same machine — also ta
 proxied name from here: `/mcp` refuses any `Host` but `localhost` and this URL's host
 with `421 Invalid Host header`.
 
+It also settles which pages may write. The server refuses a change, or an `/events`
+connection, that a page from another address started, with `403 cross_origin`. It knows its
+own address from the `Host` header, so a proxy that replaces `Host`, or drops an unusual port
+from it as nginx's `$host` does, needs this URL set.
+
 `FORWARDED_ALLOW_IPS` is uvicorn's own variable, not a Blunderbase one. It names the
 addresses whose `X-Forwarded-For` and `X-Forwarded-Proto` are believed, which should be
 exactly your proxy. That is how the app learns a request arrived over TLS, and whose

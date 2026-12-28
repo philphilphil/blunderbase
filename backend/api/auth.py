@@ -31,6 +31,12 @@ and a 302 to a login page it cannot render is worse than a status it can branch 
 nobody has chosen a password yet the body says `setup_required` instead of `unauthorized`,
 which is how the UI knows to show the setup screen rather than the login one.
 
+A cookie says which browser is asking, not which page in it. `SameSite=Lax` keeps other
+sites out, but a sibling subdomain or another port on the same host is the *same* site, and
+the browser attaches the cookie to what a page there sends. So a write or a socket that a
+page of another origin started is refused (`cross_origin`), the exempt `/auth` included and
+only the two bearer-guarded prefixes left out: no browser attaches a bearer token by itself.
+
 Desktop mode keeps the same guard but replaces the persistent owner password with a
 per-launch token supplied by the native shell. Passwordless there means transparent
 authentication, not an unguarded loopback API.
@@ -44,9 +50,11 @@ different questions and only the demo answers both the same way.
 from __future__ import annotations
 
 import secrets
+from urllib.parse import urlsplit
 
 from anyio import to_thread
 from fastapi import FastAPI
+from starlette.datastructures import Headers
 from starlette.requests import HTTPConnection, Request
 from starlette.responses import Response
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -72,25 +80,76 @@ LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "[::1]"})
 EXEMPT_EXACT = frozenset({"/health", "/lichess/callback"})
 EXEMPT_PREFIXES = ("/auth", "/mcp", "/runner", "/manual", "/s")
 
+# Guarded by a bearer token, which a page has to be given before it can send it.
+BEARER_PREFIXES = ("/mcp", "/runner")
+
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+DEFAULT_PORTS = {"http": 80, "https": 443}
+
 # 4401 rather than 1008: the 4000 range is the application's, and mirroring HTTP's 401
 # lets the page tell "you are not signed in" from "the server went away".
 WS_CLOSE_UNAUTHORIZED = 4401
+WS_CLOSE_CROSS_ORIGIN = 4403
 
 AUTHENTICATED = "authenticated"
 SETUP_REQUIRED = "setup_required"
 UNAUTHORIZED = "unauthorized"
+CROSS_ORIGIN = "cross_origin"
 
 DETAIL = {
     SETUP_REQUIRED: "no password has been set yet; choose one at POST /auth/setup",
     UNAUTHORIZED: "sign in at POST /auth/login",
+    CROSS_ORIGIN: (
+        "this request came from a page of another origin; behind a proxy that changes the "
+        "Host header, set BLUNDERBASE_PUBLIC_URL to the address the browser uses"
+    ),
 }
 
 
 def exempt(path: str) -> bool:
     """Whether this path is one of the few that answer without a session."""
-    return path in EXEMPT_EXACT or any(
-        path == prefix or path.startswith(f"{prefix}/") for prefix in EXEMPT_PREFIXES
+    return path in EXEMPT_EXACT or _under(path, EXEMPT_PREFIXES)
+
+
+def _under(path: str, prefixes: tuple[str, ...]) -> bool:
+    return any(path == prefix or path.startswith(f"{prefix}/") for prefix in prefixes)
+
+
+def cross_origin(headers: Headers, public_url: str = "") -> bool:
+    """Whether a page of another origin sent this request.
+
+    `Sec-Fetch-Site` is the browser's own answer and holds behind any proxy, so it is asked
+    first. Browsers leave it out over plain HTTP, and not all send it with a WebSocket; then
+    `Origin` has to name this server: the `Host` it was reached by, the one a proxy says it
+    was, or `public_url`. A page can forge none of these headers. A request with neither
+    `Sec-Fetch-Site` nor `Origin` is not from a page (the iOS app, a script) and is let by.
+    """
+    site = headers.get("sec-fetch-site")
+    if site is not None:
+        return site not in ("same-origin", "none")
+    origin = headers.get("origin")
+    if origin is None:
+        return False
+    scheme = urlsplit(origin).scheme
+    asking = _address(origin, scheme)
+    own = (
+        f"//{headers.get('host', '')}",
+        f"//{headers.get('x-forwarded-host', '')}",
+        public_url.strip(),
     )
+    return asking is None or asking not in {_address(url, scheme) for url in own}
+
+
+def _address(url: str, scheme: str) -> tuple[str, int | None] | None:
+    """Host and port, the scheme's own port filled in; None where there is no host."""
+    try:
+        parts = urlsplit(url)
+        host, port = parts.hostname, parts.port
+    except ValueError:
+        return None
+    if not host:
+        return None
+    return host, port or DEFAULT_PORTS.get(parts.scheme or scheme)
 
 
 def cookie_secure(request: Request) -> bool:
@@ -153,6 +212,12 @@ class AuthGuard:
         self.settings = settings
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if self.foreign(scope):
+            if scope["type"] == "websocket":
+                await _deny_socket(receive, send, CROSS_ORIGIN, WS_CLOSE_CROSS_ORIGIN)
+                return
+            await error_response(403, CROSS_ORIGIN, DETAIL[CROSS_ORIGIN])(scope, receive, send)
+            return
         if scope["type"] not in ("http", "websocket") or exempt(scope["path"]):
             await self.app(scope, receive, send)
             return
@@ -165,6 +230,17 @@ class AuthGuard:
             await _deny_socket(receive, send, state)
             return
         await error_response(401, state, DETAIL[state])(scope, receive, send)
+
+    def foreign(self, scope: Scope) -> bool:
+        """Whether this is a write or a socket that another origin's page started."""
+        if scope["type"] == "http":
+            if scope["method"] in SAFE_METHODS:
+                return False
+        elif scope["type"] != "websocket":
+            return False
+        return not _under(scope["path"], BEARER_PREFIXES) and cross_origin(
+            Headers(scope=scope), self.settings.public_url
+        )
 
     def state(self, token: str | None, *, cached: bool = True) -> str:
         """Whether this cookie gets in, and if not, which of the two reasons it is.
@@ -201,7 +277,9 @@ def signed_in(request: Request) -> bool:
     return guard.state(request.cookies.get(COOKIE_NAME)) == AUTHENTICATED
 
 
-async def _deny_socket(receive: Receive, send: Send, state: str) -> None:
+async def _deny_socket(
+    receive: Receive, send: Send, state: str, code: int = WS_CLOSE_UNAUTHORIZED
+) -> None:
     """Accept, then close with the reason.
 
     Closing before the accept would reject the handshake with a bare HTTP 403 and no code
@@ -212,7 +290,7 @@ async def _deny_socket(receive: Receive, send: Send, state: str) -> None:
     if message["type"] != "websocket.connect":
         return
     await send({"type": "websocket.accept"})
-    await send({"type": "websocket.close", "code": WS_CLOSE_UNAUTHORIZED, "reason": state})
+    await send({"type": "websocket.close", "code": code, "reason": state})
 
 
 def install_auth(app: FastAPI, settings: Settings) -> None:
