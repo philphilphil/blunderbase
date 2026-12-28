@@ -29,7 +29,7 @@ import { CollectionSwatch } from '@/components/collections/CollectionChip'
 import { Input, SearchInput } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
 import { useCollections, useSaveFilter } from '@/lib/api/queries'
-import type { Collection, Color, Whose } from '@/lib/api/types'
+import type { Collection, Color, StoredFilter, StoredFilterCreate, Whose } from '@/lib/api/types'
 import { collectionPath, ruleFromFilters } from '@/lib/collections'
 import { presetOf, presetStart } from '@/lib/days'
 
@@ -277,6 +277,12 @@ function WhoseToggle({ value, onChange }: { value: Whose; onChange: (whose: Whos
   )
 }
 
+/** Whether the server answered with a row saved earlier under another name. It folds runs of
+ * spaces in the name it is sent, which is not another name. */
+function keptOldName(stored: StoredFilter, sent: StoredFilterCreate): boolean {
+  return stored.name !== sent.name.trim().replace(/\s+/g, ' ')
+}
+
 /**
  * "Save filter…": names the current cut and adds it to the rail's Filters fold under Games
  * (`../savedFilters`). It sits in the row's right-hand cluster beside the text field, since
@@ -289,6 +295,9 @@ function WhoseToggle({ value, onChange }: { value: Whose; onChange: (whose: Whos
  *
  * The box closes once the server has the filter. A save that fails leaves it open with the
  * reason under the name, which is still there to send again.
+ *
+ * A cut that is already saved keeps the name it has, so a new name for it was not taken. The
+ * box stays open and says which name that is: closing would look like the new one was saved.
  */
 function SaveFilter({
   filters,
@@ -319,7 +328,13 @@ function SaveFilter({
     }
   }, [open])
 
-  const save = useSaveFilter({ onSuccess: () => setOpen(false) })
+  const save = useSaveFilter({
+    onSuccess: (stored, sent) => {
+      if (!keptOldName(stored, sent)) setOpen(false)
+    },
+  })
+  const savedAs =
+    save.data && save.variables && keptOldName(save.data, save.variables) ? save.data.name : null
   const ready = active && label.trim() !== '' && !save.isPending
 
   function commit() {
@@ -371,6 +386,14 @@ function SaveFilter({
           {save.error ? (
             <p role="alert" className="text-label text-blunder">
               {save.error.message}
+            </p>
+          ) : null}
+          {savedAs !== null ? (
+            <p role="status" className="text-label text-dim">
+              <Trans>
+                This cut is already saved as “{savedAs}”. To rename it, forget that one in the
+                sidebar and save again.
+              </Trans>
             </p>
           ) : null}
           <Button type="button" size="sm" disabled={!ready} onClick={commit}>

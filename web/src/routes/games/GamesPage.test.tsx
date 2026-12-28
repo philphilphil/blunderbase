@@ -703,6 +703,31 @@ describe('GamesPage — saving a filter', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('since is a date, YYYY-MM-DD')
     expect(screen.getByRole('textbox', { name: 'Filter name' })).toHaveValue('Bad days')
   })
+
+  it('stays open and names the filter that already holds this cut', async () => {
+    stubSave(200, {
+      id: 1,
+      name: 'Losses as black',
+      filters: { color: 'black', outcome: 'loss' },
+    })
+    draw('/games?color=black&outcome=loss')
+    await loaded()
+    await save('Bad days')
+
+    expect(await screen.findByText(/already saved as “Losses as black”/)).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Filter name' })).toHaveValue('Bad days')
+  })
+
+  it('closes on a repeat under the same name, however it was spaced', async () => {
+    stubSave(200, { id: 3, name: 'Bad days', filters: { color: 'black' } })
+    draw('/games?color=black')
+    await loaded()
+    await save('Bad  days')
+
+    await waitFor(() =>
+      expect(screen.queryByRole('textbox', { name: 'Filter name' })).not.toBeInTheDocument(),
+    )
+  })
 })
 
 describe('GamesPage — collections', () => {

@@ -66,7 +66,9 @@ Filter gesetzt ist, bleibt die Schaltfläche grau: Es gibt noch nichts zu speich
 neue Bibliothek beginnt mit zweien, **Losses as black** (Niederlagen mit Schwarz) und
 **Blunders** (grobe Patzer); ihre Namen sind in jeder Sprache englisch. Fährst du über einen
 gespeicherten Filter, erscheint das Kreuz zum Entfernen; vorher fragt Blunderbase noch
-einmal nach. Auch diese beiden kannst du entfernen, und sie kommen nicht wieder. Wählst du einen aus, dort oder über `⌘K`, bleibt die
+einmal nach. Auch diese beiden kannst du entfernen, und sie kommen nicht wieder. Jeder
+Filter wird nur einmal gespeichert: Gibt es ihn schon unter einem anderen Namen, nennt dir das
+Feld diesen Namen. Zum Umbenennen entfernst du ihn und speicherst ihn neu. Wählst du einen aus, dort oder über `⌘K`, bleibt die
 Tabelle so sortiert, wie sie war, und der Eintrag bleibt hervorgehoben, egal wie du
 sortierst oder blätterst.
 

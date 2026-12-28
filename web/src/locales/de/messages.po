@@ -7790,6 +7790,10 @@ msgid "Filter name"
 msgstr "Filtername"
 
 #: src/routes/games/components/FilterBar.tsx
+msgid "This cut is already saved as “{savedAs}”. To rename it, forget that one in the sidebar and save again."
+msgstr "Dieser Ausschnitt ist schon als „{savedAs}“ gespeichert. Zum Umbenennen vergiss ihn in der Seitenleiste und speichere ihn neu."
+
+#: src/routes/games/components/FilterBar.tsx
 msgctxt "button"
 msgid "Save"
 msgstr "Speichern"
