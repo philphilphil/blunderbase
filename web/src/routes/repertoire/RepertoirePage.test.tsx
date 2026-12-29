@@ -621,6 +621,9 @@ describe('RepertoirePage', () => {
 
     playMove?.('d2', 'd4')
     await waitFor(() => expect(posts()).toHaveLength(1))
+    // The POST is seen before the board has redrawn. Until then the board still holds the
+    // handler of the position before 1.d4, where d7d5 is no legal move and is dropped.
+    await waitFor(() => expect(board).toHaveAttribute('data-last-move', 'd2d4'))
 
     // The second move is played before the first write has answered. Sending it now would
     // send a line whose first move does not exist yet, and the backend would create `d4`

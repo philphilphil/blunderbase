@@ -1054,6 +1054,9 @@ def test_a_branch_with_a_running_search_is_still_refused(session: Session) -> No
 
 @pytest.fixture()
 def api(settings: Settings) -> Any:
+    """The app without its engine workers. These tests are about a task that is still queued,
+    and a live worker would claim it, and fail it for want of a binary, between two requests."""
+    settings.analysis_workers = False
     with running_app(create_app(settings=settings)) as client:
         yield client
 

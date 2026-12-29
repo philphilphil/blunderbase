@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from collections.abc import Callable
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
@@ -203,6 +204,16 @@ async def _wait_until(
                 return True
         await asyncio.sleep(0.02)
     return False
+
+
+async def _settle(ready: Callable[[], bool], what: str, timeout: float = 10.0) -> None:
+    """Poll until `ready()` holds. For what the workers do in their own time: a fixed sleep
+    is long enough on an idle machine and not on a loaded one."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    while not ready():
+        assert loop.time() < deadline, f"never happened: {what}"
+        await asyncio.sleep(0.01)
 
 
 async def _drain(settings: Settings, sessions: sessionmaker[Session], **kwargs: Any) -> None:
@@ -594,7 +605,14 @@ async def test_a_run_cancelled_mid_search_stops_the_engine_and_the_worker_goes_o
 ) -> None:
     """The game view's stop button: the search ends now, not when the engine would have
     finished, and the worker is still there to take the next run."""
-    _register(db, tmp_path, go=[{**NEUTRAL_REPLY, "hold": True}], go_default=NEUTRAL_REPLY)
+    log = tmp_path / "commands.jsonl"
+    _register(
+        db,
+        tmp_path,
+        go=[{**NEUTRAL_REPLY, "hold": True}],
+        go_default=NEUTRAL_REPLY,
+        log=str(log),
+    )
     game = _import_game(db, fixtures_dir)
     # A second engine for the next run: a fresh process of the first would hold again.
     quick = _register(db, tmp_path, name="QuickFish", go_default=NEUTRAL_REPLY)
@@ -603,6 +621,9 @@ async def test_a_run_cancelled_mid_search_stops_the_engine_and_the_worker_goes_o
     await workers.start()
     try:
         run_id = await _wait_for_status(db, RunStatus.RUNNING)
+        # The row says `running` from the moment it is claimed, which is before the worker
+        # has anything to cancel. Mid-search is when the engine has been told to go.
+        await _settle(lambda: bool(commands(log, "go-start")), "the engine searching")
         with db() as session:
             assert analysis.cancel_run(session, run_id) is True
         assert workers.cancel(run_id) is True
@@ -1347,30 +1368,29 @@ async def test_the_cap_moves_while_the_workers_run(
     """Saving **Queue processes** resizes the running set: a grow spawns workers and widens
     the pool at once, a shrink lets the surplus leave between runs. No restart anywhere."""
     workers = AnalysisWorkers(settings=settings, sessions=db, concurrency=1, poll_seconds=0.02)
+
+    def live() -> list[str]:
+        return sorted(task.get_name() for task in workers._tasks.values() if not task.done())
+
     await workers.start()
     try:
         assert workers.concurrency == 1
         assert len(workers._tasks) == 1
 
         assert workers.resize(3) == 3
-        await asyncio.sleep(0.05)
-        live = [task for task in workers._tasks.values() if not task.done()]
-        assert len(live) == 3
+        await _settle(lambda: live() == [f"analysis-worker-{i}" for i in range(3)], "three workers")
         assert workers.pool.concurrency == 3
-        assert {task.get_name() for task in live} == {f"analysis-worker-{i}" for i in range(3)}
 
         workers.resize(1)
-        await asyncio.sleep(0.1)
-        live = [task for task in workers._tasks.values() if not task.done()]
-        assert [task.get_name() for task in live] == ["analysis-worker-0"]
+        await _settle(lambda: live() == ["analysis-worker-0"], "the surplus leaving")
         assert workers.pool.concurrency == 1
         assert workers.running
 
         # Back up again: the indexes that emptied are filled, not doubled.
         workers.resize(2)
-        await asyncio.sleep(0.05)
-        live = sorted(task.get_name() for task in workers._tasks.values() if not task.done())
-        assert live == ["analysis-worker-0", "analysis-worker-1"]
+        await _settle(
+            lambda: live() == ["analysis-worker-0", "analysis-worker-1"], "the second one back"
+        )
     finally:
         await workers.stop()
     assert not workers.running
