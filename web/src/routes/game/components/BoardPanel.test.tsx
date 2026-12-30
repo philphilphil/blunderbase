@@ -337,6 +337,28 @@ describe('BoardPanel wheel', () => {
     )
     expect(onSeek).not.toHaveBeenCalled()
   })
+
+  it('steps on horizontal touch swipes unless Draw mode is on', () => {
+    const swipeBoard = (target: Element, startX: number, endX: number) => {
+      const start = new Event('touchstart', { bubbles: true })
+      Object.defineProperty(start, 'touches', { value: [{ clientX: startX, clientY: 100 }] })
+      target.dispatchEvent(start)
+      const end = new Event('touchend', { bubbles: true })
+      Object.defineProperty(end, 'changedTouches', { value: [{ clientX: endX, clientY: 100 }] })
+      target.dispatchEvent(end)
+    }
+
+    const first = renderPanel({ cursor: 1 })
+    swipeBoard(screen.getByTestId('board'), 200, 120)
+    expect(first.onSeek).toHaveBeenCalledWith(2)
+    swipeBoard(screen.getByTestId('board'), 120, 200)
+    expect(first.onSeek).toHaveBeenLastCalledWith(0)
+
+    const second = renderPanel({ cursor: 1, drawing: true })
+    const boards = screen.getAllByTestId('board')
+    swipeBoard(boards[boards.length - 1]!, 200, 120)
+    expect(second.onSeek).not.toHaveBeenCalled()
+  })
 })
 
 describe('BoardPanel line preview', () => {
