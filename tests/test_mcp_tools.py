@@ -567,6 +567,43 @@ async def test_get_game_reads_every_number_from_the_side_of_the_player_who_moved
     assert detail["moves"][3]["best_lines"] == stored
 
 
+async def test_a_game_black_starts_is_read_from_the_side_that_moved_not_from_ply_parity(
+    coach: MCPServer, session: Session, tmp_path: Path
+) -> None:
+    """Black has ply 0 here, so telling the sides apart by an even ply turns the wrong lines."""
+    start = START_FEN.replace(" w ", " b ")
+    path = tmp_path / "black-first.pgn"
+    path.write_text(
+        f'[White "a"]\n[Black "b"]\n[SetUp "1"]\n[FEN "{start}"]\n\n1... e5 2. e4 *\n',
+        encoding="utf-8",
+    )
+    job = run_import(session, Source.PGN, path=str(path))
+    assert job.games_imported == 1, job.errors
+    game = session.scalars(select(Game)).one()
+    line = {"multipv": 1, "cp": 28, "pv": ["e7e5"]}
+    analyse(session, game, [{"ply": ply, "cp": 10, "best_lines": [line]} for ply in (0, 1)])
+
+    payload = await call(coach, "get_game", game_id=game.id, include_lines=True)
+    assert payload["game"]["start_fen"] == start
+    assert [(move["color"], move["best_lines"][0]["cp"]) for move in payload["moves"]] == [
+        ("black", -28),
+        ("white", 28),
+    ]
+
+
+async def test_the_descriptions_say_whose_side_a_bare_number_is_from(coach: MCPServer) -> None:
+    """A curve point and a Maia entry carry no colour: only the description can name the side."""
+    listing = await tools_of(coach)
+    described = {tool.name: " ".join(str(tool.description).split()) for tool in listing}
+    assert "even plies are White's, or Black's when `start_fen`" in described["get_last_games"]
+    for name, side in (
+        ("get_game", "side of the player who made the move"),
+        ("maia_policy", "from the side to move"),
+    ):
+        assert "`expected_score`" in described[name] and "`wdl`" in described[name]
+        assert side in described[name]
+
+
 async def test_get_game_narrows_to_a_ply_range(coach: MCPServer, analysed: dict[str, Game]) -> None:
     payload = await call(coach, "get_game", game_id=analysed["qg000001"].id, ply_start=2, ply_end=5)
     assert [move["ply"] for move in payload["moves"]] == [2, 3, 4]

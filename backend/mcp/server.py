@@ -240,7 +240,8 @@ def _register_convenience(server: MCPServer, coach: Coach) -> None:
         """The owner's newest games as compact cards: result, colour, opponent and
         rating, opening, the eval curve as [ply, win%] pairs, and the worst moments with
         their classifications. Each win% in the curve is for the player who made that
-        ply's move, so it changes sides from one ply to the next.
+        ply's move, so it changes sides from one ply to the next: ply 0 is the game's first
+        move, so even plies are White's, or Black's when `start_fen` has Black to move.
         `platform` is lichess, chesscom, fics, pgn, manual or otb; `time_control` is
         either a speed (blitz) or a literal clock (300+3); `rated` keeps to rated (true) or
         casual (false) games; `collection` (a name or id from
@@ -455,6 +456,7 @@ def _register_query(server: MCPServer, coach: Coach) -> None:
         better move on every inaccuracy, mistake and blunder, Maia's human predictions
         where a Maia pass has run, and any notes. `cp`, `mate` and `win_after` are from the
         side of the player who made the move: positive is good for them, also for Black.
+        So are Maia's `expected_score` (0-1) and `wdl` (win, draw, loss, per thousand).
         Each move says its `color` and `move_number`; read those rather than ply parity,
         since a game with a `start_fen` may begin with Black or deep into the game.
         Narrow a long game with a ply range (half-moves, end exclusive); `include_lines` adds
@@ -932,10 +934,12 @@ def _register_analysis(server: MCPServer, coach: Coach) -> None:
         """What a human of a given rating would actually play in a position — the other
         half of analyze_position, which answers what is *best*. One entry per level under
         `levels`, keyed by the rating, each with the most likely moves and their policy
-        share; `rollout_plies` also plays the line out with both sides at that level.
-        Levels default to the deployment's configured ones, so a comparison between them
-        is one call. Answers engine_unavailable where no human-move model is installed
-        here; a stored game's human-move data comes off get_game instead of from this."""
+        share. `expected_score` (0-1) and `wdl` (win, draw, loss, per thousand) are from the
+        side to move, also when that is Black. `rollout_plies` also plays the
+        line out with both sides at that level. Levels default to the deployment's
+        configured ones, so a comparison between them is one call. Answers
+        engine_unavailable where no human-move model is installed here; a stored game's
+        human-move data comes off get_game instead of from this."""
         position = args.fen(fen)
         levels = args.ratings(elos)
         with coach.session() as session:
