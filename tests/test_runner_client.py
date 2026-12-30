@@ -20,9 +20,11 @@ import threading
 import time
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 
 from backend.api.app import create_app
@@ -41,6 +43,7 @@ from backend.runners.client import (
 from backend.runners.config import Reconnect, RunnerConfig
 from backend.services import analysis
 from backend.services import runners as runners_service
+from tests.conftest import OWNER_PASSWORD
 from tests.fake_uci import STOCKFISH_OPTIONS, commands, fake_engine_command, read_log
 
 # How long a test waits for something that crosses a thread, a socket and a subprocess.
@@ -753,6 +756,97 @@ async def test_enough_socket_failures_and_the_runner_starts_polling(tmp_path: Pa
 
     assert attempts == client.config.reconnect.websocket_failures
     assert posted[0].endswith("/runner/poll")
+
+
+async def test_a_runner_without_a_limit_makes_room_for_the_servers_number(
+    tmp_path: Path,
+) -> None:
+    """The app says how many jobs, at the welcome and again whenever it changes. A pool that
+    stayed at one would take the extra jobs and let them wait behind the first."""
+    sockets = Sockets()
+    limited = scripted_client(tmp_path, sockets).config
+    client = RunnerClient(replace(limited, slots=None), connect=sockets)
+
+    async with running(client):
+        socket = await sockets.latest(0)
+        hello = await socket.wait_for(protocol.HELLO)
+        assert hello["slots"] is None
+
+        socket.push(welcome(slots=2))
+        await eventually(lambda: client.pool.concurrency == 2, "the welcome made room")
+        socket.push(protocol.set_slots(5))
+        await eventually(lambda: client.pool.concurrency == 5, "the change made room")
+
+        # A lowered number is the server's to keep: it hands out less. Shrinking under runs
+        # that are still going would make a board wait for all of them.
+        socket.push(protocol.set_slots(1))
+        socket.push(protocol.ping(7.0))
+        await socket.wait_for(protocol.PONG)
+        assert client.pool.concurrency == 5
+
+
+async def test_a_polling_runner_makes_room_for_the_number_in_the_answer(tmp_path: Path) -> None:
+    posted: list[dict[str, Any]] = []
+
+    class Answer:
+        status_code = 200
+
+        def json(self) -> dict[str, Any]:
+            return {"runner_id": 3, "poll_seconds": 0.05, "slots": 4}
+
+    class Poller:
+        async def __aenter__(self) -> Poller:
+            return self
+
+        async def __aexit__(self, *_: object) -> None:
+            return None
+
+        async def post(self, _url: str, json: dict[str, Any]) -> Any:
+            posted.append(json)
+            return Answer()
+
+    async def refused(_config: RunnerConfig) -> Any:
+        raise ConnectionRefusedError("no socket here")
+
+    limited = scripted_client(tmp_path, Sockets()).config
+    client = RunnerClient(
+        replace(limited, slots=None), connect=refused, http=lambda _config: Poller()
+    )
+
+    async with running(client):
+        await eventually(lambda: client.pool.concurrency == 4, "the answer made room")
+
+    # Left out, not null: a server from before this would refuse a null.
+    assert not {"slots", "free_slots"} & set(posted[0])
+
+
+async def test_a_number_raised_in_the_app_runs_more_at_once_without_a_restart(
+    server: str, settings: Settings, tmp_path: Path
+) -> None:
+    """End to end: the owner's PATCH, the real server and the real runner. `active` is what
+    counts: runs handed over and left waiting for a process would not be any faster."""
+    token = register(settings, slots=1)
+    path = scripted_engine(tmp_path, go_default={"hold": True, "bestmove": "e2e4"})
+    config = config_for(
+        server, token, tmp_path, engines=[{"name": "sf-remote", "path": path}], slots=None
+    )
+    client = RunnerClient(config)
+
+    async with running(client), httpx.AsyncClient(base_url=server) as owner:
+        signed_in = await owner.post("/auth/setup", json={"password": OWNER_PASSWORD})
+        assert signed_in.status_code == 200, signed_in.text
+        engine = await eventually(
+            lambda: engine_row(settings, "sf-remote"), "the engine was registered"
+        )
+        for _ in range(2):
+            enqueue(settings, engine.id)
+        await eventually(lambda: client.pool.active == 1, "the first run started")
+        assert len(client.runs) == 1, "one at once is what the app says"
+
+        raised = await owner.patch(f"/runners/{engine.runner_id}", json={"slots": 2})
+        assert raised.status_code == 200, raised.text
+
+        await eventually(lambda: client.pool.active == 2, "both runs are searching")
 
 
 async def test_a_session_that_was_welcomed_and_then_dropped_is_not_a_socket_failure(

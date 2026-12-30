@@ -28,13 +28,6 @@ export function statusLabel(runner: RunnerResponse): RunnerStatusLabel {
   return { label: t`connected · websocket`, tone: 'connected' }
 }
 
-/** `2/4 slots` — queue runs and analysis boards together, against the cap. */
-export function slotLabel(runner: RunnerResponse): string {
-  const used = runner.busy + runner.streams
-  const total = runner.slots
-  return t`${used}/${total} slots`
-}
-
 /** Slots in use, split the way the bar draws them. */
 export function slotShares(runner: RunnerResponse): {
   busy: number

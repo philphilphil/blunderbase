@@ -212,6 +212,38 @@ def test_a_poll_never_takes_more_than_the_room_it_reports(
     assert api.app.state.gateway.state(_runner_id).busy == 1
 
 
+def test_a_poller_with_no_limit_of_its_own_takes_the_apps_number(
+    api: TestClient, settings: Settings
+) -> None:
+    """It names no number, so every answer has to: that is how it learns to make room."""
+    runner_id, token = register(settings, slots=2)
+    game_id = seed_game(api)
+    first = announce(api, token, slots=None)
+    assert first["slots"] == 2
+    for _ in range(4):
+        enqueue(api, game_id, first["engines"][0]["engine_id"])
+
+    held = announce(api, token, slots=None, engines=None)["dispatch"]
+    assert len(held) == 2
+
+    assert api.patch(f"/runners/{runner_id}", json={"slots": 3}).status_code == 200
+    active = [{key: run[key] for key in ("run_id", "attempt_token")} for run in held]
+    more = announce(api, token, slots=None, engines=None, active_runs=active)
+    assert (more["slots"], len(more["dispatch"])) == (3, 1)
+
+
+def test_a_poller_started_again_with_another_limit_is_held_to_the_new_one(
+    api: TestClient, settings: Settings
+) -> None:
+    """Raising `slots` in the yaml and restarting is what the app tells the owner to do, and
+    a restart quicker than the silence a poller is allowed must count as one."""
+    _runner_id, token = register(settings, slots=8)
+
+    assert announce(api, token, slots=2)["slots"] == 2
+    assert announce(api, token, slots=4)["slots"] == 4
+    assert announce(api, token, slots=None)["slots"] == 8
+
+
 def test_a_heartbeat_keeps_a_run_alive_and_a_stolen_one_is_taken_back(
     api: TestClient, settings: Settings
 ) -> None:

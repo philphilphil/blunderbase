@@ -93,7 +93,7 @@ def test_creating_a_runner_hands_over_a_token_and_a_paste_ready_yaml(api: TestCl
     config = RunnerConfig.from_mapping(yaml.safe_load(created["config_yaml"]), source="runner.yaml")
     assert config.token == created["token"]
     assert config.name == "gpu-box"
-    assert config.slots == 4
+    assert config.slots is None, "a number in the file would hold a later one in the app down"
     assert config.ws_url.startswith("ws://") and config.ws_url.endswith(WS_PATH)
 
 
@@ -201,17 +201,17 @@ def test_renaming_a_runner_keeps_its_link_and_says_so_on_the_socket(
 ) -> None:
     runner_id, token = register(settings, "gpu-box", slots=2)
 
-    with connect(api, token) as runner, api.websocket_connect(
+    with connect(api, token, slots=None) as runner, api.websocket_connect(
         "/events", headers=socket_headers(api)
     ) as events:
-        renamed = api.patch(f"/runners/{runner_id}", json={"name": "the-big-one", "slots": 4})
+        renamed =api.patch(f"/runners/{runner_id}", json={"name": "the-big-one", "slots": 4})
         announced = until(events, runners_service.EVENT_RUNNER_UPDATED)
 
         assert renamed.status_code == 200, renamed.text
         assert renamed.json()["name"] == "the-big-one"
         assert renamed.json()["slots"] == 4
         assert renamed.json()["connected"] is True, "a rename is not a disconnection"
-        assert announced["name"] == "the-big-one"
+        assert (announced["name"], announced["slots"]) == ("the-big-one", 4)
         # The token is the identity, so the runner on the wire is untouched by all this.
         runner.send(protocol.ping(1.0))
         assert runner.recv(protocol.PONG)["t"] == 1.0
@@ -221,17 +221,45 @@ def test_an_edit_does_not_raise_the_cap_past_what_the_runner_said_it_can_do(
     api: TestClient, settings: Settings
 ) -> None:
     """The handshake holds a link to the lower of the row's cap and the machine's claim.
-    An edit — even one that only renames — must not quietly undo that."""
-    runner_id, token = register(settings, "gpu-box", slots=8)
+    An edit must not quietly undo that, and every reading has to say which of the two counts:
+    "0 of 8 in use" beside "2 free" is what this used to show."""
+    runner_id, token = register(settings, "gpu-box", slots=2)
 
     with connect(api, token, slots=2) as runner:
         assert runner.welcome["slots"] == 2
 
-        renamed = api.patch(f"/runners/{runner_id}", json={"name": "the-big-one"})
+        edited = api.patch(f"/runners/{runner_id}", json={"name": "the-big-one", "slots": 8})
 
-        assert renamed.status_code == 200, renamed.text
+        assert edited.status_code == 200, edited.text
         state = api.app.state.gateway.state(runner_id)
         assert (state.name, state.slots, state.free_slots) == ("the-big-one", 2, 2)
+        row = edited.json()
+        assert (row["slots"], row["slots_configured"], row["free_slots"]) == (2, 8, 2)
+        assert listed(api)[0] == row
+        queue = api.get("/analysis/queue").json()
+        assert [entry["slots"] for entry in queue["destinations"] if entry["runner_id"]] == [2]
+
+
+@pytest.mark.parametrize(
+    ("features", "told"), [(protocol.FEATURES, [3, 1]), ((), [])], ids=["current", "older"]
+)
+def test_a_connected_runner_is_told_its_new_number(
+    api: TestClient, settings: Settings, features: tuple[str, ...], told: list[int]
+) -> None:
+    """A runner with no limit of its own has to make room before the extra jobs arrive. One
+    from before `set_slots` is not sent a frame it does not know."""
+    runner_id, token = register(settings, "gpu-box", slots=1)
+
+    with connect(api, token, slots=None, features=features) as runner:
+        assert runner.welcome["slots"] == 1
+        for body in ({"slots": 3}, {"name": "only-a-name"}, {"slots": 1}):
+            assert api.patch(f"/runners/{runner_id}", json=body).status_code == 200
+        runner.send(protocol.ping(1.0))
+        heard = []
+        while (frame := runner.recv())["type"] != protocol.PONG:
+            heard.append(frame)
+
+    assert [frame["slots"] for frame in heard if frame["type"] == protocol.SET_SLOTS] == told
 
 
 def test_a_new_cap_reaches_the_live_link_without_a_reconnect(
@@ -240,7 +268,7 @@ def test_a_new_cap_reaches_the_live_link_without_a_reconnect(
     runner_id, token = register(settings, "gpu-box", slots=1)
     game_id = seed_game(api)
 
-    with connect(api, token) as runner:
+    with connect(api, token, slots=None) as runner:
         engine_id = runner.engine_ids["sf-remote"]
         enqueue(api, game_id, engine_id)
         dispatch_for(runner)

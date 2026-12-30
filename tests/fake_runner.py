@@ -105,13 +105,14 @@ class FakeRunner:
         socket: WebSocketTestSession,
         *,
         name: str = "gpu-box",
-        slots: int = 2,
+        slots: int | None = 2,
         version: str = "0.1.0",
         engines: Sequence[Mapping[str, Any]] = (STOCKFISH_AD,),
         features: Sequence[str] = protocol.FEATURES,
     ) -> None:
         self.socket = socket
         self.name = name
+        # Its own limit; None is a yaml with no `slots` line.
         self.slots = slots
         self.version = version
         self.engines = [dict(engine) for engine in engines]
@@ -244,23 +245,25 @@ def poll_once(
     token: str,
     *,
     name: str = "gpu-box",
-    slots: int = 2,
+    slots: int | None = 2,
     free_slots: int | None = None,
     engines: Sequence[Mapping[str, Any]] | None = (STOCKFISH_AD,),
     active_runs: Sequence[Mapping[str, Any]] = (),
     proto: int = protocol.PROTO_VERSION,
     features: Sequence[str] = protocol.FEATURES,
 ) -> httpx.Response:
-    """One `POST /runner/poll`. `engines=None` re-announces nothing, as a later poll does."""
+    """One `POST /runner/poll`. `engines=None` re-announces nothing, as a later poll does, and
+    `slots=None` is a runner with no limit of its own, which leaves both counts out."""
     body: dict[str, Any] = {
         "proto": proto,
         "features": list(features),
         "runner": name,
         "version": "0.1.0",
-        "slots": slots,
-        "free_slots": slots if free_slots is None else free_slots,
         "active_runs": [dict(entry) for entry in active_runs],
     }
+    if slots is not None:
+        body["slots"] = slots
+        body["free_slots"] = slots if free_slots is None else free_slots
     if engines is not None:
         body["engines"] = [dict(engine) for engine in engines]
     return client.post(POLL_PATH, json=body, headers=bearer(token))

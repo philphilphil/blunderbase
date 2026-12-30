@@ -2505,7 +2505,8 @@ class RunnerPoll(Frame):
     proto: int = 1
     runner: str = ""
     version: str | None = None
-    slots: int = Field(default=1, ge=0)
+    # The runner's own limit, as in a `hello`: omitted by one that leaves the number to the app.
+    slots: int | None = Field(default=None, ge=0)
     # Omitted after the first poll means "what I advertised last still stands"; an empty
     # list means "I advertise nothing", which switches the previous ones off.
     engines: list[dict[str, Any]] | None = None
@@ -2524,6 +2525,7 @@ class RunnerPollResponse(BaseModel):
     runner_id: int
     proto: int
     runner: str
+    slots: int = Field(description="how many jobs this runner takes at once, as it stands now")
     poll_seconds: float
     engines: list[dict[str, Any]] = Field(default_factory=list)
     dispatch: list[dict[str, Any]] = Field(default_factory=list)
@@ -2597,14 +2599,19 @@ class RunnerEngine(Payload):
 class RunnerResponse(Payload):
     """`services.runners.runner_payload`: one registered machine.
 
-    The row and the live picture in one object: `connected` and `last_seen_at` are columns,
-    while `transport` and the three slot counts are what the gateway knows about the link
-    it is holding. A process with no gateway reports the row alone.
+    The row and the live picture in one object: `connected`, `last_seen_at` and the two
+    `slots` come from columns, while `transport`, `busy`, `streams` and `free_slots` are what
+    the gateway knows about the link it is holding. A process with no gateway reports the row
+    alone.
     """
 
     id: int
     name: str
-    slots: int = 1
+    slots: int = Field(default=1, description="engine jobs and boards at once, as in force")
+    slots_configured: int = Field(
+        default=1,
+        description="the number set in the app; `slots` is lower when the runner limits itself",
+    )
     version: str | None = None
     connected: bool = False
     browser: bool = Field(

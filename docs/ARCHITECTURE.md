@@ -644,8 +644,8 @@ computes what the server would have, but the database is the server's business a
 **The runner process** (`runners/client.py`, `blunderbase-runner`) reads a `runner.yaml`,
 probes every binary once at startup — which is what replaces the server-side probe for a
 remote engine, so a bad UCI option is a rejected advertisement with a reason rather than a
-run that fails on another machine an hour later — and owns an `EnginePool` sized to its
-slot count. Progress doubles as the run's heartbeat: `analyse_plan` reports every few
+run that fails on another machine an hour later — and owns an `EnginePool` with room for as
+many jobs as the server hands it at once. Progress doubles as the run's heartbeat: `analyse_plan` reports every few
 positions, and a reporter task sends one at least every heartbeat interval anyway, because
 a single very deep position is otherwise a silence the stale sweep collects.
 
@@ -676,6 +676,17 @@ node_budget_only=True)`, filtered in the candidate query so a wrong-kind claim n
 back round), and every plan still carries `"tier": "quick"` as a constant because an old
 decoder requires the key. A requested depth or seconds run on such a runner's engine waits
 until the runner is updated. `runner.yaml`'s `tier:` is accepted and ignored, any value.
+
+**The app says how much a runner does at once; the machine may say less.** `runners.slots` is
+the owner's number. A `slots` in the runner's own yaml is a limit, reported in its `hello`
+and kept in `runners.reported_slots`, and `services.runners.effective_slots` is the lower of
+the two: the number the gateway hands work out by and the one every screen, `/analysis/queue`
+and `blunderbase runners list` show. The limit is a column so that a process with no gateway
+reads the same number. In a payload `slots` is that number and `slots_configured` the
+owner's, the same pair the local host reports. A changed number reaches a live runner as a
+`set_slots` frame, another hello feature, and a polling one in the next answer. The runner
+only ever grows its pool: the server keeps a lowered number by handing out less, while a
+shrinking pool would make a board wait for runs that are still going.
 
 **Whether an engine drives a board is the host's own word, and a column.** `EngineAd.streams`
 is written onto `engines.streams` by `sync_runner_engines` rather than inferred from the

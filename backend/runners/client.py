@@ -21,7 +21,7 @@ Four things are worth knowing before reading the rest:
   `Sink` exists.
 - **Every blocking call goes out to a thread.** A UCI search is a blocking read on a pipe
   and starting an engine takes seconds, so the `EnginePool` here is the same asyncio-facing
-  pool the server runs, sized to this machine's slot count.
+  pool the server runs, with room for as many jobs as the server says to take at once.
 - **Progress is also the heartbeat.** `analyse_plan` reports every few positions; a
   reporter task turns that into a `run_progress` at least once per heartbeat interval even
   when nothing has moved, because one very deep position must not look like a dead runner.
@@ -408,10 +408,21 @@ class RunnerClient:
 
     @property
     def pool(self) -> EnginePool:
-        """This process's warm engines, capped at the slot count it advertises."""
+        """This process's warm engines, with room for as many jobs as the server hands out."""
         if self._pool is None:
-            self._pool = EnginePool(concurrency=self.config.slots)
+            self._pool = EnginePool(concurrency=self.config.slots or 1)
         return self._pool
+
+    def _make_room(self, slots: int) -> None:
+        """Let the pool hold the number of jobs the server will hand out at once.
+
+        That number has this machine's own limit in it already: the limit went out with the
+        hello. The pool only ever grows. The server is what counts, so a lowered number needs
+        nothing here, and a pool shrinking under runs that are still going would keep a board
+        waiting for the very place the server has just freed for it.
+        """
+        if slots > self.pool.concurrency:
+            self.pool.resize(slots)
 
     @property
     def ads(self) -> tuple[protocol.EngineAd, ...]:
@@ -519,9 +530,8 @@ class RunnerClient:
         if self._unprobed:
             logger.warning("%s", self._probe_summary())
         logger.info(
-            "runner %r starting: %s slot(s), %s engine(s), server %s",
+            "runner %r starting: %s engine(s), server %s",
             self.config.name,
-            self.config.slots,
             len(self._ads),
             self.config.server,
         )
@@ -734,6 +744,10 @@ class RunnerClient:
             # On a task of its own: the search takes a second or more, and the receive loop
             # owes the server its pongs while it does.
             self._spawn(self._play_move(frame))
+        elif kind == protocol.SET_SLOTS:
+            slots = int(frame.get("slots") or 0)
+            self._make_room(slots)
+            logger.info("this runner now takes %s job(s) at once", slots)
         else:
             logger.info("ignoring a %r, which this runner does not understand", kind)
 
@@ -750,18 +764,14 @@ class RunnerClient:
                 named,
                 self.config.name,
             )
-        slots = int(frame.get("slots") or self.config.slots)
-        if slots != self.config.slots:
-            logger.info(
-                "the server will hold this runner to %s slot(s), not the %s in the yaml",
-                slots,
-                self.config.slots,
-            )
+        slots = int(frame.get("slots") or 0)
+        self._make_room(slots)
         logger.info(
-            "connected to %s as runner %s (%r) over the websocket",
+            "connected to %s as runner %s (%r) over the websocket, %s job(s) at once",
             self.config.server,
             self._runner_id,
             named or self.config.name,
+            slots,
         )
         self._note_engines(frame.get("engines") or ())
         for run_id in frame.get("cancelled_runs") or ():
@@ -1362,12 +1372,15 @@ class RunnerClient:
             "proto": protocol.PROTO_VERSION,
             "runner": self.config.name,
             "version": __version__,
-            "slots": self.config.slots,
-            "free_slots": max(0, self.config.slots - len(self._runs)),
             "active_runs": [job.active for job in self._runs.values()],
             # As the hello says it: a poller without `run_limits` is only given node budgets.
             "features": list(protocol.FEATURES),
         }
+        if self.config.slots is not None:
+            # Left out rather than null without a limit: the server counts by itself then,
+            # and one from before this was optional would refuse the null.
+            body["slots"] = self.config.slots
+            body["free_slots"] = max(0, self.config.slots - len(self._runs))
         if announce:
             body["engines"] = [ad.as_dict() for ad in self._ads]
         try:
@@ -1394,6 +1407,8 @@ class RunnerClient:
     async def _absorb(self, answer: Mapping[str, Any], *, announced: bool) -> None:
         self._runner_id = answer.get("runner_id")
         self._poll_seconds = float(answer.get("poll_seconds") or self.config.poll_seconds)
+        # Every answer carries the number, so a poller needs no `set_slots`.
+        self._make_room(int(answer.get("slots") or 0))
         if not announced:
             logger.info(
                 "connected to %s as runner %s (%r) over polling",

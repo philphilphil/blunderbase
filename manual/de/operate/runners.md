@@ -12,8 +12,8 @@ Klick in der Liste auf eine Maschine, um zu sehen, wie ausgelastet sie ist und w
   [wie viel gleichzeitig läuft](#how-much-at-once).
 - Unter **Dieser Browser** installierst, startest, stoppst und entfernst du die
   [Browser-Engine](engines.md#the-engine-in-your-browser).
-- Bei einem **externen Runner** änderst du Namen und Slots mit **Umbenennen oder Slots ändern** und
-  [entfernst](#revoking) ihn mit **Widerrufen …**.
+- Bei einem **externen Runner** änderst du mit **Bearbeiten** den Namen und wie viel gleichzeitig läuft,
+  und mit **Widerrufen …** [entfernst](#revoking) du ihn.
 
 In der Desktop-App gibt es nur **Dieser Computer**, keine externen Runner und keine Browser-Engine.
 
@@ -43,7 +43,8 @@ meldet sich selbst bei deinem Server, der andere Rechner braucht also keinen off
 ![Das Formular für einen neuen externen Runner](../assets/shots/engines-runner.webp){ width=583 }
 
 1. Ein beliebiger Name.
-2. Wie viele Engine-Aufträge der Runner zugleich annimmt.
+2. Wie viele Engine-Aufträge und Analysebretter auf dem Runner zugleich laufen dürfen. Das kannst du später
+   in der App ändern, ohne den Runner neu zu starten.
 
 Drück unter der Liste der Maschinen auf **Externer Runner**, oder führ auf dem Server das hier aus:
 
@@ -69,7 +70,7 @@ server: https://blunderbase.example.com
 token: bb_rnr_…
 name: gpu-box                    # nur zur Anzeige
 
-slots: 4                         # sonst 1; es gilt die kleinere Zahl von hier und vom Server
+slots: 4                         # nie mehr zugleich, egal was in der App steht; sonst keine Grenze
 verify_tls: true                 # Zertifikat des Servers prüfen
 log_level: info                  # debug, info, warning oder error
 poll_seconds: 5.0                # wie oft beim Polling nach Arbeit gefragt wird
@@ -88,18 +89,18 @@ engines:
       Threads: 8
       Hash: 4096
     streams: true                # darf live rechnen; eine Maia tut das nie
-    instances: 2                 # höchstens so viele Prozesse; sonst einer je Slot
+    instances: 2                 # höchstens so viele Prozesse; sonst einer je Auftrag
 
   - name: maia3
     path: /engines/maia3/bin/maia3-5m
     kind: maia
-    instances: 1                 # ein Prozess auf der Grafikkarte für alle Slots
+    instances: 1                 # ein Prozess auf der Grafikkarte für alle Aufträge
 ```
 
-Nimm `instances: 1` für eine Engine, die eine Grafikkarte benutzt, sonst startet jeder Slot eine eigene
+Nimm `instances: 1` für eine Engine, die eine Grafikkarte benutzt, sonst startet jeder Auftrag eine eigene
 Kopie. Kennt der Runner einen Schlüssel nicht, startet er nicht und nennt ihn in der Fehlermeldung.
 
-Server, Token, Name und Slots können auch aus
+Server, Token, Name und `slots` können auch aus
 [Umgebungsvariablen](configuration.md#read-by-the-runner-process) kommen; die haben Vorrang vor der
 Datei.
 

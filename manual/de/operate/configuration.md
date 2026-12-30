@@ -86,7 +86,7 @@ dem gleichnamigen Schlüssel in `runner.yaml`.
 | `BLUNDERBASE_RUNNER_SERVER` | Die Server-URL, die angewählt wird |
 | `BLUNDERBASE_RUNNER_TOKEN` | Das Token des Runners |
 | `BLUNDERBASE_RUNNER_NAME` | Der Name des Runners |
-| `BLUNDERBASE_RUNNER_SLOTS` | Engine-Aufträge und Analysebretter gleichzeitig |
+| `BLUNDERBASE_RUNNER_SLOTS` | Höchstens so viele Engine-Aufträge und Analysebretter gleichzeitig, egal was in der App steht; ohne sie gibt es keine Grenze |
 
 ## Nicht von uns { #not-ours }
 

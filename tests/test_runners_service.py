@@ -19,6 +19,7 @@ from backend.db.session import get_sessionmaker
 from backend.runners.protocol import EngineAd
 from backend.services import analysis
 from backend.services import auth as auth_service
+from backend.services import correspondence as correspondence_service
 from backend.services import engines as engines_service
 from backend.services import events as events_service
 from backend.services import runners as runners_service
@@ -371,10 +372,24 @@ def test_a_gone_runners_engines_are_marked_unavailable(session: Session) -> None
 
 def test_the_owners_cap_wins_over_what_a_runner_claims(session: Session) -> None:
     runner, _token = runners_service.create_runner(session, "gpu-box", slots=2)
+    assert runners_service.effective_slots(runner) == 2, "nothing has connected yet"
 
-    assert runners_service.effective_slots(runner, 8) == 2
-    assert runners_service.effective_slots(runner, 1) == 1
-    assert runners_service.effective_slots(runner) == 2
+    for claimed, in_force in ((8, 2), (1, 1), (None, 2)):
+        runners_service.mark_connected(session, runner, slots=claimed)
+        assert runners_service.effective_slots(runner) == in_force
+        assert runner.slots == 2, "the owner's own number is never overwritten"
+
+
+def test_every_reading_shows_the_number_in_force(session: Session) -> None:
+    """The limit outlives the link, so a process with no gateway reads the same number."""
+    runner, _token = runners_service.create_runner(session, "gpu-box", slots=8)
+    runners_service.mark_connected(session, runner, slots=2)
+    runners_service.mark_disconnected(session, runner.id)
+
+    row = runners_service.runner_rows(session)[0]
+    assert (row["slots"], row["slots_configured"]) == (2, 8)
+    assert runners_service.queue_breakdown(session)[1]["slots"] == 2
+    assert correspondence_service.status(session)["hosts"][1]["slots"] == 2
 
 
 def test_a_starting_process_clears_the_flag_a_dead_one_left(session: Session) -> None:
@@ -602,7 +617,7 @@ def test_the_handed_over_yaml_is_a_runner_config(session: Session) -> None:
     assert parsed["server"] == "https://blunderbase.example.com"
     assert parsed["token"] == token
     assert parsed["name"] == "gpu-box"
-    assert parsed["slots"] == 4
+    assert "slots" not in parsed, "the number lives in the app; a copy here would limit it"
     assert parsed["engines"][0]["name"] == "sf-remote"
 
 

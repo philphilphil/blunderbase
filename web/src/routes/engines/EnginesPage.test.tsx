@@ -398,6 +398,58 @@ describe('EnginesPage — the list', () => {
     )
   })
 
+  it('says when a runner limits itself to less than the number set for it', async () => {
+    stubFetch({
+      ...ROUTES,
+      '/api/runners/status': runnersStatus([
+        runner({ id: 3, name: 'gpu-box', slots: 2, slots_configured: 8, busy: 1, free_slots: 1 }),
+      ]),
+    })
+    renderPage(<EnginesPage />, '/settings/engines?machine=3')
+
+    const pane = within(await screen.findByTestId('runner-pane'))
+    expect(pane.getByText('1 of 2 in use')).toBeInTheDocument()
+    expect(
+      pane.getByText(
+        'Set to 8, but the runner itself allows only 2. Raise slots in its runner.yaml and restart it.',
+      ),
+    ).toBeInTheDocument()
+
+    // The box holds the owner's number, not the one the runner leaves of it.
+    await userEvent.click(pane.getByRole('button', { name: 'Edit gpu-box' }))
+    expect(pane.getByLabelText('Runs at once')).toHaveValue('8')
+  })
+
+  it('writes a new number for a runner, and refuses none at all', async () => {
+    const fetchMock = stubFetch({
+      ...ROUTES,
+      '/api/runners/status': runnersStatus([
+        runner({ id: 3, name: 'gpu-box', slots: 4, slots_configured: 4 }),
+      ]),
+      '/api/runners/3': runner({ id: 3, name: 'gpu-box', slots: 6, slots_configured: 6 }),
+    })
+    renderPage(<EnginesPage />, '/settings/engines?machine=3')
+
+    const pane = within(await screen.findByTestId('runner-pane'))
+    expect(pane.queryByText(/the runner itself allows only/)).toBeNull()
+    await userEvent.click(pane.getByRole('button', { name: 'Edit gpu-box' }))
+    const box = pane.getByLabelText('Runs at once')
+    await userEvent.clear(box)
+    const save = pane.getByRole('button', { name: 'Save' })
+    expect(save).toBeDisabled()
+    expect(save).toHaveAttribute('title', 'A runner has to run at least one job')
+
+    await userEvent.type(box, '6')
+    await userEvent.click(save)
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls
+          .filter(([, init]) => init?.method === 'PATCH')
+          .map(([, init]) => JSON.parse(String(init?.body))),
+      ).toEqual([{ slots: 6 }]),
+    )
+  })
+
   it('falls back to the local machine for an item that does not exist', async () => {
     stubFetch(ROUTES)
     renderPage(<EnginesPage />, '/settings/engines?engine=99')
@@ -1113,10 +1165,11 @@ describe('EnginesPage — remote runners', () => {
     renderPage()
     await pick('gpu-box')
     await userEvent.click(await screen.findByRole('button', { name: 'Edit gpu-box' }))
-    const field = screen.getByLabelText<HTMLInputElement>('Name of gpu-box')
+    const pane = within(screen.getByTestId('runner-pane'))
+    const field = pane.getByLabelText<HTMLInputElement>('Name')
     await userEvent.clear(field)
     await userEvent.type(field, 'gpu-two')
-    await userEvent.click(within(field.closest('div')!).getByRole('button', { name: 'Save' }))
+    await userEvent.click(pane.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(requestedPaths(fetchMock)).toContain('/api/runners/3'))
     const patch = fetchMock.mock.calls.find(([input]) => String(input).endsWith('/api/runners/3'))!
     expect(patch[1]?.method).toBe('PATCH')

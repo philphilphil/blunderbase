@@ -3209,6 +3209,7 @@ msgid "Edit {collectionName}"
 msgstr "Edit {collectionName}"
 
 #: src/routes/collections/CollectionsPage.tsx
+#: src/routes/engines/RunnerPane.tsx
 msgctxt "button"
 msgid "Edit"
 msgstr "Edit"
@@ -4057,6 +4058,7 @@ msgstr "The game is stored the moment you create it, with no moves and no analys
 #: src/routes/engines/AddEngineForm.tsx
 #: src/routes/engines/CreateRunnerForm.tsx
 #: src/routes/engines/EngineDetail.tsx
+#: src/routes/engines/RunnerPane.tsx
 #: src/routes/games/components/CollectionDialog.tsx
 msgid "Name"
 msgstr "Name"
@@ -4937,8 +4939,8 @@ msgid "a runner needs a name"
 msgstr "a runner needs a name"
 
 #: src/routes/engines/CreateRunnerForm.tsx
-msgid "a runner needs at least one slot"
-msgstr "a runner needs at least one slot"
+msgid "a runner has to run at least one job"
+msgstr "a runner has to run at least one job"
 
 #: src/routes/engines/CreateRunnerForm.tsx
 msgid "{runnerName} is registered"
@@ -4969,12 +4971,14 @@ msgid "Add a remote runner"
 msgstr "Add a remote runner"
 
 #: src/routes/engines/CreateRunnerForm.tsx
-msgid "Slots"
-msgstr "Slots"
+#: src/routes/engines/LocalMachinePane.tsx
+#: src/routes/engines/RunnerPane.tsx
+msgid "Runs at once"
+msgstr "Runs at once"
 
 #: src/routes/engines/CreateRunnerForm.tsx
-msgid "A slot is one engine job or one analysis board. The token is minted here and shown once."
-msgstr "A slot is one engine job or one analysis board. The token is minted here and shown once."
+msgid "Counts engine jobs and analysis boards together. The token is minted here and shown once."
+msgstr "Counts engine jobs and analysis boards together. The token is minted here and shown once."
 
 #: src/routes/engines/CreateRunnerForm.tsx
 msgid "Register remote runner"
@@ -5303,10 +5307,6 @@ msgid "Passes, boards and searches · default cores − 2"
 msgstr "Passes, boards and searches · default cores − 2"
 
 #: src/routes/engines/LocalMachinePane.tsx
-msgid "Runs at once"
-msgstr "Runs at once"
-
-#: src/routes/engines/LocalMachinePane.tsx
 msgid "{cores} cores"
 msgstr "{cores} cores"
 
@@ -5526,36 +5526,32 @@ msgid "Each job runs on the engine chosen for it and on no other — nothing fal
 msgstr "Each job runs on the engine chosen for it and on no other — nothing falls back, so a role left empty simply does not run."
 
 #: src/routes/engines/RunnerPane.tsx
-msgid "Name of {runnerName}"
-msgstr "Name of {runnerName}"
-
-#: src/routes/engines/RunnerPane.tsx
-msgid "Slots on {runnerName}"
-msgstr "Slots on {runnerName}"
-
-#: src/routes/engines/RunnerPane.tsx
 msgid "A runner needs a name"
 msgstr "A runner needs a name"
+
+#: src/routes/engines/RunnerPane.tsx
+msgid "A runner has to run at least one job"
+msgstr "A runner has to run at least one job"
 
 #: src/routes/engines/RunnerPane.tsx
 msgid "Edit {runnerName}"
 msgstr "Edit {runnerName}"
 
 #: src/routes/engines/RunnerPane.tsx
-msgid "Rename or resize"
-msgstr "Rename or resize"
-
-#: src/routes/engines/RunnerPane.tsx
 msgid "last seen {seen}"
 msgstr "last seen {seen}"
+
+#: src/routes/engines/RunnerPane.tsx
+msgid "Set to {configured}, but the runner itself allows only {total}. Raise slots in its runner.yaml and restart it."
+msgstr "Set to {configured}, but the runner itself allows only {total}. Raise slots in its runner.yaml and restart it."
 
 #: src/routes/engines/RunnerPane.tsx
 msgid "{free} free · {queued} queued here"
 msgstr "{free} free · {queued} queued here"
 
 #: src/routes/engines/RunnerPane.tsx
-msgid "{busy, plural, one {# queue run} other {# queue runs}} and {streams, plural, one {# analysis board} other {# analysis boards}} are holding slots."
-msgstr "{busy, plural, one {# queue run} other {# queue runs}} and {streams, plural, one {# analysis board} other {# analysis boards}} are holding slots."
+msgid "{busy, plural, one {# queue run} other {# queue runs}} and {streams, plural, one {# analysis board} other {# analysis boards}} are running."
+msgstr "{busy, plural, one {# queue run} other {# queue runs}} and {streams, plural, one {# analysis board} other {# analysis boards}} are running."
 
 #: src/routes/engines/RunnerPane.tsx
 msgid "Advertised engines"
@@ -5707,10 +5703,6 @@ msgstr "connected · polling — queue only"
 #: src/routes/engines/runners.ts
 msgid "connected · websocket"
 msgstr "connected · websocket"
-
-#: src/routes/engines/runners.ts
-msgid "{used}/{total} slots"
-msgstr "{used}/{total} slots"
 
 #: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/game/components/VariationMenu.tsx

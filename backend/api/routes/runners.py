@@ -143,8 +143,10 @@ async def update_runner(
     already running: taking a search away to enforce a number nobody is waiting on would
     spend an attempt for nothing."""
     changes = body.model_dump(exclude_unset=True)
-    updated = await asyncio.to_thread(_update, settings, runner_id, changes)
-    _retune(request, runner_id, updated)
+    name, slots = await asyncio.to_thread(_update, settings, runner_id, changes)
+    gateway = getattr(request.app.state, "gateway", None)
+    if gateway is not None:
+        gateway.retune(runner_id, name, slots)
     # The live picture is read again on the far side of the retune, so the answer and the
     # event both carry the free slots the new cap actually leaves.
     row = await asyncio.to_thread(_one, settings, runner_id, live_picture(request))
@@ -221,7 +223,7 @@ def _create(
 def _update(settings: Settings, runner_id: int, changes: dict[str, Any]) -> tuple[str, int]:
     with session_scope(settings) as session:
         runner = runners_service.update_runner(session, runner_id, **changes)
-        return runner.name, runner.slots
+        return runner.name, runners_service.effective_slots(runner)
 
 
 def _require(settings: Settings, runner_id: int) -> None:
@@ -233,19 +235,3 @@ def _require(settings: Settings, runner_id: int) -> None:
 def _delete(settings: Settings, runner_id: int) -> None:
     with session_scope(settings) as session:
         runners_service.delete_runner(session, runner_id)
-
-
-def _retune(request: Request, runner_id: int, updated: tuple[str, int]) -> None:
-    """Teach the live link its new name and cap, so an edit does not wait for a reconnect.
-
-    Through the state's own `retune`, which keeps the rule the handshake applied: the link
-    holds to the lower of the owner's cap and what the machine said it can do. Raising the
-    row's number does not conjure slots on a runner that only has two.
-    """
-    gateway = getattr(request.app.state, "gateway", None)
-    state = None if gateway is None else gateway.state(runner_id)
-    if state is None:
-        return
-    state.retune(*updated)
-    if state.free_slots:
-        gateway.notify()

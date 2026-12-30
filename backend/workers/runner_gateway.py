@@ -267,6 +267,7 @@ class RunnerState:
 
     runner_id: int
     name: str
+    # The number in force (`runners_service.effective_slots`), not the app's own.
     slots: int
     version: str | None
     link: RunnerLink
@@ -274,9 +275,6 @@ class RunnerState:
     # The accepted-engine entries exactly as the runner was told them, so a poll can
     # answer with the same list it was given at its first one.
     engines: tuple[dict[str, Any], ...] = ()
-    # What the machine itself said it can hold. Kept because the cap is the lower of the
-    # two, and the owner may raise the row's number while this link is up.
-    reported_slots: int | None = None
     runs: dict[int, RemoteRun] = field(default_factory=dict)
     streams: set[str] = field(default_factory=set)
     # What the runner said it can do beyond the baseline (`protocol.FEATURES`): whether a
@@ -297,15 +295,6 @@ class RunnerState:
     @property
     def transport(self) -> str:
         return self.link.transport
-
-    def retune(self, name: str, cap: int) -> None:
-        """The owner renamed or resized the row. The claim the runner made still counts.
-
-        `attach` holds a link to the lower of the two numbers; a cap raised past what the
-        machine says it can do must not be honoured just because it was raised later.
-        """
-        self.name = name
-        self.slots = cap if self.reported_slots is None else max(0, min(cap, self.reported_slots))
 
     @property
     def busy(self) -> int:
@@ -481,6 +470,26 @@ class RunnerGateway:
         state = self._states.get(runner_id)
         return None if state is None else state.live()
 
+    def retune(self, runner_id: int, name: str, slots: int) -> None:
+        """The owner renamed the runner or changed its number: tell the live link at once.
+
+        `slots` is the number in force, worked out by `runners_service.effective_slots` like
+        the one in the welcome. Called on the loop. The frame goes out on a task of its own,
+        because the owner's click must not wait for a runner that has stopped reading; if a
+        run overtakes it, that run waits on the other side until there is room. A polling
+        link reads the number in its next answer instead.
+        """
+        state = self._states.get(runner_id)
+        if state is None:
+            return
+        changed = slots != state.slots
+        state.name = name
+        state.slots = slots
+        if changed and protocol.FEATURE_SET_SLOTS in state.features:
+            self._spawn(self._send(state, protocol.set_slots(slots)))
+        if state.free_slots:
+            self.notify()
+
     async def attach(
         self, runner: Runner, link: RunnerLink, hello: Mapping[str, Any]
     ) -> dict[str, Any]:
@@ -532,7 +541,6 @@ class RunnerGateway:
                 link=link,
                 engine_ids=registration.engine_ids,
                 engines=registration.engines,
-                reported_slots=None if hello.get("slots") is None else int(hello["slots"]),
                 runs=resumed,
                 features=_features(hello.get("features")),
             )
@@ -1078,6 +1086,8 @@ class RunnerGateway:
                 registration = await self._db(self._register_engines, runner.id, ads, POLL)
                 state.engines = registration.engines
                 state.engine_ids = registration.engine_ids
+                # Announced again means started again, perhaps with another limit in its yaml.
+                state.slots = await self._db(self._report_slots, runner.id, request.get("slots"))
             resumed, cancel = await self._db(
                 self._reconcile, _active_runs(request.get("active_runs") or ()), dict(state.runs)
             )
@@ -1105,6 +1115,7 @@ class RunnerGateway:
             "runner_id": runner.id,
             "proto": protocol.PROTO_VERSION,
             "runner": state.name,
+            "slots": state.slots,
             "poll_seconds": self.settings.runner_poll_seconds,
             "engines": list(state.engines),
             "dispatch": dispatch,
@@ -1312,9 +1323,7 @@ class RunnerGateway:
             )
             return Registration(
                 name=runner.name,
-                slots=runners_service.effective_slots(
-                    runner, None if slots is None else int(slots)
-                ),
+                slots=runners_service.effective_slots(runner),
                 engines=engines,
                 engine_ids=tuple(engines_service.runner_engine_ids(session, runner_id)),
             )
@@ -1327,10 +1336,15 @@ class RunnerGateway:
             engines = self._accept(session, runner, ads, transport)
             return Registration(
                 name=runner.name,
-                slots=runner.slots,
+                slots=runners_service.effective_slots(runner),
                 engines=engines,
                 engine_ids=tuple(engines_service.runner_engine_ids(session, runner_id)),
             )
+
+    def _report_slots(self, runner_id: int, slots: int | None) -> int:
+        with self.sessions() as session:
+            runner = runners_service.require_runner(session, runner_id)
+            return runners_service.report_slots(session, runner, slots)
 
     def _accept(
         self,

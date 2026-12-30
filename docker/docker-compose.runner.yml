@@ -17,4 +17,5 @@ services:
       BLUNDERBASE_RUNNER_TOKEN: ${BLUNDERBASE_RUNNER_TOKEN:-}
       # BLUNDERBASE_RUNNER_SERVER: https://blunderbase.example.com
       # BLUNDERBASE_RUNNER_NAME: gpu-box
+      # Never more jobs at once than this, whatever the app says. Without it the app decides.
       # BLUNDERBASE_RUNNER_SLOTS: "8"

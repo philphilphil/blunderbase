@@ -84,7 +84,7 @@ Set these where `blunderbase-runner` runs, not on the server. Each beats the sam
 | `BLUNDERBASE_RUNNER_SERVER` | The server URL to dial |
 | `BLUNDERBASE_RUNNER_TOKEN` | The runner's token |
 | `BLUNDERBASE_RUNNER_NAME` | The runner's name |
-| `BLUNDERBASE_RUNNER_SLOTS` | Engine jobs and analysis boards at once |
+| `BLUNDERBASE_RUNNER_SLOTS` | The most engine jobs and analysis boards at once, whatever the app says; not set means no limit |
 
 ## Not ours
 

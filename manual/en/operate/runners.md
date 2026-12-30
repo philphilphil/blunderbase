@@ -10,8 +10,8 @@ Select a machine in the list to see how busy it is and which engines it has.
 - **This server or PC** is where Blunderbase runs. Here you set [how much runs at once](#how-much-at-once).
 - **This browser** installs, starts, stops and removes the
   [browser engine](engines.md#the-engine-in-your-browser).
-- For a **Remote runner** you change name and slots with **Rename or resize**, or [remove it](#revoking)
-  with **Revoke…**.
+- For a **Remote runner** you change its name and how much runs at once with **Edit**, or
+  [remove it](#revoking) with **Revoke…**.
 
 The desktop app shows only **This computer**; it has no remote runners and no browser engine.
 
@@ -41,7 +41,8 @@ connects to your server by itself, so that computer needs no open port. Put
 ![The form for a new remote runner](../assets/shots/engines-runner.webp){ width=583 }
 
 1. Any name.
-2. How many engine jobs the runner may do at once.
+2. How many engine jobs and analysis boards the runner may run at the same time. You can change it later in
+   the app, without restarting the runner.
 
 Press **Remote runner** below the list of machines, or run this on the server:
 
@@ -67,7 +68,7 @@ server: https://blunderbase.example.com
 token: bb_rnr_…
 name: gpu-box                    # only a label
 
-slots: 4                         # default 1; the lower of this and the server's number counts
+slots: 4                         # never more at once than this, whatever the app says; default no limit
 verify_tls: true                 # check the server's certificate
 log_level: info                  # debug, info, warning or error
 poll_seconds: 5.0                # how often to ask for work when polling
@@ -86,18 +87,18 @@ engines:
       Threads: 8
       Hash: 4096
     streams: true                # may run live; a Maia never does
-    instances: 2                 # most processes at once; default one per slot
+    instances: 2                 # most processes at once; default one for every job
 
   - name: maia3
     path: /engines/maia3/bin/maia3-5m
     kind: maia
-    instances: 1                 # one process on the graphics card, shared by all slots
+    instances: 1                 # one process on the graphics card, shared by all jobs
 ```
 
-Set `instances: 1` for an engine that uses a graphics card, or every slot starts its own copy. A key the
+Set `instances: 1` for an engine that uses a graphics card, or every job starts its own copy. A key the
 runner does not know stops it with an error that names the key.
 
-Server, token, name and slots can also come from
+Server, token, name and `slots` can also come from
 [environment variables](configuration.md#read-by-the-runner-process), which override the file.
 
 ## 3. Start it

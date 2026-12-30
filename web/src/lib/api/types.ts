@@ -2066,7 +2066,10 @@ export interface RunnerEngine extends Extra {
 export interface RunnerResponse extends Extra {
   id: number
   name: string
+  /** Jobs and boards at once, as in force: lower than the app's number if the runner limits itself. */
   slots: number
+  /** The number set in the app; the same as `slots` unless the runner's own limit is lower. */
+  slots_configured?: number
   version?: string | null
   connected: boolean
   /**
