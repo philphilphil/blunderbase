@@ -9362,14 +9362,6 @@ msgid "Add this line"
 msgstr "Add this line"
 
 #: src/routes/repertoire/RepertoirePage.tsx
-msgid "Your white repertoire"
-msgstr "Your white repertoire"
-
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "Your black repertoire"
-msgstr "Your black repertoire"
-
-#: src/routes/repertoire/RepertoirePage.tsx
 msgid "{total, plural, one {# move} other {# moves}}"
 msgstr "{total, plural, one {# move} other {# moves}}"
 

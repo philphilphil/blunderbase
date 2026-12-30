@@ -56,9 +56,20 @@ import { splitOf } from '@/routes/explorer/stats'
 
 import { countLines, leadingComment } from './tree'
 
+/**
+ * The columns, and which of them a narrow pane does without. Measured on the table itself
+ * (`@container` on its root) and not on the window, because the pane's width depends on the
+ * rail and the board too. Score goes first and Lines next, so what is left over stays with
+ * the comment, the one column that says why a move is in the repertoire. The `@container` is
+ * on the tables and not on the pane: `OwnFilters` stands between them and answers to one.
+ */
+const TABLE = '@container flex flex-col gap-0.5'
 const MOVE = 'w-16 flex-none'
 const NUMBER = 'w-12 flex-none text-right'
-const SCORE = 'w-[7.5rem] flex-none'
+/** Wider than the numbers in it, for the German heading. */
+const LINES = 'w-16 flex-none text-right'
+const LINES_WITH_ROOM = 'hidden @min-[22rem]:block'
+const SCORE = 'hidden w-[7.5rem] flex-none @min-[27.5rem]:block'
 
 /** How many of the position's moves are asked for — the explorer's own number. */
 const MOVE_LIMIT = 24
@@ -120,7 +131,7 @@ export function FromHere({
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2.5 pb-1">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pb-1">
         <span className="text-data text-soft">
           {turn === color ? (
             <Trans>Your move here</Trans>
@@ -128,10 +139,10 @@ export function FromHere({
             <Trans>Replies you have prepared for</Trans>
           )}
         </span>
-        <div className="flex-1" />
         <Button
           variant="secondary"
           size="sm"
+          className="ml-auto"
           onClick={onFork}
           disabled={!fork}
           title={t`Walk on for as long as only one move follows`}
@@ -152,7 +163,7 @@ export function FromHere({
           </p>
         </div>
       ) : (
-        <div role="table" aria-label={t`Repertoire moves from here`} className="flex flex-col gap-0.5">
+        <div role="table" aria-label={t`Repertoire moves from here`} className={TABLE}>
           <div
             role="row"
             className={cn(
@@ -166,13 +177,13 @@ export function FromHere({
             <span role="columnheader" className="min-w-0 flex-1">
               <Trans>Comment</Trans>
             </span>
-            <span role="columnheader" className={NUMBER}>
+            <span role="columnheader" className={cn(LINES, LINES_WITH_ROOM)}>
               <Trans>Lines</Trans>
             </span>
             <span role="columnheader" className={NUMBER}>
               <Trans>Games</Trans>
             </span>
-            <span role="columnheader" className={cn(SCORE, 'max-lg:hidden')}>
+            <span role="columnheader" className={SCORE}>
               <Trans>Score</Trans>
             </span>
           </div>
@@ -216,7 +227,10 @@ export function FromHere({
                   ) : null}
                   {note}
                 </span>
-                <span role="cell" className={cn(NUMBER, 'font-mono text-data tabular text-body')}>
+                <span
+                  role="cell"
+                  className={cn(LINES, LINES_WITH_ROOM, 'font-mono text-data tabular text-body')}
+                >
                   {countLines(move)}
                 </span>
                 <span
@@ -229,7 +243,7 @@ export function FromHere({
                 >
                   {mine ? mine.games : '—'}
                 </span>
-                <span role="cell" className={cn(SCORE, 'max-lg:hidden')}>
+                <span role="cell" className={SCORE}>
                   {mine && mine.games > 0 ? (
                     <ScoreBar split={splitOf(mine)} className="w-full" />
                   ) : null}
@@ -276,7 +290,7 @@ export function FromHere({
               aria-label={
                 replies ? t`Replies from your games that are not prepared` : t`Other moves you played here`
               }
-              className="flex flex-col gap-0.5"
+              className={TABLE}
             >
               {unprepared.map((move) => (
                 <button
@@ -297,13 +311,13 @@ export function FromHere({
                   <span role="cell" className="min-w-0 flex-1 truncate text-data text-dim">
                     {move.name}
                   </span>
-                  <span role="cell" className={cn(NUMBER, 'flex justify-end text-dim-2')}>
+                  <span role="cell" className={cn(LINES, 'flex justify-end text-dim-2')}>
                     <Plus aria-hidden className="size-3.5 group-hover/add:text-ink" />
                   </span>
                   <span role="cell" className={cn(NUMBER, 'font-mono text-data tabular text-body')}>
                     {move.games}
                   </span>
-                  <span role="cell" className={cn(SCORE, 'max-lg:hidden')}>
+                  <span role="cell" className={SCORE}>
                     {move.games > 0 ? <ScoreBar split={splitOf(move)} className="w-full" /> : null}
                   </span>
                 </button>

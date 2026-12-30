@@ -19,9 +19,11 @@
  * - The board is replayed client-side from the UCI list (`routes/explorer/line.ts`); the
  *   server is asked for the tree and nothing else.
  * - Board on the left with the breadcrumb, transport and the selected move's editor under
- *   it, then any notes written on the position elsewhere (`PositionNotesCard`); the repertoire beside it, in one of two views (`viewMode.ts`): what follows the
- *   position on the board (`FromHere`, the default), or the whole colour as a tree that
- *   branches only at forks, with filters (`LinesTree`).
+ *   it, then any notes written on the position elsewhere (`PositionNotesCard`); the
+ *   repertoire beside it, in one of two views (`viewMode.ts`): what follows the position on
+ *   the board (`FromHere`, the default), or the whole colour as a tree that branches only
+ *   at forks, with filters (`LinesTree`). The two columns share the explorer's widths
+ *   (`lib/ui/boardColumns.ts`).
  *
  * It is a place to keep what the owner means to play next to what they actually played,
  * and deliberately no more: two trees, lines added by playing them, a comment per move.
@@ -76,7 +78,9 @@ import {
 } from '@/lib/api/queries'
 import type { Color, RepertoireNode } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
+import { BESIDE_BOARD, BOARD_COLUMN, BOARD_FACE } from '@/lib/ui/boardColumns'
 import { isTyping } from '@/lib/ui/shortcuts'
+import { cn } from '@/lib/utils'
 import { LineBreadcrumb } from '@/routes/explorer/components/LineBreadcrumb'
 import { OwnFilters } from '@/routes/explorer/components/OwnFilters'
 import {
@@ -331,9 +335,9 @@ export function RepertoirePage() {
       <div className="flex min-h-0 flex-1 gap-[1.125rem] overflow-hidden px-5 py-[1.125rem] max-md:flex-col max-md:gap-3 max-md:overflow-y-auto max-md:px-3 max-md:py-3">
         {/* Board, transport and the move's editor, and nothing else: that much fits a
             1080p window without scrolling. The overflow is only for a shorter window. */}
-        <div className="flex min-h-0 w-[31.25rem] flex-none flex-col gap-3.5 overflow-y-auto max-md:w-full max-md:overflow-visible">
+        <div className={BOARD_COLUMN}>
           <div className="flex flex-col gap-[0.4375rem]">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
               {/* The two repertoires are named whole rather than by a colour dropped into
                   a shared frame: an adjective before a noun agrees with it in most
                   languages, and there are only ever two of these. An h2 at the heading
@@ -366,11 +370,11 @@ export function RepertoirePage() {
             arrows={arrows}
             viewOnly={false}
             onMove={played}
-            className="w-[28.75rem] max-md:w-full"
+            className={BOARD_FACE}
             ref={boardApi}
           />
 
-          <div className="flex items-center gap-2.5 max-md:flex-wrap">
+          <div className="flex flex-wrap items-center gap-2.5">
             {/* The explorer's own board controls, so the two screens are walked alike. */}
             <ButtonGroup label={t`Move navigation`}>
               <ButtonGroupItem
@@ -477,17 +481,15 @@ export function RepertoirePage() {
           deliberately not here: beside the comment box its empty Notes line read as the
           same thing saying something else, so only its notes are shown, on the left. Capped in
           width, because a table of five short columns stretched over a wide window is a
-          move at one edge and its numbers at the other.
+          move at one edge and its numbers at the other. The basis is where the comments are
+          readable without the Score column (`FromHere`).
         */}
-        <div data-shot="repertoire-lines" className="flex min-w-0 max-w-[52rem] flex-1 flex-col gap-3.5 overflow-y-auto max-md:max-w-none max-md:flex-none max-md:overflow-visible">
-          <div className="flex flex-none items-center gap-2.5">
-            <span className="whitespace-nowrap text-data font-semibold text-ink">
-              {color === 'white' ? (
-                <Trans>Your white repertoire</Trans>
-              ) : (
-                <Trans>Your black repertoire</Trans>
-              )}
-            </span>
+        <div
+          data-shot="repertoire-lines"
+          className={cn(BESIDE_BOARD, 'max-w-[52rem] basis-[24rem] max-md:max-w-none')}
+        >
+          {/* No title: whose repertoire this is stands beside the colour toggle. */}
+          <div className="flex flex-none flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <span className="whitespace-nowrap font-mono text-label tabular text-dim">
               <Plural value={total} one="# move" other="# moves" />
             </span>

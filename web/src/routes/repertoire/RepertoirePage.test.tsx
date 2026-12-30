@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Providers } from '@/app/Providers'
 import type { ExplorerMove, NoteResponse, RepertoireTree } from '@/lib/api/types'
+import { BOARD_COLUMN } from '@/lib/ui/boardColumns'
 
 import { RepertoirePage } from './RepertoirePage'
 import { REPERTOIRE_VIEW_KEY, resetRepertoireView } from './viewMode'
@@ -193,6 +194,22 @@ describe('RepertoirePage', () => {
     // opened with no line stands on the initial array.
     expect(screen.getByTestId('board')).toHaveAttribute('data-orientation', 'white')
     expect(screen.getByTestId('board')).toHaveAttribute('data-fen', START_FEN)
+
+    vi.unstubAllGlobals()
+  })
+
+  it('shares the explorer’s board column, and drops Score before the comment gets narrow', async () => {
+    stubApi()
+    renderPage('/repertoire?color=white')
+
+    const table = await screen.findByRole('table', { name: 'Repertoire moves from here' })
+    const pane = table.closest('[data-shot="repertoire-lines"]')
+    expect(pane?.previousElementSibling).toHaveClass(BOARD_COLUMN, { exact: true })
+    // Measured on the table: the window says nothing about how wide the pane is.
+    expect(table).toHaveClass('@container')
+    expect(within(table).getByText('Score')).toHaveClass('hidden', '@min-[27.5rem]:block')
+    // The pickers answer to a container of their own on the explorer, so there is none here.
+    expect(screen.getByRole('button', { name: /^Date/ }).closest('[class~="@container"]')).toBeNull()
 
     vi.unstubAllGlobals()
   })
