@@ -50,6 +50,49 @@ describe('the dialog frame and the focus', () => {
     expect(screen.getByText('Open')).toHaveFocus()
   })
 
+  it('keeps Tab inside, both ways round', async () => {
+    const user = userEvent.setup()
+    render(<Page />)
+    await user.click(screen.getByText('Open'))
+    // Back from the dialog itself goes to its last control and not to the page.
+    await user.tab({ shift: true })
+    expect(screen.getByText('Second')).toHaveFocus()
+    await user.tab()
+    const first = document.activeElement
+    expect(screen.getByRole('dialog')).toContainElement(first as HTMLElement)
+    await user.tab({ shift: true })
+    expect(screen.getByText('Second')).toHaveFocus()
+    expect(screen.getByText('Behind')).not.toHaveFocus()
+  })
+
+  it('closes only the dialog on top on Escape', async () => {
+    const user = userEvent.setup()
+    function Nested() {
+      const [inner, setInner] = useState(true)
+      const [outer, setOuter] = useState(true)
+      return (
+        <>
+          {outer ? (
+            <Frame title="Outer" description="…" labelledBy="outer" onClose={() => setOuter(false)}>
+              <p>under</p>
+            </Frame>
+          ) : null}
+          {inner ? (
+            <Frame title="Inner" description="…" labelledBy="inner" onClose={() => setInner(false)}>
+              <p>over</p>
+            </Frame>
+          ) : null}
+        </>
+      )
+    }
+    render(<Nested />)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByText('over')).not.toBeInTheDocument()
+    expect(screen.getByText('under')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByText('under')).not.toBeInTheDocument()
+  })
+
   it('closes without a complaint where the opener is gone', async () => {
     const user = userEvent.setup()
     render(<Page removes />)

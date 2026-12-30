@@ -1,9 +1,10 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Check, Loader2 } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { useChangePassword } from '@/lib/api/queries'
+import { useDialog } from '@/lib/ui/useDialog'
 
 import { FormError, PasswordField } from './AuthScreen'
 import { authErrorMessage, passwordProblem } from './password'
@@ -26,13 +27,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
   const change = useChangePassword()
   const { t } = useLingui()
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
+  const dialog = useDialog(onClose)
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -58,10 +53,12 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
       }}
     >
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="change-password-title"
-        className="bb-card bb-rise-in flex w-full max-w-[22rem] flex-col gap-4 px-5 py-5 shadow-[0_1rem_3rem_var(--bb-shadow)]"
+        tabIndex={-1}
+        className="bb-card bb-rise-in flex w-full max-w-[22rem] flex-col gap-4 px-5 py-5 shadow-[0_1rem_3rem_var(--bb-shadow)] outline-none"
       >
         <div className="flex flex-col gap-1.5">
           <h2 id="change-password-title" className="text-heading font-semibold text-ink">

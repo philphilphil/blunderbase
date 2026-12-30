@@ -26,6 +26,7 @@ export function SetUpBoard({ disabled, disabledTitle }: { disabled?: boolean; di
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const host = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
   const client = useQueryClient()
   const { t } = useLingui()
   const setUp = useMutation({
@@ -33,9 +34,15 @@ export function SetUpBoard({ disabled, disabledTitle }: { disabled?: boolean; di
     onSuccess: (state) => {
       client.setQueryData(queryKeys.live(), state)
       setText('')
-      setOpen(false)
+      close()
     },
   })
+
+  /** Closed by the keyboard or a button inside, which goes with the panel: back to the trigger. */
+  function close() {
+    setOpen(false)
+    trigger.current?.focus()
+  }
 
   useEffect(() => {
     if (!open) return
@@ -43,7 +50,7 @@ export function SetUpBoard({ disabled, disabledTitle }: { disabled?: boolean; di
       if (host.current && !host.current.contains(event.target as Node)) setOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') close()
     }
     document.addEventListener('mousedown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -61,6 +68,7 @@ export function SetUpBoard({ disabled, disabledTitle }: { disabled?: boolean; di
   return (
     <div ref={host} className="flex items-center md:relative">
       <Button
+        ref={trigger}
         type="button"
         size="sm"
         variant="secondary"
@@ -115,7 +123,7 @@ export function SetUpBoard({ disabled, disabledTitle }: { disabled?: boolean; di
             </Trans>
           </span>
           <div className="flex items-center justify-end gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setOpen(false)}>
+            <Button size="sm" variant="secondary" onClick={close}>
               <Trans>Cancel</Trans>
             </Button>
             <Button

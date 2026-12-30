@@ -1,13 +1,14 @@
 import { t as text } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { Loader2, TriangleAlert } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api/client'
 import { useResetSyncedGames } from '@/lib/api/queries'
 import type { SyncedGamesReset } from '@/lib/api/types'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
+import { useDialog } from '@/lib/ui/useDialog'
 import { FormError, PasswordField } from '@/routes/auth/AuthScreen'
 import { authErrorMessage } from '@/routes/auth/password'
 
@@ -48,11 +49,7 @@ export function ResetSyncedGamesDialog({
   const [password, setPassword] = useState('')
   const removal = useResetSyncedGames({ onSuccess: onDone })
 
-  useEffect(() => {
-    const key = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
-    document.addEventListener('keydown', key)
-    return () => document.removeEventListener('keydown', key)
-  }, [onClose])
+  const dialog = useDialog(onClose)
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -70,10 +67,12 @@ export function ResetSyncedGamesDialog({
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="reset-synced-games-title"
-        className="bb-card bb-rise-in flex w-full max-w-[26rem] flex-col gap-4 px-5 py-5 shadow-[0_1rem_3rem_var(--bb-shadow)]"
+        tabIndex={-1}
+        className="bb-card bb-rise-in flex w-full max-w-[26rem] flex-col gap-4 px-5 py-5 shadow-[0_1rem_3rem_var(--bb-shadow)] outline-none"
       >
         <div className="flex flex-col gap-1.5">
           <h2 id="reset-synced-games-title" className="flex items-center gap-2 text-heading font-semibold text-ink">
@@ -104,7 +103,8 @@ export function ResetSyncedGamesDialog({
             </p>
             <p>
               <Trans>
-                The next sync of each account brings its games back and analyses them again.
+                The next sync of each account brings its games back and analyses them again. In a
+                collection you will find only those its rule matches, including any you took out.
               </Trans>
             </p>
           </div>

@@ -13,6 +13,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronLeft, ChevronRight, Flag, Inbox, Loader2, Send, Undo2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
+import { DialogFooter, Field, Frame } from '@/components/engine-dialog/DialogFrame'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup } from '@/components/ui/button-group'
@@ -67,33 +68,20 @@ export function OpponentMoveDialog({
   }
 
   return (
-    <div
-      className="bb-fade-in fixed inset-0 z-50 flex items-start justify-center bg-void/75 px-6 pt-[14vh] max-md:px-4 max-md:pt-8"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    <Frame
+      labelledBy="correspondence-move-title"
+      title={<Trans>The move that arrived</Trans>}
+      description={
+        <Trans>
+          Written the way the move mail writes it, or as UCI. It is appended to the game and
+          becomes the line the tree hangs off.
+        </Trans>
+      }
+      onClose={onClose}
+      className="max-w-[24rem]"
     >
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="correspondence-move-title"
-        noValidate
-        onSubmit={submit}
-        className="bb-card bb-rise-in flex w-full max-w-[24rem] flex-col gap-3.5 px-5 py-5 shadow-[0_1rem_3rem_var(--bb-shadow)]"
-      >
-        <div className="flex flex-col gap-1.5">
-          <h2 id="correspondence-move-title" className="text-heading font-semibold text-ink">
-            <Trans>The move that arrived</Trans>
-          </h2>
-          <p className="text-data leading-[1.65] text-dim">
-            <Trans>
-              Written the way the move mail writes it, or as UCI. It is appended to the game
-              and becomes the line the tree hangs off.
-            </Trans>
-          </p>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="correspondence-move">
-            <Trans>Move</Trans>
-          </Label>
+      <form noValidate onSubmit={submit} className="flex flex-col gap-3.5">
+        <Field id="correspondence-move" label={<Trans>Move</Trans>}>
           <Input
             id="correspondence-move"
             value={text}
@@ -109,7 +97,7 @@ export function OpponentMoveDialog({
               <Trans>Not a legal move in this position.</Trans>
             </span>
           ) : null}
-        </div>
+        </Field>
         {tip.children.length > 0 ? (
           <div className="flex flex-col gap-1.5">
             <span className="text-label font-medium text-dim">
@@ -141,7 +129,7 @@ export function OpponentMoveDialog({
             {error}
           </p>
         ) : null}
-        <div className="flex justify-end gap-2">
+        <DialogFooter>
           <Button type="button" variant="secondary" onClick={onClose}>
             <Trans>Cancel</Trans>
           </Button>
@@ -153,9 +141,9 @@ export function OpponentMoveDialog({
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
             <Trans context="button">Play it</Trans>
           </Button>
-        </div>
+        </DialogFooter>
       </form>
-    </div>
+    </Frame>
   )
 }
 
@@ -180,29 +168,19 @@ export function FinishDialog({
   }
 
   return (
-    <div
-      className="bb-fade-in fixed inset-0 z-50 flex items-start justify-center bg-void/75 px-6 pt-[14vh] max-md:px-4 max-md:pt-8"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    <Frame
+      labelledBy="correspondence-finish-title"
+      title={<Trans>Finish this game</Trans>}
+      description={
+        <Trans>
+          It becomes a library game: its analysis pass is queued, it counts in the statistics,
+          and the tree stays attached to it — read-only from here on.
+        </Trans>
+      }
+      onClose={onClose}
+      className="max-w-[24rem]"
     >
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="correspondence-finish-title"
-        noValidate
-        onSubmit={submit}
-        className="bb-card bb-rise-in flex w-full max-w-[24rem] flex-col gap-3.5 px-5 py-5 shadow-[0_1rem_3rem_var(--bb-shadow)]"
-      >
-        <div className="flex flex-col gap-1.5">
-          <h2 id="correspondence-finish-title" className="text-heading font-semibold text-ink">
-            <Trans>Finish this game</Trans>
-          </h2>
-          <p className="text-data leading-[1.65] text-dim">
-            <Trans>
-              It becomes a library game: its analysis pass is queued, it counts in the
-              statistics, and the tree stays attached to it — read-only from here on.
-            </Trans>
-          </p>
-        </div>
+      <form noValidate onSubmit={submit} className="flex flex-col gap-3.5">
         <div className="flex flex-col gap-1.5">
           <Label>
             <Trans>Result</Trans>
@@ -218,10 +196,7 @@ export function FinishDialog({
             className="self-start"
           />
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="correspondence-termination">
-            <Trans>How it ended</Trans>
-          </Label>
+        <Field id="correspondence-termination" label={<Trans>How it ended</Trans>}>
           <Input
             id="correspondence-termination"
             value={termination}
@@ -229,7 +204,7 @@ export function FinishDialog({
             placeholder={t`Resignation, agreed draw, adjudication…`}
             onChange={(event) => setTermination(event.target.value)}
           />
-        </div>
+        </Field>
         {error ? (
           <p
             role="alert"
@@ -238,7 +213,7 @@ export function FinishDialog({
             {error}
           </p>
         ) : null}
-        <div className="flex justify-end gap-2">
+        <DialogFooter>
           <Button type="button" variant="secondary" onClick={onClose}>
             <Trans>Cancel</Trans>
           </Button>
@@ -250,9 +225,9 @@ export function FinishDialog({
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
             <Trans>Finish game</Trans>
           </Button>
-        </div>
+        </DialogFooter>
       </form>
-    </div>
+    </Frame>
   )
 }
 

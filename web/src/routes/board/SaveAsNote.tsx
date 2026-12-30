@@ -37,6 +37,7 @@ export function SaveAsNote({ active, moves }: SaveAsNoteProps) {
   const [filled, setFilled] = useState('')
   const [saved, setSaved] = useState<number | null>(null)
   const host = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const save = useSaveNote()
   const { t } = useLingui()
@@ -59,13 +60,19 @@ export function SaveAsNote({ active, moves }: SaveAsNoteProps) {
     setOpen(!open)
   }
 
+  /** Closed by the keyboard or a button inside, which goes with the panel: back to the trigger. */
+  function close() {
+    setOpen(false)
+    trigger.current?.focus()
+  }
+
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: MouseEvent) => {
       if (host.current && !host.current.contains(event.target as Node)) setOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') close()
     }
     document.addEventListener('mousedown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -84,7 +91,7 @@ export function SaveAsNote({ active, moves }: SaveAsNoteProps) {
         onSuccess: (note) => {
           setSaved(note.id)
           setText('')
-          setOpen(false)
+          close()
         },
       },
     )
@@ -104,6 +111,7 @@ export function SaveAsNote({ active, moves }: SaveAsNoteProps) {
 
       {/* A secondary face ending in "…": it opens a small form that asks for the words. */}
       <Button
+        ref={trigger}
         type="button"
         size="sm"
         variant="secondary"
@@ -148,7 +156,7 @@ export function SaveAsNote({ active, moves }: SaveAsNoteProps) {
           />
           {/* Every form's footer: Cancel as the secondary face, then the one primary. */}
           <div className="flex items-center justify-end gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setOpen(false)}>
+            <Button size="sm" variant="secondary" onClick={close}>
               <Trans>Cancel</Trans>
             </Button>
             <Button

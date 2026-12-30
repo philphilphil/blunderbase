@@ -70,6 +70,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('SaveAsNote', () => {
+  it('gives the focus back to its button when it closes', async () => {
+    const user = userEvent.setup()
+    draw()
+    await user.click(button())
+    await user.type(box(), 'never mind')
+    await user.keyboard('{Escape}')
+    expect(button()).toHaveFocus()
+  })
+
   it('lets the backend snapshot the board rather than sending a position', async () => {
     const user = userEvent.setup()
     draw()

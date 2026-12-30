@@ -14,9 +14,10 @@
  */
 import { Plural, Trans } from '@lingui/react/macro'
 import { Loader2, Trash2, TriangleAlert } from 'lucide-react'
-import { useEffect, type FormEvent } from 'react'
+import type { FormEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { useDialog } from '@/lib/ui/useDialog'
 
 export function DeleteGamesDialog({
   count,
@@ -32,11 +33,7 @@ export function DeleteGamesDialog({
   onConfirm: () => void
   onClose: () => void
 }) {
-  useEffect(() => {
-    const key = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
-    document.addEventListener('keydown', key)
-    return () => document.removeEventListener('keydown', key)
-  }, [onClose])
+  const dialog = useDialog(onClose)
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -49,10 +46,12 @@ export function DeleteGamesDialog({
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-games-title"
-        className="bb-card bb-rise-in flex w-full max-w-[22rem] flex-col gap-4 px-5 py-5 shadow-[0_1rem_3rem_var(--bb-shadow)]"
+        tabIndex={-1}
+        className="bb-card bb-rise-in flex w-full max-w-[22rem] flex-col gap-4 px-5 py-5 shadow-[0_1rem_3rem_var(--bb-shadow)] outline-none"
       >
         <div className="flex flex-col gap-1.5">
           <h2

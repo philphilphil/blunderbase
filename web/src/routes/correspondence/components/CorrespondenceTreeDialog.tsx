@@ -13,11 +13,12 @@
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCorrespondenceGame } from '@/lib/api/queries'
+import { useDialog } from '@/lib/ui/useDialog'
 
 import { TreePane } from './TreePane'
 
@@ -32,11 +33,7 @@ export function CorrespondenceTreeDialog({
   const detail = useCorrespondenceGame(gameId)
   const [selectedId, setSelectedId] = useState<number | null>(null)
 
-  useEffect(() => {
-    const key = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
-    document.addEventListener('keydown', key)
-    return () => document.removeEventListener('keydown', key)
-  }, [onClose])
+  const dialog = useDialog(onClose)
 
   return (
     <div
@@ -44,10 +41,12 @@ export function CorrespondenceTreeDialog({
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="correspondence-tree-title"
-        className="bb-card bb-rise-in flex max-h-full w-full max-w-[46rem] flex-col shadow-[0_1rem_3rem_var(--bb-shadow)]"
+        tabIndex={-1}
+        className="bb-card bb-rise-in flex max-h-full w-full max-w-[46rem] flex-col shadow-[0_1rem_3rem_var(--bb-shadow)] outline-none"
       >
         <div className="flex flex-none items-center gap-2 border-b border-line px-3.5 py-2.5">
           <h2 id="correspondence-tree-title" className="text-lead font-semibold text-ink">

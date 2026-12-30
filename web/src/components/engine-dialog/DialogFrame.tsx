@@ -10,14 +10,12 @@
  * `role="dialog"` is load-bearing beyond accessibility: the game board's keys stand down
  * while one is open (`useBoardKeys`), so a key pressed on a chip here never moves the board.
  *
- * The frame takes the focus when it opens and gives it back when it closes. Left on the button
- * behind it, Enter pressed that button again and Tab walked the covered page. It is the frame
- * and not its first field that is focused, because a phone would bring up its keyboard for a
- * field nobody asked for; a dialog that knows better says so with `autoFocus`.
+ * Escape and the focus are `useDialog`'s, which the dialogs drawn without this frame share.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { Label } from '@/components/ui/label'
+import { useDialog } from '@/lib/ui/useDialog'
 import { cn } from '@/lib/utils'
 
 export function Frame({
@@ -35,24 +33,7 @@ export function Frame({
   children: ReactNode
   className?: string
 }) {
-  useEffect(() => {
-    const key = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
-    document.addEventListener('keydown', key)
-    return () => document.removeEventListener('keydown', key)
-  }, [onClose])
-
-  const frame = useRef<HTMLDivElement>(null)
-  // Read while the first render runs: an `autoFocus` inside has taken the focus by the effect.
-  const [opener] = useState(() => document.activeElement)
-  useEffect(() => {
-    const node = frame.current
-    if (!node?.contains(document.activeElement)) node?.focus({ preventScroll: true })
-    return () => {
-      // Only where closing left the focus nowhere: what the dialog did may have placed it.
-      if (node?.isConnected || document.activeElement !== document.body) return
-      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true })
-    }
-  }, [opener])
+  const dialog = useDialog(onClose)
 
   return (
     <div
@@ -60,7 +41,7 @@ export function Frame({
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div
-        ref={frame}
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}

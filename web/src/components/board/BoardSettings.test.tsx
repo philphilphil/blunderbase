@@ -67,6 +67,16 @@ describe('BoardSettingsButton', () => {
     })
   })
 
+  it('takes the focus while it is open and gives it back to the gear', async () => {
+    render(<BoardSettingsButton />)
+    const gear = screen.getByRole('button', { name: 'Board settings' })
+    await userEvent.click(gear)
+    expect(screen.getByRole('dialog')).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(gear).toHaveFocus()
+  })
+
   // The whole reason this dialog exists: the line-preview settings used to be behind a gear
   // in a panel header nobody opened, and they are now a section of the board's own dialog.
   it('carries the line-preview settings in the same dialog', async () => {
