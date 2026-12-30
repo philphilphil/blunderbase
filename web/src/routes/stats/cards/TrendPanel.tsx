@@ -11,10 +11,9 @@
  * picks the period from the games (`bucket`). The dashed line is what the number above says,
  * the average over the whole window, or the even score for Score.
  *
- * Rating is the exception to one series: a line per speed on the platform played most, each
- * named at its end. A rating means nothing averaged over speeds and sites, and one platform's
- * numbers do not go on another's axis. The most played speed is in the accent and is the one
- * the number quotes; the others are grey, told apart by their names and not by a colour.
+ * No rating here: it means nothing averaged over speeds and sites, so one tile could only
+ * quote one of them, and the Dashboard has a chart for each. In its place stands what none of
+ * the others say, how often a won position is won.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useState, type ReactNode } from 'react'
@@ -26,8 +25,6 @@ import {
   ReferenceLine,
   XAxis,
   YAxis,
-  usePlotArea,
-  useYAxisScale,
 } from 'recharts'
 
 import { Button } from '@/components/ui/button'
@@ -37,11 +34,10 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart'
-import type { RatingLine, StatsDashboardResponse } from '@/lib/api/types'
+import type { StatsDashboardResponse } from '@/lib/api/types'
 import { useDateFormat } from '@/lib/i18n/dateFormat'
 import { formatDecimal } from '@/lib/i18n/number'
 import { rem, scaleMargin, scalePx } from '@/lib/ui/scale'
-import { SOURCE_LABELS, SPEED_LABELS } from '@/routes/games/format'
 
 import { EmptyBlock, LoadingChart, Movement } from '../kit/states'
 import {
@@ -57,7 +53,7 @@ import {
   total,
 } from '../kit/analytics'
 
-type Metric = 'blunders' | 'hung' | 'score' | 'rating' | 'games'
+type Metric = 'blunders' | 'hung' | 'score' | 'won' | 'games'
 
 interface Headline {
   key: Metric
@@ -85,6 +81,10 @@ interface Numbers {
   score: number | null
   wins: number
   losses: number
+  /** Of the games the owner was winning, the share they won, and the two counts behind it. */
+  won: number | null
+  winning: number
+  winningWon: number
   games: number
   analysed: number
 }
@@ -104,6 +104,9 @@ function numbersOf(data: StatsDashboardResponse | undefined): Numbers {
     score: asPercent(num(games, 'score')),
     wins: numOr(games, 'wins'),
     losses: numOr(games, 'losses'),
+    won: asPercent(num(games, 'winning_games_won_rate')),
+    winning: numOr(games, 'winning_games'),
+    winningWon: numOr(games, 'winning_games_won'),
     games: numOr(games, 'games'),
     analysed: numOr(games, 'analyzed_games'),
   }
@@ -112,11 +115,6 @@ function numbersOf(data: StatsDashboardResponse | undefined): Numbers {
 function change(now: number | null, before: number | null): number | null {
   return now === null || before === null ? null : now - before
 }
-
-const platformName = (platform: RatingLine['platform']) =>
-  SOURCE_LABELS[platform === 'otb' ? 'manual' : platform]
-
-const lastRating = (line: RatingLine | undefined) => line?.points.at(-1)?.rating ?? null
 
 export function TrendPanel({
   data,
@@ -127,30 +125,19 @@ export function TrendPanel({
   /** The window before, while the page is comparing. */
   before?: { data: StatsDashboardResponse | undefined; isPending: boolean }
 }) {
-  const { i18n, t } = useLingui()
+  const { t } = useLingui()
   const dateFormat = useDateFormat()
   const [metric, setMetric] = useState<Metric>('blunders')
 
-  const speedName = (speed: string) => {
-    const label = SPEED_LABELS[speed]
-    return label ? i18n._(label) : speed
-  }
-
   const now = numbersOf(data)
   const was = numbersOf(before?.data)
-  const main = data?.ratings?.[0]
-  const rating = lastRating(main)
-  // The same rating a window ago, not whichever one was played most then.
-  const ratingWas = lastRating(
-    before?.data?.ratings?.find(
-      (line) => line.platform === main?.platform && line.speed === main?.speed,
-    ),
-  )
 
   // Named locals: the identifier is what a translator sees as the placeholder.
   const blunders = formatCount(now.blunders)
   const wins = formatCount(now.wins)
   const losses = formatCount(now.losses)
+  const won = formatCount(now.winningWon)
+  const winning = formatCount(now.winning)
   const analysed = formatCount(now.analysed)
 
   const headlines: Headline[] = [
@@ -182,12 +169,12 @@ export function TrendPanel({
       lowerIsBetter: false,
     },
     {
-      key: 'rating',
-      label: t`Rating`,
-      value: rating === null ? '—' : String(Math.round(rating)),
-      caption: main ? `${platformName(main.platform)} · ${speedName(main.speed)}` : '',
-      change: change(rating, ratingWas),
-      digits: 0,
+      key: 'won',
+      label: t`Winning games won`,
+      value: now.won === null ? '—' : `${formatDecimal(now.won)}%`,
+      caption: t`${won} of ${winning}`,
+      change: change(now.won, was.won),
+      digits: 1,
       lowerIsBetter: false,
     },
     {
@@ -204,10 +191,6 @@ export function TrendPanel({
   const trend = data?.dimensions.rating_trend
   const period = trend?.bucket
   const played = buckets(trend)
-  const lines = (data?.ratings ?? []).filter(
-    // One point is a dot with a name on it; only the line the number quotes earns that.
-    (line, index) => line.platform === main?.platform && (index === 0 || line.points.length > 1),
-  )
   const rows: Row[] = everyPeriod(played.map((bucket) => bucket.key)).map((key) => {
     const bucket = played.find((entry) => entry.key === key)
     const analysedGames = numOr(bucket, 'analyzed_games')
@@ -218,12 +201,8 @@ export function TrendPanel({
       blunders: analysedGames > 0 ? num(bucket, 'blunders_per_100_moves') : null,
       hung: analysedGames > 0 ? num(bucket, 'hung_per_game') : null,
       score: asPercent(num(bucket, 'score')),
-      ...Object.fromEntries(
-        lines.map((line) => [
-          line.speed,
-          line.points.find((point) => point.key === key)?.rating ?? null,
-        ]),
-      ),
+      // No winning games in a period is no rate, not a rate of nothing.
+      won: asPercent(num(bucket, 'winning_games_won_rate')),
     }
   })
 
@@ -231,7 +210,7 @@ export function TrendPanel({
     blunders: <Trans>dashed: your average</Trans>,
     hung: <Trans>dashed: your average</Trans>,
     score: <Trans>dashed: 50%</Trans>,
-    rating: main ? platformName(main.platform) : null,
+    won: <Trans>dashed: your average</Trans>,
     games: null,
   }
 
@@ -301,8 +280,15 @@ export function TrendPanel({
               metric={metric}
               label={shown.label}
               rows={rows}
-              average={metric === 'score' ? 50 : metric === 'hung' ? now.hung : now.per100}
-              lines={lines.map((line) => ({ key: line.speed, name: speedName(line.speed) }))}
+              average={
+                metric === 'score'
+                  ? 50
+                  : metric === 'won'
+                    ? now.won
+                    : metric === 'hung'
+                      ? now.hung
+                      : now.per100
+              }
               tick={(key) => periodLabel(key, dateFormat)}
               heading={(row) => {
                 const day = periodLabel(row.key, dateFormat)
@@ -320,11 +306,6 @@ export function TrendPanel({
   )
 }
 
-interface Series {
-  key: string
-  name: string
-}
-
 const AXIS_TICK = {
   fontSize: rem(10),
   fill: 'var(--bb-dim)',
@@ -336,7 +317,6 @@ function TrendChart({
   label,
   rows,
   average,
-  lines,
   tick,
   heading,
 }: {
@@ -344,20 +324,15 @@ function TrendChart({
   label: string
   rows: Row[]
   average: number | null
-  /** The rating's lines, the most played first. */
-  lines: Series[]
   tick: (key: string) => string
   heading: (row: Row) => string
 }) {
-  const series: Series[] = metric === 'rating' ? lines : [{ key: metric, name: label }]
-  const values = rows.flatMap((row) =>
-    series.flatMap(({ key }) => (typeof row[key] === 'number' ? [row[key]] : [])),
-  )
+  const values = rows.flatMap((row) => (typeof row[metric] === 'number' ? [row[metric]] : []))
   if (values.length === 0) {
     return (
       <EmptyBlock className="py-2">
-        {metric === 'rating' ? (
-          <Trans>No rated games in this window.</Trans>
+        {metric === 'won' ? (
+          <Trans>No analysed game in this window in which you were winning.</Trans>
         ) : metric === 'blunders' || metric === 'hung' ? (
           <Trans>No analysed games in this window.</Trans>
         ) : (
@@ -367,58 +342,46 @@ function TrendChart({
     )
   }
 
-  const dashed = metric === 'rating' || metric === 'games' ? null : average
+  const dashed = metric === 'games' ? null : average
   const spread = dashed === null ? values : [...values, dashed]
-  // A score and a rating are read by how they move; the counts are read against nothing.
-  const low = metric === 'rating' || metric === 'score' ? Math.min(...spread) : 0
+  const percent = metric === 'score' || metric === 'won'
+  // A share is read by how it moves; the counts are read against nothing.
+  const low = percent ? Math.min(...spread) : 0
   const ticks = axisTicks(low, Math.max(...spread))
   const write = (value: number) =>
-    metric === 'score'
+    percent
       ? `${formatDecimal(value)}%`
       : metric === 'games'
         ? formatCount(value)
-        : metric === 'rating'
-          ? String(Math.round(value))
-          : formatDecimal(value, metric === 'hung' ? 2 : 1)
+        : formatDecimal(value, metric === 'hung' ? 2 : 1)
 
-  const config: ChartConfig = Object.fromEntries(
-    series.map(({ key, name }, index) => [
-      key,
-      { label: name, color: index === 0 ? 'var(--bb-accent)' : 'var(--bb-faint)' },
-    ]),
-  )
-
-  // Room for the longest name at a line's end; SVG text neither wraps nor pushes the plot.
-  const longest = Math.max(...series.map(({ name }) => name.length)) + ' 1500'.length
-  const right = metric === 'rating' ? longest * 5.7 + 10 : 4
+  const config: ChartConfig = { [metric]: { label, color: 'var(--bb-accent)' } }
 
   /** A dot on the newest point, and on one with a gap either side, which no line reaches. */
-  const dotOf = (key: string) => {
-    const newest = rows.findLastIndex((row) => row[key] !== null)
-    return function Dot({ cx, cy, index }: { cx?: number; cy?: number; index?: number }) {
-      const at = index ?? -1
-      const alone =
-        metric !== 'rating' && (rows[at - 1]?.[key] ?? null) === null && (rows[at + 1]?.[key] ?? null) === null
-      if (cx === undefined || cy === undefined || (rows[at]?.[key] ?? null) === null) return null
-      if (at !== newest && !alone) return null
-      return (
-        <circle
-          cx={cx}
-          cy={cy}
-          r={scalePx(3.5)}
-          fill={`var(--color-${key})`}
-          stroke="var(--bb-panel)"
-          strokeWidth={scalePx(1.5)}
-        />
-      )
-    }
+  const newest = rows.findLastIndex((row) => row[metric] !== null)
+  function Dot({ cx, cy, index }: { cx?: number; cy?: number; index?: number }) {
+    const at = index ?? -1
+    const alone =
+      (rows[at - 1]?.[metric] ?? null) === null && (rows[at + 1]?.[metric] ?? null) === null
+    if (cx === undefined || cy === undefined || (rows[at]?.[metric] ?? null) === null) return null
+    if (at !== newest && !alone) return null
+    return (
+      <circle
+        cx={cx}
+        cy={cy}
+        r={scalePx(3.5)}
+        fill={`var(--color-${metric})`}
+        stroke="var(--bb-panel)"
+        strokeWidth={scalePx(1.5)}
+      />
+    )
   }
 
   return (
     <ChartContainer config={config} className="aspect-auto h-full min-h-0 w-full" aria-label={label}>
       <ComposedChart
         data={rows}
-        margin={scaleMargin({ top: 5, right, bottom: 0, left: 0 })}
+        margin={scaleMargin({ top: 5, right: 9, bottom: 0, left: 0 })}
       >
         <CartesianGrid vertical={false} stroke="var(--bb-hairline)" />
         <XAxis
@@ -441,7 +404,7 @@ function TrendChart({
           interval={0}
           tickLine={false}
           axisLine={false}
-          tickFormatter={(value: number) => (metric === 'score' ? `${value}%` : String(value))}
+          tickFormatter={(value: number) => (percent ? `${value}%` : String(value))}
           tick={AXIS_TICK}
         />
         <ChartTooltip
@@ -475,64 +438,17 @@ function TrendChart({
             isAnimationActive={false}
           />
         ) : (
-          // The accent line last, so it lies over the grey ones where they cross.
-          [...series].reverse().map(({ key }) => (
-            <Line
-              key={key}
-              type="linear"
-              dataKey={key}
-              stroke={`var(--color-${key})`}
-              strokeWidth={scalePx(1.7)}
-              dot={dotOf(key)}
-              activeDot={{ r: scalePx(3.5), strokeWidth: scalePx(1.5), stroke: 'var(--bb-panel)' }}
-              // A rating holds between two games; a blunder rate without any does not exist.
-              connectNulls={metric === 'rating'}
-              isAnimationActive={false}
-            />
-          ))
+          <Line
+            type="linear"
+            dataKey={metric}
+            stroke={`var(--color-${metric})`}
+            strokeWidth={scalePx(1.7)}
+            dot={Dot}
+            activeDot={{ r: scalePx(3.5), strokeWidth: scalePx(1.5), stroke: 'var(--bb-panel)' }}
+            isAnimationActive={false}
+          />
         )}
-        {metric === 'rating' ? <LineEnds rows={rows} series={series} /> : null}
       </ComposedChart>
     </ChartContainer>
-  )
-}
-
-/** Each rating's name and newest number beside the end of its line, kept from overlapping. */
-function LineEnds({ rows, series }: { rows: Row[]; series: Series[] }) {
-  const plot = usePlotArea()
-  const scale = useYAxisScale()
-  if (!plot || !scale) return null
-  const step = scalePx(13)
-  const ends = series
-    .flatMap(({ key, name }) => {
-      const value = rows.findLast((row) => row[key] !== null)?.[key]
-      const y = typeof value === 'number' ? scale(value) : undefined
-      return y === undefined ? [] : [{ key, text: `${name} ${value}`, y }]
-    })
-    .sort((a, b) => a.y - b.y)
-  // Pushed down past the one above, then the whole stack back up if it ran off the plot.
-  ends.forEach((end, index) => {
-    if (index > 0) end.y = Math.max(end.y, ends[index - 1]!.y + step)
-  })
-  let floor = plot.y + plot.height
-  for (const end of [...ends].reverse()) {
-    end.y = Math.min(end.y, floor)
-    floor = end.y - step
-  }
-  return (
-    <g>
-      {ends.map((end) => (
-        <text
-          key={end.key}
-          x={plot.x + plot.width + scalePx(6)}
-          y={end.y}
-          dominantBaseline="central"
-          fill={end.key === series[0]?.key ? 'var(--bb-text)' : 'var(--bb-muted)'}
-          fontSize={rem(10.5)}
-        >
-          {end.text}
-        </text>
-      ))}
-    </g>
   )
 }

@@ -270,6 +270,7 @@ def reconcile_games(session: Session, account: Account | None = None) -> Reconci
                         Game.stat_blunders: None,
                         Game.stat_hung: None,
                         Game.stat_worst_win_loss: None,
+                        Game.stat_best_win: None,
                     },
                 )
                 # The explorer's per-colour book is wrong for exactly the same reason: a

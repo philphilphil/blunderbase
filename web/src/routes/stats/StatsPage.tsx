@@ -119,14 +119,9 @@ export function StatsPage() {
 
   function download() {
     const csv = toCsv(
-      exportRows([
-        ...DIMENSIONS.map((dimension) => ({ dimension, data: data?.dimensions[dimension] })),
-        // The rating chart's lines, a "dimension" each so a pivot keeps them apart.
-        ...(data?.ratings ?? []).map((line) => ({
-          dimension: `rating_${line.platform}_${line.speed}`,
-          data: { dimension: 'rating', buckets: line.points },
-        })),
-      ]),
+      exportRows(
+        DIMENSIONS.map((dimension) => ({ dimension, data: data?.dimensions[dimension] })),
+      ),
     )
     // The name carries every filter the rows were counted under, so two exports taken a
     // minute apart under different filters are not the same file twice.

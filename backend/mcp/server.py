@@ -159,7 +159,9 @@ STATS_DESCRIPTION = (
     "blunders_by_kind counts mistakes and blunders as hung (a piece gone at once, or mate in "
     "one allowed), tactic (a piece lost a few moves later, or a longer mate allowed), missed "
     "(no piece lost, but a piece, a mate or a winning lead let slip), positional (no piece "
-    "lost, just worse) or unknown (no line to read it off); rating_trend carries hung per game."
+    "lost, just worse) or unknown (no line to read it off); rating_trend carries hung per game. "
+    "Speeds, hours and periods carry winning_games, the analysed games in which the owner had "
+    "a win% of 75 or more at some point, and winning_games_won_rate, the share they won."
 )
 
 

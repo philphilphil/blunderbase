@@ -4654,7 +4654,6 @@ msgstr "Dieser Prozess arbeitet die Warteschlange nicht ab. Durchläufe bleiben 
 
 #: src/routes/dashboard/RatingCard.tsx
 #: src/routes/explorer/components/ReferenceFilters.tsx
-#: src/routes/stats/cards/TrendPanel.tsx
 msgid "Rating"
 msgstr "Wertung"
 
@@ -5791,11 +5790,11 @@ msgstr "← Zurück zur Partie"
 #: src/routes/explorer/ExplorerPage.tsx
 msgid "{turn} to move · ply {ply}"
 msgstr "{turn} am Zug · Halbzug {ply}"
+
 #: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Board width"
 msgstr "Breite des Bretts"
-
 
 #: src/routes/explorer/ExplorerPage.tsx
 msgid "Your move tree from here"
@@ -10024,6 +10023,14 @@ msgid "{wins} won, {losses} lost"
 msgstr "{wins} gewonnen, {losses} verloren"
 
 #: src/routes/stats/cards/TrendPanel.tsx
+msgid "Winning games won"
+msgstr "Gewinnstellungen verwertet"
+
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "{won} of {winning}"
+msgstr "{won} von {winning}"
+
+#: src/routes/stats/cards/TrendPanel.tsx
 msgid "{analysed} analysed"
 msgstr "{analysed} analysiert"
 
@@ -10060,8 +10067,8 @@ msgid "{day} · games: {games}, analysed: {read}"
 msgstr "{day} · Partien: {games}, analysiert: {read}"
 
 #: src/routes/stats/cards/TrendPanel.tsx
-msgid "No rated games in this window."
-msgstr "Keine gewerteten Partien in diesem Zeitraum."
+msgid "No analysed game in this window in which you were winning."
+msgstr "Keine analysierte Partie in diesem Zeitraum, in der du auf Gewinn standest."
 
 #: src/routes/stats/cards/TrendPanel.tsx
 msgid "No analysed games in this window."

@@ -4654,7 +4654,6 @@ msgstr "This process is not draining the queue. Runs will sit there until a work
 
 #: src/routes/dashboard/RatingCard.tsx
 #: src/routes/explorer/components/ReferenceFilters.tsx
-#: src/routes/stats/cards/TrendPanel.tsx
 msgid "Rating"
 msgstr "Rating"
 
@@ -5791,11 +5790,11 @@ msgstr "← Back to game"
 #: src/routes/explorer/ExplorerPage.tsx
 msgid "{turn} to move · ply {ply}"
 msgstr "{turn} to move · ply {ply}"
+
 #: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Board width"
 msgstr "Board width"
-
 
 #: src/routes/explorer/ExplorerPage.tsx
 msgid "Your move tree from here"
@@ -10024,6 +10023,14 @@ msgid "{wins} won, {losses} lost"
 msgstr "{wins} won, {losses} lost"
 
 #: src/routes/stats/cards/TrendPanel.tsx
+msgid "Winning games won"
+msgstr "Winning games won"
+
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "{won} of {winning}"
+msgstr "{won} of {winning}"
+
+#: src/routes/stats/cards/TrendPanel.tsx
 msgid "{analysed} analysed"
 msgstr "{analysed} analysed"
 
@@ -10060,8 +10067,8 @@ msgid "{day} · games: {games}, analysed: {read}"
 msgstr "{day} · games: {games}, analysed: {read}"
 
 #: src/routes/stats/cards/TrendPanel.tsx
-msgid "No rated games in this window."
-msgstr "No rated games in this window."
+msgid "No analysed game in this window in which you were winning."
+msgstr "No analysed game in this window in which you were winning."
 
 #: src/routes/stats/cards/TrendPanel.tsx
 msgid "No analysed games in this window."

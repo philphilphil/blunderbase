@@ -482,6 +482,9 @@ class Game(Base):
     # is then an ordered walk of that index over games rather than a scan of every eval
     # behind them.
     stat_worst_win_loss: Mapped[float | None] = mapped_column(Float)
+    # The best win percentage the owner had on any of their turns in that run. The level and
+    # not "was winning", so what counts as winning stays the service's to say.
+    stat_best_win: Mapped[float | None] = mapped_column(Float)
 
     import_job_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("import_jobs.id"))
 

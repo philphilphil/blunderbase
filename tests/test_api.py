@@ -1329,8 +1329,7 @@ def test_the_dashboard_returns_every_dimension_over_one_anchored_window(
     assert body["dimensions"]["blunders_by_kind"]["total"]["blunder"] == 1
     assert body["dimensions"]["rating_trend"]["total"]["hung"] == 0
     assert body["dimensions"]["rating_trend"]["bucket"] == "week"
-    assert sum(line["games"] for line in body["ratings"]) == 6
-    assert set(body["ratings"][0]) == {"platform", "speed", "games", "points"}
+    assert "winning_games_won_rate" in body["dimensions"]["performance_by_speed"]["total"]
 
 
 def test_the_dashboard_answers_for_the_window_before(api: TestClient) -> None:
@@ -1338,7 +1337,6 @@ def test_the_dashboard_answers_for_the_window_before(api: TestClient) -> None:
 
     assert before["until"] == "2025-12-20T10:45:00Z"
     assert before["dimensions"]["performance_by_speed"]["buckets"] == []
-    assert before["ratings"] == []
     # All time has nothing before it, and says so rather than answering with everything.
     refused = api.get("/stats/dashboard", params={"previous": True})
     assert refused.status_code == 422

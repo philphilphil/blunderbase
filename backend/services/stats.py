@@ -12,9 +12,8 @@ from typing import Any, NamedTuple
 from sqlalchemy import ColumnElement, Integer, and_, case, func, null, or_, select
 from sqlalchemy.orm import Session, aliased, undefer
 
-from backend.db.enums import Classification, Color, EngineKind, ErrorKind, RunStatus, Source
+from backend.db.enums import Classification, Color, EngineKind, ErrorKind, RunStatus
 from backend.db.models import (
-    Account,
     AnalysisRun,
     Engine,
     Game,
@@ -205,6 +204,8 @@ class EvalRow(NamedTuple):
     run_id: int
     # The eval row itself, which is what the lines behind a kind are looked up by.
     eval_id: int
+    # The mover's win percentage in the position the move was played in.
+    win_before: float | None = None
 
 
 @dataclass(slots=True)
@@ -224,9 +225,7 @@ class GameRow:
     owner_moves: int | None = None
     blunders: int | None = None
     hung: int | None = None
-    # Whose rating `rating` is: Lichess rapid and chess.com rapid are two different scales.
-    source: Source | None = None
-    account_id: int | None = None
+    best_win: float | None = None
 
 
 def reset_stats_cache() -> None:
@@ -458,9 +457,6 @@ def get_dashboard(
     sets every number against. The anchor stays the newest game either way, so the two
     windows always meet; all time has nothing before it.
 
-    `ratings` stands beside the dimensions because it is not one: a line per platform and
-    speed (:func:`_rating_lines`), where `rating_trend` averages whatever was played.
-
     This is deliberately not one call to :func:`get_stats` per dimension: the three game
     dimensions share one game-row read and the four move dimensions share one summary read.
     Besides removing six HTTP round trips, that prevents the page from repeating the same scans.
@@ -473,11 +469,12 @@ def get_dashboard(
 
         game_rows = _game_rows(session, scope)
         moves, blunders = _analysed_counts(session, scope, game_rows)
+        best = _best_wins(session, scope, game_rows)
 
         speed = _performance_buckets(
-            game_rows, blunders, moves, lambda row: row.speed or "unknown"
+            game_rows, blunders, moves, best, lambda row: row.speed or "unknown"
         )
-        hour = _performance_by_hour_rows(game_rows, moves, blunders, 0.0)
+        hour = _performance_by_hour_rows(game_rows, moves, blunders, best, 0.0)
 
         clock_order = _clock_bucket_order(
             _normalised_thresholds(TIME_TROUBLE_THRESHOLDS)
@@ -518,8 +515,9 @@ def get_dashboard(
                 ),
             )
         clock["thresholds"] = list(TIME_TROUBLE_THRESHOLDS)
-        period = _trend_period(game_rows)
-        trend = _rating_trend_rows(game_rows, moves, blunders, hung, period)
+        trend = _rating_trend_rows(
+            game_rows, moves, blunders, hung, best, _trend_period(game_rows)
+        )
 
         payloads = {
             "blunders_by_kind": kind,
@@ -539,7 +537,6 @@ def get_dashboard(
             "since": _stamp(scope.since),
             "until": _stamp(scope.until),
             "dimensions": payloads,
-            "ratings": _rating_lines(session, game_rows, period),
         }
 
     return _cached(_cache_key("get_dashboard", days, base, previous), compute)
@@ -1160,7 +1157,10 @@ def _performance_by_speed(
 ) -> dict[str, Any]:
     rows = _game_rows(session, scope)
     moves, blunders = _analysed_counts(session, scope, rows)
-    return _performance_buckets(rows, blunders, moves, lambda row: row.speed or "unknown")
+    best = _best_wins(session, scope, rows)
+    return _performance_buckets(
+        rows, blunders, moves, best, lambda row: row.speed or "unknown"
+    )
 
 
 def _performance_by_hour(
@@ -1175,13 +1175,15 @@ def _performance_by_hour(
     tz_offset = float(options.get("tz_offset", 0.0))
     rows = _game_rows(session, scope)
     moves, blunders = _analysed_counts(session, scope, rows)
-    return _performance_by_hour_rows(rows, moves, blunders, tz_offset)
+    best = _best_wins(session, scope, rows)
+    return _performance_by_hour_rows(rows, moves, blunders, best, tz_offset)
 
 
 def _performance_by_hour_rows(
     rows: Sequence[GameRow],
     moves: dict[int, int],
     blunders: dict[int, int],
+    best: Mapping[int, float],
     tz_offset: float,
 ) -> dict[str, Any]:
     offset = timedelta(hours=tz_offset)
@@ -1190,6 +1192,7 @@ def _performance_by_hour_rows(
         dated,
         blunders,
         moves,
+        best,
         lambda row: f"{(row.played_at + offset).hour:02d}",
         order=None,
     )
@@ -1261,7 +1264,8 @@ def _rating_trend(
     rows = _game_rows(session, scope)
     moves, blunders = _analysed_counts(session, scope, rows)
     hung = _hung_counts(session, scope, rows)
-    return _rating_trend_rows(rows, moves, blunders, hung, period)
+    best = _best_wins(session, scope, rows)
+    return _rating_trend_rows(rows, moves, blunders, hung, best, period)
 
 
 def _rating_trend_rows(
@@ -1269,6 +1273,7 @@ def _rating_trend_rows(
     moves: dict[int, int],
     blunders: dict[int, int],
     hung: dict[int, int],
+    best: Mapping[int, float],
     period: str,
 ) -> dict[str, Any]:
     dated = [row for row in rows if row.played_at is not None]
@@ -1290,6 +1295,8 @@ def _rating_trend_rows(
                 "blunders": 0,
                 "hung": 0,
                 "analyzed_games": 0,
+                "winning_games": 0,
+                "winning_games_won": 0,
             },
         )
         bucket["games"] += 1
@@ -1307,6 +1314,7 @@ def _rating_trend_rows(
             bucket["owner_moves"] += moves[row.id]
             bucket["blunders"] += blunders.get(row.id, 0)
             bucket["hung"] += hung.get(row.id, 0)
+        _count_winning(bucket, row, best)
 
     ordered = []
     for key in sorted(buckets):
@@ -1319,6 +1327,7 @@ def _rating_trend_rows(
                 "avg_rating": _mean(sum(ratings), len(ratings)),
                 "blunders_per_100_moves": _rate(bucket["blunders"] * 100, bucket["owner_moves"]),
                 "hung_per_game": _mean(bucket["hung"], bucket["analyzed_games"]),
+                "winning_games_won_rate": _won_rate(bucket),
             }
         )
     total = _totals_of(ordered)
@@ -1338,40 +1347,6 @@ def _trend_period(rows: Sequence[GameRow]) -> str:
     if span <= WEEKLY_TREND:
         return "week"
     return "month" if span <= MONTHLY_TREND else "year"
-
-
-def _rating_lines(
-    session: Session, rows: Sequence[GameRow], period: str
-) -> list[dict[str, Any]]:
-    """The rating each period ended on, one line per platform and speed, most played first.
-
-    A line each because the numbers are not one scale: a mean over blitz and rapid moves
-    when the mix of games does, with neither rating having changed. A game no account claims
-    and no site vouches for (ICCF, a PGN, one typed in) goes by its source instead.
-    """
-    accounts = {account.id: account for account in session.scalars(select(Account))}
-    lines: dict[tuple[str, str], dict[str, Any]] = {}
-    for row in rows:
-        platform = games_service.platform_of(row, accounts) or row.source
-        if row.played_at is None or row.rating is None or not row.speed or platform is None:
-            continue
-        line = lines.setdefault(
-            (str(platform), row.speed),
-            {"platform": str(platform), "speed": row.speed, "games": 0, "ends": {}},
-        )
-        line["games"] += 1
-        line["ends"][_period_key(row.played_at, period)] = row.rating
-    return [
-        {
-            "platform": line["platform"],
-            "speed": line["speed"],
-            "games": line["games"],
-            "points": [{"key": key, "rating": rating} for key, rating in line["ends"].items()],
-        }
-        for line in sorted(
-            lines.values(), key=lambda line: (-line["games"], line["platform"], line["speed"])
-        )
-    ]
 
 
 _HANDLERS = {
@@ -1641,6 +1616,7 @@ def _eval_rows(
             Position.fen,
             AnalysisRun.id,
             MoveEval.id,
+            MoveEval.win_before,
         )
         .select_from(MoveEval)
         .join(AnalysisRun, MoveEval.run_id == AnalysisRun.id)
@@ -1675,6 +1651,7 @@ def _eval_rows(
             fen=row[7],
             run_id=row[8],
             eval_id=row[9],
+            win_before=row[10],
         )
         for row in session.execute(statement)
     ]
@@ -1852,6 +1829,11 @@ def refresh_game_stats(session: Session, game: Game) -> dict[str, Any] | None:
         None if summary is None else _hung_per_game(rows, kinds).get(game.id, 0)
     )
     game.stat_worst_win_loss = max(given_away) if given_away else None
+    # Without a side of the owner's the rows are both players', and somebody is always winning.
+    mine = rows if game.owner_color is not None else []
+    game.stat_best_win = max(
+        (row.win_before for row in mine if row.win_before is not None), default=None
+    )
     return summary
 
 
@@ -2040,9 +2022,7 @@ def _game_rows(
             Game.stat_owner_moves,
             Game.stat_blunders,
             Game.stat_hung,
-            Game.source,
-            Game.white_account_id,
-            Game.black_account_id,
+            Game.stat_best_win,
         )
         .where(Game.owner_color.is_not(None), *game_conditions(scope), *where)
         .order_by(Game.played_at.asc().nulls_last(), Game.id.asc())
@@ -2061,9 +2041,7 @@ def _game_rows(
         owner_moves,
         blunders,
         hung,
-        source,
-        white_account_id,
-        black_account_id,
+        best_win,
     ) in session.execute(statement):
         owner_white = owner_color == Color.WHITE
         rows.append(
@@ -2079,8 +2057,7 @@ def _game_rows(
                 owner_moves=owner_moves,
                 blunders=blunders,
                 hung=hung,
-                source=source,
-                account_id=white_account_id if owner_white else black_account_id,
+                best_win=best_win,
             )
         )
     return rows
@@ -2170,6 +2147,50 @@ def _hung_counts(
         extra_conditions=(MoveEval.classification.in_(KIND_CLASSIFICATIONS),),
     )
     return _hung_per_game(errors, _kinds_of(session, errors))
+
+
+def _best_wins(
+    session: Session, scope: GameFilters, rows: Sequence[GameRow]
+) -> dict[int, float]:
+    """The best win percentage the owner had with the move in hand, per analysed game.
+
+    Read where it was the owner's turn, as every eval row is: a win the opponent's last move
+    handed over counts from the moment the owner could have taken it.
+    """
+    if _summaries_ready(session):
+        return {row.id: row.best_win for row in rows if row.best_win is not None}
+    statement = (
+        select(AnalysisRun.game_id, func.max(MoveEval.win_before))
+        .select_from(MoveEval)
+        .join(AnalysisRun, MoveEval.run_id == AnalysisRun.id)
+        .join(Game, AnalysisRun.game_id == Game.id)
+        .where(
+            AnalysisRun.id.in_(primary_runs()),
+            MoveEval.win_before.is_not(None),
+            owner_move_condition(),
+            *game_conditions(scope),
+        )
+        .group_by(AnalysisRun.game_id)
+    )
+    return {game_id: best for game_id, best in session.execute(statement)}
+
+
+def _count_winning(
+    bucket: dict[str, Any], row: GameRow, best: Mapping[int, float]
+) -> None:
+    """Add a game to the ones the owner was winning, by the lead a missed chance is read by.
+
+    A game with no result has not been won or let slip yet, so it is not one of them.
+    """
+    if row.outcome is None or best.get(row.id, 0.0) < error_kinds.WINNING:
+        return
+    bucket["winning_games"] += 1
+    if row.outcome == WIN:
+        bucket["winning_games_won"] += 1
+
+
+def _won_rate(bucket: Mapping[str, Any]) -> float | None:
+    return _rate(bucket["winning_games_won"], bucket["winning_games"])
 
 
 def _folded_hung_counts(rows: Iterable[GameRow]) -> dict[int, int]:
@@ -2405,6 +2426,7 @@ def _performance_buckets(
     rows: Iterable[GameRow],
     blunders: dict[int, int],
     moves: dict[int, int],
+    best: Mapping[int, float],
     key: Any,
     *,
     order: Sequence[str] | None = (),
@@ -2416,6 +2438,11 @@ def _performance_buckets(
     `owner_moves` are the owner's moves in those games. The rate per 100 of them is the one
     to compare buckets by: a bullet game is short, so it holds fewer blunders than a blitz
     game even where the owner blunders more often.
+
+    `winning_games` are the analysed games the owner was winning at some point
+    (:func:`_best_wins`), and `winning_games_won_rate` is the share of them they went on to
+    win. A draw is not a win here, and a game won without ever being ahead on the board, on
+    time or by a resignation, is in neither count.
     """
     buckets: dict[str, dict[str, Any]] = {}
     for row in rows:
@@ -2431,6 +2458,8 @@ def _performance_buckets(
                 "blunders": 0,
                 "owner_moves": 0,
                 "analyzed_games": 0,
+                "winning_games": 0,
+                "winning_games_won": 0,
                 "_ratings": [],
                 "_opponents": [],
             },
@@ -2450,6 +2479,7 @@ def _performance_buckets(
             bucket["analyzed_games"] += 1
             bucket["owner_moves"] += moves[row.id]
             bucket["blunders"] += blunders.get(row.id, 0)
+        _count_winning(bucket, row, best)
 
     names = sorted(buckets, key=lambda name: -buckets[name]["games"])
     if order:
@@ -2469,6 +2499,7 @@ def _performance_buckets(
                 "avg_opponent_rating": _mean(sum(opponents), len(opponents)),
                 "blunders_per_game": _mean(bucket["blunders"], bucket["analyzed_games"]),
                 "blunders_per_100_moves": _rate(bucket["blunders"] * 100, bucket["owner_moves"]),
+                "winning_games_won_rate": _won_rate(bucket),
             }
         )
     return {"buckets": ordered, "total": _totals_of(ordered)}
@@ -2497,6 +2528,8 @@ def _totals_of(buckets: Sequence[dict[str, Any]]) -> dict[str, Any]:
         total["blunders_per_100_moves"] = _rate(
             total.get("blunders", 0) * 100, total["owner_moves"]
         )
+    if "winning_games" in total:
+        total["winning_games_won_rate"] = _won_rate(total)
     return total
 
 

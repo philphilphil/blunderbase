@@ -1567,18 +1567,6 @@ export interface StatsDashboardResponse extends Extra {
   /** Null on all time, so a game with no date stays in it. */
   until?: string | null
   dimensions: Record<string, StatsResponse>
-  /** One line per platform and speed, most played first; absent on an older server. */
-  ratings?: RatingLine[]
-}
-
-/** One rating over a window, in the periods `rating_trend` is bucketed by. */
-export interface RatingLine extends Extra {
-  /** The game's source where no account or site says the platform, as for ICCF or a PGN. */
-  platform: Platform | Source
-  speed: string
-  games: number
-  /** The rating each period ended on. */
-  points: { key: string; rating: number }[]
 }
 
 export interface ComparisonResponse extends Extra {

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { cloneElement, type ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { RatingLine, StatsBucket, StatsDashboardResponse } from '@/lib/api/types'
+import type { StatsBucket, StatsDashboardResponse } from '@/lib/api/types'
 
 import { TrendPanel } from './TrendPanel'
 
@@ -16,20 +16,13 @@ vi.mock('recharts', async (load) => ({
     cloneElement(children, { width: 900, height: 130 }),
 }))
 
-const line = (speed: string, points: [string, number][], platform = 'lichess'): RatingLine => ({
-  platform: platform as RatingLine['platform'],
-  speed,
-  games: points.length,
-  points: points.map(([key, rating]) => ({ key, rating })),
-})
-
 function data(over: Partial<StatsDashboardResponse> = {}): StatsDashboardResponse {
   return {
     anchor: '',
     dimensions: {
       performance_by_speed: {
         dimension: 'performance_by_speed',
-        total: { key: 'total', games: 30, analyzed_games: 20, wins: 12, losses: 15, score: 0.45 },
+        total: { key: 'total', games: 30, analyzed_games: 20, wins: 12, losses: 15, score: 0.45, winning_games: 13, winning_games_won: 9, winning_games_won_rate: 0.6923 },
       },
       blunders_by_phase: {
         dimension: 'blunders_by_phase',
@@ -44,21 +37,15 @@ function data(over: Partial<StatsDashboardResponse> = {}): StatsDashboardRespons
         dimension: 'rating_trend',
         bucket: 'week',
         buckets: [
-          { key: '2026-W38', games: 9, analyzed_games: 9, score: 0.4, blunders_per_100_moves: 7, hung_per_game: 0.4 },
-          { key: '2026-W39', games: 9, analyzed_games: 9, score: 0.5, blunders_per_100_moves: 6, hung_per_game: 0.2 },
+          { key: '2026-W38', games: 9, analyzed_games: 9, score: 0.4, blunders_per_100_moves: 7, hung_per_game: 0.4, winning_games_won_rate: 0.75 },
+          { key: '2026-W39', games: 9, analyzed_games: 9, score: 0.5, blunders_per_100_moves: 6, hung_per_game: 0.2, winning_games_won_rate: 0.6 },
           // Played and never analysed.
           { key: '2026-W40', games: 10, analyzed_games: 0, score: 0.5 },
-          { key: '2026-W42', games: 2, analyzed_games: 2, score: 0.5, blunders_per_100_moves: 9, hung_per_game: 0.5 },
+          { key: '2026-W42', games: 2, analyzed_games: 2, score: 0.5, blunders_per_100_moves: 9, hung_per_game: 0.5, winning_games_won_rate: null },
         ],
         total: { key: 'total', hung_per_game: 0.33 },
       },
     },
-    ratings: [
-      line('rapid', [['2026-W38', 1591], ['2026-W42', 1498]]),
-      line('blitz', [['2026-W38', 1300], ['2026-W40', 1234]]),
-      line('bullet', [['2026-W38', 1100]]),
-      line('rapid', [['2026-W38', 900], ['2026-W39', 950]], 'chesscom'),
-    ],
     ...over,
   }
 }
@@ -80,7 +67,8 @@ describe('TrendPanel', () => {
     expect(number(/^Blunders/)).toHaveTextContent('Blunders per 100 moves7.272 in all')
     expect(number(/^Hung/)).toHaveTextContent('Hung pieces per game0.40mistakes included')
     expect(number(/^Score/)).toHaveTextContent('Score45.0%12 won, 15 lost')
-    expect(number(/^Rating/)).toHaveTextContent('Rating1498Lichess · Rapid')
+    expect(number(/^Winning/)).toHaveTextContent('Winning games won69.2%9 of 13')
+    expect(screen.queryByRole('button', { name: /^Rating/ })).not.toBeInTheDocument()
     expect(number(/^Games/)).toHaveTextContent('Games3020 analysed')
     expect(number(/^Blunders/)).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('heading')).toHaveTextContent('Blunders per 100 moves')
@@ -113,11 +101,6 @@ describe('TrendPanel', () => {
     expect(number(/^Hung/)).toHaveTextContent('Hung pieces per game—')
   })
 
-  it('names a rating line by its source where no account claims the games', () => {
-    draw(data({ ratings: [line('correspondence', [['2026-W38', 1800]], 'iccf')] }))
-    expect(number(/^Rating/)).toHaveTextContent('Rating1800ICCF · Corr.')
-  })
-
   it('breaks the line where nothing was analysed and marks a week left on its own', () => {
     const { container } = draw(data())
     const [curve] = curves(container)
@@ -137,21 +120,30 @@ describe('TrendPanel', () => {
     expect(container.querySelectorAll('.recharts-bar-rectangle')).toHaveLength(4)
   })
 
-  it('draws a rating line per speed of the platform played most, each named at its end', async () => {
+  it('draws no rate for a week without a winning game', async () => {
     const { container } = draw(data())
-    await userEvent.click(number(/^Rating/))
-    // No line for bullet, which has one point, nor for the other site.
-    expect(curves(container)).toHaveLength(2)
-    expect(screen.getByText('Rapid 1498')).toBeInTheDocument()
-    expect(screen.getByText('Blitz 1234')).toBeInTheDocument()
-    expect(screen.queryByText(/950|Bullet/)).not.toBeInTheDocument()
+    await userEvent.click(number(/^Winning/))
+    const [curve] = curves(container)
+    // The two weeks that have one, and nothing falling to zero after them.
+    expect(curve!.match(/M/g)).toHaveLength(1)
+    expect(container.querySelectorAll('circle')).toHaveLength(1)
+    expect(screen.getByText('dashed: your average')).toBeInTheDocument()
   })
 
   it('says what is missing for the number that is pressed', async () => {
-    draw(data({ ratings: [] }))
-    expect(number(/^Rating/)).toHaveTextContent('Rating—')
-    await userEvent.click(number(/^Rating/))
-    expect(screen.getByTestId('empty')).toHaveTextContent('No rated games in this window.')
+    const value = data()
+    value.dimensions.performance_by_speed = {
+      dimension: 'performance_by_speed',
+      total: { key: 'total', games: 2, winning_games: 0, winning_games_won_rate: null },
+    }
+    value.dimensions.rating_trend = {
+      dimension: 'rating_trend',
+      buckets: [{ key: '2026-W38', games: 2, winning_games_won_rate: null }],
+    }
+    draw(value)
+    expect(number(/^Winning/)).toHaveTextContent('Winning games won—0 of 0')
+    await userEvent.click(number(/^Winning/))
+    expect(screen.getByTestId('empty')).toHaveTextContent('in which you were winning')
   })
 
   it('holds its place with dashes while the first answer is on its way', () => {

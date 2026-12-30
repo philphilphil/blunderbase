@@ -1357,23 +1357,6 @@ class StatsResponse(Payload):
     until: datetime | None = None
 
 
-class RatingPoint(BaseModel):
-    """The rating one period of a trend ended on; `key` is a `rating_trend` bucket's."""
-
-    key: str
-    rating: int
-
-
-class RatingLine(BaseModel):
-    """One platform and speed's rating over a window, in `rating_trend`'s periods."""
-
-    # A game's source where no account or site says the platform: `iccf`, `pgn`, `manual`.
-    platform: str
-    speed: str
-    games: int
-    points: list[RatingPoint]
-
-
 class StatsDashboardResponse(Payload):
     """Every Stats-page aggregation over one server-anchored window."""
 
@@ -1382,7 +1365,6 @@ class StatsDashboardResponse(Payload):
     # None on all time, which has no upper bound: one at the anchor would drop undated games.
     until: datetime | None = None
     dimensions: dict[str, StatsResponse]
-    ratings: list[RatingLine]
 
 
 class ComparisonResponse(Payload):
