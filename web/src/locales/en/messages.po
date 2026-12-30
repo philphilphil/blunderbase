@@ -8115,8 +8115,12 @@ msgid "Include in sync"
 msgstr "Include in sync"
 
 #: src/routes/import/AccountCard.tsx
-msgid "Include this source in automatic sync and Sync all. You can still sync it manually."
-msgstr "Include this source in automatic sync and Sync all. You can still sync it manually."
+msgid "Include Lichess in Sync all, automatic sync and live import. Sync in this box works either way."
+msgstr "Include Lichess in Sync all, automatic sync and live import. Sync in this box works either way."
+
+#: src/routes/import/AccountCard.tsx
+msgid "Include this account in Sync all and automatic sync. Sync in this box works either way."
+msgstr "Include this account in Sync all and automatic sync. Sync in this box works either way."
 
 #: src/routes/import/AccountCard.tsx
 msgid "Username"

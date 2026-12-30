@@ -248,7 +248,8 @@ export interface SavedFiltersChangedEvent {
 
 /**
  * The Lichess connection changed. With `stream`, it is only the live import reporting its
- * own state; without, somebody connected or disconnected.
+ * own state; without, somebody connected or disconnected, or Lichess was left out of
+ * syncing or taken back in.
  */
 export interface LichessConnectionEvent {
   event: 'lichess.connection'

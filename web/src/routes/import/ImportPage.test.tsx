@@ -221,6 +221,35 @@ describe('ImportPage', () => {
     expect(postedTo('/api/import/fics')).toHaveLength(0)
   })
 
+  it('offers "Include in sync" on connected accounts alone, and names live import on Lichess', async () => {
+    stubFetch({
+      '/api/import/jobs': { jobs: [], total: 0, limit: 25, offset: 0 },
+      '/api/stats/profile': {
+        ...PROFILE,
+        accounts: [
+          ...PROFILE.accounts,
+          { id: 2, platform: 'chesscom', username: 'phib', is_owner: true, games: 3 },
+        ],
+      },
+      '/api/games': { games: [], total: 18, limit: 1, offset: 0 },
+      '/api/import/schedule': { minutes: null, disabled_sources: ['fics'] },
+    })
+    const { container } = renderPage(<ImportPage />)
+
+    // FICS is left out but has no account, so there is nothing to include or leave out.
+    await waitFor(() =>
+      expect(screen.getAllByRole('checkbox', { name: 'Include in sync' })).toHaveLength(2),
+    )
+    const boxOf = (source: string) =>
+      within(container.querySelector<HTMLElement>(`[data-source="${source}"]`)!).queryByRole(
+        'checkbox',
+        { name: 'Include in sync' },
+      )
+    expect(boxOf('lichess')).toHaveAttribute('title', expect.stringContaining('live import'))
+    expect(boxOf('chesscom')).toHaveAttribute('title', expect.not.stringContaining('live import'))
+    expect(boxOf('fics')).toBeNull()
+  })
+
   it('says why Sync all cannot be pressed when nothing is connected', async () => {
     stubFetch({
       '/api/import/jobs': { jobs: [], total: 0, limit: 25, offset: 0 },

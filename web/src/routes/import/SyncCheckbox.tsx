@@ -2,12 +2,13 @@ import { Checkbox } from '@/components/ui/checkbox'
 
 /**
  * One option on the Import page: what the next sync is told ("From the beginning", "Skip
- * evaluation") or whether a box takes part in Sync all ("Include in sync").
+ * evaluation") or which accounts are synced together ("Include in sync").
  *
- * The app's one `Checkbox`, at the `label` size these option rows are set in: a checkbox
- * because each is an option ticked for what comes next, not a mode that holds from now on
- * (that is "Sync automatically", a `Switch`). The box and the label are one hit target, and
- * the label names it.
+ * The app's one `Checkbox`, at the `label` size these option rows are set in. "Include in
+ * sync" is stored and holds from now on, yet it is a checkbox and not a `Switch`: it ticks
+ * an account into the set that Sync all, the automatic sync and the live import work on,
+ * and starts nothing itself ("Sync automatically" does, and is the `Switch`). The box and
+ * the label are one hit target, and the label names it.
  */
 export function SyncCheckbox({
   label,
@@ -17,7 +18,7 @@ export function SyncCheckbox({
   disabled,
 }: {
   label: string
-  /** The tooltip, where what the switch does is worth a sentence the strip has no room for. */
+  /** The tooltip, where what the option does is worth a sentence the strip has no room for. */
   title?: string
   checked: boolean
   onChange: (next: boolean) => void

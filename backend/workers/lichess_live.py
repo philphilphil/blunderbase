@@ -16,9 +16,10 @@ picks up every game before it.
 
 **The stream follows the settings, not the other way round.** What to follow is asked of
 `services.lichess_connection.live_target` when the loop starts, whenever the connection
-changes (`lichess.connection`), and every `RECHECK_SECONDS` while connected — so signing in,
-signing out, syncing the account for the first time or taking Lichess out of syncing all
-reach the stream within a minute without anything having to call in here.
+changes (`lichess.connection`), and every `RECHECK_SECONDS` while connected. Signing in,
+signing out and leaving Lichess out of syncing or taking it back in are announced, so the
+stream follows them at once: a game that ends just after the owner unticked the box must not
+arrive. Syncing the account for the first time is not, and reaches the stream within a minute.
 
 A refused token is not retried: it is dead until the owner signs in again, and hammering
 Lichess with it would be the one way to make that worse. Any other failure reconnects with a
@@ -131,7 +132,7 @@ class LichessLive:
                 continue
             connection_service.set_stream_state("connecting")
             try:
-                await self._follow(target)
+                retargeted = await self._follow(target)
             except asyncio.CancelledError:
                 raise
             except lichess_oauth.LichessTokenRejectedError:
@@ -149,13 +150,17 @@ class LichessLive:
                 await self._sleep(backoff)
                 backoff = min(backoff * 2, MAX_BACKOFF_SECONDS)
                 continue
-            # Lichess closed a stream that had been open, or the settings changed under
-            # it: either way the next look is a fresh one, after a polite pause.
             backoff = MIN_BACKOFF_SECONDS
-            await self._sleep(MIN_BACKOFF_SECONDS)
+            # Lichess closing a stream that had been open gets a polite pause before the next
+            # one. The owner changing what to follow does not: the page says so already.
+            if not retargeted:
+                await self._sleep(MIN_BACKOFF_SECONDS)
 
-    async def _follow(self, target: LiveTarget) -> None:
-        """Hold the stream until it ends, fails, or stops being the one to hold."""
+    async def _follow(self, target: LiveTarget) -> bool:
+        """Hold the stream until it ends, fails, or stops being the one to hold.
+
+        True when it was let go because the settings name a different target, or none.
+        """
         reader = asyncio.create_task(self._read(target))
         watcher = asyncio.create_task(self._watch(target))
         try:
@@ -168,6 +173,7 @@ class LichessLive:
                         await task
         if reader in done:
             reader.result()
+        return watcher in done
 
     async def _read(self, target: LiveTarget) -> None:
         def opened() -> None:
@@ -229,7 +235,7 @@ class LichessLive:
             return connection_service.live_target(session)
 
     def _on_event(self, event: dict[str, Any]) -> None:
-        """Wake the loop when the connection changed. Called from any thread.
+        """Wake the loop when what to follow may have changed. Called from any thread.
 
         A frame carrying `stream` is this worker announcing its own state, which is news to
         the page and not to the loop that sent it.
@@ -243,7 +249,7 @@ class LichessLive:
             loop.call_soon_threadsafe(wake.set)
 
     async def _sleep(self, seconds: float) -> None:
-        """Wait out `seconds`, or less if the connection changes meanwhile."""
+        """Wait out `seconds`, or less if what to follow may have changed meanwhile."""
         wake = self._wake
         assert wake is not None
         with suppress(TimeoutError):

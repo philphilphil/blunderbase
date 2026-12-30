@@ -192,9 +192,10 @@ from backend.config import (
     default_analysis_concurrency,
     get_settings,
 )
-from backend.db.enums import EngineRole, Speed, speed_rank
+from backend.db.enums import EngineRole, Platform, Speed, speed_rank
 from backend.db.models import AppSetting
 from backend.db.types import utcnow
+from backend.services import events as events_service
 
 # --- the keys -------------------------------------------------------------
 
@@ -1310,9 +1311,21 @@ def get_disabled_sync_sources(session: Session) -> list[str]:
 
 
 def set_disabled_sync_sources(session: Session, sources: list[str]) -> None:
+    """Leave these platforms out of Sync all, the automatic sync and the live import.
+
+    The first two read the list when they next run. The live import holds a stream open, so
+    Lichess joining or leaving the list is announced for it to act on now.
+    """
+    # Imported here because `lichess_connection` reads its token through this module.
+    from backend.services.lichess_connection import EVENT_CONNECTION
+
+    lichess = str(Platform.LICHESS)
+    was_out = lichess in get_disabled_sync_sources(session)
     row = session.get(AppSetting, "disabled_sync_sources")
     if row is None:
         session.add(AppSetting(key="disabled_sync_sources", value=sorted(set(sources))))
     else:
         row.value = sorted(set(sources))
     session.commit()
+    if (lichess in sources) != was_out:
+        events_service.emit({"event": EVENT_CONNECTION})

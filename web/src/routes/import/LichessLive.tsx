@@ -7,7 +7,9 @@
  * and the Sync button and the schedule become the fallback. So it says what the stream is
  * doing in the words of that box — live, connecting, refused — and when it is off, why: the
  * sign-in names an account the library has not synced yet (the stream only ever reports
- * that account's games), or Lichess is left out of syncing.
+ * that account's games), or Lichess is left out of syncing. That last one is read from the
+ * box's own tick and beats what the stream last reported, so the line answers the click
+ * rather than the worker letting go of the stream a moment later.
  *
  * A token pasted before the button existed still reads the explorer but carries no name,
  * so it is offered a reconnect rather than shown as connected to nobody.
@@ -32,7 +34,7 @@ export function LichessLive() {
   const disconnect = useDisconnectLichess()
 
   if (capabilities.read_only || !connection.data) return null
-  const { connected, username, synced, stream } = connection.data
+  const { connected, username, synced } = connection.data
 
   if (!connected || !username) {
     return (
@@ -48,6 +50,7 @@ export function LichessLive() {
   }
 
   const excluded = schedule.data?.disabled_sources?.includes('lichess') === true
+  const stream = synced && excluded ? 'off' : connection.data.stream
   let status: string
   if (stream === 'live') status = t`Live: new games arrive as soon as they end.`
   else if (stream === 'connecting') status = t`Connecting to Lichess…`
