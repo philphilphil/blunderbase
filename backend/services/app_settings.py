@@ -1314,7 +1314,8 @@ def set_disabled_sync_sources(session: Session, sources: list[str]) -> None:
     """Leave these platforms out of Sync all, the automatic sync and the live import.
 
     The first two read the list when they next run. The live import holds a stream open, so
-    Lichess joining or leaving the list is announced for it to act on now.
+    Lichess joining or leaving the list is announced for it to act on now. `sync` in the
+    frame tells an open page that the box moved and not the sign-in.
     """
     # Imported here because `lichess_connection` reads its token through this module.
     from backend.services.lichess_connection import EVENT_CONNECTION
@@ -1328,4 +1329,4 @@ def set_disabled_sync_sources(session: Session, sources: list[str]) -> None:
         row.value = sorted(set(sources))
     session.commit()
     if (lichess in sources) != was_out:
-        events_service.emit({"event": EVENT_CONNECTION})
+        events_service.emit({"event": EVENT_CONNECTION, "sync": lichess not in sources})

@@ -121,17 +121,19 @@ class LichessLive:
     async def _run(self) -> None:
         backoff = MIN_BACKOFF_SECONDS
         while True:
-            target = await asyncio.to_thread(self._target)
-            if target is None:
-                connection_service.set_stream_state("off")
-                await self._sleep(RECHECK_SECONDS)
-                continue
-            if target.token == self._rejected:
-                connection_service.set_stream_state("rejected")
-                await self._sleep(RECHECK_SECONDS)
-                continue
-            connection_service.set_stream_state("connecting")
+            # Reading the settings is inside the `try` like the stream is: a busy database is
+            # one more failure to wait out, and nothing would start this task again.
             try:
+                target = await asyncio.to_thread(self._target)
+                if target is None:
+                    connection_service.set_stream_state("off")
+                    await self._sleep(RECHECK_SECONDS)
+                    continue
+                if target.token == self._rejected:
+                    connection_service.set_stream_state("rejected")
+                    await self._sleep(RECHECK_SECONDS)
+                    continue
+                connection_service.set_stream_state("connecting")
                 retargeted = await self._follow(target)
             except asyncio.CancelledError:
                 raise
@@ -145,7 +147,7 @@ class LichessLive:
                 await self._sleep(RATE_LIMIT_SECONDS)
                 continue
             except Exception as exc:
-                logger.warning("lichess event stream failed: %s", exc)
+                logger.warning("following lichess live failed: %s", exc)
                 connection_service.set_stream_state("connecting")
                 await self._sleep(backoff)
                 backoff = min(backoff * 2, MAX_BACKOFF_SECONDS)
@@ -159,7 +161,8 @@ class LichessLive:
     async def _follow(self, target: LiveTarget) -> bool:
         """Hold the stream until it ends, fails, or stops being the one to hold.
 
-        True when it was let go because the settings name a different target, or none.
+        True when it was let go because the settings name a different target, or none. A
+        check that could not read them raises: that is a failure, not a change.
         """
         reader = asyncio.create_task(self._read(target))
         watcher = asyncio.create_task(self._watch(target))
@@ -173,7 +176,10 @@ class LichessLive:
                         await task
         if reader in done:
             reader.result()
-        return watcher in done
+        if watcher in done:
+            watcher.result()
+            return True
+        return False
 
     async def _read(self, target: LiveTarget) -> None:
         def opened() -> None:
