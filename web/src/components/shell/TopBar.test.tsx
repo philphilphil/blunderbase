@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { SERVER_CAPABILITIES } from '@/lib/api/types'
 import { RuntimeCapabilitiesProvider } from '@/lib/runtime/RuntimeCapabilitiesProvider'
-import { MOBILE_QUERY } from '@/lib/ui/media'
+import { MOBILE_QUERY, NARROW_QUERY } from '@/lib/ui/media'
 import { ThemeProvider } from '@/lib/ui/theme'
 
 import { CommandPaletteProvider } from './CommandPalette'
@@ -62,18 +62,19 @@ function draw({
   return onOpenNav
 }
 
-/** A window narrower than `md`, for the tests about the phone bar. */
-function asPhone() {
+function matching(...queries: string[]) {
   vi.stubGlobal(
     'matchMedia',
     vi.fn((query: string) => ({
-      matches: query === MOBILE_QUERY,
+      matches: queries.includes(query),
       media: query,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     })),
   )
 }
+/** A window narrower than `md`, for the tests about the phone bar: it is under `xl` too. */
+const asPhone = () => matching(MOBILE_QUERY, NARROW_QUERY)
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -128,6 +129,17 @@ describe('the titlebar', () => {
     const place = screen.getByRole('link', { name: 'Library' })
     expect(place).toHaveAttribute('href', '/library')
     expect(place).toHaveClass('text-soft', 'hover:underline', 'max-md:hidden')
+  })
+
+  it('gives up its own controls’ words in a narrow window, and keeps the page’s', () => {
+    matching(NARROW_QUERY)
+    draw({ crumbs: true, actions: <button type="button">Sync all</button> })
+
+    expect(screen.getByRole('button', { name: 'Sync all' })).toBeInTheDocument()
+    const toggle = screen.getByRole('switch', { name: 'Hide engine' })
+    expect(toggle).not.toHaveTextContent('Hide engine')
+    expect(toggle).toHaveAttribute('title', expect.stringMatching(/^Hide engine/))
+    expect(screen.getByText('Idle')).toHaveClass('max-xl:hidden')
   })
 
   it('carries the page’s own buttons from md up, and no manual link of its own', () => {

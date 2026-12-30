@@ -22,6 +22,8 @@ The rules worth knowing before reading the code:
   position. So symbols are shown and exported on that move alone: never in another game
   that reaches the position, never in the explorer, and not in the note's own game once it
   no longer has the move there (`strays`).
+* For the same reason a deleted game takes its symbols along and leaves the text and the
+  drawings on its positions behind (`release_from_games`).
 * Every write announces itself on the `/events` stream after the commit, never before.
 """
 
@@ -35,7 +37,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from weakref import WeakKeyDictionary
 
-from sqlalchemy import ColumnElement, and_, case, func, or_, select, text
+from sqlalchemy import ColumnElement, and_, case, delete, func, or_, select, text, update
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session
 
@@ -69,6 +71,7 @@ EVENT_LINE_DELETED = "line.deleted"
 EMPTY_NOTE = "a note needs text, a symbol or something drawn on the board"
 SYMBOLS_NEED_A_MOVE = "symbols belong to a move: name the game and the ply after the move"
 SHAPES_NEED_A_POSITION = "arrows and circles need a position to be drawn on"
+LINE_NEEDS_A_GAME = "a line needs the game_id it branches off"
 STRAY_NOTE = "this note's move is no longer in its game; write a new note on the move you mean"
 
 # What "worth re-reading" means. A position note whose position turned up in a game
@@ -308,6 +311,7 @@ def save_note(
     line: dict[str, Any] | None = None,
     source: NoteSource | str = NoteSource.WEB,
     from_live: bool = False,
+    live_moves: bool = False,
     symbols: Sequence[str] = (),
     shapes: Sequence[Mapping[str, Any]] = (),
 ) -> Note:
@@ -322,7 +326,10 @@ def save_note(
 
     `from_live` snapshots the board the coach and the owner are looking at: the FEN, the
     game it is following, and the moves played beyond it as a line. It fills in only what
-    the caller did not name.
+    the caller did not name. Where the note is not on the game the board follows, or there is
+    none, no line keeps the moves, and `live_moves` writes them under the text instead. It is
+    the caller's to ask for, because the Board's own form shows them to the owner first, who
+    may have taken them out.
 
     `symbols` (`services.note_symbols`) judge a move, so they need a game or a line and a
     `ply` after a move of it. `shapes` are drawn on a position, so they need one. With
@@ -334,12 +341,14 @@ def save_note(
     body = text_body.strip()
     marks = note_symbols.clean_symbols(session, symbols)
     drawn = note_symbols.clean_shapes(shapes)
-    if not (body or marks or drawn):
-        raise ValueError(EMPTY_NOTE)
 
     kind = NoteSource(source)
     if from_live:
-        game_id, fen, ply, line, kind = _from_live(game_id, fen, ply, line)
+        game_id, fen, ply, line, kind, unkept = _from_live(game_id, fen, ply, line)
+        if live_moves:
+            body = f"{body}\n\n{unkept}".strip()
+    if not (body or marks or drawn):
+        raise ValueError(EMPTY_NOTE)
 
     stored_line: Line | None = None
     if line is not None:
@@ -564,6 +573,34 @@ def delete_note(session: Session, note_id: int) -> bool:
     session.commit()
     events_service.emit({"event": EVENT_NOTE_DELETED, **gone})
     return True
+
+
+def release_from_games(session: Session, game_ids: Sequence[int]) -> int:
+    """Separate the notes from games about to be deleted; how many were deleted with them.
+
+    Uncommitted, and one step of `games._remove_games`: the caller deletes the games' lines
+    and the games themselves next.
+
+    A note with text or a drawing on a position is about the position, which other games
+    reach and the explorer shows. So it stays, as a note written on the position alone, and
+    is back in the game if the game is ever imported again. What it loses is what only meant
+    something in the game: the variation, the `ply`, and the symbols, which judged a move
+    that is no longer stored anywhere. Its tags stay, and so does its `updated_at`: nobody
+    rewrote it. Everything else was about these games and is deleted: notes on a game as a
+    whole, and notes that are only symbols or tags.
+    """
+    of_these = Note.game_id.in_(game_ids)
+    # Past the identity map, like every statement of the delete: `_finish_removal` clears it.
+    unsynchronised = {"synchronize_session": False}
+    session.execute(
+        update(Note)
+        .where(of_these, Note.position_id.is_not(None), says_something_anywhere())
+        .values(game_id=None, line_id=None, ply=None, symbols=[], updated_at=Note.updated_at),
+        execution_options=unsynchronised,
+    )
+    return int(
+        session.execute(delete(Note).where(of_these), execution_options=unsynchronised).rowcount
+    )
 
 
 def update_note(
@@ -882,6 +919,38 @@ def strays(session: Session, notes: Sequence[Note]) -> set[int]:
     return set(session.scalars(select(Note.id).where(Note.id.in_(anchored), ~_is_in_place())))
 
 
+def off_the_board(session: Session, notes: Sequence[Note]) -> set[int]:
+    """The ids of the notes whose game never stood in their position, pinned lines aside.
+
+    The strays, and the notes written with a game and a FEN but no `ply`: a position the game
+    could have reached. Those claim no move, so on their own game's page nothing is wrong with
+    them. But another game that has the position must not say that this one had it too.
+    """
+    unplaced = [
+        note.id
+        for note in notes
+        if note.line_id is None
+        and note.game_id is not None
+        and note.ply is None
+        and note.position_id is not None
+    ]
+    gone = strays(session, notes)
+    if not unplaced:
+        return gone
+    reached = (
+        select(Note.id)
+        .join(
+            GamePosition,
+            and_(
+                GamePosition.game_id == Note.game_id,
+                GamePosition.position_id == Note.position_id,
+            ),
+        )
+        .where(Note.id.in_(unplaced))
+    )
+    return gone | (set(unplaced) - set(session.scalars(reached)))
+
+
 def shows_on_its_game() -> ColumnElement[bool]:
     """The notes a game's own page lists, for a count beside the game to agree with it.
 
@@ -1119,7 +1188,8 @@ def _payload(
         "stray": stray,
         "source": str(note.source),
         "fen": note.position.fen if note.position is not None else None,
-        "move": note_move(note),
+        # A stray's `ply` names whatever the game played there, which the note is not about.
+        "move": None if stray else note_move(note),
         "line": line_payload(session, line) if line is not None else None,
         "game": game_brief(note.game) if note.game is not None else None,
         "position_games": through["games"] if through else 0,
@@ -1153,8 +1223,9 @@ def _from_live(
     fen: str | None,
     ply: int | None,
     line: dict[str, Any] | None,
-) -> tuple[int | None, str | None, int | None, dict[str, Any] | None, NoteSource]:
-    """The live board as a note's anchors. Read-only, and fills only what is missing."""
+) -> tuple[int | None, str | None, int | None, dict[str, Any] | None, NoteSource, str]:
+    """The live board as a note's anchors, and in words the moves on it that those do not
+    keep. Read-only, and fills only what is missing."""
     # Imported here rather than at the top: the live board reads games, and a note is
     # written from far more places than the one that is watching one.
     from backend.services import live as live_service
@@ -1163,17 +1234,38 @@ def _from_live(
     if not state.get("active"):
         raise live_service.NoLivePositionError("there is nothing on the live board")
 
-    board_ply = state.get("ply")
-    moves = list(state.get("moves") or ())
-    if fen is None and game_id is None:
-        fen = state.get("fen")
-        game_id = state.get("game_id")
-    if line is None and moves and game_id is not None and board_ply is not None:
-        line = {"game_id": game_id, "base_ply": int(board_ply), "moves": moves}
-    # A pasted PGN carries a ply too, but a ply is only an anchor in a stored game.
-    if ply is None and board_ply is not None and state.get("game_id") is not None:
-        ply = int(board_ply) + len(moves)
-    return game_id, fen, ply, line, NoteSource.LIVE
+    if game_id is None and line is not None:
+        game_id = line["game_id"]
+    # Naming the position that is on the board is still pointing at the board: an assistant
+    # that has just read it hands its FEN back.
+    if game_id is None and (
+        fen is None or normalize_fen(fen)[0] == normalize_fen(state["fen"])[0]
+    ):
+        game_id = state["game_id"]
+        # A line of the caller's own leads to a position of its own.
+        fen = state["fen"] if line is None else None
+    if line is not None and line["game_id"] is None:
+        if game_id is None:
+            raise ValueError(LINE_NEEDS_A_GAME)
+        line = {**line, "game_id": game_id}
+
+    unkept = state["movetext"]
+    # A ply is only an anchor in the stored game the board follows: a pasted PGN carries one
+    # too, and the caller may have named another game.
+    if game_id is not None and game_id == state["game_id"]:
+        board_ply, moves = int(state["ply"]), list(state["moves"])
+        if line is None:
+            if moves:
+                line = {"game_id": game_id, "base_ply": board_ply, "moves": moves}
+            if ply is None:
+                ply = board_ply + len(moves)
+            unkept = ""
+        elif not moves or (
+            int(line.get("base_ply") or 0) == board_ply
+            and list(line["moves"])[: len(moves)] == moves
+        ):
+            unkept = ""
+    return game_id, fen, ply, line, NoteSource.LIVE, unkept
 
 
 def _line_ply(line: Line, ply: int | None) -> int:

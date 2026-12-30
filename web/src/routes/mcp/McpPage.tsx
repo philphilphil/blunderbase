@@ -8,6 +8,7 @@ import type { McpKeyCreated } from '@/lib/api/types'
 import { MCP_SERVER_NAME } from '@/lib/mcp/status'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 
+import { ClaudeApp } from './ClaudeApp'
 import { Snippet } from './CopyButton'
 import { McpKeys } from './McpKeys'
 
@@ -82,7 +83,7 @@ export function McpPage() {
     <PageBody>
       <SetPageChrome
         breadcrumb={[{ label: t`Settings`, to: '/settings' }, { label: t`AI / MCP` }]}
-        manual="guide/coach"
+        manual="guide/assistant"
       />
       <div className="flex max-w-4xl flex-col gap-4">
         <McpKeys minted={minted} onMinted={setMinted} onDismiss={() => setMinted(null)} />
@@ -102,15 +103,20 @@ export function McpPage() {
           <div className="flex flex-col gap-4 px-3.5 py-3.5">
             <p className="text-label leading-[1.5] text-dim">
               {minted ? (
-                <Trans>These carry the key you just minted; copy them before you press Done.</Trans>
+                <Trans>
+                  The commands below carry the key you just minted; copy them before you press
+                  Done.
+                </Trans>
               ) : (
                 <Trans>
-                  Mint a key above and these fill in with it; until then the secret is a
-                  placeholder to replace.
+                  Mint a key above and the commands below fill in with it; until then the secret
+                  is a placeholder to replace.
                 </Trans>
               )}{' '}
               <Trans>Every client reads this database over the same URL your browser is on.</Trans>
             </p>
+
+            <ClaudeApp origin={origin} />
 
             <Snippet
               title="Claude Code"

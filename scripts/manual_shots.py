@@ -64,7 +64,7 @@ GAME_WINDOW = (1760, 1048)
 MOVES_COLUMN = '[data-testid="moves-column"]'
 GRAPH = '[data-shot="graph-pane"]'
 MAIA_LEVEL = Named("combobox", "Maia level", within='[data-shot="maia-pane"]')
-ENGINE_TABS = (Named("tab", "Run"), Named("tab", "Live"))
+LIVE_SWITCH = Named("switch", "Live")
 BOOK = Named("combobox", "Book")
 KEPT_LINE = '[data-testid="kept-variation"]'
 BETTER_LINE = '[data-testid="better-line"]'
@@ -161,7 +161,7 @@ SHOTS: tuple[Shot, ...] = (
         viewport=GAME_WINDOW,
         annotations=(
             Marker(1, MAIA_LEVEL, side="right"),
-            Marker(2, ENGINE_TABS, side="right"),
+            Marker(2, LIVE_SWITCH, side="right"),
             Marker(3, Named("heading", "Moves", within=MOVES_COLUMN), side="right"),
             Marker(4, Named("tablist", "Book and notes"), side="right"),
             Marker(5, Named("tablist", "Graph"), side="right"),
@@ -170,9 +170,8 @@ SHOTS: tuple[Shot, ...] = (
     Shot(
         "game-moves",
         BLUNDER,
-        # Away from the move and back: the list scrolls when the cursor moves, and on opening
-        # that can be before the line under the move is there to be scrolled to.
-        steps=(Wait(BETTER_LINE), Press("ArrowLeft"), Press("ArrowRight")),
+        # The pinned line loads after the game.
+        steps=(Wait(KEPT_LINE), Wait(BETTER_LINE)),
         crop='[data-testid="move-list"]',
         # Its left edge is the gutter between the board and the column.
         margin=(0, 0, 0, 28),
@@ -212,15 +211,15 @@ SHOTS: tuple[Shot, ...] = (
         crop='[data-testid="maia-panel"]',
         viewport=GAME_WINDOW,
         annotations=(
-            Marker(1, ENGINE_TABS, side="right"),
+            Marker(1, LIVE_SWITCH, side="right"),
             Marker(2, Named("combobox", "Line preview")),
-            Marker(3, Named("button", "Analyse…"), side="below"),
+            Marker(3, Named("button", "Analyse game…"), side="below"),
         ),
     ),
     Shot(
         "game-analyse",
         HERO,
-        steps=(Click(Named("button", "Analyse…")),),
+        steps=(Click(Named("button", "Analyse game…")),),
         crop=DIALOG,
         viewport=GAME_WINDOW,
         annotations=(),
@@ -446,10 +445,9 @@ SHOTS: tuple[Shot, ...] = (
         crop='[data-shot="correspondence-tree"]',
         viewport=(2200, 800),
         annotations=(
-            Marker(1, '[data-shot="tree-own"]', side="below", align="end"),
-            Marker(2, '[data-shot="tree-backed"]', side="below", align="end"),
-            Marker(3, Nth('[data-testid^="tree-stale-"]', 0), side="right"),
-            Marker(4, Named("button", "Expand…")),
+            Marker(1, '[data-shot="tree-eval"]', side="below", align="end"),
+            Marker(2, Nth('[data-shot="tree-below"]', 0), side="left"),
+            Marker(3, Named("button", "Expand…")),
         ),
     ),
     Shot(

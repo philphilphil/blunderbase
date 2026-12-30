@@ -267,6 +267,89 @@ def test_an_order_reversed_is_the_same_order_backwards(library: Library) -> None
     assert [game.id for game in descending] == [game.id for game in reversed(ascending)]
 
 
+CLOCKS: dict[str, tuple[str | None, int | None, int | None, Speed | None]] = {
+    "bullet": ("60+1", 60, 1, Speed.BULLET),
+    "lichess ten": ("600+0", 600, None, Speed.RAPID),
+    "chesscom ten": ("600", 600, 0, Speed.RAPID),
+    # Shorter on the clock than ten minutes, longer to play.
+    "five and ten": ("300+10", 300, 10, Speed.RAPID),
+    "classical": ("1800+10", 1800, 10, Speed.CLASSICAL),
+    "daily": ("1/86400", None, None, Speed.CORRESPONDENCE),
+    "every third day": ("1/259200", None, None, Speed.CORRESPONDENCE),
+    # A daily game out of a PGN file, which never says that it is one.
+    "daily from a file": ("1/172800", None, None, None),
+    "iccf": ("10 moves / 50 days", None, None, Speed.CORRESPONDENCE),
+    "tournament": ("40/9000:1800", None, None, None),
+    "no clock": (None, None, None, None),
+}
+
+
+@pytest.fixture()
+def clocks(session: Session) -> Session:
+    """One game per way a source writes its clock, named after it."""
+    for source_id, (time_control, initial, increment, speed) in CLOCKS.items():
+        session.add(
+            Game(
+                source=Source.PGN,
+                source_id=source_id,
+                dedup_hash=source_id,
+                white_name=OWNER,
+                black_name="opponent",
+                result=Result.DRAW,
+                pgn="*",
+                ply_count=0,
+                time_control=time_control,
+                initial_clock=initial,
+                increment=increment,
+                speed=speed,
+            )
+        )
+    session.commit()
+    return session
+
+
+def test_the_time_column_sorts_by_how_long_a_game_takes(clocks: Session) -> None:
+    def ordered(direction: str) -> list[str | None]:
+        found = games_service.search_games(
+            clocks, GameFilters(), order="time_control", direction=direction
+        )
+        return [game.source_id for game in found]
+
+    longest = [
+        "iccf",
+        "every third day",
+        "daily from a file",
+        "daily",
+        "classical",
+        "five and ten",
+    ]
+    tens = ["chesscom ten", "lichess ten"]
+    # No clock to go by: at the end whichever way the column points.
+    clockless = ["no clock", "tournament"]
+    assert ordered("asc") == ["bullet", *tens, *reversed(longest), *clockless]
+    assert ordered("desc") == [*longest, *tens, "bullet", *clockless]
+
+
+@pytest.mark.parametrize(
+    ("asked", "found"),
+    [
+        ("600+0", {"lichess ten", "chesscom ten"}),
+        ("600", {"lichess ten", "chesscom ten"}),
+        ("300+10", {"five and ten"}),
+        ("300", set()),
+        # Not a clock, so the text is all there is to compare.
+        ("1/86400", {"daily"}),
+        ("40/9000:1800", {"tournament"}),
+        ("9" * 30, set()),
+    ],
+)
+def test_a_clock_is_found_however_its_source_spells_it(
+    clocks: Session, asked: str, found: set[str]
+) -> None:
+    games = games_service.search_games(clocks, GameFilters(time_control=asked))
+    assert {game.source_id for game in games} == found
+
+
 def test_an_unknown_order_is_a_refusal_rather_than_the_default(library: Library) -> None:
     with pytest.raises(ValueError, match="unknown order"):
         games_service.search_games(library.session, GameFilters(), order="favourite")
@@ -442,17 +525,8 @@ def test_deleting_the_same_game_twice_writes_one_record(
     assert games_service.list_deletions(session)[1] == 1
 
 
-def test_a_wipe_writes_no_deletion_records(library: Library) -> None:
-    """"Reset the library" means start over, and a wipe that blocked the re-import could not."""
-    session = library.session
-
-    games_service.delete_all_games(session)
-
-    assert games_service.list_deletions(session)[1] == 0
-
-
 def test_deleting_games_leaves_the_sync_history_alone(library: Library) -> None:
-    """Unlike a wipe: the next sync must not fetch back what the owner just deleted."""
+    """Unlike a reset: the next sync must not fetch back what the owner just deleted."""
     session = library.session
     before = session.scalar(select(func.count()).select_from(ImportJob))
 
@@ -1463,25 +1537,6 @@ def test_a_finished_run_sends_the_games_positions_back_to_the_sweep(
     assert explorer.find_position(session, START_EPD).book_state == explorer.BOOK_DIRTY
 
 
-def test_emptying_the_library_throws_the_whole_book_away(
-    library: Library, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    session = library.session
-    monkeypatch.setattr(explorer, "BOOK_MIN_OCCURRENCES", 2)
-    while explorer.rebuild_position_books(session):
-        pass
-    assert session.scalar(select(func.count()).select_from(PositionMove)) > 0
-
-    games_service.delete_all_games(session)
-
-    assert session.scalar(select(func.count()).select_from(PositionMove)) == 0
-    assert session.scalar(select(func.count()).select_from(PositionTotal)) == 0
-    # The positions themselves survive a wipe, so they go back to the sweep rather than out.
-    assert {state for state in session.scalars(select(Position.book_state))} == {
-        explorer.BOOK_DIRTY
-    }
-
-
 def test_the_book_walk_counts_a_game_that_transposed_into_the_line(library: Library) -> None:
     """The walk is positional: standing in the position is what counts, not how you got there.
 
@@ -1893,6 +1948,7 @@ def test_blunders_by_kind(kinded: Library) -> None:
             "blunder": 2,
             "errors": 3,
             "per_game": 1.5,
+            "blunders_per_100_moves": 16.6667,
             "avg_win_loss": 44.6667,
         },
         {
@@ -1901,6 +1957,7 @@ def test_blunders_by_kind(kinded: Library) -> None:
             "blunder": 4,
             "errors": 4,
             "per_game": 2.0,
+            "blunders_per_100_moves": 33.3333,
             "avg_win_loss": 62.5,
         },
         {
@@ -1909,6 +1966,7 @@ def test_blunders_by_kind(kinded: Library) -> None:
             "blunder": 1,
             "errors": 1,
             "per_game": 0.5,
+            "blunders_per_100_moves": 8.3333,
             "avg_win_loss": 30.0,
         },
         {
@@ -1917,6 +1975,8 @@ def test_blunders_by_kind(kinded: Library) -> None:
             "blunder": 0,
             "errors": 1,
             "per_game": 0.5,
+            # Blunders alone, unlike `per_game`: a mistake is not in the owner's average.
+            "blunders_per_100_moves": 0.0,
             "avg_win_loss": 15.0,
         },
         {
@@ -1925,6 +1985,7 @@ def test_blunders_by_kind(kinded: Library) -> None:
             "blunder": 1,
             "errors": 1,
             "per_game": 0.5,
+            "blunders_per_100_moves": 8.3333,
             "avg_win_loss": 35.0,
         },
     ]
@@ -1934,6 +1995,7 @@ def test_blunders_by_kind(kinded: Library) -> None:
         "blunder": 8,
         "errors": 10,
         "per_game": 5.0,
+        "blunders_per_100_moves": 66.6667,
         "moves": 12,
         "analyzed_games": 2,
     }
@@ -1947,6 +2009,9 @@ def test_kinds_over_no_analysed_games_are_no_rate(library: Library, folded: bool
     assert payload["buckets"] == []
     assert payload["total"]["errors"] == 0
     assert payload["total"]["per_game"] is None
+    assert payload["total"]["blunders_per_100_moves"] is None
+    speeds = stats.get_stats(library.session, "performance_by_speed")["buckets"]
+    assert [bucket["blunders_per_100_moves"] for bucket in speeds] == [None] * len(speeds)
     trend = stats.get_stats(library.session, "rating_trend")
     assert trend["total"]["hung"] == 0
     assert trend["total"]["hung_per_game"] is None
@@ -1975,6 +2040,36 @@ def test_kinds_compare_between_two_periods(kinded: Library) -> None:
     assert delta["hung"]["errors"] == -1
     assert delta["tactic"]["per_game"] == 2.0
     assert payload["delta"]["total"]["analyzed_games"] == 0
+
+
+def test_a_kind_only_one_period_has_moves_from_a_rate_of_zero(kinded: Library) -> None:
+    """A window without a kind has no bucket for it, which is a rate of zero and not a gap,
+    as on the Stats page. A window with nothing analysed has no rate to move from."""
+    january = (datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 2, 1, tzinfo=UTC))
+    february = (datetime(2026, 2, 1, tzinfo=UTC), datetime(2026, 3, 1, tzinfo=UTC))
+    march = (datetime(2026, 3, 1, tzinfo=UTC), datetime(2026, 4, 1, tzinfo=UTC))
+
+    def compared(then: Any, now: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+        payload = stats.compare_periods(kinded.session, "blunders_by_kind", then, now)
+        return payload, {bucket["key"]: bucket for bucket in payload["delta"]["buckets"]}
+
+    payload, delta = compared(january, march)
+    assert "missed" not in {bucket["key"] for bucket in payload["then"]["buckets"]}
+    assert "unknown" not in {bucket["key"] for bucket in payload["now"]["buckets"]}
+    # One blunder in the seven moves of March, and one in the five of January.
+    assert delta["missed"]["blunder"] == 1
+    assert delta["missed"]["blunders_per_100_moves"] == 14.2857
+    assert delta["missed"]["per_game"] == 1.0
+    assert delta["unknown"]["blunders_per_100_moves"] == -20.0
+    assert delta["unknown"]["per_game"] == -1.0
+    # What it cost on average is still nothing to compare: there was none to cost anything.
+    assert delta["missed"]["avg_win_loss"] is None
+
+    payload, delta = compared(february, march)
+    assert payload["then"]["total"]["moves"] == 0
+    assert delta["missed"]["blunder"] == 1
+    assert delta["missed"]["blunders_per_100_moves"] is None
+    assert delta["missed"]["per_game"] is None
 
 
 def test_the_lines_behind_the_kinds_are_read_in_chunks(
@@ -2034,6 +2129,52 @@ def test_performance_by_speed(analysed: Library) -> None:
     assert keyed["rapid"]["score"] == 0.75
     assert keyed["bullet"]["score"] == 1.0
     assert payload["total"]["games"] == 6
+
+
+@pytest.mark.parametrize("folded", [False, True])
+def test_every_dimension_and_a_collection_give_one_blunder_rate(
+    kinded: Library, folded: bool
+) -> None:
+    """Eight blunders in twelve moves is 66.7 per 100 wherever it is asked, scanned or folded."""
+    session = kinded.session
+    if folded:
+        fold_every_summary(session)
+        stats.reset_stats_cache()
+    for dimension in (
+        "blunders_by_kind",
+        "performance_by_speed",
+        "performance_by_hour",
+        "rating_trend",
+    ):
+        total = stats.get_stats(session, dimension)["total"]
+        assert total["blunders_per_100_moves"] == 66.6667, dimension
+    phase = stats.get_stats(session, "blunders_by_phase")["total"]
+    assert phase["blunder_rate"] == 0.6667
+    assert stats.outcome_summary(session, GameFilters())["blunders_per_100_moves"] == 66.6667
+
+
+def test_a_speed_of_short_games_is_not_cleaner_for_it(library: Library, engine_row: Engine) -> None:
+    """One blunder a game each, in two of the owner's moves and in four."""
+    session = library.session
+    short, long = library["qg000001"], library["qg000006"]
+    assert short.speed != long.speed
+    blunder = {"classification": Classification.BLUNDER, "win_loss": 30.0}
+    good = {"classification": Classification.GOOD, "win_loss": 1.0}
+    analyse(session, short, [{"ply": 0, **blunder}, {"ply": 2, **good}], engine=engine_row)
+    analyse(
+        session,
+        long,
+        [{"ply": 0, **blunder}, *({"ply": ply, **good} for ply in (2, 4, 6))],
+        engine=engine_row,
+    )
+    payload = stats.get_stats(session, "performance_by_speed")
+    keyed = {bucket["key"]: bucket for bucket in payload["buckets"]}
+    first, second = keyed[str(short.speed)], keyed[str(long.speed)]
+    assert (first["blunders_per_game"], second["blunders_per_game"]) == (1.0, 1.0)
+    assert (first["owner_moves"], first["blunders_per_100_moves"]) == (2, 50.0)
+    assert (second["owner_moves"], second["blunders_per_100_moves"]) == (4, 25.0)
+    # Over all the moves, not the mean of the two rates.
+    assert payload["total"]["blunders_per_100_moves"] == 33.3333
 
 
 def test_performance_by_hour_buckets_in_the_callers_timezone(library: Library) -> None:
@@ -3454,7 +3595,7 @@ def test_a_note_from_another_game_says_which_game_and_which_move(session: Sessio
     assert row["move"]["label"] == "5. Bc4"
 
     # A note written on a bare position — in the explorer, on a board nobody had played —
-    # names no game at all, and the panel has to say "the explorer" rather than invent one.
+    # names no game at all, and the panel must not invent one.
     notes.save_note(session, "just the shape", fen=AFTER_E4_E5)
     loose = next(
         found
@@ -3465,6 +3606,49 @@ def test_a_note_from_another_game_says_which_game_and_which_move(session: Sessio
     assert "game_id" not in loose and "game" not in loose
     # …and carries the position, which is where the panel links it back to.
     assert loose["fen"].split()[:4] == AFTER_E4_E5.split()[:4]
+
+
+def test_a_note_from_a_line_unpinned_since_does_not_pass_for_a_move_played(
+    session: Session,
+) -> None:
+    """The other game never stood in the position, and its own move at that ply is another."""
+    run_import(session, Source.PGN, text=TRANSPOSITION_PGN, analyze=False)
+    direct, long_way = session.scalars(select(Game).order_by(Game.id)).all()
+    line = {"game_id": long_way.id, "base_ply": 0, "moves": ["e2e4"]}
+    note = notes.save_note(session, "the open game", line=line)
+
+    row = games_service.game_notes(session, direct.id)[0]
+    assert (row["move"]["label"], row["move"]["on_line"]) == ("1. e4", True)
+    assert "stray" not in row or row["stray"] is False
+
+    assert note.line_id is not None
+    notes.delete_line(session, note.line_id)
+    session.expire_all()
+
+    row = games_service.game_notes(session, direct.id)[0]
+    assert row["game_id"] == long_way.id
+    assert row["stray"] is True
+    # The long way round began with 1. Nf3.
+    assert "move" not in row
+
+
+def test_a_note_on_what_a_game_could_have_reached_does_not_pass_for_its_position(
+    session: Session,
+) -> None:
+    """A game and a FEN with no ply is how an assistant writes one, over MCP."""
+    run_import(session, Source.PGN, text=TRANSPOSITION_PGN, analyze=False)
+    direct, long_way = session.scalars(select(Game).order_by(Game.id)).all()
+    after_nf3 = "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq -"
+    never = notes.save_note(session, "or 1. Nf3", game_id=direct.id, fen=after_nf3)
+    both = notes.save_note(session, "the open game", game_id=direct.id, fen=AFTER_E4_E5)
+
+    rows = {row["id"]: row for row in games_service.game_notes(session, long_way.id)}
+    assert rows[never.id]["stray"] is True
+    assert rows[both.id]["stray"] is False
+    assert rows[both.id]["game_id"] == direct.id
+    # On its own game's page there is nothing wrong with it: it claims no move there.
+    own = {row["id"]: row for row in games_service.game_notes(session, direct.id)}
+    assert own[never.id]["stray"] is False
 
 
 def test_the_game_notes_a_line_note_shows_up_in(library: Library) -> None:

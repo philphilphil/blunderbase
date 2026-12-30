@@ -20,7 +20,7 @@ import chess
 import chess.pgn
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import inspect, select
+from sqlalchemy import func, inspect, select
 from sqlalchemy.orm import Session
 
 from backend.api.app import create_app
@@ -36,6 +36,7 @@ from backend.db.models import (
     Engine,
     Game,
     GamePosition,
+    ImportJob,
 )
 from backend.db.session import get_engine
 from backend.services import analysis as analysis_service
@@ -44,6 +45,7 @@ from backend.services import correspondence as correspondence_service
 from backend.services import engines as engines_service
 from backend.services import events as events_service
 from backend.services import games as games_service
+from backend.services import import_service
 from tests.conftest import running_app
 
 ICCF_PGN = """[Event "WS/O/123"]
@@ -165,6 +167,28 @@ def test_a_game_with_no_iccf_number_is_a_manual_game(session: Session) -> None:
     assert game is not None
     assert game.source is Source.MANUAL
     assert game.source_id is None
+
+
+def test_a_correspondence_game_is_no_sync_in_the_history(session: Session) -> None:
+    """Nothing was fetched, so no row and no count: numbered or not, typed in or from a PGN.
+
+    The job itself stays, because the game points at it, and so do those of games since
+    deleted, which is why the source decides and not the game.
+    """
+    synced = import_service.run_import(session, "pgn", text=ICCF_PGN, analyze=False).id
+    numbered = make_game(session, white="Somebody, Else")
+    make_game(session, iccf_id=None, url=None)
+    correspondence_service.import_game(
+        session, ICCF_PGN.replace("Gegner, Ein", "Dritter, Ein"), owner_color=Color.WHITE
+    )
+    games_service.delete_games(session, [numbered["game"]["game_id"]])
+
+    assert session.scalar(select(func.count(ImportJob.id))) == 4
+    assert [job.id for job in import_service.list_jobs(session)] == [synced]
+    assert import_service.count_jobs(session) == 1
+    # Asked for by name, they are still there.
+    assert import_service.count_jobs(session, source="manual") == 2
+    assert [job.source for job in import_service.list_jobs(session, source="iccf")] == [Source.ICCF]
 
 
 def test_the_same_iccf_number_twice_is_a_conflict(session: Session) -> None:

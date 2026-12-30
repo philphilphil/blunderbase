@@ -18,6 +18,7 @@ import { parseUci } from 'chessops/util'
 import { normalizeMove } from 'chessops/chess'
 
 import type { MaiaPolicyMove, MaiaPolicyResponse, PracticeOpponents } from '@/lib/api/types'
+import { epdOf } from '@/routes/explorer/line'
 
 export type PracticeSide = 'white' | 'black'
 
@@ -99,9 +100,9 @@ function replay(start: Chess, moves: readonly string[]): Chess[] | null {
   return boards
 }
 
-/** The part of a FEN that makes two positions the same position for a repetition. */
+/** Two boards are the same position for a repetition when their EPDs are. */
 function repetitionKey(board: Chess): string {
-  return makeFen(board.toSetup()).split(' ').slice(0, 4).join(' ')
+  return epdOf(makeFen(board.toSetup()))
 }
 
 /**

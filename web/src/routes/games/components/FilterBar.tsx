@@ -21,7 +21,7 @@ import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Bookmark, FolderPlus } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
@@ -32,6 +32,7 @@ import { useCollections, useSaveFilter } from '@/lib/api/queries'
 import type { Collection, Color, StoredFilter, StoredFilterCreate, Whose } from '@/lib/api/types'
 import { collectionPath, ruleFromFilters } from '@/lib/collections'
 import { presetOf, presetStart } from '@/lib/days'
+import { formatCount } from '@/lib/i18n/number'
 
 import {
   clearGroup,
@@ -47,9 +48,10 @@ import {
   type FilterGroup,
   type LibraryFilters,
 } from '../filters'
-import { formatCount, OUTCOME_LABELS, SOURCE_LABELS } from '../format'
+import { OUTCOME_LABELS, SOURCE_LABELS } from '../format'
 import { MAX_LABEL_LENGTH, suggestLabel } from '../savedFilters'
 import { useCollectionNames } from '../useCollectionNames'
+import { ClockInput } from './ClockInput'
 import { CollectionDialog } from './CollectionDialog'
 import { ColumnsMenu } from './ColumnsMenu'
 import { DATE_PANEL_WIDTH, DateRangePanel } from './DateRangePanel'
@@ -69,8 +71,30 @@ const COLOR_LABELS: Record<Color, MessageDescriptor> = { white: msg`White`, blac
 
 export function FilterBar({ filters, onChange, trailing, clear }: FilterBarProps) {
   const { i18n } = useLingui()
-  const patch = (next: Partial<LibraryFilters>) => onChange(prune({ ...filters, ...next }))
   const collectionName = useCollectionNames()
+
+  // The filters as last asked for. `filters` follows a render later, and one press can change
+  // two of them: going from the clock field to a speed first hands the typed clock on, then
+  // sets the speed, which must not be built on the filters from before the clock.
+  const latest = useRef(filters)
+  useLayoutEffect(() => {
+    latest.current = filters
+  }, [filters])
+  // A field hands on what was typed when it goes away, which is right when its panel closes
+  // and wrong when the whole page does: by then the address belongs to another page.
+  const leaving = useRef(false)
+  useLayoutEffect(() => {
+    leaving.current = false
+    return () => {
+      leaving.current = true
+    }
+  }, [])
+  const change = (next: LibraryFilters) => {
+    if (leaving.current) return
+    latest.current = next
+    onChange(next)
+  }
+  const patch = (next: Partial<LibraryFilters>) => change(prune({ ...latest.current, ...next }))
 
   return (
     // `max-md:relative` is what a `FilterPopover` anchors its panel to on a phone; see the
@@ -92,7 +116,7 @@ export function FilterBar({ filters, onChange, trailing, clear }: FilterBarProps
           key={group}
           label={i18n._(GROUP_LABELS[group])}
           value={groupSummary(group, filters, collectionName)}
-          onClear={() => onChange(clearGroup(filters, group))}
+          onClear={() => change(clearGroup(latest.current, group))}
           width={
             group === 'date' ? DATE_PANEL_WIDTH : group === 'collection' ? '15rem' : '14.5rem'
           }
@@ -199,9 +223,7 @@ function CollectionPanel({
  * Design 5's "Make a collection", beside Save filter: the same cut, kept as a set of games
  * on the server rather than a query in this browser. The dialog opens with the rule taken
  * from the filter that is open — only the keys that describe a game as it arrives, so a date
- * range or "has blunders" is left behind — and with "Also add the games you already have"
- * ticked, since someone who filtered the library down to the league wants the league's
- * games in it now, not only the next ones.
+ * range or "has blunders" is left behind.
  *
  * Only there when the filter has something a rule can hold. With nothing rule-able set the
  * Collections screen's "New collection" and a selection's Add to… are the doors, and a link
@@ -233,7 +255,6 @@ function MakeCollection({ filters }: { filters: LibraryFilters }) {
       {open ? (
         <CollectionDialog
           initialRule={rule}
-          addExistingByDefault
           onClose={() => setOpen(false)}
           onSaved={(collection) => {
             setOpen(false)
@@ -527,13 +548,13 @@ function GroupPanel({
           <PopoverLabel>
             <Trans>Exact clock</Trans>
           </PopoverLabel>
-          <Input
+          <ClockInput
             aria-label={t`Time control`}
-            placeholder="600+0"
+            placeholder="10+5"
             value={filters.time_control ?? ''}
-            onChange={(event) => patch({ time_control: event.target.value || undefined })}
+            onCommit={(clock) => patch({ time_control: clock || undefined })}
+            delay={300}
             inputSize="sm"
-            className="font-mono"
           />
           {/* With the clock because that is how a league names its games — "rated 45+45" —
               and a casual 45+45 with a friend is exactly what it wants kept out. */}

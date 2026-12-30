@@ -14,6 +14,7 @@ import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { ExplorerResponse } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
+import { formatDecimal } from '@/lib/i18n/number'
 import { cn } from '@/lib/utils'
 
 import { plyLabel } from '../line'
@@ -91,12 +92,12 @@ export function LineSummary({
             </span>
           </div>
 
-          {/* Three stats and the worst move are wider than a phone; they wrap rather
-              than push the card sideways. */}
-          <div className="flex gap-5 border-t border-hairline pt-2.5 max-md:flex-wrap max-md:gap-x-4 max-md:gap-y-2.5">
+          {/* Three stats and the worst move are wider than a phone, or than the board column
+              of a narrow window; they wrap rather than push the card sideways. */}
+          <div className="flex flex-wrap gap-x-5 gap-y-2.5 border-t border-hairline pt-2.5 max-md:gap-x-4">
             <Stat
               label={t`Score`}
-              value={percent === null ? '—' : `${percent.toFixed(1)}%`}
+              value={percent === null ? '—' : `${formatDecimal(percent)}%`}
               tone={scoreTone(tree.totals.score as number | null | undefined)}
             />
             <Stat label={t`Avg. drop`} value={formatAvgDrop(drop)} tone={dropTone(drop)} />

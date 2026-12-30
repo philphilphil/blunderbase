@@ -41,7 +41,7 @@
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronsRight, Plus } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { COLUMN_HEAD, ROW } from '@/components/ui/row'
@@ -54,11 +54,22 @@ import { ScoreBar } from '@/routes/explorer/components/ScoreBar'
 import { plyLabel } from '@/routes/explorer/line'
 import { splitOf } from '@/routes/explorer/stats'
 
-import { countLines, leadingComment } from './tree'
+import { leadingComment, lineCounter, movesAt, type PositionBook } from './tree'
 
+/**
+ * The columns, and which of them a narrow pane does without. Measured on the table itself
+ * (`@container` on its root) and not on the window, because the pane's width depends on the
+ * rail and the board too. Score goes first and Lines next, so what is left over stays with
+ * the comment, the one column that says why a move is in the repertoire. The `@container` is
+ * on the tables and not on the pane: `OwnFilters` stands between them and answers to one.
+ */
+const TABLE = '@container flex flex-col gap-0.5'
 const MOVE = 'w-16 flex-none'
 const NUMBER = 'w-12 flex-none text-right'
-const SCORE = 'w-[7.5rem] flex-none'
+/** Wider than the numbers in it, for the German heading. */
+const LINES = 'w-16 flex-none text-right'
+const LINES_WITH_ROOM = 'hidden @min-[22rem]:block'
+const SCORE = 'hidden w-[7.5rem] flex-none @min-[27.5rem]:block'
 
 /** How many of the position's moves are asked for — the explorer's own number. */
 const MOVE_LIMIT = 24
@@ -68,10 +79,10 @@ export function FromHere({
   fen,
   ply,
   turn,
+  book,
   continuations,
   onBook,
   onPlay,
-  onAdd,
   fork,
   onFork,
   filter,
@@ -84,13 +95,14 @@ export function FromHere({
   /** The ply the continuations occupy, for the `5…Nb6` labels. */
   ply: number
   turn: Color
+  /** The repertoire by position, for what follows each move. */
+  book: PositionBook
   /** The moves the repertoire holds here, main move first. */
   continuations: readonly RepertoireNode[]
-  /** Whether the line on the board is in the repertoire at all. */
+  /** Whether the position on the board is in the repertoire at all. */
   onBook: boolean
-  onPlay: (move: RepertoireNode) => void
-  /** Play a move the repertoire does not hold here, which adds it — a drag by another name. */
-  onAdd: (uci: string) => void
+  /** Play a move. One the repertoire does not hold here is added by it, as a drag adds it. */
+  onPlay: (uci: string) => void
   /** Whether a run of single moves lies ahead, which is what **Next fork** skips. */
   fork: boolean
   onFork: () => void
@@ -117,10 +129,11 @@ export function FromHere({
   const unprepared = (games.data?.moves ?? []).filter((move) => !held.has(move.uci))
   // Whether the rows are the opponent's moves: only a reply can be left without an answer.
   const replies = turn !== color
+  const countLines = useMemo(() => lineCounter(book), [book])
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2.5 pb-1">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pb-1">
         <span className="text-data text-soft">
           {turn === color ? (
             <Trans>Your move here</Trans>
@@ -128,10 +141,10 @@ export function FromHere({
             <Trans>Replies you have prepared for</Trans>
           )}
         </span>
-        <div className="flex-1" />
         <Button
           variant="secondary"
           size="sm"
+          className="ml-auto"
           onClick={onFork}
           disabled={!fork}
           title={t`Walk on for as long as only one move follows`}
@@ -152,7 +165,7 @@ export function FromHere({
           </p>
         </div>
       ) : (
-        <div role="table" aria-label={t`Repertoire moves from here`} className="flex flex-col gap-0.5">
+        <div role="table" aria-label={t`Repertoire moves from here`} className={TABLE}>
           <div
             role="row"
             className={cn(
@@ -166,26 +179,26 @@ export function FromHere({
             <span role="columnheader" className="min-w-0 flex-1">
               <Trans>Comment</Trans>
             </span>
-            <span role="columnheader" className={NUMBER}>
+            <span role="columnheader" className={cn(LINES, LINES_WITH_ROOM)}>
               <Trans>Lines</Trans>
             </span>
             <span role="columnheader" className={NUMBER}>
               <Trans>Games</Trans>
             </span>
-            <span role="columnheader" className={cn(SCORE, 'max-lg:hidden')}>
+            <span role="columnheader" className={SCORE}>
               <Trans>Score</Trans>
             </span>
           </div>
 
           {continuations.map((move, index) => {
-            const note = leadingComment(move)
+            const note = leadingComment(book, move)
             const mine = played.get(move.uci)
             return (
               <button
                 key={move.id}
                 type="button"
                 role="row"
-                onClick={() => onPlay(move)}
+                onClick={() => onPlay(move.uci)}
                 title={note || undefined}
                 className={cn(
                   ROW,
@@ -208,7 +221,7 @@ export function FromHere({
                 <span role="cell" className="line-clamp-2 min-w-0 flex-1 text-data text-dim">
                   {/* A reply with nothing after it is half a line: the owner knows it is
                       coming and has not said what they play. */}
-                  {replies && (move.children ?? []).length === 0 ? (
+                  {replies && movesAt(book, move.epd).length === 0 ? (
                     <span className="text-mistake">
                       <Trans>No answer yet</Trans>
                       {note ? ' · ' : null}
@@ -216,7 +229,10 @@ export function FromHere({
                   ) : null}
                   {note}
                 </span>
-                <span role="cell" className={cn(NUMBER, 'font-mono text-data tabular text-body')}>
+                <span
+                  role="cell"
+                  className={cn(LINES, LINES_WITH_ROOM, 'font-mono text-data tabular text-body')}
+                >
                   {countLines(move)}
                 </span>
                 <span
@@ -229,7 +245,7 @@ export function FromHere({
                 >
                   {mine ? mine.games : '—'}
                 </span>
-                <span role="cell" className={cn(SCORE, 'max-lg:hidden')}>
+                <span role="cell" className={SCORE}>
                   {mine && mine.games > 0 ? (
                     <ScoreBar split={splitOf(mine)} className="w-full" />
                   ) : null}
@@ -276,14 +292,14 @@ export function FromHere({
               aria-label={
                 replies ? t`Replies from your games that are not prepared` : t`Other moves you played here`
               }
-              className="flex flex-col gap-0.5"
+              className={TABLE}
             >
               {unprepared.map((move) => (
                 <button
                   key={move.uci}
                   type="button"
                   role="row"
-                  onClick={() => onAdd(move.uci)}
+                  onClick={() => onPlay(move.uci)}
                   title={t`Play it, which adds it to the repertoire`}
                   className={cn(
                     ROW,
@@ -297,13 +313,13 @@ export function FromHere({
                   <span role="cell" className="min-w-0 flex-1 truncate text-data text-dim">
                     {move.name}
                   </span>
-                  <span role="cell" className={cn(NUMBER, 'flex justify-end text-dim-2')}>
+                  <span role="cell" className={cn(LINES, 'flex justify-end text-dim-2')}>
                     <Plus aria-hidden className="size-3.5 group-hover/add:text-ink" />
                   </span>
                   <span role="cell" className={cn(NUMBER, 'font-mono text-data tabular text-body')}>
                     {move.games}
                   </span>
-                  <span role="cell" className={cn(SCORE, 'max-lg:hidden')}>
+                  <span role="cell" className={SCORE}>
                     {move.games > 0 ? <ScoreBar split={splitOf(move)} className="w-full" /> : null}
                   </span>
                 </button>

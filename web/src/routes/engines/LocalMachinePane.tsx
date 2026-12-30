@@ -49,6 +49,7 @@ import { PaneHeader } from './PaneHeader'
 import { budgetShares, engineThreads, hostBudget } from './capacity'
 import { engineHref } from './machines'
 import type { EngineRoles } from './roles'
+import { MAX_AT_ONCE } from './runners'
 
 type CapKey = 'analysis_concurrency'
 
@@ -90,7 +91,7 @@ export function LocalMachinePane({
     key: 'analysis_concurrency',
     label: t`Runs at once`,
     min: 1,
-    max: 64,
+    max: MAX_AT_ONCE,
     step: 1,
     unset: queueDefault,
   }

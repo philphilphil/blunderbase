@@ -4,7 +4,8 @@
  * Neutral rather than in the collection's colour: they describe a filter, not the
  * collection. And readouts (`Badge`: a borderless tint, no face, no hover), not chips: in
  * the control grammar a bordered chip is something you press to toggle, and these are facts
- * about the rule that nothing here changes by clicking.
+ * about the rule that nothing here changes by clicking. One wider than its place ends in an
+ * ellipsis (three speeds in the Collections table).
  */
 import { useLingui } from '@lingui/react/macro'
 
@@ -25,10 +26,10 @@ export function RuleChips({
   const parts = ruleParts(rule, i18n)
   if (!parts.length) return null
   return (
-    <span className={cn('inline-flex flex-wrap items-center gap-1', className)}>
+    <span className={cn('inline-flex min-w-0 flex-wrap items-center gap-1', className)}>
       {parts.map((part) => (
-        <Badge key={part} size="md" className="py-0 text-soft">
-          {part}
+        <Badge key={part} size="md" className="max-w-full py-0 text-soft">
+          <span className="truncate">{part}</span>
         </Badge>
       ))}
     </span>

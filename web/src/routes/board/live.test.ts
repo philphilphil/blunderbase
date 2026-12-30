@@ -208,6 +208,11 @@ describe('lineMoveLabel', () => {
     expect(lineMoveLabel(blackOn30, 0, 'Kb3')).toBe('30… Kb3')
     expect(lineMoveLabel(blackOn30, 1, 'Kb1')).toBe('31. Kb1')
   })
+
+  it('leaves the number off a reply that follows its move', () => {
+    expect(lineMoveLabel(START_FEN, 1, 'e6', true)).toBe('e6')
+    expect(lineMoveLabel(START_FEN, 2, 'd4', true)).toBe('2. d4')
+  })
 })
 
 describe('plyLabel', () => {

@@ -5,10 +5,10 @@
  * want to be asked which kind it is: a FEN copied off a puzzle and a PGN copied off a
  * broadcast both go in the same box, and the server tells them apart (`services.live.
  * set_up`, python-chess on that side as everywhere else). A PGN's main line becomes the
- * board's line, so ← and → step through it; its comments and side lines are left out,
- * since the board holds one line.
+ * board's line, so ← and → step through it, with its side lines beside it; its comments are
+ * left out, since the board has nowhere to show them.
  *
- * A popover off the button rather than a modal, shaped like "Save this moment…" beside it:
+ * A popover off the button rather than a modal, shaped like "Save as note…" beside it:
  * a small form that asks for one thing, with the refusal said inline under the field so a
  * typo is fixed in place rather than retyped.
  */
@@ -26,6 +26,7 @@ export function SetUpBoard({ disabled, disabledTitle }: { disabled?: boolean; di
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const host = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
   const client = useQueryClient()
   const { t } = useLingui()
   const setUp = useMutation({
@@ -33,9 +34,15 @@ export function SetUpBoard({ disabled, disabledTitle }: { disabled?: boolean; di
     onSuccess: (state) => {
       client.setQueryData(queryKeys.live(), state)
       setText('')
-      setOpen(false)
+      close()
     },
   })
+
+  /** Closed by the keyboard or a button inside, which goes with the panel: back to the trigger. */
+  function close() {
+    setOpen(false)
+    trigger.current?.focus()
+  }
 
   useEffect(() => {
     if (!open) return
@@ -43,7 +50,7 @@ export function SetUpBoard({ disabled, disabledTitle }: { disabled?: boolean; di
       if (host.current && !host.current.contains(event.target as Node)) setOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') close()
     }
     document.addEventListener('mousedown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -59,8 +66,9 @@ export function SetUpBoard({ disabled, disabledTitle }: { disabled?: boolean; di
   }
 
   return (
-    <div ref={host} className="relative flex items-center">
+    <div ref={host} className="flex items-center md:relative">
       <Button
+        ref={trigger}
         type="button"
         size="sm"
         variant="secondary"
@@ -78,7 +86,8 @@ export function SetUpBoard({ disabled, disabledTitle }: { disabled?: boolean; di
       </Button>
 
       {open ? (
-        <div data-shot="set-up-board" className="bb-pop-in absolute top-[calc(100%+0.375rem)] right-0 z-30 flex w-[22rem] flex-col gap-2 rounded-lg border border-edge bg-elevated p-2.5 shadow-[0_1.125rem_2.5rem_-1.125rem_var(--bb-shadow)] max-md:w-[16rem]">
+        // Off the page's header on a phone, where it would leave the screen: see `SaveAsNote`.
+        <div data-shot="set-up-board" className="bb-pop-in absolute top-[calc(100%+0.375rem)] right-0 z-30 flex w-[22rem] flex-col gap-2 rounded-lg border border-edge bg-elevated p-2.5 shadow-[0_1.125rem_2.5rem_-1.125rem_var(--bb-shadow)] max-md:inset-x-3 max-md:top-full max-md:w-auto">
           <span className="text-label font-medium text-dim">
             <Trans>A FEN, or a PGN</Trans>
           </span>
@@ -110,11 +119,11 @@ export function SetUpBoard({ disabled, disabledTitle }: { disabled?: boolean; di
           ) : null}
           <span className="text-meta leading-snug text-dim">
             <Trans>
-              A PGN lands on its last move, with its main line to step back through.
+              The board goes to the end of the main line. Side lines are kept, comments are not.
             </Trans>
           </span>
           <div className="flex items-center justify-end gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setOpen(false)}>
+            <Button size="sm" variant="secondary" onClick={close}>
               <Trans>Cancel</Trans>
             </Button>
             <Button

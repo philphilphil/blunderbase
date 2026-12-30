@@ -13,6 +13,7 @@ import * as api from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/keys'
 import type { GameFilters, StatsBucket, StatsResponse } from '@/lib/api/types'
 import { writeDate, writeDayMonth, writeMonth, type DateFormat } from '@/lib/i18n/dateFormat'
+import { formatCount as groupedCount, formatDecimal } from '@/lib/i18n/number'
 
 // --- windows --------------------------------------------------------------
 
@@ -214,9 +215,6 @@ export function total(response: StatsResponse | undefined | null): StatsBucket |
  */
 export const FEW_MOVES = 200
 
-/** The same for a rate per game, in analysed games. */
-export const FEW_GAMES = 10
-
 /** How far over the average a rate has to be before a card makes a point of it, in red. */
 export const STANDS_OUT = 1.1
 
@@ -238,8 +236,9 @@ export function asPercent(value: number | null | undefined, digits = 1): number 
 export function formatDelta(value: number | null | undefined, digits = 1): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
   const rounded = Number(value.toFixed(digits))
-  if (rounded === 0) return `±${(0).toFixed(digits)}`
-  return rounded > 0 ? `+${rounded.toFixed(digits)}` : `−${Math.abs(rounded).toFixed(digits)}`
+  const figure = formatDecimal(Math.abs(rounded), digits)
+  if (rounded === 0) return `±${figure}`
+  return rounded > 0 ? `+${figure}` : `−${figure}`
 }
 
 /**
@@ -258,7 +257,7 @@ export function deltaTone(
 /** `12` -> `12`, `1284` -> `1,284`. */
 export function formatCount(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  return Math.round(value).toLocaleString()
+  return groupedCount(Math.round(value))
 }
 
 /**

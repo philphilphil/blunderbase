@@ -1,7 +1,7 @@
 /**
  * The structure of a pane's tabs, so every strip is a real tablist: Notes / Book,
- * Evaluation / Move time, Run / Live, the phone's game tabs. A pane with one view (Moves)
- * wears a plain title instead — a tablist of one announces a choice there is none of.
+ * Evaluation / Move time, the phone's game tabs. A pane with one view (Moves) wears a
+ * plain title instead — a tablist of one announces a choice there is none of.
  *
  * The strips had been built three ways (a tablist, a group of `aria-pressed` buttons, and
  * pills wrapped in spans), so a screen reader heard three kinds of thing and the arrow keys

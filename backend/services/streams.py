@@ -102,7 +102,13 @@ class UnknownStreamError(StreamError, LookupError):
 
 
 class StreamUnavailableError(StreamError):
-    """There is no engine for this, or no slot to be had on the one there is."""
+    """There is no engine for this, or no slot to be had on the one there is.
+
+    `engine_id` is the engine that was asked and could not, so the page can offer the others:
+    one that left the choice to the analysis role does not know which that was.
+    """
+
+    engine_id: int | None = None
 
 
 class StreamLimitError(StreamError):
@@ -335,14 +341,18 @@ class StreamBroker:
         # waiting for. The session is already counted, so the cap holds either way.
         try:
             await self._backend(session).open(session)
-        except StreamError:
+        except StreamError as exc:
             self._forget(session)
+            if isinstance(exc, StreamUnavailableError):
+                exc.engine_id = session.engine_id
             raise
         except Exception as exc:
             self._forget(session)
-            raise StreamUnavailableError(
+            refusal = StreamUnavailableError(
                 f"{session.engine_label!r} could not start an analysis: {_message(exc)}"
-            ) from exc
+            )
+            refusal.engine_id = session.engine_id
+            raise refusal from exc
         if self._open.get(session.id) is not session:
             # Closed or replaced while it was starting. Whoever did that has already
             # stopped the backend, so there is nothing here but a board to be honest with.

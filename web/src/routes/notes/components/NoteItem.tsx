@@ -1,13 +1,14 @@
 /**
  * One note, in either of the two shapes this screen draws it in.
  *
- * **Stream** is a wide panel, two to a row: the position on the left, the words beside it,
- * everything about the note under them. It is the reading shape — full text, nothing
- * clipped, a column capped at a readable measure — and it is what the page opens in.
+ * **Full** (`stream` in the code, see `viewMode.ts`) is a wide panel, two to a row: the
+ * position on the left, the words beside it, everything about the note under them. It is the
+ * reading shape — full text, nothing clipped, a column capped at a readable measure — and it
+ * is what the page opens in.
  *
- * **Sheet** is a tile: the position on top at full width, the words clamped under it. It is
- * the browsing shape, and it works because chess memory is visual — you find the note about
- * the Berlin by seeing the Berlin, which no amount of prose does as fast.
+ * **Grid** (`sheet`) is a tile: the position on top at full width, the words clamped under
+ * it. It is the browsing shape, and it works because chess memory is visual — you find the
+ * note about the Berlin by seeing the Berlin, which no amount of prose does as fast.
  *
  * One component rather than two because the two differ only in the arrangement of the same
  * parts and must never differ in anything else: the same provenance, the same tags, the same
@@ -118,7 +119,8 @@ export function NoteItem({
   const unsaid = note.text ? shapeSummary(note.shapes) : wordless(note, own)
 
   const scope = scopeOf(note)
-  const move = originLabel(note)
+  const notate = useNotation()
+  const move = originLabel(note, notate)
   const sheet = layout === 'sheet'
 
   // The note's right-click menu in the desktop app: the pencil and the bin from its head,

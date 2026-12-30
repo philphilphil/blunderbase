@@ -13,7 +13,7 @@ export interface ViewOption<V extends string> {
 }
 
 /**
- * The switch between ways of drawing one list — the notes' stream / sheet / list, the
+ * The switch between ways of drawing one list — the notes' full / grid / list, the
  * collections' grid / table — as one segmented control rather than separate buttons, so
  * every screen that has one has the same one.
  *

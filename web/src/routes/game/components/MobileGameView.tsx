@@ -12,8 +12,8 @@ import { formatScore, type Score } from '@/lib/chess/evaluation'
 import { cn } from '@/lib/utils'
 
 import { formatResult } from '../gameModel'
-import { PgnButton, type PgnSource } from './MoveList'
 import { PaneTab, PaneTabList } from './PaneTabList'
+import { PgnButton, type PgnSource } from './PgnButton'
 
 /**
  * The phone's tabs. `moves` is the move list, whose own title strip is switched off here
@@ -95,7 +95,7 @@ export interface MobileGameViewProps {
   evalGraph: ReactNode
   /** `FlaggedMoments` — the curve's marks as a tappable list, under the curve. */
   flaggedMoments: ReactNode
-  /** `MaiaPanel` — the human column and the engine pane, the live search a tab of the latter. */
+  /** `MaiaPanel` — the human column and the engine pane, the live search a switch in the latter. */
   maiaPanel: ReactNode
   /**
    * `NotesTrack` — Book and Notes behind one tab row, the desktop's second track.

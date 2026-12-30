@@ -5,6 +5,7 @@
  * same constants, the same clamps) so a number the UI derives can never disagree with a
  * number the engine pipeline stored.
  */
+import { formatDecimal } from '@/lib/i18n/number'
 
 /** How the backend reports one evaluation: centipawns, or a mate distance. */
 export interface Score {
@@ -90,7 +91,7 @@ export function formatScore(
 /** `62.417` -> `62.4%`. */
 export function formatPercent(value: number | null | undefined, digits = 1): string {
   if (value === null || value === undefined || Number.isNaN(value)) return '—'
-  return `${value.toFixed(digits)}%`
+  return `${formatDecimal(value, digits)}%`
 }
 
 /**
@@ -99,14 +100,14 @@ export function formatPercent(value: number | null | undefined, digits = 1): str
  */
 export function formatWinLoss(winLoss: number | null | undefined, digits = 1): string {
   if (winLoss === null || winLoss === undefined || Number.isNaN(winLoss)) return '—'
-  if (winLoss <= 0) return `0.0%`
-  return `${MINUS}${winLoss.toFixed(digits)}%`
+  if (winLoss <= 0) return `${formatDecimal(0)}%`
+  return `${MINUS}${formatDecimal(winLoss, digits)}%`
 }
 
 /** Accuracy-style numbers: one decimal, an em dash when there is nothing to show. */
 export function formatAccuracy(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return '—'
-  return value.toFixed(1)
+  return formatDecimal(value)
 }
 
 /**

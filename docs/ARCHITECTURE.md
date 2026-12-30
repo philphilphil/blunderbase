@@ -349,7 +349,7 @@ get rows (`explorer.BOOK_MIN_OCCURRENCES`): on a real library 452k of 463k posit
 reached by exactly one game and fold live in microseconds, while a thousand-odd carry the
 whole cost. `positions.book_state` says which side of that cut a position is on and is the
 sweep's work queue — every writer that can change a fold (an import, a finished run, a
-reconciliation, a wipe) marks the positions it touched dirty inside its own transaction,
+reconciliation, a delete) marks the positions it touched dirty inside its own transaction,
 and `explorer.rebuild_position_books` settles them a committed chunk at a time, in the
 background at boot and by hand as `blunderbase db rebuild-book`. A position the sweep has
 not reached folds live, so an un-swept library is slow rather than wrong.
@@ -360,15 +360,19 @@ nobody has played, and they join to nothing in the library on purpose: a plan in
 `repertoire_moves` is one self-referential table holding exactly two trees, keyed by the
 colour the *owner* plays; a node's `parent_id` is the move it answers and a NULL parent is
 a first move from the standard start position, so there is no root row — the start position
-is not a choice. Siblings are ordered by `rank` and rank 0 is the main line, which makes
-promoting a move a renumbering of its siblings rather than a flag two moves could both
-carry. Every node also stores the normalised EPD *after* its move, through the explorer's
+is not a choice. The moves of a position are ordered by `rank` and rank 0 is the main line,
+which makes promoting a move a renumbering of the others rather than a flag two moves could
+both carry. Every node also stores the normalised EPD *after* its move, through the explorer's
 own `normalize_fen`, and that is what makes the tree transposition-aware:
 `repertoire.subtrees_at` answers "what does my repertoire say here" for a position reached
 any way at all, without walking a path to it. Adding a line replays it from `chess.Board()`
 end to end before writing anything — the replay is both the validation and where the SAN
-comes from — and reuses the moves already stored, so re-adding a line creates nothing. A
-delete takes the node's whole subtree, collected in Python rather than left to a cascade.
+comes from — and reuses the moves already stored for a position, whichever branch holds
+them: re-adding a line creates nothing, and a line that transposes ends where the prepared
+one takes over. So a write is about the position too. Ranks count across the branches that
+reach it, a deleted move goes from all of them, and what came after it is hung onto a branch
+that still gets there, if there is one, before the subtree is deleted in Python rather than
+by a cascade. The web page reads the tree the same way (`routes/repertoire/tree.ts`).
 The tree is read in one SELECT and assembled in memory; a repertoire is hundreds of rows,
 and the caller wants all of it.
 
@@ -385,9 +389,13 @@ stream (`collections.RuleBook`, read again only when a write in the process chan
 and asked in one query per game, a column per rule. The import announces
 `collections.changed` once, after its last commit (`announce_collections`: once per sync
 stream or per single game, never per game of a stream), and `accounts.reconcile_games` asks
-the rules again about games whose side it has just learned — only the rules that stood, in
-their current form, when the game was imported (`Collection.rule_set_at`), so a rule
-written later never reaches an old game that way. The frame carries `membership`: whether
+the rules again about games whose side it has just learned, as `correspondence.play_move` and
+`undo_move` do for a game whose moves have just changed its opening (`follow_opening`: a game
+joins when a rule matches and leaves when it stops) — only the rules that cover the game:
+those that stood, in their current form, when it was imported (`Collection.rule_set_at`), and
+those the owner has run over the library (`Collection.rule_reaches_back`), so a rule written
+later never reaches an old game on its own. A game taken out by hand is written down
+(`collection_removals`), so neither of the two brings it back. The frame carries `membership`: whether
 games moved. Only a membership change drops Stats answers, and only the ones whose key names
 a collection (`stats.forget_collection_payloads`; every other key keeps serving, because a
 collection hides no game); a scoped computation already running publishes nothing
@@ -395,8 +403,8 @@ collection hides no game); a scoped computation already running publishes nothin
 membership. The tab that made a write refreshes once and drops the socket's echo of it
 (`web/src/lib/events/ownWrites.ts`), so the echo cannot cancel those refetches; the echo is
 known by its `collection_id` and `membership`, not by the query keys it names. Rules never
-re-run on their own, so a game taken out by hand stays out; `apply_rule` is the explicit
-catch-up. A page of games reads its memberships in one query
+re-run over the library on their own; `apply_rule` is the explicit catch-up, and the one way
+a rule brings back a game taken out by hand. A page of games reads its memberships in one query
 (`collections.collections_of`), never one per row.
 
 **Saved filters** (`services/saved_filters.py`) are a name and a set of the library's filters
@@ -644,10 +652,11 @@ computes what the server would have, but the database is the server's business a
 **The runner process** (`runners/client.py`, `blunderbase-runner`) reads a `runner.yaml`,
 probes every binary once at startup — which is what replaces the server-side probe for a
 remote engine, so a bad UCI option is a rejected advertisement with a reason rather than a
-run that fails on another machine an hour later — and owns an `EnginePool` sized to its
-slot count. Progress doubles as the run's heartbeat: `analyse_plan` reports every few
-positions, and a reporter task sends one at least every heartbeat interval anyway, because
-a single very deep position is otherwise a silence the stale sweep collects.
+run that fails on another machine an hour later — and owns an `EnginePool` with room for as
+many jobs as the server hands it at once. Progress doubles as the run's heartbeat:
+`analyse_plan` reports every few positions, and a reporter task sends one at least every
+heartbeat interval anyway, because a single very deep position is otherwise a silence the
+stale sweep collects.
 
 **One run, one machine.** A run's evaluation and its human-move passes share a process, so
 both engines have to be on one host. There is no field in an analysis request that could
@@ -660,7 +669,9 @@ exactly as before runners existed.
 
 **The socket is the transport, polling is the fallback.** After
 `reconnect.websocket_failures` consecutive failures the runner starts polling `/runner/poll`
-instead and keeps retrying the socket every `reconnect.retry_websocket_seconds`. Both modes
+instead and keeps retrying the socket every `reconnect.retry_websocket_seconds`. A redirect
+of the same path to another address ends the process with that address in the log: it is never
+followed, because the first hop has already carried the token. Both modes
 execute a job identically; only where the frames go differs. Stream sessions are
 unavailable while polling, and an engine advertised over a poll link reports
 `streams: false` for exactly that reason — `POST /streams` on one is refused with
@@ -676,6 +687,17 @@ node_budget_only=True)`, filtered in the candidate query so a wrong-kind claim n
 back round), and every plan still carries `"tier": "quick"` as a constant because an old
 decoder requires the key. A requested depth or seconds run on such a runner's engine waits
 until the runner is updated. `runner.yaml`'s `tier:` is accepted and ignored, any value.
+
+**The app says how much a runner does at once; the machine may say less.** `runners.slots` is
+the owner's number. A `slots` in the runner's own yaml is a limit, reported in its `hello`
+and kept in `runners.reported_slots`, and `services.runners.effective_slots` is the lower of
+the two: the number the gateway hands work out by and the one every screen, `/analysis/queue`
+and `blunderbase runners list` show. The limit is a column so that a process with no gateway
+reads the same number. In a payload `slots` is that number and `slots_configured` the
+owner's, the same pair the local host reports. A changed number reaches a live runner as a
+`set_slots` frame, another hello feature, and a polling one in the next answer. The runner
+only ever grows its pool: the server keeps a lowered number by handing out less, while a
+shrinking pool would make a board wait for runs that are still going.
 
 **Whether an engine drives a board is the host's own word, and a column.** `EngineAd.streams`
 is written onto `engines.streams` by `sync_runner_engines` rather than inferred from the
@@ -852,13 +874,21 @@ The UI refetches on reconnect.
 ply the coach is showing, a pasted PGN or FEN, or an ad-hoc FEN with the moves played on
 top of it, plus arrows, highlights and a comment. The web app calls it the Board
 (`routes/board`, `/board`) and it is always there; the owner plays on it through
-`POST /live/move`, steps along its one line through `POST /live/cursor/{n}` and sets it up
+`POST /live/move`, steps along the line it is in through `POST /live/cursor/{n}`, goes to a
+move of any line through `POST /live/moves/{id}` (`DELETE` takes it away) and sets it up
 through `POST /live/setup`, while the MCP tools `show_game`, `show_position`, `make_move` and
 `annotate` drive the same state, and `GET /live` reads it. `driver` says which of the two
 last changed it. Every mutation publishes `live.updated`
 carrying the *whole* new state, so a socket that has the event never needs the route again.
 The state lives on the server rather than in the socket, which is what makes a refresh or a
 reconnect restore it: the page fetches `/live` once and follows the events.
+
+The moves are a tree (`services/live_tree.py`): another move than the one already played from
+a position becomes a side line, and a pasted PGN brings its own. The payload says it twice.
+`line_moves` and `line_cursor` are the one line the board is in, which is all an MCP client
+has to understand to drive it; `tree` and `at` are every line with ids, for the page to draw
+and click on, and are left out of the MCP answers, where `get_live_state` has the same as
+`pgn`. `GET /live/pgn` is what the page copies.
 
 Three rules hold it together. **It is ephemeral** — nothing here writes a `Game`, a
 `Position` or a `MoveEval`, and the one query in the module reads a stored game only in
@@ -879,7 +909,11 @@ streamable-HTTP transport at `/mcp` (behind the bearer guard) inside the API app
 coach connected there drives the board the browser is watching. It is MCP's only
 transport: there is no stdio server and no standalone HTTP process, because each would be
 its own process with its own board and no viewers, and a second door to keep in step with
-the key check and the assistant switch.
+the key check and the assistant switch. The Claude desktop app starts local servers over stdio
+and nothing else, so it gets a relay and not a server: `services/claude_extension.py` packs
+`backend/data/claude_extension/`, a dependency-free Node script that posts each message to
+`/mcp`, into an `.mcpb` file with this server's address and no key. The script lives on in
+Claude, where no update reaches it, so `/mcp` has to keep working with the copies out there.
 
 **Binding.** `settings.host` defaults to `127.0.0.1`, and `blunderbase serve` binds what
 it says. It is no longer what keeps the database private — see below.
@@ -903,6 +937,8 @@ request would be a write per request.
 **Failures are counted per client address.** Five consecutive wrong passwords pause that
 address for five seconds, doubling per further failure to a five-minute cap. HTTP callers
 use the ASGI peer after Uvicorn's trusted-proxy handling, never raw forwarded headers.
+A proxy that is not trusted is named in the log after a successful sign-in, and never
+trusted by the app itself: a stranger on an open port can share its address.
 Attempts are reserved under a lock before hashing, so concurrent guesses share the budget.
 The process-local map keeps at most 4,096 addresses and forgets history after five minutes
 without an admitted attempt; a success clears only that address. The legacy credential

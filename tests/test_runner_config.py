@@ -102,7 +102,8 @@ def test_a_full_file_arrives_field_for_field(tmp_path: Path) -> None:
 def test_everything_optional_has_a_default(tmp_path: Path) -> None:
     config = RunnerConfig.load(write(tmp_path, MINIMAL))
 
-    assert (config.slots, config.verify_tls, config.poll_seconds) == (1, True, 5.0)
+    assert config.slots is None, "without a limit of its own the number in the app counts"
+    assert (config.verify_tls, config.poll_seconds) == (True, 5.0)
     assert (config.log_level, config.engines) == ("info", ())
     assert config.reconnect == Reconnect()
 
@@ -195,7 +196,7 @@ def test_the_yaml_the_server_hands_over_is_one_this_reads(tmp_path: Path) -> Non
         "https://bb.example.com",
         "bb_rnr_secret",
         "gpu-box",
-        4,
+        None,
     )
     assert [engine.name for engine in config.engines] == ["sf-remote"]
 

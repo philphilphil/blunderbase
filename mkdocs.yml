@@ -171,7 +171,7 @@ nav:
           - Library: guide/library.md
           - Analysis: guide/analysis.md
           - Settings: guide/settings.md
-          - AI assistant: guide/coach.md
+          - AI assistant: guide/assistant.md
   - Operate:
       - Set up:
           - Installing: operate/install.md

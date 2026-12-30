@@ -24,9 +24,14 @@ import { QueueMeter } from './QueueMeter'
  * is pressed — a bordered box made the number look like a field. The meter shows only while
  * work is running: idle, `Idle 0/0` is the whole story, and an empty trough beside a number
  * reads as a control (paused, the word says why nothing moves). Idle is `dim-2`, not
- * `faint`, which is under 4.5:1 on the panel. The word and the meter give way below `lg`:
- * the figure already says whether anything runs, and a tablet's bar has the page's actions
- * to fit as well.
+ * `faint`, which is under 4.5:1 on the panel.
+ *
+ * What it says twice leaves first, because the bar has the page's title and buttons to fit as
+ * well (`TopBar`). The meter only draws the figure beside it, so it goes below `2xl`: with
+ * it, German had no room for the title at 1280px while the queue ran. The state's word and
+ * Clear's go below `xl`: the figure says whether anything runs, the amber ▶ that it is
+ * paused, and the tooltips the rest. Armed, Clear has its question back at every width,
+ * since the second press is final.
  *
  * `/analysis/queue` reports queued and running counts, so the meter fills its whole width
  * with the outstanding work and splits it into running and waiting segments. It cannot be
@@ -74,7 +79,7 @@ export function QueueIndicator({ className }: { className?: string }) {
           <div className="flex items-center gap-2 text-label">
             <span
               className={cn(
-                'inline-flex items-center gap-1 max-lg:hidden',
+                'inline-flex items-center gap-1 max-xl:hidden',
                 paused ? 'text-mistake' : idle ? 'text-dim-2' : 'text-soft',
               )}
             >
@@ -86,7 +91,7 @@ export function QueueIndicator({ className }: { className?: string }) {
                 queued={queued}
                 running={running}
                 stopped={paused || data?.workers === false}
-                className="h-[0.1875rem] w-16 max-lg:hidden"
+                className="h-[0.1875rem] w-16 max-2xl:hidden"
               />
             ) : null}
             <span className={cn('font-mono tabular', total === 0 ? 'text-dim-2' : 'text-ink')}>
@@ -197,13 +202,14 @@ function ClearQueueButton({ queued }: { queued: number }) {
         }
         clear.mutate()
       }}
+      className={cn(!armed && 'max-xl:icon-only')}
     >
       {pending ? (
         <Loader2 className="animate-spin" aria-hidden />
       ) : (
         <ListX aria-hidden />
       )}
-      {armed ? t`Clear ${queued}?` : t`Clear`}
+      <span>{armed ? t`Clear ${queued}?` : t`Clear`}</span>
     </Button>
   )
 }

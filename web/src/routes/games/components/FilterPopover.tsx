@@ -108,6 +108,12 @@ export function FilterChipButton({
  * up, for a chip that stands at the right of its region (the Dashboard's Speed, the
  * explorer's filters): opened rightwards, those panels covered the next column or ran off
  * the window.
+ *
+ * `align="row"` is the phone's answer from `md` up, for pickers side by side in a pane that
+ * can be too narrow to hold a panel at either edge of its chip: the panel drops under the
+ * whole row, from the row's left edge. The row has to be `md:relative`. In the explorer's
+ * filter form (`@container`) that holds until the form has its two columns, where the
+ * pickers stand under each other at the right and the panels hang as with `end`.
  */
 export function FilterPopover({
   label,
@@ -125,8 +131,8 @@ export function FilterPopover({
   width?: string
   /** See `FilterChipButton`. */
   placeholder?: string
-  /** Which edge of the chip the panel hangs from, from `md` up. */
-  align?: 'start' | 'end'
+  /** Which edge the panel hangs from, from `md` up: one of the chip's, or its row's left. */
+  align?: 'start' | 'end' | 'row'
 }) {
   const [open, setOpen] = useState(false)
   const host = useRef<HTMLDivElement>(null)
@@ -149,7 +155,10 @@ export function FilterPopover({
   }, [open])
 
   return (
-    <div ref={host} className="relative max-md:static">
+    <div
+      ref={host}
+      className={align === 'row' ? 'md:@min-[28rem]:relative' : 'relative max-md:static'}
+    >
       <FilterChipButton
         label={label}
         summary={value}
@@ -168,6 +177,7 @@ export function FilterPopover({
           className={cn(
             'bb-pop-in absolute top-[calc(100%+0.375rem)] left-0 z-30 flex flex-col gap-2.5 rounded-md border border-edge bg-elevated p-2.5 shadow-[0_1.125rem_2.5rem_-1.125rem_var(--bb-shadow)] md:w-[var(--panel-width)] max-md:right-0',
             align === 'end' && 'md:right-0 md:left-auto',
+            align === 'row' && 'md:@min-[28rem]:right-0 md:@min-[28rem]:left-auto',
           )}
         >
           {children(() => setOpen(false))}

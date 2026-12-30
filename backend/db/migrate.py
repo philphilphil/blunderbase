@@ -30,6 +30,12 @@ def head_revision() -> str:
     return ScriptDirectory.from_config(alembic_config()).get_current_head() or ""
 
 
+def known_revisions() -> set[str]:
+    """Every schema this version can upgrade from; any other was made by a newer version."""
+    script = ScriptDirectory.from_config(alembic_config())
+    return {revision.revision for revision in script.walk_revisions()}
+
+
 def upgrade_to_head(settings: Settings | None = None) -> None:
     settings = settings or get_settings()
     settings.ensure_directories()

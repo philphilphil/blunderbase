@@ -10,7 +10,7 @@ from datetime import datetime
 from importlib import import_module
 from typing import Any, Protocol
 
-from sqlalchemy import func, insert, select, update
+from sqlalchemy import ColumnElement, and_, func, insert, not_, select, update
 from sqlalchemy.orm import Session
 
 from backend.adapters import openings
@@ -295,13 +295,15 @@ def recover_interrupted_jobs(session: Session) -> int:
     Games commit individually and survive the interruption. Keep their counts and errors;
     a retry deduplicates those games and uses only the last DONE job's cursor. Run before
     accepting imports or starting scheduled syncs, never as a sweep over live workers.
+
+    `finished_at` stays empty: nobody knows when the process died, and the time of this
+    start would claim the hours the app was closed as time spent syncing.
     """
     recovered = session.execute(
         update(ImportJob)
         .where(ImportJob.status == JobStatus.RUNNING)
         .values(
             status=JobStatus.FAILED,
-            finished_at=utcnow(),
             message="Import interrupted by a restart. Imported games were kept; retry the import.",
         )
     ).rowcount
@@ -695,12 +697,13 @@ def ingest_game(
 
 
 def announce_collections(collection_ids: Iterable[int]) -> None:
-    """Tell the screens that committed games joined these collections by rule, if any did.
+    """Tell the screens that committed games moved in these collections by rule, if any did.
 
     One call per import — a whole sync's stream, or one game added by name — and so one
     `collections.changed` and one drop of the collection-scoped stats however many games the
     rules took in: a collection's Stats is right the moment the import is over, and the
-    import never turns into a refetch per game.
+    import never turns into a refetch per game. A move of a correspondence game that changed
+    its opening is the other caller, for the one game it moved.
     """
     touched = sorted(set(collection_ids))
     if not touched:
@@ -965,6 +968,14 @@ def analysis_role_engine(session: Session) -> Engine | None:
     return engines.engine_for_role(session, EngineRole.ANALYSIS)
 
 
+# Sources only `import_one` writes: a correspondence game the owner starts, and a masters
+# game added from the reference explorer. The job row stays, because the game points at it,
+# but it is one game somebody asked for and no sync, so the sync history leaves it out. Told
+# by the source rather than by the game, because the row outlives a deleted game. The
+# explorer's Lichess games share their source with real syncs: `_in_history` tells those.
+ADDED_BY_HAND: tuple[Source, ...] = (Source.MANUAL, Source.ICCF, Source.MASTERS)
+
+
 def get_job(session: Session, job_id: int) -> ImportJob | None:
     """One import job with its counts and per-game errors."""
     return session.get(ImportJob, job_id)
@@ -975,22 +986,39 @@ def list_jobs(
 ) -> list[ImportJob]:
     """One page of the sync history, newest first, optionally for one source.
 
+    Without a source it is every sync and import, and not the games added one by one; a
+    caller that names a source still gets every row of it.
+
     `id` breaks the tie under `created_at` for the same reason the games table's order
     does: two jobs written in the same second must not swap places between one page and
     the next, which is how a page shows a row twice and hides another.
     """
     statement = select(ImportJob).order_by(ImportJob.created_at.desc(), ImportJob.id.desc())
-    if source is not None:
-        statement = statement.where(ImportJob.source == Source(source))
-    return list(session.scalars(statement.limit(limit).offset(offset)))
+    return list(session.scalars(statement.where(_in_history(source)).limit(limit).offset(offset)))
 
 
 def count_jobs(session: Session, source: str | None = None) -> int:
     """How many syncs the history holds, for the pager under it."""
-    statement = select(func.count(ImportJob.id)).select_from(ImportJob)
-    if source is not None:
-        statement = statement.where(ImportJob.source == Source(source))
+    statement = select(func.count(ImportJob.id)).where(_in_history(source))
     return int(session.scalar(statement) or 0)
+
+
+def _in_history(source: str | None) -> ColumnElement[bool]:
+    """Which rows the history holds: one rule for the page and for the pager's total.
+
+    A Lichess sync writes down whose games it reads before it reads any, so a finished
+    Lichess row that names nobody and has no cursor is a game from the explorer.
+    """
+    if source is not None:
+        return ImportJob.source == Source(source)
+    from_the_explorer = and_(
+        ImportJob.source == Source.LICHESS,
+        ImportJob.status == JobStatus.DONE,
+        ImportJob.account_id.is_(None),
+        ImportJob.message.is_(None),
+        ImportJob.cursor.is_(None),
+    )
+    return and_(ImportJob.source.not_in(ADDED_BY_HAND), not_(from_the_explorer))
 
 
 def latest_cursor(session: Session, source: str, account_id: int | None = None) -> str | None:

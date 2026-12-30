@@ -1071,27 +1071,10 @@ def mark_games_dirty(session: Session, game_ids: Sequence[int]) -> int:
     return marked
 
 
-def discard_position_books(session: Session) -> None:
-    """Throw the whole book away and put every position back in the sweep's queue.
-
-    For the writer that changes every position at once — emptying the library — where
-    marking them one game at a time would be a statement per game to reach the same place.
-    """
-    _drop_books(session)
-    session.execute(
-        update(Position)
-        .where(Position.book_state != BOOK_DIRTY)
-        .values(book_state=BOOK_DIRTY)
-        .execution_options(synchronize_session=False)
-    )
-
-
-def _drop_books(session: Session, position_ids: Sequence[int] | None = None) -> None:
-    """Delete the stored book of some positions, or of all of them."""
+def _drop_books(session: Session, position_ids: Sequence[int]) -> None:
+    """Delete the stored book of some positions."""
     for table in (PositionMove, PositionTotal):
-        statement = delete(table)
-        if position_ids is not None:
-            statement = statement.where(table.position_id.in_(position_ids))
+        statement = delete(table).where(table.position_id.in_(position_ids))
         session.execute(statement.execution_options(synchronize_session=False))
 
 

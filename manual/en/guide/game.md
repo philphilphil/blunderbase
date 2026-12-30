@@ -64,17 +64,17 @@ those on Lichess. The last two need a [Lichess connection](explorer.md#connect-l
 
 ![The engine's lines, with Maia's moves beside them](../assets/shots/game-engine.webp){ width=676 }
 
-1. **Run** has the lines from the stored analysis; how many it keeps is set in
-   [Settings › Analysis](settings.md#how-much-work-does-a-pass-do). **Live** starts
-   [an engine right now](#run-the-live-engine).
+1. Below are the lines from the stored analysis; how many it keeps is set in
+   [Settings › Analysis](settings.md#how-much-work-does-a-pass-do). Switch on **Live**, and
+   [an engine searches right now](#run-the-live-engine).
 2. Point at a line to see it on the board. Here you choose how it is shown.
 3. [A deeper look](#ask-for-a-deeper-look).
 
 ### Ask for a deeper look
 
-![The Analyse dialog, with the engine, the number of lines, the depth and the moves to cover](../assets/shots/game-analyse.webp){ width=652 }
+![The Analyse game dialog, with the engine, the number of lines, the depth and the moves to cover](../assets/shots/game-analyse.webp){ width=652 }
 
-**Analyse…** (`A`) sends an engine over the game again, as deep as you like: one move, the rest
+**Analyse game…** (`A`) sends an engine over the game again, as deep as you like: one move, the rest
 of the game or all of it. The new result replaces the old one for those moves, and your run goes ahead
 of waiting imports.
 
@@ -83,11 +83,11 @@ The one with the [Analysis role](../operate/engines.md#the-two-roles) is suggest
 
 ### Run the live engine
 
-**Live** (`E`) starts an engine on the position in front of you and keeps searching until you press `E`
-again. Nothing is stored.
+**Live** (`E`) lets an engine search the position in front of you until you switch it off again. Its lines
+take the place of the stored ones, and nothing is saved.
 
 It uses the engine with the [Analysis role](../operate/engines.md#the-two-roles) until you pick another
-by clicking its name. You set engines up under
+by clicking its name while it searches. You set engines up under
 [Settings › Engines](../operate/engines.md#adding-an-engine). If you have none, Stockfish can run
 [in your browser](../operate/engines.md#the-engine-in-your-browser).
 
@@ -112,15 +112,14 @@ your line with the game. Right-click a move in it to shorten or remove it.
 
 ### Retry your mistakes
 
-![A round of Retry mistakes, asking for a better move than 19.Nd5](../assets/shots/game-retry.webp){ width=676 }
+![A round of Retry mistakes, asking for a good move instead of 19.Nd5](../assets/shots/game-retry.webp){ width=676 }
 
 1. **Blunders** skips the smaller mistakes.
 2. **Notes** lets you write down why you went wrong as you go.
 3. **Hint** circles the piece to move, **Show the answer** gives the move away.
 
-**Retry mistakes** (`R`) takes you back to each of your mistakes to find something better. Any
-good move counts, not only the engine's favourite: it may give away less than an inaccuracy does. The
-result is not stored.
+**Retry mistakes** (`R`) takes you back to each of your mistakes to find a good move. Any good move
+counts, not only the engine's favourite. The result is not stored.
 
 ### Practise from a position
 

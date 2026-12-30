@@ -146,6 +146,14 @@ def test_an_engine_that_will_not_start_is_a_refusal_not_a_silent_board(
     assert refused.status_code == 409
     assert refused.json()["error"] == "stream_unavailable"
 
+    # Left to the analysis role, the page learns from the refusal which engine it was: it
+    # offers the others, and must not offer the one that has just failed.
+    api.put("/engines/roles", json={"analysis": engine_id})
+    refused = api.post("/streams", json={"fen": STARTING_FEN})
+
+    assert refused.status_code == 409
+    assert refused.json()["engine_id"] == engine_id
+
 
 def test_a_board_asked_for_a_position_that_is_not_one_is_refused(api: TestClient) -> None:
     refused = api.post("/streams", json={"fen": "definitely not a fen"})

@@ -13,6 +13,7 @@ import { glyphFor, type Glyph, type RunShape } from '@/lib/chess/classification'
 import { MINUS } from '@/lib/chess/evaluation'
 import { formatClock } from '@/lib/chess/timeControl'
 import { writeDate, type DateFormat } from '@/lib/i18n/dateFormat'
+import { formatCount } from '@/lib/i18n/number'
 
 /**
  * A game's date in figures, in the reader's date format (`lib/i18n/dateFormat`): `08.10.2026`,
@@ -57,7 +58,7 @@ export function outcomeTone(outcome: string | null | undefined): string {
 }
 
 /**
- * `300` -> `5`, `600+0` -> `10+0`, `5400+30` OTB -> `OTB 90+30`. A clock the backend stored in seconds is
+ * `300` -> `5+0`, `600+0` -> `10+0`, `5400+30` OTB -> `OTB 90+30`. A clock the backend stored in seconds is
  * shown in minutes the way every chess site writes it; anything unparseable is passed
  * through rather than mangled.
  */
@@ -168,11 +169,6 @@ export const OUTCOME_LABELS: Record<Outcome, MessageDescriptor> = {
   win: msg`Win`,
   loss: msg`Loss`,
   draw: msg`Draw`,
-}
-
-/** `1,284` — every count in the design is grouped. */
-export function formatCount(value: number): string {
-  return value.toLocaleString('en-US')
 }
 
 /**

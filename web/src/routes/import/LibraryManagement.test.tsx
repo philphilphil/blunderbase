@@ -20,6 +20,8 @@ class FakeSocket {
   close() {}
 }
 
+let synced = 1234
+let syncRunning = false
 let finishBackupPreparation: ((response: Response) => void) | undefined
 
 function json(body: unknown) {
@@ -27,6 +29,8 @@ function json(body: unknown) {
 }
 
 beforeEach(() => {
+  synced = 1234
+  syncRunning = false
   vi.stubGlobal('WebSocket', FakeSocket)
   vi.stubGlobal('URL', {
     ...URL,
@@ -53,15 +57,16 @@ beforeEach(() => {
         finishBackupPreparation = resolve
       })
     }
-    if (path.endsWith('/api/games/delete-all')) {
-      return json({ games: 6, runs: 4, notes: 1, import_jobs: 2 })
+    if (path.endsWith('/api/library/synced-games/reset')) {
+      if (syncRunning) {
+        return new Response(
+          JSON.stringify({ error: 'sync_running', detail: 'a sync is running; stop it' }),
+          { status: 409, headers: { 'content-type': 'application/json' } },
+        )
+      }
+      return json({ games: 1234, runs: 4, notes: 1, import_jobs: 2 })
     }
-    if (path.endsWith('/api/games')) {
-      // Four of the owner's games and two added from the reference books: the reset takes
-      // all six, so only a count over `whose=all` says six.
-      const whose = new URLSearchParams(String(input).split('?')[1] ?? '').get('whose')
-      return json({ games: [], total: whose === 'all' ? 6 : 4, limit: 1, offset: 0 })
-    }
+    if (path.endsWith('/api/library/synced-games')) return json({ games: synced })
     return json({})
   }))
 })
@@ -72,30 +77,55 @@ afterEach(() => {
 })
 
 describe('LibraryManagement', () => {
-  it('keeps the destructive library reset on the manage surface', async () => {
+  it('resets the synced games after the password and says what went', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<Providers client={client}><LibraryManagement /></Providers>)
 
-    expect(await screen.findByText(/Delete 6 games/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /reset imported library/i }))
+    expect(await screen.findByText(/Delete your 1,234 games/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /reset synced games/i }))
     await userEvent.type(screen.getByLabelText('Your password'), 'correct password')
     await userEvent.click(screen.getByRole('button', { name: /delete them/i }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(screen.getByRole('status')).toHaveTextContent('Deleted 6 games, 4 analysis runs and 1 note.')
+    expect(screen.getByRole('status')).toHaveTextContent('Deleted 1,234 games, 4 analysis runs and 1 note.')
   })
 
-  it('counts every game the reset deletes, reference games included', async () => {
+  it('names the count, what stays and what the next sync does before anything goes', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<Providers client={client}><LibraryManagement /></Providers>)
 
-    expect(await screen.findByText('Delete 6 games and everything attached to them.')).toBeInTheDocument()
-    expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('whose=all'),
-      expect.anything(),
-    )
-    await userEvent.click(screen.getByRole('button', { name: /reset imported library/i }))
-    expect(screen.getByRole('dialog')).toHaveTextContent(/6 games/)
+    await screen.findByText(/Delete your 1,234 games/)
+    await userEvent.click(screen.getByRole('button', { name: /reset synced games/i }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Reset synced games' })
+    expect(dialog).toHaveTextContent(/your 1,234 games from Lichess, Chess.com and FICS/)
+    expect(dialog).toHaveTextContent(/PGN imports, correspondence games, model games .* stay/)
+    expect(dialog).toHaveTextContent(/brings its games back and analyses them again/)
+  })
+
+  it('has nothing to press when no game came from a sync', async () => {
+    synced = 0
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<Providers client={client}><LibraryManagement /></Providers>)
+
+    expect(await screen.findByText(/There are no games from Lichess/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /reset synced games/i })).toBeDisabled()
+  })
+
+  it('says that a sync is running rather than quoting the server', async () => {
+    syncRunning = true
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<Providers client={client}><LibraryManagement /></Providers>)
+
+    await screen.findByText(/Delete your 1,234 games/)
+    await userEvent.click(screen.getByRole('button', { name: /reset synced games/i }))
+    await userEvent.type(screen.getByLabelText('Your password'), 'correct password')
+    await userEvent.click(screen.getByRole('button', { name: /delete them/i }))
+
+    expect(
+      await screen.findByText('A sync is running. Stop it or wait until it is done.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
   it('uses the destructive confirmation without asking desktop users for a password', async () => {
@@ -110,8 +140,8 @@ describe('LibraryManagement', () => {
       </Providers>,
     )
 
-    await screen.findByText(/Delete 6 games/)
-    await userEvent.click(screen.getByRole('button', { name: /reset imported library/i }))
+    await screen.findByText(/Delete your 1,234 games/)
+    await userEvent.click(screen.getByRole('button', { name: /reset synced games/i }))
     expect(screen.queryByLabelText('Your password')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /delete them/i }))
 

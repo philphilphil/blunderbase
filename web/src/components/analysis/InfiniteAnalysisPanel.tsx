@@ -1,14 +1,19 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Play } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState } from 'react'
 
 import { MiniBoard } from '@/components/board/MiniBoard'
 import { Button } from '@/components/ui/button'
-import { PickerSelect } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatNps, formatVariation, liveLineId, type StreamSessionApi } from '@/lib/analysis'
+import {
+  formatNps,
+  formatVariation,
+  isFinished,
+  liveLineId,
+  type StreamSessionApi,
+} from '@/lib/analysis'
+import { ApiError } from '@/lib/api/client'
 import type { StreamEndReason, StreamLine } from '@/lib/api/types'
 import { cachedReplay, canStep, peekCaption, peekFen } from '@/lib/board/linePreview'
 import { useLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
@@ -20,7 +25,7 @@ import { localMachineName } from '@/lib/engines/hosts'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { cn } from '@/lib/utils'
 
-import { AnalysisControls, engineOptionLabel, useDefaultEngineLabel } from './AnalysisControls'
+import { AnalysisControls, displayEngine } from './AnalysisControls'
 import { LinePreviewRowChip } from './LinePreviewSettings'
 
 // What a hovered line *is* belongs to the preview, not to the panel that reports one, so
@@ -142,13 +147,18 @@ function LineTokens({
  *
  * A descriptor rather than a string, because this is module level: the sentence is resolved
  * where it is drawn, against whatever catalog is loaded then.
+ *
+ * `where` is the runner it ran on; null is this machine, which cannot go away on its own.
  */
-function reasonSentence(reason: StreamEndReason, where: string): MessageDescriptor {
+function reasonSentence(reason: StreamEndReason, where: string | null): MessageDescriptor {
   switch (reason) {
     case 'runner_gone':
-      return msg`${where} went away mid-search.`
+      return where === null ? msg`The search ended.` : msg`${where} went away mid-search.`
     case 'engine_failed':
-      return msg`The engine on ${where} stopped mid-search.`
+      // Its own sentence for this machine, not the word filled in: German declines it.
+      return where === null
+        ? msg`The engine on this machine stopped mid-search.`
+        : msg`The engine on ${where} stopped mid-search.`
     case 'idle':
       return msg`The search was closed for sitting idle.`
     default:
@@ -180,12 +190,6 @@ function HostChip({ runner, localName }: { runner: string | null; localName: str
   )
 }
 
-/** Browser engines include the runner in their unique wire name; the adjacent chip owns it here. */
-function displayEngine(engine: string, runner: string | null): string {
-  const suffix = runner ? ` (${runner})` : ''
-  return suffix && engine.endsWith(suffix) ? engine.slice(0, -suffix.length) : engine
-}
-
 /**
  * The controls sit under the lines, not over them: the lines are what the panel is for, and
  * a row that changes height as engines and hosts arrive would otherwise keep shoving them
@@ -205,89 +209,34 @@ function ControlsFooter({
   )
 }
 
-/**
- * Who is searching: the phase as a dot, the engine's name and the host it runs on. The
- * head of the panel here, and the head of the engine pane's Live tab on the game page,
- * where the tab already carries the dot and asks for it to be left off.
- */
-export function LiveSearchStatus({
-  stream,
-  dot = true,
-  pick = false,
-}: {
-  stream: StreamSessionApi
-  dot?: boolean
-  /**
-   * The name is also the engine picker: a strip picker (⇅, a face on hover) with the native
-   * select laid over it, the way the Maia pane's level is its picker. For the engine pane's
-   * title strip, which has no room for a select beside the name it would duplicate.
-   */
-  pick?: boolean
-}) {
+/** Who is searching: the phase as a dot, the engine's name and the host it runs on. */
+function LiveSearchStatus({ stream }: { stream: StreamSessionApi }) {
   const { t } = useLingui()
   const { phase, session } = stream
-  const label = session
-    ? displayEngine(session.engine, session.runner ?? null)
-    : pick
-      ? t`analysis engine`
-      : t`Live analysis`
-  const name = (
-    <span
-      data-testid="infinite-analysis-engine"
-      title={session?.engine}
-      className={cn(
-        // The same size as the stored run's engine name on the Run tab beside it.
-        'truncate text-label',
-        pick ? 'min-w-0 font-medium text-ink' : 'max-w-[45%] flex-none font-semibold text-ink',
-      )}
-    >
-      {label}
-    </span>
-  )
-  const defaultLabel = useDefaultEngineLabel(stream)
   const localName = localMachineName(useRuntimeCapabilities().remote_runners)
   return (
     <>
-      {dot ? (
-        // Green is alive (the status dot's grammar): running pulses, opening waits, an
-        // error is red, and off is the quiet edge.
-        <span
-          className={cn(
-            'size-1.5 flex-none rounded-full',
-            phase === 'running'
-              ? 'animate-pulse bg-good'
-              : phase === 'opening'
-                ? 'bg-mistake'
-                : phase === 'error'
-                  ? 'bg-blunder'
-                  : 'bg-edge-strong',
-          )}
-        />
-      ) : null}
-      {pick ? (
-        // Shrinks rather than holding its width: the name truncates before anything to its
-        // right is pushed off a strip that has run out of room.
-        <PickerSelect
-          label={t`Engine`}
-          size="strip"
-          hideLabel
-          display={name}
-          value={stream.engineId === null ? '' : String(stream.engineId)}
-          options={[
-            { value: '', label: defaultLabel },
-            ...stream.engines
-              .filter((host) => host.streams)
-              .map((host) => ({
-                value: String(host.engineId),
-                label: engineOptionLabel(host, localName),
-              })),
-          ]}
-          onChange={(next) => stream.setEngineId(next === '' ? null : Number(next))}
-          className="min-w-0 shrink"
-        />
-      ) : (
-        name
-      )}
+      {/* Green is alive (the status dot's grammar): running pulses, opening waits, an error
+          is red, and off is the quiet edge. */}
+      <span
+        className={cn(
+          'size-1.5 flex-none rounded-full',
+          phase === 'running'
+            ? 'animate-pulse bg-good'
+            : phase === 'opening'
+              ? 'bg-mistake'
+              : phase === 'error'
+                ? 'bg-blunder'
+                : 'bg-edge-strong',
+        )}
+      />
+      <span
+        data-testid="infinite-analysis-engine"
+        title={session?.engine}
+        className="max-w-[45%] flex-none truncate text-label font-semibold text-ink"
+      >
+        {session ? displayEngine(session.engine, session.runner ?? null) : t`Live analysis`}
+      </span>
       {session ? <HostChip runner={session.runner ?? null} localName={localName} /> : null}
     </>
   )
@@ -338,17 +287,108 @@ export interface LiveSearchLinesProps extends Omit<InfiniteAnalysisPanelProps, '
   peek?: boolean
   /** A row the pointer entered or left, by its `liveLineId` — for a host that draws the peek. */
   onHovered?: (id: string, over: boolean) => void
-  /**
-   * Given, an idle pane offers a Start button beside its sentence: for a host whose pane is
-   * shown by a tab (the game's Live tab), where nothing else on the pane starts the search.
-   */
-  onStart?: () => void
   className?: string
 }
 
 /**
- * The search's rows, and the sentences that stand in for them: the offer to resume when a
- * session ended, the error that left the switch off, the idle line before anything ran.
+ * What the search has to say for itself when it is not simply running: the offer to resume
+ * when a session ended, the error that left the switch off, another window having taken it.
+ *
+ * Its own component because the game's engine pane shows the stored lines while Live is off,
+ * which is exactly when most of these arrive: there they stand over those lines
+ * (`MaiaPanel`), and a switch that went back by itself is never left unexplained.
+ *
+ * A refused engine comes with the others to search on. The pick is remembered and the game
+ * page's picker is drawn only while Live is on, so without them an engine that cannot start
+ * would be asked again on every press, with no way there to choose another. The one that was
+ * refused is the refusal's to name: with no pick the server took the analysis role's engine,
+ * and offering that one again would only be refused again.
+ */
+export function LiveSearchNotice({ stream }: { stream: StreamSessionApi }) {
+  const { i18n } = useLingui()
+  const { enabled, phase, session, offer, error, note } = stream
+  // Only where the engine is what was refused: the limit on open searches holds for all of them.
+  const refusal =
+    !enabled && error instanceof ApiError && error.error === 'stream_unavailable' ? error : null
+  const refused = refusal?.engineId ?? stream.engineId
+  const others = refusal
+    ? stream.engines.filter((host) => host.streams && host.engineId !== refused)
+    : []
+  // A face too: a ghost *text* button is not a control the grammar allows.
+  const dismiss = (
+    <Button variant="secondary" size="xs" onClick={stream.dismiss} className="flex-none">
+      <Trans>Dismiss</Trans>
+    </Button>
+  )
+
+  return (
+    <>
+      {offer ? (
+        <div className="mx-1.5 mb-1.5 rounded-md border border-mistake/28 bg-mistake/5 px-2.5 py-2">
+          <p className="text-data text-mistake">
+            {i18n._(reasonSentence(offer.reason, session?.runner ?? null))}
+          </p>
+          {offer.error ? (
+            <p className="mt-1 font-mono text-meta text-mistake/80">{offer.error}</p>
+          ) : null}
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {offer.candidates.map((host) => {
+              const engine = host.name
+              return (
+                <Button
+                  key={host.engineId}
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => stream.resume(host.engineId)}
+                >
+                  <Trans>Resume on {engine}</Trans>
+                </Button>
+              )
+            })}
+            {dismiss}
+          </div>
+        </div>
+      ) : null}
+
+      {/* The app's one error box: the message in body text inside a red frame, so a failure
+          reads as a failure without a paragraph of red to squint through. It can be put down
+          once the search is off; while it runs, the error is why the lines do not come. */}
+      {phase === 'error' && error ? (
+        <div className="bb-error mx-1.5 mb-1.5 flex flex-wrap items-start gap-2">
+          <p className={cn('min-w-0 break-words', others.length > 0 ? 'basis-full' : 'flex-1')}>
+            {error.message}
+          </p>
+          {others.map((host) => {
+            const engine = host.name
+            return (
+              <Button
+                key={host.engineId}
+                variant="secondary"
+                size="xs"
+                onClick={() => stream.resume(host.engineId)}
+              >
+                <Trans>Search on {engine}</Trans>
+              </Button>
+            )
+          })}
+          {enabled ? null : dismiss}
+        </div>
+      ) : null}
+
+      {phase === 'off' && !offer && note ? (
+        <div className="mx-1.5 mb-1.5 flex items-start gap-2 px-1.5">
+          <p className="min-w-0 flex-1 text-label text-dim">{note}</p>
+          {dismiss}
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+/**
+ * The search's rows, with whatever it has to say over them (`LiveSearchNotice`), the idle
+ * line before anything ran, and a line of its own where the game is over: there the switch
+ * stays on and nothing is searched, which must not look like an engine that says nothing.
  *
  * The scores are White-relative, like every other evaluation the app draws — the stored
  * run's rows included, which is the whole reason `streamModel` flips what the engine reports.
@@ -375,11 +415,10 @@ export function LiveSearchLines({
   orientation = 'white',
   peek: drawPeek = true,
   onHovered,
-  onStart,
   className,
 }: LiveSearchLinesProps) {
-  const { t, i18n } = useLingui()
-  const { phase, snapshot, session, offer, error, note } = stream
+  const { t } = useLingui()
+  const { phase, snapshot, offer } = stream
   const lines: StreamLine[] = [...(snapshot?.lines ?? [])].sort((a, b) => a.multipv - b.multipv)
   const prefs = useLinePreviewPrefs()
   const notate = useNotation()
@@ -442,69 +481,21 @@ export function LiveSearchLines({
         <div className="flex items-center gap-2 px-3 py-2.5">
           <span className="size-1.5 flex-none rounded-full bg-edge-strong" />
           <span className="text-data text-dim">
-            <Trans>Analyse this position continuously.</Trans>
+            {stream.enabled && fen && isFinished(fen) ? (
+              <Trans>The game is over here, so there is nothing to search.</Trans>
+            ) : (
+              <Trans>Analyse this position continuously.</Trans>
+            )}
           </span>
-          {/* Where the pane itself is the way in (the game's Live tab): the one command it
-              has, a labelled face. The tab starts the search too; this is for a pane left
-              idle — the search stopped from elsewhere, or refused. */}
-          {onStart ? (
-            <Button
-              variant="secondary"
-              size="xs"
-              onClick={onStart}
-              disabled={!fen}
-              title={fen ? t`Start live analysis (E)` : t`Nothing is on the board to analyse`}
-              className="ml-auto"
-            >
-              <Play aria-hidden />
-              <Trans>Start</Trans>
-            </Button>
-          ) : null}
         </div>
-        {note ? <p className="px-3 pb-2.5 text-label text-dim">{note}</p> : null}
+        <LiveSearchNotice stream={stream} />
       </div>
     )
   }
 
-  const where = session?.runner ?? t`this machine`
-
   return (
     <div className={className}>
-      {offer ? (
-        <div className="mx-1.5 mb-1.5 rounded-md border border-mistake/28 bg-mistake/5 px-2.5 py-2">
-          <p className="text-data text-mistake">
-            {i18n._(reasonSentence(offer.reason, where))}
-          </p>
-          {offer.error ? (
-            <p className="mt-1 font-mono text-meta text-mistake/80">{offer.error}</p>
-          ) : null}
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            {offer.candidates.map((host) => {
-              const engine = host.name
-              return (
-                <Button
-                  key={host.engineId}
-                  variant="secondary"
-                  size="xs"
-                  onClick={() => stream.resume(host.engineId)}
-                >
-                  <Trans>Resume on {engine}</Trans>
-                </Button>
-              )
-            })}
-            {/* A face too: a ghost *text* button is not a control the grammar allows. */}
-            <Button variant="secondary" size="xs" onClick={stream.dismissOffer}>
-              <Trans>Dismiss</Trans>
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      {/* The app's one error box: the message in body text inside a red frame, so a failure
-          reads as a failure without a paragraph of red to squint through. */}
-      {phase === 'error' && error ? (
-        <p className="bb-error mx-1.5 mb-1.5">{error.message}</p>
-      ) : null}
+      <LiveSearchNotice stream={stream} />
 
       {showLines ? (
         <div
@@ -630,11 +621,11 @@ export function LiveSearchLines({
  * What the engine is finding *now* in the position on the board, as a panel of its own:
  * the status line, the rows, and the controls under them.
  *
- * The live page's shape. The game page does not use it: there the same rows sit behind a
- * Live tab in the stored run's pane (`MaiaPanel`), because a run says what an analysis
- * pass concluded about a move that was played and a search says what it is concluding
- * about the position now — two claims about one position, which read better switched
- * between than stacked four rows apart.
+ * The live page's shape. The game page does not use it: there the same rows take the place
+ * of the stored run's in one pane while Live is on (`MaiaPanel`), because a run says what an
+ * analysis pass concluded about a move that was played and a search says what it is
+ * concluding about the position now — two claims about one position, which read better
+ * switched between than stacked four rows apart.
  */
 export function InfiniteAnalysisPanel({ className, ...props }: InfiniteAnalysisPanelProps) {
   const { stream, fen } = props

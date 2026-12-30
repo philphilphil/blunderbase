@@ -35,8 +35,8 @@ Am schnellsten geht es bei den [Partien](games.md): Filtere die Liste, bis sie d
 zeigt, und klick auf **Sammlung anlegen …**. Aus dem Filter wird eine Regel, die neue Partien von selbst
 aufnimmt. Eine leere Sammlung beginnst du hier mit **Neue Sammlung …**.
 
-Das Kästchen unter der Regel nimmt auch die passenden Partien auf, die du schon hast. Ohne Haken kommen
-nur neue dazu.
+Das Kästchen unter der Regel nimmt auch die passenden Partien auf, die du schon hast. Nimm den Haken weg,
+wenn die Sammlung erst jetzt beginnen soll, zum Beispiel mit einer neuen Saison.
 
 ## Partien von Hand hinzufügen { #add-games-by-hand }
 
@@ -45,12 +45,12 @@ eine einzelne Partie nimmst du **⋯ › Sammlungen …** [auf ihrer Seite](game
 
 ## Wann eine Regel greift { #when-a-rule-runs }
 
-Einmal je Partie, wenn sie importiert oder eingegeben wird. Änderst du eine Regel, bleiben die
-vorhandenen Partien deshalb, wo sie sind. Regeln nehmen nur deine eigenen Partien auf; Musterpartien fügst
-du von Hand hinzu.
+Einmal je Partie, wenn sie importiert oder eingegeben wird. Ändert ein Zug die Eröffnung einer Fernpartie,
+wird sie erneut geprüft und kann dann dazukommen oder herausfallen. Änderst du eine Regel, fällt dadurch
+keine Partie heraus. Regeln nehmen nur deine eigenen Partien auf; Musterpartien fügst du von Hand hinzu.
 
 ## Partien herausnehmen { #take-games-out }
 
 Nimm unter **Hinzufügen zu** den Haken bei der Sammlung weg. Die Partie bleibt draußen, auch wenn die Regel
-auf sie passt. Zurück kommt sie nur, wenn du im Dialog der Sammlung die vorhandenen Partien noch einmal
-aufnehmen lässt.
+auf sie passt. Nur das Kästchen unter der Regel holt sie zurück, und es ist von selbst angehakt, wenn du
+die Regel änderst.

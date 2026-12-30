@@ -318,7 +318,7 @@ export function GamesPage() {
       // tally kept across as many round-trips as there were rows. The body is ids and nothing
       // else: a selection gets the import pass at the Settings page's budget and the import
       // pass's place in the queue, so five hundred ticked rows never jump ahead of a game
-      // somebody is waiting on. Deeper work is Analyse… on the game.
+      // somebody is waiting on. Deeper work is Analyse game… on the game.
       let queued = 0
       let refused = ids.length
       let reason: string | null = null
@@ -533,15 +533,34 @@ export function GamesPage() {
         actions={
           <>
             {shownCollection ? (
-              <Button size="sm" variant="secondary" onClick={() => setEditingCollection(true)}>
+              // Two buttons with their words leave no room for the collection's name in a
+              // narrow bar, so there both are their icons, and the pencil stays one a little
+              // longer. On a phone the page's buttons have a row of their own (`AppShell`),
+              // and the words are back.
+              <Button
+                size="sm"
+                variant="secondary"
+                title={t`Edit collection…`}
+                onClick={() => setEditingCollection(true)}
+                className="md:max-[90rem]:icon-only"
+              >
                 <Pencil aria-hidden />
-                <Trans>Edit collection…</Trans>
+                <span>
+                  <Trans>Edit collection…</Trans>
+                </span>
               </Button>
             ) : null}
-            <Button asChild size="sm" variant="secondary">
-              <Link to="/library/import">
+            <Button
+              asChild
+              size="sm"
+              variant="secondary"
+              className={shownCollection ? 'md:max-xl:icon-only' : undefined}
+            >
+              <Link to="/library/import" title={shownCollection ? t`Import games` : undefined}>
                 <Download aria-hidden />
-                <Trans>Import games</Trans>
+                <span>
+                  <Trans>Import games</Trans>
+                </span>
               </Link>
             </Button>
           </>
@@ -575,7 +594,7 @@ export function GamesPage() {
               onKeyDown={(event) => {
                 if (event.key === 'Escape') event.currentTarget.blur()
               }}
-              wrapperClassName="w-[18rem] max-md:w-auto max-md:min-w-0 max-md:flex-1"
+              wrapperClassName="w-[18rem] max-md:w-auto max-md:min-w-[11rem] max-md:flex-1"
             />
           }
         />

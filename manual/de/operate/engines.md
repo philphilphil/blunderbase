@@ -66,26 +66,29 @@ deiner Wahl.
 
 ## Eine Engine fürs Fernschach { #an-engine-for-correspondence }
 
-Eine [Fernschachsuche](../guide/correspondence.md) kann tagelang laufen. Leg die Engine dafür ein zweites
-Mal unter anderem Namen an, mit mehr `Threads` und so viel `Hash`, wie du entbehren kannst, und nimm sie
-bei **Suchen mit …**.
+Eine [Fernschachsuche](../guide/correspondence.md) kann tagelang laufen. Gib ihr bei
+**Suchen mit …** mehr **Threads** und so viel **Hash**, wie du entbehren kannst. Für Importe gelten weiter
+die Werte der Engine, und die nächste Suche mit ihr schlägt deine wieder vor.
 
 - Jede Suche belegt einen der Plätze von [**Gleichzeitig laufend**](runners.md#how-much-at-once), solange
   sie läuft. Sind alle belegt, warten importierte Partien.
-- Eine pausierte Suche behält ihren Speicher, erst Stoppen gibt ihn frei. Nach einem Neustart von
-  Blunderbase ist der Hash weg, [der Baum aber nicht](../guide/correspondence.md#pause-stop-and-what-survives).
+- Eine pausierte Suche behält ihren Speicher, bis du sie
+  [beendest](../guide/correspondence.md#pause-end-and-what-survives). Nach einem Neustart von Blunderbase
+  ist der Hash weg, der Baum aber nicht.
 - Zwei Suchen auf einer Grafikkarte bremsen sich gegenseitig und passen vielleicht nicht in ihren
   Speicher. Eine CPU-Engine und eine GPU-Engine nebeneinander laufen gut.
 
 Hast du einen zweiten Rechner, lass einen [externen Runner](runners.md#remote-runners) die Suchen und
-[Aufgaben](../guide/correspondence.md#tasks-and-expansion) übernehmen.
+[Kurzanalysen](../guide/correspondence.md#quick-looks-and-expansion) übernehmen. Threads und Hash stehen dann in
+seiner `runner.yaml`.
 
 ## Die Engine im Browser { #the-engine-in-your-browser }
 
-Gibt es noch keine Engine, bieten **Analysieren …** und **Live** an: **Browser-Engine einrichten**.
+Gibt es noch keine Engine, bieten **Partie analysieren …** und **Live** an: **Browser-Engine einrichten**.
 Stockfish läuft dann in diesem Browser, etwa 15 MB groß, und nur solange Blunderbase darin offen ist.
 Installieren und entfernen kannst du es auch auf der Engines-Seite unter **Dieser Browser**. In der
-Desktop-App gibt es das nicht.
+Desktop-App gibt es das nicht: Dort bekommst du einen Link zum Stockfish-Download und das Formular, mit
+dem du [die Engine hinzufügst](#adding-an-engine).
 
 Nötig ist HTTPS oder `localhost`, und ein Proxy darf
 [zwei Header](deploy.md#settings-worth-knowing) nicht anfassen.

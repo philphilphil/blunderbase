@@ -7,28 +7,33 @@
  * engine slots — **Runs at once** on Settings › Engines, shared with the passes and the boards —
  * and the count here is the searches holding one, because that is what this page is about
  * and what the queue behind them is waiting for. A fourth number, apart from them: how many
- * **tasks** are out. Each is a run in the ordinary analysis queue that holds a slot for a
- * minute or two and may be working on another machine, so they are counted beside the
- * searches rather than with them, and a deployment with no free slot and forty tasks
- * running is not the same picture as one with neither. Parked processes are not
+ * **quick looks** (tasks, in the code) are out. Each is a run in the ordinary analysis queue
+ * that holds a slot for a minute or two and may be working on another machine, so they are
+ * counted beside the searches rather than with them, and a deployment with no free slot and
+ * forty of them running is not the same picture as one with neither. Parked processes are not
  * capped (`docs/correspondence.md`, Settled) — the strip is what makes that safe, by
  * saying what they cost so the owner can decide when it is too much.
  *
  * The GB figure is the sum of the parked engines' `Hash`, which is what a parked process
- * actually holds. It is the engine row's own option, so an engine configured without one
- * simply does not contribute — better a figure that undercounts than one invented.
+ * actually holds: the search's own where it was started with one, else the engine row's. A
+ * search with neither simply does not contribute — better a figure that undercounts than one
+ * invented.
  *
  * The count beside it is `status.parked`, the warm processes, and not `status.paused`,
  * which counts rows: a restart makes every paused search cold, and a strip that read the
  * rows would go on charging the owner for memory no process is holding.
+ *
+ * At its right end stands the page's `action`, Pause searches: the button that frees the slots,
+ * beside the count of them. Where a phone has no room for both, it goes under the figures.
  */
-import { t as global } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
 
 import { StatusDot } from '@/components/badges/StatusDot'
 import { Readout } from '@/components/ui/badge'
 import type { CorrespondenceStatus } from '@/lib/api/types'
+
+import { formatMemory } from '../searches'
 
 /** MB across the parked processes, or null when none of them names a Hash. */
 export function parkedMegabytes(status: CorrespondenceStatus): number | null {
@@ -40,24 +45,9 @@ export function parkedMegabytes(status: CorrespondenceStatus): number | null {
 }
 
 /**
- * `8 GB` over a gigabyte, `512 MB` under it — the unit the number is readable in.
- *
- * The global `t` rather than the hook's, because this is a helper with no React in it and
- * it is exported and tested as one; the unit is still a word a person reads, so it comes
- * out of the catalog.
- */
-export function formatMemory(mb: number): string {
-  if (mb >= 1024) {
-    const gb = (mb / 1024).toFixed(mb % 1024 === 0 ? 0 : 1)
-    return global`${gb} GB`
-  }
-  return global`${mb} MB`
-}
-
-/**
  * The status dot's grammar (`StatusDot`): green is something alive, amber a process parked,
  * grey something waiting its turn or idle. Waiting had been the accent, which is kept for
- * what can be clicked; nothing on this strip can.
+ * what can be clicked; none of the figures can.
  */
 function Dot({ tone }: { tone: 'live' | 'warm' | 'queued' | 'idle' }) {
   return (
@@ -85,22 +75,34 @@ function Figure({ children }: { children: ReactNode }) {
   )
 }
 
-export function CapacityStrip({ status }: { status: CorrespondenceStatus | undefined }) {
-  const { t } = useLingui()
-
-  if (!status) {
-    return (
+export function CapacityStrip({
+  status,
+  action,
+}: {
+  status: CorrespondenceStatus | undefined
+  action?: ReactNode
+}) {
+  return (
+    <div className="flex flex-none flex-wrap items-center gap-x-6 gap-y-2 border-y border-hairline py-1.5 text-label text-dim">
       <div
         data-testid="correspondence-capacity"
-        className="flex flex-none flex-wrap gap-x-6 gap-y-1.5 border-y border-hairline py-2 text-label text-dim"
+        className="flex min-w-0 flex-1 basis-[16rem] flex-wrap gap-x-6 gap-y-1.5"
       >
-        <span>
-          <Trans>Reading what the engines are doing…</Trans>
-        </span>
+        {status ? (
+          <Figures status={status} />
+        ) : (
+          <span>
+            <Trans>Reading what the engines are doing…</Trans>
+          </span>
+        )}
       </div>
-    )
-  }
+      {action}
+    </div>
+  )
+}
 
+function Figures({ status }: { status: CorrespondenceStatus }) {
+  const { t } = useLingui()
   const memory = parkedMegabytes(status)
   const inUse = status.in_use ?? 0
   const slots = status.slots ?? 0
@@ -116,10 +118,7 @@ export function CapacityStrip({ status }: { status: CorrespondenceStatus | undef
   const remote = (status.hosts ?? []).filter((host) => host.runner_id !== null)
 
   return (
-    <div
-      data-testid="correspondence-capacity"
-      className="flex flex-none flex-wrap gap-x-6 gap-y-1.5 border-y border-hairline py-2 text-label text-dim"
-    >
+    <>
       <span>
         <Dot tone={inUse > 0 ? 'live' : 'idle'} /> <Figure>{t`${inUse} of ${slots}`}</Figure>{' '}
         <Trans>engine slots held by searches on this machine</Trans>
@@ -127,14 +126,21 @@ export function CapacityStrip({ status }: { status: CorrespondenceStatus | undef
       {parked > 0 ? (
         <span>
           <Dot tone="warm" />{' '}
-          <b className="font-medium text-body">
-            <Plural value={parked} one="# engine parked" other="# engines parked" />
-          </b>
-          {memory === null ? null : (
-            <>
-              {', '}
+          {memory === null ? (
+            <Trans>
+              <b className="font-medium text-body">
+                <Plural value={parked} one="# paused engine" other="# paused engines" />
+              </b>{' '}
+              still in memory
+            </Trans>
+          ) : (
+            <Trans>
+              <b className="font-medium text-body">
+                <Plural value={parked} one="# paused engine" other="# paused engines" />
+              </b>{' '}
+              <Plural value={parked} one="keeps" other="keep" />{' '}
               <Figure>{formatMemory(memory)}</Figure>
-            </>
+            </Trans>
           )}
         </span>
       ) : null}
@@ -151,7 +157,7 @@ export function CapacityStrip({ status }: { status: CorrespondenceStatus | undef
         <span data-testid="correspondence-tasks">
           <Dot tone={tasksRunning > 0 ? 'live' : 'queued'} />{' '}
           <b className="font-medium text-body">
-            <Plural value={tasks} one="# task" other="# tasks" />
+            <Plural value={tasks} one="# quick look" other="# quick looks" />
           </b>{' '}
           {tasksRunning > 0 && tasksQueued > 0
             ? t`in the analysis queue, ${tasksRunning} being worked on`
@@ -183,6 +189,6 @@ export function CapacityStrip({ status }: { status: CorrespondenceStatus | undef
           <Trans>Nothing is searching. Open a game and set an engine on a position.</Trans>
         </span>
       ) : null}
-    </div>
+    </>
   )
 }

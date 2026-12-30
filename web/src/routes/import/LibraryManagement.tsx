@@ -8,20 +8,14 @@ import { Button } from '@/components/ui/button'
 import { TextLink } from '@/components/ui/text-link'
 import { saveDownload, saveUrlDownload } from '@/lib/api/client'
 import { preparedBackupUrl } from '@/lib/api/endpoints'
-import { useBackupEstimate, useExportLibrary, useGames, usePrepareBackup } from '@/lib/api/queries'
-import type { GamesDeleted } from '@/lib/api/types'
+import { useBackupEstimate, useExportLibrary, usePrepareBackup, useSyncedGames } from '@/lib/api/queries'
+import type { SyncedGamesReset } from '@/lib/api/types'
 import { useLocale } from '@/lib/i18n/I18nProvider'
 import { manualUrl } from '@/lib/manual'
 
-import { DeleteAllGamesDialog } from './DeleteAllGamesDialog'
 import { DeletedGamesCard } from './DeletedGamesCard'
-
-function fileSize(bytes: number): string {
-  if (bytes >= 1_000_000_000) return `${(bytes / 1_000_000_000).toFixed(1)} GB`
-  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`
-  if (bytes >= 1_000) return `${Math.round(bytes / 1_000)} kB`
-  return `${bytes} B`
-}
+import { fileSize } from './format'
+import { ResetSyncedGamesDialog } from './ResetSyncedGamesDialog'
 
 /**
  * The database-wide actions, separated by what their files mean and by consequence. PGN is
@@ -39,12 +33,11 @@ function fileSize(bytes: number): string {
 export function LibraryManagement() {
   const { t } = useLingui()
   const { locale } = useLocale()
-  // `whose: 'all'`, not the default `mine`: the reset empties the whole library, reference
-  // games included, and the number on the card and in the confirmation is a promise about
-  // what the button will take.
-  const games = useGames({ limit: 1, whose: 'all' })
+  // Counted by the server with the reset's own rule: the number on the card and in the
+  // confirmation is a promise about what the button will take.
+  const synced = useSyncedGames()
   const [asking, setAsking] = useState(false)
-  const [deleted, setDeleted] = useState<GamesDeleted | null>(null)
+  const [deleted, setDeleted] = useState<SyncedGamesReset | null>(null)
   const exporting = useExportLibrary({ onSuccess: (download) => saveDownload(download) })
   const backupEstimate = useBackupEstimate()
   const backingUp = usePrepareBackup({
@@ -52,7 +45,7 @@ export function LibraryManagement() {
       saveUrlDownload(preparedBackupUrl(prepared.token), prepared.filename)
     },
   })
-  const total = games.data?.total
+  const total = synced.data?.games
 
   const size = backupEstimate.data ? fileSize(backupEstimate.data.estimated_bytes) : null
   const estimate =
@@ -151,7 +144,7 @@ export function LibraryManagement() {
         <Trash2 className="size-4 text-blunder" aria-hidden />
         <div className="min-w-56 flex-1">
           <h2 className="text-data font-semibold text-ink">
-            <Trans>Reset imported Library</Trans>
+            <Trans>Reset synced games</Trans>
           </h2>
           {deleted ? (
             <p role="status" className="mt-1 text-label text-dim">
@@ -163,12 +156,16 @@ export function LibraryManagement() {
           ) : (
             <p className="mt-1 text-label leading-[1.5] text-dim">
               {total === undefined ? (
-                <Trans>Delete the imported games and everything attached to them.</Trans>
+                <Trans>
+                  Delete your games from Lichess, Chess.com and FICS, so that the next sync
+                  starts over. All other games stay.
+                </Trans>
               ) : (
                 <Plural
                   value={total}
-                  one="Delete # game and everything attached to it."
-                  other="Delete # games and everything attached to them."
+                  _0="There are no games from Lichess, Chess.com or FICS to reset."
+                  one="Delete your # game from Lichess, Chess.com and FICS, so that the next sync starts over. All other games stay."
+                  other="Delete your # games from Lichess, Chess.com and FICS, so that the next sync starts over. All other games stay."
                 />
               )}
             </p>
@@ -178,19 +175,23 @@ export function LibraryManagement() {
           type="button"
           variant="destructive-outline"
           size="sm"
+          // Without its glyph on the phone: the German label is as wide as the card there.
+          className="max-md:[&_svg]:hidden"
+          disabled={total === 0}
+          title={total === 0 ? t`No synced games to delete` : undefined}
           onClick={() => {
             setDeleted(null)
             setAsking(true)
           }}
         >
           <Trash2 aria-hidden />
-          <Trans>Reset imported Library…</Trans>
+          <Trans>Reset synced games…</Trans>
         </Button>
       </section>
       <DeletedGamesCard />
 
       {asking ? (
-        <DeleteAllGamesDialog
+        <ResetSyncedGamesDialog
           games={total}
           onClose={() => setAsking(false)}
           onDone={(result) => {

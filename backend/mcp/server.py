@@ -100,9 +100,9 @@ of it a move gave away, and a classification only appears on an inaccuracy, mist
 blunder. `cp` (centipawns) and `mate` are from the mover's side too, in engine lines as
 well: positive is good for the mover, White or Black.
 Stats and the worst recent moments also say what kind of error a mistake or
-blunder was: `hung` (material gone at once, or mate in one allowed), `tactic` (lost a few
-moves later), `missed` (a win of material, a mate or most of a winning lead not taken) or
-`positional` (nothing lost, just worse).
+blunder was: `hung` (a piece gone at once, or mate in one allowed), `tactic` (a piece lost a
+few moves later, or a longer mate allowed), `missed` (no piece lost, but a piece, a mate or a
+winning lead let slip) or `positional` (no piece lost, just worse).
 Start wide (get_last_games, get_worst_recent_moments, get_stats) and drill down
 (find_blunders, get_game, opening_explorer, find_positions) rather than pulling whole games first.
 A requested analysis is queued, not immediate: request_analysis returns a run id to poll.
@@ -153,11 +153,13 @@ STATS_DESCRIPTION = (
     + ". Windows accept an ISO date or a relative window like '90d'; `rated` keeps to rated "
     "(true) or casual (false) games; `collection` (a name or id from list_collections) "
     "keeps to the owner's games in that collection. Each answer carries "
-    "its buckets and their totals: counts, scores and average win% given away. "
-    "blunders_by_kind counts mistakes and blunders as hung (material gone at once, or mate "
-    "in one allowed), tactic (lost a few moves later), missed (a win of material, a mate or "
-    "most of a winning lead not taken), positional (nothing lost, just worse) or unknown (no "
-    "line to read it off); rating_trend carries hung per game."
+    "its buckets and their totals: counts, scores and average win% given away. Compare "
+    "speeds, hours, kinds and periods by blunders_per_100_moves, not blunders_per_game: "
+    "games differ in length; blunder_rate is the same rate as a fraction of the moves. "
+    "blunders_by_kind counts mistakes and blunders as hung (a piece gone at once, or mate in "
+    "one allowed), tactic (a piece lost a few moves later, or a longer mate allowed), missed "
+    "(no piece lost, but a piece, a mate or a winning lead let slip), positional (no piece "
+    "lost, just worse) or unknown (no line to read it off); rating_trend carries hung per game."
 )
 
 
@@ -243,10 +245,10 @@ def _register_convenience(server: MCPServer, coach: Coach) -> None:
         ply's move, so it changes sides from one ply to the next: ply 0 is the game's first
         move, so even plies are White's, or Black's when `start_fen` has Black to move.
         `platform` is lichess, chesscom, fics, pgn, manual or otb; `time_control` is
-        either a speed (blitz) or a literal clock (300+3); `rated` keeps to rated (true) or
-        casual (false) games; `collection` (a name or id from
-        list_collections) keeps to the owner's games in that collection — search_games
-        lists every game in it."""
+        either a speed (blitz) or a literal clock with its base in seconds (300+3 is five
+        minutes plus three seconds a move); `rated` keeps to rated (true) or casual (false)
+        games; `collection` (a name or id from list_collections) keeps to the owner's games
+        in that collection — search_games lists every game in it."""
         count = args.capped(amount, DEFAULT_GAMES, MAX_GAMES)
         speeds, literal = args.time_control(time_control)
         filters = GameFilters(
@@ -277,11 +279,12 @@ def _register_convenience(server: MCPServer, coach: Coach) -> None:
         I train?". One moment per game, its worst: a game that collapsed would otherwise
         fill the list with one mistake seen three times. Each carries the position, what was
         played, what was better, the phase and the piece, and the game it happened in.
-        Its `kind` says how it went wrong: `hung` (material gone at once, or mate in one
-        allowed), `tactic` (lost a few moves later), `missed` (a win of material, a mate or
-        most of a winning lead not taken), `positional` (nothing lost, just worse), or null
-        when there was no line to read it off. Pass `kind` to rank only blunders of that
-        kind, one per game: the worst of that kind.
+        Its `kind` says how it went wrong: `hung` (a piece gone at once, or mate in one
+        allowed), `tactic` (a piece lost a few moves later, or a longer mate allowed),
+        `missed` (no piece lost, but a piece, a mate or a winning lead let slip),
+        `positional` (no piece lost, just worse), or null when there was no line to read it
+        off. Pass `kind` to rank only blunders of that kind, one per game: the worst of that
+        kind.
         `days` narrows to games played that recently; `amount` caps the list. The rest of a
         bad game — and every smaller mistake — is on that game's own card."""
         count = args.capped(amount, DEFAULT_MOMENTS, MAX_MOMENTS)
@@ -666,8 +669,9 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
         get_reference_game takes. It becomes a library game they did not play: the
         analysis pass is queued, get_game reads it with engine numbers once done, notes
         can be pinned to it — but it counts in no statistic and is not in opening_explorer,
-        and search_games leaves it out unless `include_reference` is set. Asking twice
-        opens the same game. Answers with the library game and whether it was new."""
+        and search_games finds it only with `whose` "others" or "all", or in a collection
+        it is in. Asking twice opens the same game. Answers with the library game and
+        whether it was new."""
         with coach.session() as session:
             outcome = reference_service.import_game(
                 session, source=str(source or "").strip().casefold(), game_id=str(game_id)
@@ -716,7 +720,9 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
         Each move carries its `rank` among the moves answering the same position, where
         rank 0 is the main line and the rest are alternatives, plus the owner's own comment
         on it. Give a `fen` to ask what the repertoire says in one position: it is matched
-        on the position itself, so a transposition finds the same preparation. Read this
+        on the position itself, so a transposition finds the same preparation. In the tree
+        a line that transposes into another one ends where it gets there; ask with that
+        move's `epd` as the `fen` before you call it unanswered. Read this
         before recommending an opening move — say what their repertoire says, or say
         plainly that the position is outside it."""
         side = args.color(color)
@@ -741,9 +747,10 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
     def add_repertoire_line(color: str, ucis: list[str]) -> TextContent:
         """Add a line to one of the owner's two repertoires: `ucis` in UCI from the
         starting position, e.g. ["e2e4","e7e5","g1f3"]. Moves already in the tree are
-        reused rather than duplicated, so extending a line means sending it whole from
-        move one. A new move goes in as an alternative below its siblings; promote it to
-        the main line from the web app. An illegal move stores nothing at all."""
+        reused rather than duplicated, also when another move order leads to them, so
+        extending a line means sending it whole from move one. A new move goes in as an
+        alternative below its siblings; promote it to the main line from the web app. An
+        illegal move stores nothing at all."""
         side = args.color(color)
         if side is None:
             raise CoachError(BAD_ARGUMENT, "a color is required", allowed=["white", "black"])
@@ -1006,7 +1013,9 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
         on the move it is about. `line` is a variation in UCI played from `base_ply` of
         that game — it is kept as a real line, so the note has something to point at.
         `from_live` writes the note against the board you and the owner are looking at
-        right now, moves you have played on it included; nothing else needs to be given.
+        right now, moves played on it included; nothing else needs to be given. They are kept
+        as a line of the game the board follows, or, where the note is not on that game,
+        written under the text.
         `symbols` annotate the move that led to `ply`, so they need a game and a ply above
         0 — a move get_game lists at ply 4 is reached at 5 here. One of `!` `!!` `!?` `?!`
         `?` `??` `□` (only move), one of `=` `∞` (unclear) `⩲` `⩱` `±`
@@ -1024,21 +1033,24 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
                     UNKNOWN_GAME, f"no game with id {game_id}", game_id=int(game_id)
                 )
             if moves and game_id is None and not from_live:
-                raise CoachError(BAD_ARGUMENT, "a line needs the game_id it branches off")
+                raise CoachError(BAD_ARGUMENT, notes_service.LINE_NEEDS_A_GAME)
+            game = int(game_id) if game_id is not None else None
             note = notes_service.save_note(
                 session,
                 text,
                 args.tags(tags),
-                game_id=int(game_id) if game_id is not None else None,
+                game_id=game,
                 fen=position,
                 ply=int(ply) if ply is not None else None,
+                # Without a game it is one of the game on the board, with `from_live`.
                 line=(
-                    {"game_id": int(game_id), "base_ply": int(base_ply), "moves": moves}
-                    if moves and game_id is not None
+                    {"game_id": game, "base_ply": int(base_ply), "moves": moves}
+                    if moves
                     else None
                 ),
                 source=NoteSource.MCP,
                 from_live=bool(from_live),
+                live_moves=bool(from_live),
                 symbols=args.tags(symbols),
                 shapes=shapes,
             )
@@ -1153,7 +1165,7 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
         that way; `game.opponent` and `game.outcome` say it per note. With no arguments it
         returns the most recent notes and every tag in use. Each note says where it was
         written — `move` is the move, `game` the game it was on, `stray` that the game no
-        longer has the move the note was about, and `game.is_owner_game`
+        longer has the move the note was about (`move` is then missing), and `game.is_owner_game`
         false means a model game the owner only studied — and how far the position
         reaches: `position_games` is how many of their own games pass through it,
         `position_reference_games` how many model games do."""
@@ -1228,10 +1240,9 @@ def _register_collections(server: MCPServer, coach: Coach) -> None:
     @guarded
     def remove_from_collection(collection: str | int, game_ids: list[int]) -> TextContent:
         """Take games out of one of the owner's collections, by its name (any case) or id.
-        The games themselves stay in the library. Taking one out sticks: a collection's
-        rule only looks at games as they are imported, so the next sync does not put it
-        back. `removed` is how many were in it; answers with the collection as it now
-        reads."""
+        The games themselves stay in the library. Taking one out sticks: the
+        collection's rule does not put it back, not at the next sync either. `removed` is how
+        many were in it; answers with the collection as it now reads."""
         ref = args.collection(collection)
         wanted = args.game_ids(game_ids, MAX_COLLECTION_GAMES)
         with coach.session() as session:
@@ -1293,7 +1304,8 @@ def _register_live(server: MCPServer, coach: Coach) -> None:
         The first appears immediately; the user can browse with Next/Prev. A game reference
         also shows its moves and a smaller replay board. Invalid batches change nothing."""
         with coach.session() as session:
-            return payloads.result(live_service.show_positions(session, positions))
+            state = live_service.show_positions(session, positions)
+        return payloads.result(payloads.live_state(state))
 
     @server.tool()
     @guarded
@@ -1304,7 +1316,7 @@ def _register_live(server: MCPServer, coach: Coach) -> None:
         actually following along."""
         with coach.session() as session:
             state = live_service.show_game(session, int(game_id), int(ply))
-        return payloads.result(state)
+        return payloads.result(payloads.live_state(state))
 
     @server.tool()
     @guarded
@@ -1314,7 +1326,7 @@ def _register_live(server: MCPServer, coach: Coach) -> None:
         nothing done on it changes a stored game."""
         position = args.fen(fen)
         state = live_service.show_position(str(position))
-        return payloads.result(state)
+        return payloads.result(payloads.live_state(state))
 
     @server.tool()
     @guarded
@@ -1322,10 +1334,12 @@ def _register_live(server: MCPServer, coach: Coach) -> None:
         """Play one move on the live board, in UCI (e2e4, e7e8q for a promotion), and let
         the browser animate it. Walk a line one call at a time. An illegal move is
         refused with code illegal_move rather than being shown; playing the followed
-        game's own next move keeps the board on that game. An empty board is the initial
-        position. The owner plays on the same board, so read get_live_state first."""
+        game's own next move keeps the board on that game. Another move than the one that is
+        already there starts a side line, and the line it leaves stays on the board. An empty
+        board is the initial position. The owner plays on the same board, so read
+        get_live_state first."""
         state = live_service.make_move(str(uci))
-        return payloads.result(state)
+        return payloads.result(payloads.live_state(state))
 
     @server.tool()
     @guarded
@@ -1339,17 +1353,22 @@ def _register_live(server: MCPServer, coach: Coach) -> None:
         shown under the board. Each argument replaces what was there and an empty list
         clears it; the marks are wiped whenever the position changes."""
         state = live_service.annotate(arrows=arrows, squares=squares, text=text)
-        return payloads.result(state)
+        return payloads.result(payloads.live_state(state))
 
     @server.tool()
     @guarded
     def get_live_state() -> TextContent:
         """What the owner's board is showing right now, and whether anyone is looking:
         `viewer_count` is how many browsers are subscribed. The owner plays on this board
-        too: `line_moves` is the line on it (SAN, from `root_fen`) and `line_cursor` how
-        far into it the board is. Read this before driving the board in a new session, or
-        after being told the page was reloaded."""
-        return payloads.result(live_service.get_state())
+        too: `line_moves` is the line it is in (SAN, from `root_fen`), `line_cursor` how far
+        into it the board is, and `pgn` everything on it, the other lines the owner tried
+        included. Read this before driving the board in a new session, or after being told
+        the page was reloaded. show_game, show_position and show_positions replace all of
+        it."""
+        state = live_service.get_state()
+        if state["active"]:
+            state["pgn"] = live_service.pgn()
+        return payloads.result(payloads.live_state(state))
 
 
 def _queue_state(session: Session) -> dict[str, Any]:

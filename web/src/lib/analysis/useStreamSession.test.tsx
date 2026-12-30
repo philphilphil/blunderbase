@@ -112,6 +112,9 @@ const STATUS: RunnersStatus = {
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1'
 const AFTER_E4_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2'
+/** 1.f3 e5 2.g4, and 2…Qh4# after it. */
+const BEFORE_MATE = 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2'
+const MATE = 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3'
 
 /**
  * What `services.streams._position` does to a caller's FEN: python-chess only writes an
@@ -658,6 +661,25 @@ describe('useStreamSession', () => {
 
     unmount()
     await waitFor(() => expect(streamCalls('DELETE')).toHaveLength(1))
+  })
+
+  it('searches nothing where the game is over, and goes on when the board steps back', async () => {
+    // The server ends a search on a mate as `engine_failed`: walking to the end of a won game
+    // switched Live off and reported a crashed engine.
+    const { setFen } = renderHook(BEFORE_MATE)
+    toggle(true)
+    await waitFor(() => expect(api!.session?.id).toBe('str_1'))
+
+    act(() => setFen(MATE))
+    await waitFor(() => expect(streamCalls('DELETE')).toHaveLength(1))
+    await settle()
+    expect(streamCalls('PATCH')).toHaveLength(0)
+    expect(api!.enabled).toBe(true)
+    expect(screen.getByTestId('phase')).toHaveTextContent('off')
+
+    act(() => setFen(BEFORE_MATE))
+    await waitFor(() => expect(streamCalls('POST')).toHaveLength(2))
+    expect(streamCalls('POST')[1]!.body).toMatchObject({ fen: BEFORE_MATE })
   })
 
   it('changing engine is a teardown and a reopen, not a patch', async () => {

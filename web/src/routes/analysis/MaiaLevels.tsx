@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { CoverageMaia } from '@/lib/api/types'
-import { formatCount } from '@/routes/games/format'
+import { formatCount } from '@/lib/i18n/number'
 
 /**
  * Which Maia levels the library actually carries, against the ones configured now.

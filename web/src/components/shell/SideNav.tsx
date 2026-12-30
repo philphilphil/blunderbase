@@ -84,6 +84,7 @@ import { collectionColorClasses } from '@/lib/collections'
 import { dragRegion, useOverlayTitlebar } from '@/lib/desktop/titlebar'
 import { useEvents } from '@/lib/events/EventsProvider'
 import { useFeatures, type Features } from '@/lib/features'
+import { formatCount } from '@/lib/i18n/number'
 import { pinnedCollectionHref, useLibraryPlace } from '@/lib/libraryPlace'
 import { SITE_URL } from '@/lib/links'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
@@ -489,7 +490,7 @@ function CappedRows({ rows, more }: { rows: FoldRow[]; more: string }) {
 /**
  * What the correspondence engines are doing, as one line under the engines: searches running
  * out of the slots there are, `1/2`. The rest of what the strip under the foot used to list —
- * parked processes, searches waiting, tasks, each remote host — is the line's tooltip: a
+ * paused engines, searches waiting, quick looks, each remote host — is the line's tooltip: a
  * search runs for days and "are both slots taken" is the question asked from every screen,
  * the others are what you ask next and only then.
  *
@@ -505,7 +506,7 @@ function SearchSlots() {
   const inUse = data.in_use ?? 0
   const slots = data.slots ?? 0
   // The warm processes, not the paused rows: a restart makes every paused search cold, and
-  // `parked, warm` is a claim about memory this machine is actually holding.
+  // `still in memory` is a claim about memory this machine is actually holding.
   const parked = (data.parked ?? []).length
   const paused = data.paused ?? 0
   const queued = data.queued ?? 0
@@ -518,9 +519,11 @@ function SearchSlots() {
   }
   const lines = [
     t`Correspondence searches: ${inUse} of ${slots} slots`,
-    ...(parked > 0 ? [t`parked, warm: ${parked}`] : []),
+    ...(parked > 0 ? [t`paused, still in memory: ${parked}`] : []),
     ...(queued > 0 ? [t`waiting: ${queued}`] : []),
-    ...(tasks > 0 ? [running > 0 ? t`tasks: ${running} of ${tasks} running` : t`tasks: ${tasks}`] : []),
+    ...(tasks > 0
+      ? [running > 0 ? t`quick looks: ${running} of ${tasks} running` : t`quick looks: ${tasks}`]
+      : []),
     ...remote.map((host) => `${host.host}: ${host.in_use ?? 0} / ${host.slots}`),
   ]
   return (
@@ -671,7 +674,7 @@ function SavedFilterRow({
         lit={lit}
         marker="dot"
         markerClass="bg-accent-teal"
-        trailing={count.data === undefined ? '' : count.data.total.toLocaleString()}
+        trailing={count.data === undefined ? '' : formatCount(count.data.total)}
         // The count gives its place to the forget button while the row is pointed at.
         trailingClass="group-hover/saved:invisible group-focus-within/saved:invisible"
       >
@@ -770,7 +773,7 @@ function PinnedCollections({
           lit={collection.id === current}
           marker="swatch"
           markerClass={collectionColorClasses(collection.color).fill}
-          trailing={collection.game_count.toLocaleString()}
+          trailing={formatCount(collection.game_count)}
         >
           {collection.name}
         </DotRow>
@@ -999,7 +1002,7 @@ function NavSections({ features }: { features: Features }) {
         entry(
           item,
           item.to === '/games' && total !== undefined
-            ? total.toLocaleString()
+            ? formatCount(total)
             : item.to === '/board' && liveActive
               ? t`on air`
               : undefined,

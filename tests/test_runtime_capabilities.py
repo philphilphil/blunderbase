@@ -146,10 +146,10 @@ def test_desktop_mints_a_key_that_opens_mcp_on_loopback(
     assert '"blunderbase"' in response.text
 
 
-def test_desktop_can_confirm_a_library_reset_without_a_password(desktop: TestClient) -> None:
+def test_desktop_can_confirm_a_reset_without_a_password(desktop: TestClient) -> None:
     unlock(desktop)
 
-    response = desktop.post("/games/delete-all", json={})
+    response = desktop.post("/library/synced-games/reset", json={})
 
     assert response.status_code == 200
     assert response.json()["games"] == 0
@@ -191,7 +191,7 @@ def test_demo_answers_every_read_to_a_stranger(demo: TestClient) -> None:
         ("PUT", "/notes/symbols", {"own": []}),
         ("PUT", "/settings", {}),
         ("PUT", "/settings/game-columns", {"order": ["date"], "hidden": []}),
-        ("POST", "/games/delete-all", {}),
+        ("POST", "/library/synced-games/reset", {}),
         ("POST", "/import/lichess", {"username": "somebody"}),
         ("DELETE", "/engines/1", None),
         ("PATCH", "/notes/1", {"text": "x"}),

@@ -47,6 +47,7 @@ import type {
   CorrespondenceSearchCreate,
   CorrespondenceSearchEngine,
   CorrespondenceSearchList,
+  CorrespondenceSearchOptions,
   CorrespondenceState,
   CorrespondenceStatus,
   DimensionList,
@@ -65,7 +66,6 @@ import type {
   GameFilters,
   GameList,
   GameSummary,
-  GamesDeleted,
   DeletedGameList,
   DeletionsForgotten,
   GamesRemoved,
@@ -75,6 +75,8 @@ import type {
   ImportJobList,
   ImportRequest,
   ImportStarted,
+  SyncedGames,
+  SyncedGamesReset,
   SyncSchedule,
   LineCreate,
   LichessConnection,
@@ -237,15 +239,6 @@ export const getGame = (id: number, query: GameDetailQuery = {}) =>
   http.get<GameDetail>(`/games/${id}`, { query: query as Record<string, QueryValue> })
 
 /**
- * Every game, and everything that only exists because of one: its analysis, its notes and
- * the sync history the next import would otherwise resume from. Accounts, engines and
- * notes about a position stay. Server mode checks its password again; desktop confirms
- * through its native, passwordless session.
- */
-export const deleteAllGames = (password?: string) =>
-  http.post<GamesDeleted>('/games/delete-all', { body: { password } })
-
-/**
  * The named games and everything that was only about them: their analysis, the notes
  * written against them and the variations kept off them. One id is a batch of one, so a
  * row's own delete and the selection footer's are the same call. The sync history stays —
@@ -280,6 +273,18 @@ export const getBackupEstimate = () => http.get<BackupEstimate>('/library/backup
 
 /** Create and verify the snapshot while the calling screen can show preparation progress. */
 export const prepareBackup = () => http.post<BackupPrepared>('/library/backup/prepare')
+
+/** How many games `resetSyncedGames` would take. */
+export const getSyncedGames = () => http.get<SyncedGames>('/library/synced-games')
+
+/**
+ * The owner's own games from Lichess, Chess.com and FICS, with what hangs off them and the
+ * sync history the next import would otherwise resume from. Every other game stays. Server
+ * mode checks its password again; desktop confirms through its native, passwordless
+ * session. A 409 `sync_running` while one of the three sites is being synced.
+ */
+export const resetSyncedGames = (password?: string) =>
+  http.post<SyncedGamesReset>('/library/synced-games/reset', { body: { password } })
 
 /**
  * The games an import is refusing to store again, newest deletion first.
@@ -887,6 +892,13 @@ export const createMcpKey = (body: McpKeyCreate) =>
 
 export const deleteMcpKey = (id: number) => http.delete<void>(`/mcp-keys/${id}`)
 
+/**
+ * The extension for the Claude app, with this server's address in it and no key. A POST, so
+ * that the backend can take the address from the browser's `Origin`.
+ */
+export const downloadClaudeExtension = () =>
+  requestDownload('/claude-extension', { body: {}, fallbackName: 'blunderbase.mcpb' })
+
 // --- streams --------------------------------------------------------------
 
 export const listStreams = () => http.get<StreamResponse[]>('/streams')
@@ -940,6 +952,14 @@ export const playLiveLine = (ucis: string[], stand: number) =>
   http.post<LiveState>('/live/line', { body: { ucis, stand } })
 /** Step along the board's line to `cursor` moves from its start. */
 export const stepLiveLine = (cursor: number) => http.post<LiveState>(`/live/cursor/${cursor}`)
+/** Stand after any move on the board, by its id in `LiveState.tree`. */
+export const goToLiveMove = (id: number) => http.post<LiveState>(`/live/moves/${id}`)
+/** Take a move away with everything after it, or with `after` only what follows it. */
+export const removeLiveMoves = (id: number, after: boolean) =>
+  http.delete<LiveState>(`/live/moves/${id}`, { query: { after } })
+/** Everything on the board as PGN, side lines included. */
+export const getLivePgn = async (): Promise<string> =>
+  (await requestDownload('/live/pgn')).blob.text()
 /** Set the board up from a pasted FEN or PGN; `422` says what is wrong with it. */
 export const setUpLive = (text: string) => http.post<LiveState>('/live/setup', { body: { text } })
 
@@ -1018,7 +1038,7 @@ export const expandCorrespondenceNode = (id: number, body: CorrespondenceExpand)
   http.post<CorrespondenceExpansion>(`/correspondence/nodes/${id}/expand`, { body })
 
 /**
- * A task on every stale position from this node down. 409
+ * A task on every position from this node down that is not deep enough. 409
  * `correspondence_refresh_too_large` when there are more than one press may queue, and the
  * message names how many were found.
  */
@@ -1078,3 +1098,7 @@ export const resumeAllCorrespondenceSearches = () =>
 /** Slots, what is in them, what is parked, and the engines the picker offers. */
 export const getCorrespondenceStatus = () =>
   http.get<CorrespondenceStatus>('/correspondence/status')
+
+/** The threads and hash a search on this engine may be given. 404 on an engine that is gone. */
+export const getCorrespondenceSearchOptions = (engineId: number) =>
+  http.get<CorrespondenceSearchOptions>(`/correspondence/engines/${engineId}/search-options`)

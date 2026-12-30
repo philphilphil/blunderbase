@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { destsFor, parseMoveText, positionOf, uciFor } from './moves'
+import { countMoves, destsFor, parseMoveText, positionOf, uciFor } from './moves'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 /** White to move with a pawn on b7 and nothing in its way. */
@@ -24,6 +24,15 @@ describe('reading a board move', () => {
     expect(uciFor('not a fen', 'e2', 'e4')).toBeNull()
     expect(positionOf('not a fen')).toBeNull()
     expect(destsFor('not a fen').size).toBe(0)
+  })
+})
+
+describe('counting the legal moves', () => {
+  it('counts castling once and a promotion as the four moves it is', () => {
+    expect(countMoves(START)).toBe(20)
+    expect(countMoves('4k3/8/8/8/8/8/8/4K2R w K - 0 1')).toBe(15)
+    expect(countMoves(PROMOTING)).toBe(9)
+    expect(countMoves('not a fen')).toBe(0)
   })
 })
 

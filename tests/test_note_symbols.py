@@ -639,6 +639,10 @@ def test_a_row_says_whether_its_ply_is_another_move(session: Session, game: Game
     assert {row["id"]: row["stray"] for row in rows} == expected
     payloads = notes.note_payloads(session, notes.search_notes(session))
     assert {row["id"]: row["stray"] for row in payloads} == expected
+    # Nor does it name the move the game has at that ply, which the note is not about.
+    moves = {row["id"]: row["move"] for row in payloads}
+    assert moves[gone.id] is None
+    assert moves[placed[0].id]["label"] == "2... Nc6"
 
 
 def test_a_note_with_nothing_left_to_show_is_not_listed_or_counted(session: Session) -> None:

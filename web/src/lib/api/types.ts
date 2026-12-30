@@ -58,6 +58,8 @@ export interface ErrorBody {
   error: string
   detail: string
   fields?: { field: string; message: string }[]
+  /** On a search that could not be opened: the engine that was asked for one. */
+  engine_id?: number | null
 }
 
 // --- auth -----------------------------------------------------------------
@@ -215,17 +217,11 @@ export interface AppSettings {
   /**
    * The bounded half of the mode. A *task* is one `AnalysisRun` over one node's position,
    * so these two are its budget in the sense `analysis_nodes` is a pass's: read when the task
-   * is queued and copied onto its run. The line count doubles as how wide an expansion can
-   * be, because the children come from those lines.
+   * is queued and copied onto its run. The line count doubles as how wide an expansion is
+   * that names no width, because the children come from those lines.
    */
   correspondence_task_nodes?: number | null
   correspondence_task_multipv?: number | null
-  /**
-   * Below this depth a stored verdict is marked stale on the tree, whatever engine wrote
-   * it — the other half of stale being an engine that has since been upgraded, which is a
-   * comparison and needs no setting.
-   */
-  correspondence_stale_depth?: number | null
 }
 
 /**
@@ -384,12 +380,17 @@ export interface GameCardList extends GameList {
   games: GameCard[]
 }
 
+/** `GET /library/synced-games` — how many games a reset would take. */
+export interface SyncedGames {
+  games: number
+}
+
 /**
- * `POST /games/delete-all` — what the wipe took. `import_jobs` is the surprising one and
- * is reported for that reason: the sync history goes with the games, which is what makes
- * the next sync of a source a fresh one.
+ * `POST /library/synced-games/reset` — what the reset took. `import_jobs` is the surprising
+ * one and is reported for that reason: the sync history goes with the games, which is what
+ * makes the next sync of a source a fresh one.
  */
-export interface GamesDeleted {
+export interface SyncedGamesReset {
   games: number
   runs: number
   notes: number
@@ -398,7 +399,7 @@ export interface GamesDeleted {
 
 /**
  * `POST /games/delete` — what one delete of a selection took. No `import_jobs`, unlike a
- * wipe: the sync history survives, so the next sync does not fetch the deleted games back.
+ * reset: the sync history survives, so the next sync does not fetch the deleted games back.
  */
 export interface GamesRemoved {
   games: number
@@ -787,7 +788,7 @@ export interface CollectionSummary extends Extra {
   losses: number
   points: number
   avg_opponent_rating: number | null
-  blunders_per_game: number | null
+  blunders_per_100_moves: number | null
   first_played_at: string | null
   last_played_at: string | null
 }
@@ -1447,14 +1448,14 @@ export interface LichessConnectStarted extends Extra {
 /**
  * One move of a repertoire, and everything played after it.
  *
- * `rank` orders siblings and `0` is the main move — the reply the owner intends to play,
- * not merely the first one they entered — so the tree renders in movetext order without
- * the client deciding what is main. `comment` is `""` rather than null when unset, so a
- * textarea can be bound to it directly.
+ * `rank` orders the moves of a position and `0` is the main move — the reply the owner
+ * intends to play, not merely the first one they entered — so the tree renders in movetext
+ * order without the client deciding what is main. `comment` is `""` rather than null when
+ * unset, so a textarea can be bound to it directly.
  *
- * `epd` is the position *after* the move. Nothing on this page reads it yet; it is on the
- * wire because deviation comparison (#5) is a lookup by position rather than by path, and
- * a repertoire that stores only the move order cannot answer a transposition.
+ * `epd` is the position *after* the move, which is what a line is looked up by: two move
+ * orders into one position are two nodes with one `epd`, and share what follows
+ * (`routes/repertoire/tree.ts`).
  */
 export interface RepertoireNode extends Extra {
   id: number
@@ -2005,6 +2006,20 @@ export interface LiveSquare {
   color: string
 }
 
+/** One move on the board, main line or side line. */
+export interface LiveTreeMove {
+  id: number
+  /**
+   * The move it was played after, or null at the start. Of several with the same one, the
+   * first leads the line on and the others are side lines.
+   */
+  parent: number | null
+  uci: string
+  san: string
+  /** Part of the game or the main line the board was set up with, so not to be removed. */
+  given: boolean
+}
+
 export interface LiveState extends Extra {
   position_index?: number
   position_count?: number
@@ -2015,13 +2030,19 @@ export interface LiveState extends Extra {
   fen?: string | null
   turn?: string | null
   /**
-   * The board's one line: where it starts, every move of it in SAN — the ones ahead of the
-   * board included, so stepping forward has somewhere to go — and how many the board has
+   * The line the board is in: where it starts, every move of it in SAN — the ones ahead of
+   * the board included, so stepping forward has somewhere to go — and how many the board has
    * played. Optional because a payload from before the Board carried none of it.
    */
   root_fen?: string | null
   line_moves?: { uci: string; san: string }[]
   line_cursor?: number
+  /** That line as far as the board, as it is written down: `1. e4 e6 2. d4`. */
+  movetext?: string
+  /** Every line on the board, a move always after the one it follows. */
+  tree?: LiveTreeMove[]
+  /** The move of `tree` the board stands after, or null at the start. */
+  at?: number | null
   moves: string[]
   last_move?: string | null
   arrows: LiveArrow[]
@@ -2066,7 +2087,10 @@ export interface RunnerEngine extends Extra {
 export interface RunnerResponse extends Extra {
   id: number
   name: string
+  /** Jobs and boards at once, as in force: lower than the app's number if the runner limits itself. */
   slots: number
+  /** The number set in the app; the same as `slots` unless the runner's own limit is lower. */
+  slots_configured?: number
   version?: string | null
   connected: boolean
   /**
@@ -2321,9 +2345,9 @@ export interface CorrespondenceEval extends Extra {
   history?: { depth?: number | null; nodes?: number | null; cp?: number | null; mate?: number | null; best?: string | null }[]
   tablebase?: { wdl?: number | null; dtz?: number | null; source?: string | null } | null
   /**
-   * This verdict is one to ask again: shallower than `correspondence_stale_depth`, or
-   * written by a build of the engine that is no longer installed. Per verdict rather than
-   * per node, so a pane can mark one engine's number old while another's is current.
+   * This verdict was written by a build of the engine that is no longer installed. Per
+   * verdict rather than per node, so a pane can mark one engine's number old while
+   * another's is current.
    */
   stale?: boolean
   updated_at?: string | null
@@ -2357,6 +2381,13 @@ export interface CorrespondenceSearch extends Extra {
   id: number
   node_id: number
   game_id?: number | null
+  /** The move into the position, null on the game's first one. In the list of searches only. */
+  san?: string | null
+  /**
+   * Whose move it is there: the snapshot's numbers are from this side's point of view. In the
+   * list of searches only; on a tree node the node says it.
+   */
+  turn?: Color
   engine_id?: number | null
   engine_name?: string | null
   kind: CorrespondenceSearchKind
@@ -2375,6 +2406,9 @@ export interface CorrespondenceSearch extends Extra {
   limit_nodes?: number | null
   limit_seconds?: number | null
   root_moves?: string[] | null
+  /** This search's own `Threads` and `Hash`; null is the engine's. */
+  threads?: number | null
+  hash_mb?: number | null
   created_at?: string | null
   started_at?: string | null
   paused_at?: string | null
@@ -2414,6 +2448,29 @@ export interface CorrespondenceSearchCreate {
   limit_seconds?: number | null
   /** UCI `searchmoves`, legal in the node's position; null searches everything. */
   root_moves?: string[] | null
+  /** For this search only; null is the engine's own, and a runner's engine takes no other. */
+  threads?: number | null
+  hash_mb?: number | null
+}
+
+/** One engine option a search may set for itself. */
+export interface CorrespondenceSearchOption {
+  /** The engine's own value. */
+  own?: number | null
+  /** What the last search on this engine was given; null where it took the engine's own. */
+  last?: number | null
+  /** The bounds the binary declares. */
+  min?: number | null
+  max?: number | null
+}
+
+/** What a search on one engine may set: null for an option that engine does not have. */
+export interface CorrespondenceSearchOptions extends Extra {
+  engine_id: number
+  /** This machine's CPU count. */
+  cores?: number | null
+  threads?: CorrespondenceSearchOption | null
+  hash_mb?: CorrespondenceSearchOption | null
 }
 
 /**
@@ -2432,15 +2489,20 @@ export interface CorrespondenceExpand {
   engine_id?: number | null
 }
 
-/** Which engine a refresh queues its tasks on; null is the analysis role's engine. */
+/** What a refresh asks again, for how long, and which engine it asks. */
 export interface CorrespondenceRefresh {
+  /** Null is the analysis role's engine. */
   engine_id?: number | null
+  /** Every position that has not reached this depth gets a task; the server's default is 30. */
+  below_depth?: number
+  /** How long each task may take; null is the deployment's `correspondence_task_nodes`. */
+  seconds?: number | null
 }
 
 /**
- * What an expansion or a refresh did. `stale` is a refresh's own number — how many stale
- * positions were found under the node — and null from an expansion, which was not looking
- * for any; `queued` and it differ when some of them already had an engine on them.
+ * What an expansion or a refresh did. `stale` is a refresh's own number — how many
+ * positions under the node were below its depth — and null from an expansion, which was not
+ * looking for any.
  */
 export interface CorrespondenceExpansion {
   game_id: number
@@ -2456,6 +2518,7 @@ export interface CorrespondenceParked extends Extra {
   node_id: number
   engine_id?: number | null
   engine_name?: string | null
+  /** The search's own `Hash` in MB, else its engine's. */
   hash_mb?: number | null
 }
 
@@ -2586,9 +2649,9 @@ export interface CorrespondenceTreeNode extends CorrespondenceNode {
   /** Two engines more than 50 cp apart on this position. */
   disagree: boolean
   /**
-   * The verdict this node *shows* — the pinned engine's, else the deepest — is too shallow
-   * or from an engine version that has since been upgraded. False when nothing has
-   * evaluated the node: there is no number to be old.
+   * The verdict this node *shows* — the pinned engine's, else the deepest — is from an
+   * engine version that has since been upgraded. False when nothing has evaluated the node:
+   * there is no number to be old.
    */
   stale?: boolean
   /** The task waiting on, or running over, this position: the queue mark and the spinner. */

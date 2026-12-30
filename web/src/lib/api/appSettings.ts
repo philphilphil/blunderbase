@@ -34,7 +34,6 @@ export const SETTING_DEFAULTS = {
   correspondence_multipv: 3,
   correspondence_task_nodes: 40_000_000,
   correspondence_task_multipv: 3,
-  correspondence_stale_depth: 30,
 } as const
 
 /** The switches of Settings › General › Features, each 0 or 1 and off by default. */
@@ -88,7 +87,7 @@ export function completeUpdate(settings: AppSettings): AppSettingsUpdate {
     // Whether new games arrive with the engine hidden: the Analysis settings page edits it, and
     // every other form has to carry it or its next save would switch it off.
     hide_engine_new_games: settings.hide_engine_new_games ?? null,
-    // Correspondence mode's five, and the machine's cap. A settings form that left them out would switch the
+    // Correspondence mode's four, and the machine's cap. A settings form that left them out would switch the
     // mode off on its next save — the PUT is a replace, and an absent key is a cleared one.
     correspondence_enabled: settings.correspondence_enabled ?? null,
     // The other switches of Settings › General › Features, for the same reason.
@@ -100,6 +99,5 @@ export function completeUpdate(settings: AppSettings): AppSettingsUpdate {
     analysis_concurrency: settings.analysis_concurrency ?? null,
     correspondence_task_nodes: settings.correspondence_task_nodes ?? null,
     correspondence_task_multipv: settings.correspondence_task_multipv ?? null,
-    correspondence_stale_depth: settings.correspondence_stale_depth ?? null,
   }
 }

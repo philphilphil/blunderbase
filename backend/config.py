@@ -122,7 +122,7 @@ class Settings(BaseSettings):
 
     # How this deployment is reached from outside, used to write the `runner.yaml` snippet
     # the create-runner flow hands over and the absolute addresses in a note's link preview.
-    # Empty falls back to the requesting origin.
+    # Empty falls back to the address the owner's browser uses.
     public_url: str = ""
 
     host: str = "127.0.0.1"

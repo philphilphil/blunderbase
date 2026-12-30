@@ -2,8 +2,8 @@ import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 
+import { formatCount, formatDecimal } from '@/lib/i18n/number'
 import { cn } from '@/lib/utils'
-import { formatCount } from '@/routes/games/format'
 import type { AnalysisCoverage } from '@/lib/api/types'
 
 /**
@@ -112,7 +112,7 @@ export function CoverageSplit({ coverage }: { coverage: AnalysisCoverage }) {
                 {formatCount(row.count)}
               </span>
               <span className="font-mono text-label tabular text-dim-2">
-                {`${share(row.count, total).toFixed(1)}%`}
+                {`${formatDecimal(share(row.count, total))}%`}
               </span>
             </dd>
             <span className="text-meta leading-[1.45] text-dim-2">{row.hint}</span>

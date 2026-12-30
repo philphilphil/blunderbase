@@ -62,6 +62,7 @@ import {
   type EvalGraphMarks,
   type EvalGraphStyle,
 } from '@/lib/ui/evalGraphPrefs'
+import { useDialog } from '@/lib/ui/useDialog'
 import { cn } from '@/lib/utils'
 
 /**
@@ -151,17 +152,10 @@ export function BoardSettingsButton({
   size?: 'icon-sm' | 'icon-xs' | 'xs'
   chevron?: boolean
 }) {
-  const { t, i18n } = useLingui()
+  const { t } = useLingui()
   const [open, setOpen] = useState(false)
   // The page survives closing the dialog, so reopening it lands where the reader left off.
   const [page, setPage] = useState<SettingsPage>('board')
-
-  useEffect(() => {
-    if (!open) return
-    const key = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false)
-    document.addEventListener('keydown', key)
-    return () => document.removeEventListener('keydown', key)
-  }, [open])
 
   return (
     <>
@@ -182,67 +176,86 @@ export function BoardSettingsButton({
       </Button>
 
       {open ? (
-        <div
-          className="bb-fade-in fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-void/75 px-6 py-[8vh]"
-          onMouseDown={(event) => event.target === event.currentTarget && setOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="board-settings-title"
-            className="bb-card bb-rise-in flex w-full max-w-2xl flex-col shadow-[0_1rem_3rem_var(--bb-shadow)]"
-          >
-            <header className="flex items-start gap-3 border-b border-hairline px-4 py-3.5">
-              <div className="flex flex-1 flex-col gap-1">
-                <h2 id="board-settings-title" className="text-heading font-semibold text-ink">
-                  <Trans>Board settings</Trans>
-                </h2>
-                <p className="text-label text-dim">
-                  <Trans>This browser only.</Trans>
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={t`Close`}
-                onClick={() => setOpen(false)}
-              >
-                <X aria-hidden />
-              </Button>
-            </header>
-
-            {/* The pages down the side, the chosen one beside them. A fixed height from `sm`
-                up, so stepping between pages never resizes the dialog under the pointer. */}
-            <div className="flex min-h-0 flex-col sm:h-[min(36rem,76vh)] sm:flex-row">
-              <SideTabList label={t`Board settings`} className="sm:w-40">
-                {PAGES.map((entry) => (
-                  <SideTab
-                    key={entry.value}
-                    id={`board-settings-tab-${entry.value}`}
-                    controls="board-settings-page"
-                    selected={page === entry.value}
-                    onSelect={() => setPage(entry.value)}
-                  >
-                    {i18n._(entry.label)}
-                  </SideTab>
-                ))}
-              </SideTabList>
-              <div
-                role="tabpanel"
-                id="board-settings-page"
-                aria-labelledby={`board-settings-tab-${page}`}
-                className="min-w-0 flex-1 overflow-y-auto bg-surface"
-              >
-                {page === 'board' ? <BoardPage /> : null}
-                {page === 'graph' ? <GraphPage /> : null}
-                {page === 'preview' ? <LinePreviewFields /> : null}
-              </div>
-            </div>
-          </div>
-        </div>
+        <BoardSettingsDialog page={page} onPage={setPage} onClose={() => setOpen(false)} />
       ) : null}
     </>
+  )
+}
+
+function BoardSettingsDialog({
+  page,
+  onPage,
+  onClose,
+}: {
+  page: SettingsPage
+  onPage: (page: SettingsPage) => void
+  onClose: () => void
+}) {
+  const { t, i18n } = useLingui()
+  const dialog = useDialog(onClose)
+
+  return (
+    <div
+      className="bb-fade-in fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-void/75 px-6 py-[8vh]"
+      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    >
+      <div
+        ref={dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="board-settings-title"
+        tabIndex={-1}
+        className="bb-card bb-rise-in flex w-full max-w-2xl flex-col shadow-[0_1rem_3rem_var(--bb-shadow)] outline-none"
+      >
+        <header className="flex items-start gap-3 border-b border-hairline px-4 py-3.5">
+          <div className="flex flex-1 flex-col gap-1">
+            <h2 id="board-settings-title" className="text-heading font-semibold text-ink">
+              <Trans>Board settings</Trans>
+            </h2>
+            <p className="text-label text-dim">
+              <Trans>This browser only.</Trans>
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t`Close`}
+            onClick={onClose}
+          >
+            <X aria-hidden />
+          </Button>
+        </header>
+
+        {/* The pages down the side, the chosen one beside them. A fixed height from `sm`
+            up, so stepping between pages never resizes the dialog under the pointer. */}
+        <div className="flex min-h-0 flex-col sm:h-[min(36rem,76vh)] sm:flex-row">
+          <SideTabList label={t`Board settings`} className="sm:w-40">
+            {PAGES.map((entry) => (
+              <SideTab
+                key={entry.value}
+                id={`board-settings-tab-${entry.value}`}
+                controls="board-settings-page"
+                selected={page === entry.value}
+                onSelect={() => onPage(entry.value)}
+              >
+                {i18n._(entry.label)}
+              </SideTab>
+            ))}
+          </SideTabList>
+          <div
+            role="tabpanel"
+            id="board-settings-page"
+            aria-labelledby={`board-settings-tab-${page}`}
+            className="min-w-0 flex-1 overflow-y-auto bg-surface"
+          >
+            {page === 'board' ? <BoardPage /> : null}
+            {page === 'graph' ? <GraphPage /> : null}
+            {page === 'preview' ? <LinePreviewFields /> : null}
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }
 

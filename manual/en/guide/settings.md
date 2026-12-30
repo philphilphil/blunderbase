@@ -23,7 +23,7 @@ puts the month first even on a German computer. If that is wrong for you, pick a
 ![The four features, each with its switch](../assets/shots/settings-features.webp)
 
 1. **Correspondence**: for [games you are still playing](correspondence.md), with days for each move.
-2. **AI assistant**: lets [an assistant you already use](coach.md), such as Claude, read your games and
+2. **AI assistant**: lets [an assistant you already use](assistant.md), such as Claude, read your games and
    show things on the [Board](board.md#with-the-ai-assistant).
 3. **Repertoire**: [the openings you mean to play](repertoire.md), as White and as Black.
 4. **Note sharing**: adds a link icon to [your notes](notes.md#share-a-note). Opening the link takes your
@@ -80,24 +80,25 @@ There while [Correspondence](correspondence.md) is switched on under [Features](
 
 - **Lines per search**: how many lines a [search](correspondence.md#search-a-position) keeps, unless you
   say otherwise when you start it.
-- **Nodes per task**: how long a [task](correspondence.md#tasks-and-expansion) takes. The default of 40
-  million is a minute or two.
-- **Lines per task**: also the most moves **Expand…** can add to a position in one go.
-- **Stale below depth**: a result shallower than this is marked `⟳` in the tree.
+- **Nodes per quick look**: how long a [quick look](correspondence.md#quick-looks-and-expansion) takes. The
+  default of 40 million is a minute or two for Stockfish and far longer for Leela.
+- **Lines per quick look**: also how many moves **Expand…** adds to a position, unless you type another
+  number there.
 
-You choose the engine each time you start a search or a task, not here.
+You choose the engine each time you start a search or a quick look, not here.
 
 ## AI / MCP
 
 The keys and commands that connect your assistant, there while **AI assistant** is switched on under
-[Features](#features). [Your AI assistant](coach.md) goes through it.
+[Features](#features). [Your AI assistant](assistant.md) goes through it.
 
 ## Set where you use it
 
 ### Hide the engine
 
-**Hide engine** at the top right, or `⇧E` anywhere, hides every evaluation in all your games until you
-switch it back, in this browser. You can still ask for an analysis. To hide only games that are new, see
+**Hide engine** at the top right (in a narrow window only a switch with an eye), or `⇧E` anywhere, hides
+every evaluation in all your games until you switch it back, in this browser. You can still ask for an
+analysis. To hide only games that are new, see
 [Hide the engine on new games](#hide-the-engine-on-new-games).
 
 ### Set up the board
@@ -177,7 +178,7 @@ enough.
 | `N` | Write a note about this position |
 | `⇧N` | Write a note about the whole game |
 | `1` – `6` | Mark the move `!`, `!!`, `!?`, `?!`, `?` or `??`, or take the mark off |
-| `A` | Analyse — ask for a deeper look |
+| `A` | Analyse game: ask for a deeper look |
 | `P` | Practise from this position against the computer, or stop |
 | `R` | Retry your mistakes in this game, or stop |
 | `C` | Copy the PGN |
@@ -206,6 +207,7 @@ stored game behind them.
 | `E` | The live engine on this position |
 | `Space` | Play the engine's move onto the board |
 | `S` | Board settings |
+| `C` | Copy the PGN |
 
 ### Walking a line in the explorer and the repertoire
 

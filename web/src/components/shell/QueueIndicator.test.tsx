@@ -158,8 +158,12 @@ describe('QueueIndicator', () => {
     expect(button).toHaveAccessibleName('Clear the analysis queue')
     expect(button).toHaveTextContent('Clear')
 
+    // Only its icon in a narrow window, but never while it is asking.
+    expect(button).toHaveClass('max-xl:icon-only')
+
     await userEvent.click(button)
     expect(button).toHaveTextContent('Clear 825?')
+    expect(button).not.toHaveClass('max-xl:icon-only')
     expect(calls.filter((call) => call.startsWith('POST'))).toHaveLength(0)
 
     await userEvent.click(button)

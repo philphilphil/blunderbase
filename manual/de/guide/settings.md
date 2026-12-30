@@ -24,7 +24,7 @@ dir das nicht, wähl ein Format aus der Liste.
 ![Die vier Funktionen, jede mit ihrem Schalter](../assets/shots/settings-features.webp)
 
 1. **Fernschach**: für [Partien, die noch laufen](correspondence.md), mit Tagen für jeden Zug.
-2. **KI-Assistent**: Ein [Assistent, den du schon benutzt](coach.md), etwa Claude, kann deine Partien
+2. **KI-Assistent**: Ein [Assistent, den du schon benutzt](assistant.md), etwa Claude, kann deine Partien
    lesen und dir etwas auf dem [Brett](board.md#with-the-ai-assistant) zeigen.
 3. **Repertoire**: [die Eröffnungen, die du spielen willst](repertoire.md), mit Weiß und mit Schwarz.
 4. **Notizen teilen**: gibt [deinen Notizen](notes.md#share-a-note) ein Link-Symbol. Zum Öffnen des Links
@@ -80,29 +80,28 @@ Eine neue Wertung gilt für Partien, die ab jetzt analysiert werden; **Fehlende 
 
 Nur da, solange [Fernschach](correspondence.md) unter [Funktionen](#features) eingeschaltet ist.
 
-- **Linien pro Suche**: wie viele Varianten eine [Suche](correspondence.md#search-a-position) behält,
-  wenn du beim Start nichts anderes sagst.
-- **Knoten pro Aufgabe**: wie lange eine [Aufgabe](correspondence.md#tasks-and-expansion) dauert. Die
-  voreingestellten 40 Millionen sind ein bis zwei Minuten.
-- **Linien pro Aufgabe**: zugleich die Höchstzahl an Zügen, die **Erweitern …** einer Stellung auf
-  einmal hinzufügt.
-- **Veraltet unter Tiefe**: Ein flacheres Ergebnis bekommt im Baum ein `⟳`.
+- **Varianten pro Suche**: wie viele eine [Suche](correspondence.md#search-a-position) behält, wenn du beim
+  Start nichts anderes sagst.
+- **Knoten pro Kurzanalyse**: wie lange eine [Kurzanalyse](correspondence.md#quick-looks-and-expansion)
+  dauert. Die voreingestellten 40 Millionen sind für Stockfish ein bis zwei Minuten, für Leela weit mehr.
+- **Varianten pro Kurzanalyse**: zugleich, wie viele Züge **Erweitern …** einer Stellung hinzufügt, wenn
+  du dort keine andere Zahl eingibst.
 
-Die Engine wählst du nicht hier, sondern jedes Mal, wenn du eine Suche oder Aufgabe startest.
+Die Engine wählst du nicht hier, sondern jedes Mal, wenn du eine Suche oder Kurzanalyse startest.
 
 ## KI / MCP { #ai-mcp }
 
 Die Schlüssel und Befehle, mit denen du deinen Assistenten verbindest. Die Seite ist da, solange
-**KI-Assistent** unter [Funktionen](#features) eingeschaltet ist; [Dein KI-Assistent](coach.md) führt
+**KI-Assistent** unter [Funktionen](#features) eingeschaltet ist; [Dein KI-Assistent](assistant.md) führt
 dich hindurch.
 
 ## Einstellen, wo du es brauchst { #set-where-you-use-it }
 
 ### Die Engine ausblenden { #hide-the-engine }
 
-**Engine ausblenden** oben rechts oder `⇧E` versteckt alle Bewertungen in all deinen Partien, bis du sie
-wieder einschaltest, und zwar in diesem Browser. Eine Analyse anfordern kannst du trotzdem. Sollen nur
-neue Partien stumm ankommen, geht das unter
+**Engine ausblenden** oben rechts (in einem schmalen Fenster nur ein Schalter mit einem Auge) oder `⇧E`
+versteckt alle Bewertungen in all deinen Partien, bis du sie wieder einschaltest, und zwar in diesem
+Browser. Eine Analyse anfordern kannst du trotzdem. Sollen nur neue Partien stumm ankommen, geht das unter
 [Die Engine bei neuen Partien ausblenden](#hide-the-engine-on-new-games).
 
 ### Das Brett einstellen { #set-up-the-board }
@@ -183,7 +182,7 @@ Buchstaben genügen.
 | `N` | Eine Notiz zu dieser Stellung schreiben |
 | `⇧N` | Eine Notiz zur ganzen Partie schreiben |
 | `1` – `6` | Den Zug mit `!`, `!!`, `!?`, `?!`, `?` oder `??` bewerten oder die Bewertung wegnehmen |
-| `A` | Analysieren – genauer hinsehen lassen |
+| `A` | Partie analysieren: genauer hinsehen lassen |
 | `P` | Diese Stellung gegen den Computer ausspielen, oder aufhören |
 | `R` | Deine Fehler in dieser Partie verbessern, oder aufhören |
 | `C` | PGN kopieren |
@@ -212,6 +211,7 @@ gespeicherte Partie dahinter Sinn ergeben.
 | `E` | Die Engine auf dieser Stellung rechnen lassen |
 | `Leertaste` | Den Zug der Engine aufs Brett spielen |
 | `S` | Bretteinstellungen |
+| `C` | PGN kopieren |
 
 ### Im Explorer und im Repertoire eine Variante entlanggehen { #walking-a-line-in-the-explorer-and-the-repertoire }
 

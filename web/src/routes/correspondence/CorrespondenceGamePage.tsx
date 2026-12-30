@@ -24,6 +24,7 @@
  * whole — the tree, the move list and the deadlines are one document, so there is nothing
  * to patch in place and nothing that can be half-updated.
  */
+import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   ChevronsLeft,
@@ -32,6 +33,7 @@ import {
   ChevronRight,
   Download,
   FlipVertical2,
+  Scissors,
   Trash2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -72,6 +74,7 @@ import type { CorrespondenceTreeNode, Result } from '@/lib/api/types'
 import { useLinePreview, type HoveredLine } from '@/lib/board/useLinePreview'
 import { useLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
 import { whiteWinPercent } from '@/lib/chess/evaluation'
+import { useNotation } from '@/lib/chess/notationPrefs'
 import { toast } from '@/lib/toast'
 import { useIsMobile } from '@/lib/ui/media'
 import { isTyping } from '@/lib/ui/shortcuts'
@@ -90,7 +93,7 @@ import { TaskDialog } from './components/TaskDialog'
 import { TreePane } from './components/TreePane'
 import { neighbours, opponentOf } from './format'
 import { destsFor, uciFor } from './moves'
-import { countPruned, prunableNodes } from './searches'
+import { countPruned, prunableNodes, searchRefusal } from './searches'
 import {
   countEvaluated,
   countNodes,
@@ -123,7 +126,7 @@ function PaneTitle({
   end?: ReactNode
 }) {
   return (
-    <div className="flex h-[2.1875rem] flex-none items-center gap-2 border-b border-line bg-panel px-2.5 text-label">
+    <div className="@container flex h-[2.1875rem] flex-none items-center gap-2 border-b border-line bg-panel px-2.5 text-label">
       {/* Only the detail gives way on a narrow column: it is a count the pane itself shows,
           while the title names the pane and the actions at the end are the only way to them. */}
       <strong className="flex-none font-semibold text-ink">{title}</strong>
@@ -147,6 +150,7 @@ export function CorrespondenceGamePage() {
 
 function CorrespondenceGameView() {
   const { t } = useLingui()
+  const notate = useNotation()
   const params = useParams<{ id: string }>()
   const gameId = Number(params.id)
   const detail = useCorrespondenceGame(Number.isFinite(gameId) ? gameId : null)
@@ -188,6 +192,8 @@ function CorrespondenceGameView() {
   const resumeSearch = useResumeCorrespondenceSearch()
   const stopSearch = useStopCorrespondenceSearch()
   const cancelTask = useCancelCorrespondenceTask()
+  const queuedWords = (count: number) =>
+    t`${plural(count, { one: '# position queued for an engine.', other: '# positions queued for an engine.' })}`
   // The counts are worth saying out loud: an expansion over moves that were already in the
   // tree makes nothing and still queues the engines, and a page that stayed silent would
   // read as a button that did nothing. The tree itself arrives on `correspondence.updated`.
@@ -196,13 +202,13 @@ function CorrespondenceGameView() {
       setDialog(null)
       toast.success(
         answer.created > 0 && answer.queued > 0
-          ? t`${answer.created} positions added, ${answer.queued} queued for an engine.`
+          ? t`${plural(answer.created, { one: '# position added', other: '# positions added' })}, ${answer.queued} queued for an engine.`
           : answer.created > 0
-            ? t`${answer.created} positions added.`
+            ? t`${plural(answer.created, { one: '# position added.', other: '# positions added.' })}`
             : answer.queued > 0
               ? // The fresh-branch case: nothing could be made yet, and one task carries
                 // the whole expansion until it answers.
-                t`${answer.queued} positions queued for an engine.`
+                queuedWords(answer.queued)
               : t`Those moves were already in the tree.`,
       )
     },
@@ -212,8 +218,8 @@ function CorrespondenceGameView() {
       setDialog(null)
       toast.success(
         answer.queued > 0
-          ? t`${answer.queued} stale positions queued for an engine.`
-          : t`Nothing under there is stale.`,
+          ? queuedWords(answer.queued)
+          : t`There is nothing to search again there.`,
       )
     },
   })
@@ -421,7 +427,17 @@ function CorrespondenceGameView() {
   const boardColumn = (
     <div className="flex min-h-0 flex-col bg-surface">
       <div className="flex min-h-0 flex-1 items-center justify-center p-3">
-        <div className="flex w-full max-w-[34rem] gap-2">
+        {/* The height left to the board is the column's less the 10rem the notes keep and
+            2.4375rem: what stands around the board (the padding, the transport), less the
+            eval bar and its gap, which are in this row's width and not in its height. */}
+        <div
+          className={cn(
+            'flex gap-2',
+            mobile
+              ? 'w-full max-w-[34rem]'
+              : 'w-[min(100%,34rem,max(12rem,100cqh-12.4375rem))]',
+          )}
+        >
           <EvalBar win={win} score={boardScore} orientation={orientation} />
           <Board
             className="min-w-0 flex-1"
@@ -481,7 +497,7 @@ function CorrespondenceGameView() {
           <FlipVertical2 aria-hidden />
         </Button>
         <span className="ml-2 font-mono text-meta text-dim">
-          {preview.caption ?? (node.uci ? `${node.san} · ${t`ply ${node.ply}`}` : t`start`)}
+          {preview.caption ?? (node.uci ? `${notate(node.san ?? node.uci)} · ${t`ply ${node.ply}`}` : t`start`)}
         </span>
         {/* The board's own verdict on the position, where the caption is: a mate or a draw
             by rule is a fact about the node, and the notes pane below is about the owner's
@@ -530,6 +546,8 @@ function CorrespondenceGameView() {
             >
               <Trans>Expand…</Trans>
             </Button>
+            {/* The one that gives up its words in a narrow column: beside "Erweitern …" the
+                German ones pushed the export out of the strip at 1280. */}
             <Button
               type="button"
               variant="secondary"
@@ -544,7 +562,10 @@ function CorrespondenceGameView() {
               }
               onClick={() => setDialog('prune')}
             >
-              <Trans>Prune weak…</Trans>
+              <Scissors aria-hidden />
+              <span className="@max-[20rem]:sr-only">
+                <Trans>Prune weak…</Trans>
+              </span>
             </Button>
             <Button
               type="button"
@@ -588,7 +609,7 @@ function CorrespondenceGameView() {
     <div data-shot="correspondence-search" className="flex min-h-0 flex-col bg-surface">
       <PaneTitle
         title={<Trans>Engines</Trans>}
-        detail={node.san ? `· ${node.san}` : undefined}
+        detail={node.san ? `· ${notate(node.san)}` : undefined}
         end={
           <Button
             type="button"
@@ -608,6 +629,7 @@ function CorrespondenceGameView() {
       />
       <EnginesPane
         node={node}
+        status={status.data}
         previewLine={preview.line}
         onHover={setHover}
         onPause={(id) => pauseSearch.mutate(id)}
@@ -738,15 +760,17 @@ function CorrespondenceGameView() {
         </div>
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.15fr)_minmax(18rem,0.95fr)] bg-void">
-          {/* The board keeps its square and the notes take what is left under it, never
-              less than a heading and a few lines: on a short window the board gives way,
-              not the writing.
+          {/* The board is as big as the column is wide and the notes take what is left under
+              it, never less than a heading and a few lines: on a short window the board gives
+              way, not the writing. It is measured against the column's own height (`cqh`), and
+              under about 640 px, where it would be too small to play on, the column scrolls
+              instead.
 
               The three minimums fit the 1200 px a 1440 window leaves beside the rail. They
               had added up to more than that, so the engine column was cut off at the right
               and the tree's move column squeezed to nothing; now the tree takes what is
               left and scrolls sideways inside its own pane when that is too little. */}
-          <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_minmax(12rem,0.8fr)] border-r border-edge-strong">
+          <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[max-content_minmax(10rem,1fr)] overflow-x-hidden overflow-y-auto border-r border-edge-strong [container-type:size]">
             {boardColumn}
             {notesColumn}
           </div>
@@ -782,7 +806,7 @@ function CorrespondenceGameView() {
             settings.data?.correspondence_multipv ?? SETTING_DEFAULTS.correspondence_multipv
           }
           pending={startSearch.isPending}
-          error={startSearch.error?.message ?? null}
+          error={searchRefusal(startSearch.error)}
           onStart={(body) => startSearch.mutate(body)}
           onClose={() => setDialog(null)}
         />
@@ -793,15 +817,14 @@ function CorrespondenceGameView() {
           verb={dialog}
           engines={status.data?.engines ?? []}
           pending={dialog === 'task' ? startSearch.isPending : refresh.isPending}
-          error={
-            dialog === 'task'
-              ? (startSearch.error?.message ?? null)
-              : (refresh.error?.message ?? null)
-          }
-          onQueue={(engineId) =>
+          error={searchRefusal(dialog === 'task' ? startSearch.error : refresh.error)}
+          onQueue={(engineId, { depth, minutes }) =>
             dialog === 'task'
               ? startSearch.mutate({ node_id: searchNode.id, kind: 'task', engine_id: engineId })
-              : refresh.mutate({ id: searchNode.id, body: { engine_id: engineId } })
+              : refresh.mutate({
+                  id: searchNode.id,
+                  body: { engine_id: engineId, below_depth: depth, seconds: minutes * 60 },
+                })
           }
           onClose={() => setDialog(null)}
         />
@@ -815,7 +838,7 @@ function CorrespondenceGameView() {
             SETTING_DEFAULTS.correspondence_task_multipv
           }
           pending={expand.isPending}
-          error={expand.error?.message ?? null}
+          error={searchRefusal(expand.error)}
           onExpand={(body) => expand.mutate({ id: searchNode.id, body })}
           onClose={() => setDialog(null)}
         />
@@ -858,6 +881,7 @@ function PruneDialog({
   onClose: () => void
 }) {
   const { t } = useLingui()
+  const notate = useNotation()
   const total = countPruned(nodes)
   return (
     <Frame
@@ -871,7 +895,7 @@ function PruneDialog({
         {nodes.map((node) => (
           <li key={node.id}>
             <Badge size="md" className="font-mono text-soft">
-              {node.san ?? node.uci}
+              {notate(node.san ?? node.uci ?? '')}
             </Badge>
           </li>
         ))}

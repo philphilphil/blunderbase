@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from starlette.applications import Starlette
 from starlette.datastructures import Headers
 from starlette.routing import Route
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from backend.config import Settings, get_settings
 from backend.db.session import get_sessionmaker
@@ -20,13 +21,17 @@ from backend.mcp.server import build_server
 from backend.services import auth as auth_service
 from backend.services import mcp_keys as mcp_keys_service
 
+logger = logging.getLogger(__name__)
+
 # MCP's one door: streamable HTTP at `/mcp` inside the serve process, with a key minted on
-# the Assistant page checked on every request in front of it.
+# the AI / MCP page checked on every request in front of it.
 MCP_PATH = "/mcp"
 SCHEME = "bearer"
+# What the SDK answers a Host it does not know with.
+MISDIRECTED = 421
 UNAUTHORIZED = {
     "error": "unauthorized",
-    "message": "this endpoint needs an MCP key from the Assistant page in an Authorization header",
+    "message": "this endpoint needs an MCP key from Settings › AI / MCP in an Authorization header",
 }
 ASSISTANT_DISABLED = {
     "error": "assistant_disabled",
@@ -41,7 +46,7 @@ Gate = Callable[[], bool]
 class BearerGuard:
     """ASGI middleware demanding a minted MCP key of every HTTP request.
 
-    Only keys minted on the Assistant page open it, and `verify` looks each one up in the
+    Only keys minted on the AI / MCP page open it, and `verify` looks each one up in the
     database on every request: a key minted after start-up works at once, and a revoked
     one stops on its next request. Browser passwords are never accepted.
 
@@ -53,12 +58,17 @@ class BearerGuard:
     right key on a switched-off assistant gets a 403 that says why, and a wrong one still
     gets the plain 401 — a stranger learns nothing about the switch. Asked per request,
     because the route is mounted once at start-up.
+
+    A right key can still be refused behind it, by the Host check of `transport_security`,
+    and the client only shows a bare 421. Only the owner's own key gets that far, so the
+    guard logs the setting that is missing, once per name.
     """
 
     def __init__(self, app: ASGIApp, *, verify: Verifier, enabled: Gate) -> None:
         self.app = app
         self.verify = verify
         self.enabled = enabled
+        self.named_hosts: set[str] = set()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -72,7 +82,30 @@ class BearerGuard:
         if not await to_thread.run_sync(self.enabled):
             await self.refuse(send)
             return
-        await self.app(scope, receive, send)
+
+        async def watched(message: Message) -> None:
+            if message["type"] == "http.response.start" and message["status"] == MISDIRECTED:
+                self.name_host(Headers(scope=scope))
+            await send(message)
+
+        await self.app(scope, receive, watched)
+
+    def name_host(self, headers: Headers) -> None:
+        """Log the `BLUNDERBASE_PUBLIC_URL` that would let this Host through."""
+        host = headers.get("host", "")
+        if not host or host in self.named_hosts:
+            return
+        self.named_hosts.add(host)
+        # A proxy that says nothing about the scheme is taken for the usual one, https: the
+        # setting also goes into a `runner.yaml`, where http sends the token unencrypted.
+        scheme = "http" if headers.get("x-forwarded-proto") == "http" else "https"
+        logger.warning(
+            "/mcp refused a request for %s. If that is this server's address, "
+            "set BLUNDERBASE_PUBLIC_URL=%s://%s",
+            host,
+            scheme,
+            host,
+        )
 
     @staticmethod
     def presented(header: str | None) -> str:

@@ -10,11 +10,12 @@ The rules worth knowing before reading the code:
 * There are exactly two trees, keyed by the colour the *owner* plays. A node's `parent_id`
   is the move it answers, and a NULL parent is a first move from the standard start
   position — there is no root row, because the start position is not a choice.
-* Siblings are ordered by `rank`, and rank 0 is the main line. Promoting a move renumbers
-  its siblings rather than setting a flag, so "the main move" is a property of the order
-  and cannot be true of two moves at once. Deleting one renumbers what is left for the
-  same reason: a set with a hole where rank 0 was would be a position whose repertoire has
-  no main move, and a new move added to it would land in the middle of the list.
+* The moves answering one position are ordered by `rank`, and rank 0 is the main line.
+  Promoting a move renumbers the others rather than setting a flag, so "the main move" is a
+  property of the order and cannot be true of two moves at once. Deleting one renumbers what
+  is left for the same reason: a set with a hole where rank 0 was would be a position whose
+  repertoire has no main move, and a new move added to it would land in the middle of the
+  list.
 * A line is added by replaying it from `chess.Board()`. That is what validates it — an
   illegal move is a `RepertoireError`, never a row — and it is also where the SAN comes
   from, so a stored SAN can never disagree with the position it was written in.
@@ -22,7 +23,14 @@ The rules worth knowing before reading the code:
   `normalize_fen`. That is what makes a lookup from a board transposition-aware:
   `subtrees_at` answers "what does my repertoire say here" for a position reached any way
   at all, without walking a path.
-* Adding a line is idempotent: a move already stored under the walked parent is reused, so
+* **The tree is how it is stored; the position is what it is about.** Two move orders into
+  one position are two nodes, and what is prepared there is what either of them holds
+  (`_moves_from`). So a line that transposes into a prepared one ends on the move that gets
+  there and stores nothing twice, the ranks count across both nodes, and a deleted move is
+  deleted from both. What followed the position stays for as long as another move order
+  still reaches it (`_keep_reachable`): dropping 1.e4 must not take the French away from
+  somebody who also gets there by 1.d4 e6 2.e4.
+* Adding a line is idempotent: a move already stored for the position is reused, so
   re-adding a line that is already in the tree creates nothing and changes no ranks.
 """
 
@@ -32,13 +40,13 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from backend.db.enums import Color
 from backend.db.models import RepertoireMove
 from backend.db.types import utcnow
-from backend.services.explorer import normalize_fen
+from backend.services.explorer import START_EPD, normalize_fen
 
 # What "the caller said nothing about the comment" looks like. `None` cannot be it: the
 # contract gives `None` the meaning "clear it", and the two have to stay tellable apart.
@@ -54,6 +62,10 @@ MAX_IMPORT_MOVES = 20_000
 # command holds no `[`, and saying so keeps a comment full of unclosed ones from being read to
 # its end again from each of them.
 _COMMENT_COMMAND = re.compile(r"\[%[^\[\]]*\]")
+
+# The one command `export_pgn` writes itself: a move's place among the moves of its position,
+# where the order of the variations around it does not already say it.
+_RANK_COMMAND = re.compile(r"\[%rank\s+(\d{1,5})\s*\]")
 
 
 class RepertoireError(ValueError):
@@ -77,18 +89,27 @@ def add_line(session: Session, color: Color, ucis: Sequence[str]) -> dict[str, A
 
     The whole line is replayed before any of it is written, which is what makes a bad line
     change nothing at all: the tenth move being illegal must not leave the first nine
-    behind. Returns how many nodes were created and the tip the line ends on.
+    behind. A move counts as stored when the repertoire holds it in that position by any
+    move order, so a line that transposes into a prepared one goes on there. Returns how
+    many nodes were created and the tip the line ends on.
     """
     wanted = [str(uci).strip() for uci in ucis or () if str(uci).strip()]
     if not wanted:
         raise RepertoireError("a repertoire line needs at least one move in UCI")
     steps = _replay(wanted)
 
+    at = START_EPD
     parent_id: int | None = None
     node: RepertoireMove | None = None
     created = 0
     for uci, san, epd in steps:
-        node = _child(session, color, parent_id, uci)
+        moves = _moves_from(session, color, at)
+        copies = [move for move in moves if move.move_uci == uci]
+        # The copy in the branch being walked first, so a line stays in its own branch for
+        # as long as that branch holds it.
+        node = next((copy for copy in copies if copy.parent_id == parent_id), None) or next(
+            iter(copies), None
+        )
         if node is None:
             node = RepertoireMove(
                 color=color,
@@ -97,12 +118,13 @@ def add_line(session: Session, color: Color, ucis: Sequence[str]) -> dict[str, A
                 move_san=san,
                 epd=epd,
                 comment="",
-                rank=_next_rank(session, color, parent_id),
+                rank=_next_rank(moves),
             )
             session.add(node)
             session.flush()
             created += 1
         parent_id = node.id
+        at = epd
 
     session.commit()
     # The loop ran at least once, because `wanted` is not empty.
@@ -120,9 +142,9 @@ def update_move(
     """Rewrite a move's comment, promote it to the main line, or both.
 
     `comment=None` clears the comment; leaving the argument out leaves it alone. Promoting
-    is a renumbering of the whole sibling set — the promoted move takes rank 0 and the
-    others keep their order below it — which is what stops two moves both claiming to be
-    the main line.
+    is a renumbering of every move from the position — the promoted move takes rank 0 and
+    the others keep their order below it — which is what stops two moves both claiming to
+    be the main line.
     """
     row = _get(session, move_id)
     if comment is not UNCHANGED:
@@ -137,19 +159,28 @@ def update_move(
 def delete_move(session: Session, move_id: int) -> None:
     """Forget a move and everything the repertoire said after it.
 
+    The move goes from the *position*: a second branch that reaches the position and holds
+    the same move loses it too, or the move would still be there. What came after it stays
+    where another move order still leads to it (`_keep_reachable`).
+
     The descendants are collected in Python and deleted by id rather than left to a
     cascade: SQLite enforces foreign keys only where the pragma is on for the connection,
-    and a repertoire is small enough that a level-at-a-time walk is the honest version.
+    and a repertoire is small enough to be read whole.
     """
     row = _get(session, move_id)
-    color, parent_id = row.color, row.parent_id
-    doomed = _descendants(session, row)
+    color, position = row.color, _position_before(session, row)
+    removed = [
+        move for move in _moves_from(session, color, position) if move.move_uci == row.move_uci
+    ]
+    doomed, regrown = _keep_reachable(_rows(session, color), removed)
+    session.flush()
     session.execute(delete(RepertoireMove).where(RepertoireMove.id.in_(doomed)))
     session.flush()
-    # The survivors close ranks. Leaving the gap would leave a sibling set with no rank 0
+    # The survivors close ranks. Leaving the gap would leave a position with no rank 0
     # in it, and "rank 0 is the main line" is the only thing that says which move is the
     # main line — a reader that believes the contract would find the position had none.
-    _renumber(session, color, parent_id)
+    for epd in {position, *regrown}:
+        _apply_ranks(_moves_from(session, color, epd))
     session.commit()
 
 
@@ -179,6 +210,10 @@ def export_pgn(session: Session, color: Color) -> str:
     move is the mainline and its alternatives follow in rank order, which is also the order
     `import_pgn` reads them back in. Comments travel as PGN comments. An empty repertoire
     is a game with no moves, which is still a file a board program opens.
+
+    Where two branches share out the moves of one position, neither can show which of them
+    all is the main one. Such a move carries its rank as a `[%rank …]` command in its
+    comment, the PGN way of saying something to the program that wrote it.
     """
     import chess
     import chess.pgn
@@ -191,16 +226,24 @@ def export_pgn(session: Session, color: Color) -> str:
     game.headers["Black"] = "Repertoire" if color == Color.BLACK else "?"
     game.headers["Result"] = "*"
 
-    _nodes, roots = _assemble(_rows(session, color))
+    rows = _rows(session, color)
+    _nodes, roots = _assemble(rows)
+    epds = {row.id: row.epd for row in rows}
+    ranks: dict[str, dict[str, int]] = {}
+    for row in rows:
+        moves = ranks.setdefault(START_EPD if row.parent_id is None else epds[row.parent_id], {})
+        moves.setdefault(row.move_uci, len(moves))
     # Iterative: a line can be longer than Python likes to recurse.
-    stack: list[tuple[Any, list[dict[str, Any]]]] = [(game, roots)]
+    stack: list[tuple[Any, str, list[dict[str, Any]]]] = [(game, START_EPD, roots)]
     while stack:
-        parent, children = stack.pop()
-        for child in children:
-            node = parent.add_variation(
-                chess.Move.from_uci(child["uci"]), comment=child["comment"]
-            )
-            stack.append((node, child["children"]))
+        parent, position, children = stack.pop()
+        for index, child in enumerate(children):
+            rank = ranks[position][child["uci"]]
+            comment = child["comment"]
+            if rank != index:
+                comment = f"{comment} [%rank {rank}]".strip()
+            node = parent.add_variation(chess.Move.from_uci(child["uci"]), comment=comment)
+            stack.append((node, child["epd"], child["children"]))
 
     exporter = chess.pgn.StringExporter(headers=True, variations=True, comments=True)
     return game.accept(exporter) + "\n"
@@ -217,9 +260,11 @@ def import_pgn(session: Session, color: Color, pgn: str) -> dict[str, Any]:
 
     Every game in the file is read and they are merged into one tree, so a file of one
     game per line works as well as one game with variations. Order is kept: the first move
-    seen at a position is its main move. Comments are kept without the `[%eval …]` /
-    `[%clk …]` commands other programs write into them; of two comments on the same move
-    the first one wins. Returns how many moves were stored and how many were replaced.
+    seen at a position is its main move, by whichever move order the file gets there, unless
+    an export of ours says otherwise (`_imported_ranks`). Comments are kept without the
+    `[%eval …]` / `[%clk …]` commands other programs write into them; of two comments on the
+    same move the first one wins. Returns how many moves were stored and how many were
+    replaced.
     """
     import io
 
@@ -268,6 +313,7 @@ def import_pgn(session: Session, color: Color, pgn: str) -> dict[str, Any]:
                         "san": board.san(move),
                         "epd": epd,
                         "comment": "",
+                        "rank": None,
                         "children": {},
                     }
                     siblings[uci] = entry
@@ -279,16 +325,21 @@ def import_pgn(session: Session, color: Color, pgn: str) -> dict[str, Any]:
                         )
                 if not entry["comment"]:
                     entry["comment"] = _plain_comment(variation.comment)
+                said = _RANK_COMMAND.search(variation.comment)
+                if said and entry["rank"] is None:
+                    entry["rank"] = int(said[1])
                 stack.append((variation, entry["children"]))
     if count == 0:
         raise RepertoireError("the PGN holds no moves")
 
     replaced = len(_rows(session, color))
     session.execute(delete(RepertoireMove).where(RepertoireMove.color == color))
-    pending: list[tuple[int | None, dict[str, dict[str, Any]]]] = [(None, roots)]
+    ranks = _imported_ranks(roots)
+    pending: list[tuple[int | None, str, dict[str, dict[str, Any]]]] = [(None, START_EPD, roots)]
     while pending:
-        parent_id, siblings = pending.pop()
-        for rank, entry in enumerate(siblings.values()):
+        parent_id, position, siblings = pending.pop()
+        below: list[tuple[int | None, str, dict[str, dict[str, Any]]]] = []
+        for entry in siblings.values():
             row = RepertoireMove(
                 color=color,
                 parent_id=parent_id,
@@ -296,11 +347,13 @@ def import_pgn(session: Session, color: Color, pgn: str) -> dict[str, Any]:
                 move_san=entry["san"],
                 epd=entry["epd"],
                 comment=entry["comment"],
-                rank=rank,
+                rank=ranks[position][entry["uci"]],
             )
             session.add(row)
             session.flush()
-            pending.append((row.id, entry["children"]))
+            below.append((row.id, entry["epd"], entry["children"]))
+        # The main line's moves first: of two branches into one position the older row leads.
+        pending.extend(reversed(below))
     session.commit()
     return {"color": str(color), "moves": count, "replaced": replaced}
 
@@ -361,6 +414,35 @@ def _plain_comment(comment: str) -> str:
     return " ".join(_COMMENT_COMMAND.sub(" ", comment or "").split())
 
 
+def _imported_ranks(roots: dict[str, dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """The rank of every move a PGN holds, by position and UCI.
+
+    Counted over all the branches that reach a position, in reading order: main line before
+    alternatives. A position where `export_pgn` wrote a rank is ordered by the ranks instead;
+    a move without one there stands where its rank puts it already.
+    """
+    places: dict[str, dict[str, int]] = {}
+    told: set[str] = set()
+    stack = [(START_EPD, roots)]
+    while stack:
+        position, siblings = stack.pop()
+        moves = places.setdefault(position, {})
+        for index, entry in enumerate(siblings.values()):
+            if entry["rank"] is not None:
+                told.add(position)
+            moves.setdefault(entry["uci"], index if entry["rank"] is None else entry["rank"])
+        stack.extend((entry["epd"], entry["children"]) for entry in reversed(siblings.values()))
+    return {
+        position: {
+            uci: rank
+            for rank, uci in enumerate(
+                sorted(moves, key=moves.__getitem__) if position in told else moves
+            )
+        }
+        for position, moves in places.items()
+    }
+
+
 def _rows(session: Session, color: Color) -> list[RepertoireMove]:
     """Every node of one tree, siblings already in the order they are shown in."""
     return list(
@@ -409,84 +491,133 @@ def _get(session: Session, move_id: int) -> RepertoireMove:
     return row
 
 
-def _child(
-    session: Session, color: Color, parent_id: int | None, uci: str
-) -> RepertoireMove | None:
-    """The move already stored under a parent, which is what makes re-adding a line free."""
-    return session.scalars(
-        select(RepertoireMove)
-        .where(
-            RepertoireMove.color == color,
-            RepertoireMove.parent_id.is_(None)
-            if parent_id is None
-            else RepertoireMove.parent_id == parent_id,
-            RepertoireMove.move_uci == uci,
-        )
-        .order_by(RepertoireMove.id)
-    ).first()
+def _position_before(session: Session, row: RepertoireMove) -> str:
+    """The position a move is played from, as an EPD."""
+    return START_EPD if row.parent_id is None else _get(session, row.parent_id).epd
 
 
-def _next_rank(session: Session, color: Color, parent_id: int | None) -> int:
-    """Where a new sibling goes: below every sibling it has, or 0 when it is the first.
+def _moves_from(session: Session, color: Color, epd: str) -> list[RepertoireMove]:
+    """Every move the tree holds in a position, by whichever move order it stands there.
 
-    One past the highest rank in the set rather than a count of it. A count is the same
-    number only while the ranks are 0..n-1, and it collides with an existing sibling the
-    moment they are not — which would put a move added later in the *middle* of the list,
-    the one place "a new move is an alternative below its siblings" does not allow.
+    Main move first. A move entered under two orders is in the list twice, once per branch.
     """
-    return max((sibling.rank for sibling in _siblings(session, color, parent_id)), default=-1) + 1
-
-
-def _siblings(session: Session, color: Color, parent_id: int | None) -> list[RepertoireMove]:
+    standing = select(RepertoireMove.id).where(
+        RepertoireMove.color == color, RepertoireMove.epd == epd
+    )
+    after = RepertoireMove.parent_id.in_(standing)
+    if epd == START_EPD:
+        after = or_(after, RepertoireMove.parent_id.is_(None))
     return list(
         session.scalars(
             select(RepertoireMove)
-            .where(
-                RepertoireMove.color == color,
-                RepertoireMove.parent_id.is_(None)
-                if parent_id is None
-                else RepertoireMove.parent_id == parent_id,
-            )
+            .where(RepertoireMove.color == color, after)
             .order_by(RepertoireMove.rank, RepertoireMove.id)
         )
     )
 
 
+def _next_rank(moves: Sequence[RepertoireMove]) -> int:
+    """Where a new move goes: below every move of its position, or 0 when it is the first.
+
+    One past the highest rank in the set rather than a count of it. A count is the same
+    number only while the ranks are 0..n-1, and it collides with an existing move the
+    moment they are not — which would put a move added later in the *middle* of the list,
+    the one place "a new move is an alternative below the others" does not allow.
+    """
+    return max((move.rank for move in moves), default=-1) + 1
+
+
 def _promote(session: Session, row: RepertoireMove) -> None:
     """Make a move the main line, keeping the order of the ones it steps in front of."""
-    _apply_ranks(
-        [row]
-        + [
-            sibling
-            for sibling in _siblings(session, row.color, row.parent_id)
-            if sibling.id != row.id
-        ]
-    )
-
-
-def _renumber(session: Session, color: Color, parent_id: int | None) -> None:
-    """Rank a sibling set 0..n-1 again, in the order it is already read in."""
-    _apply_ranks(_siblings(session, color, parent_id))
+    moves = _moves_from(session, row.color, _position_before(session, row))
+    # Stable, so everything but the promoted move stays in the order it was read in.
+    _apply_ranks(sorted(moves, key=lambda move: move.move_uci != row.move_uci))
 
 
 def _apply_ranks(order: Sequence[RepertoireMove]) -> None:
-    """Number a sibling set from the top. Only the rows that move are touched."""
-    for rank, sibling in enumerate(order):
-        if sibling.rank != rank:
-            sibling.rank = rank
-            sibling.updated_at = utcnow()
+    """Number a position's moves from the top. Only the rows that move are touched.
+
+    One number per *move*, so the copies two branches hold of it share a rank, and rank 0
+    is one move however many branches reach the position.
+    """
+    ranks: dict[str, int] = {}
+    for move in order:
+        rank = ranks.setdefault(move.move_uci, len(ranks))
+        if move.rank != rank:
+            move.rank = rank
+            move.updated_at = utcnow()
 
 
-def _descendants(session: Session, row: RepertoireMove) -> list[int]:
-    """A node's id and every id below it, a level at a time."""
-    collected = [row.id]
-    frontier = [row.id]
-    while frontier:
-        children = list(
-            session.scalars(
-                select(RepertoireMove.id).where(RepertoireMove.parent_id.in_(frontier))
-            )
-        )
-        collected.extend(children)
-        frontier = children
-    return collected
+def _keep_reachable(
+    rows: Sequence[RepertoireMove], removed: Sequence[RepertoireMove]
+) -> tuple[list[int], set[str]]:
+    """What really goes when `removed` goes, after saving what is still reached without it.
+
+    A position under a removed move may also be the end of a line somewhere else in the
+    tree, and what is prepared there is then stored only here. Those moves are hung onto
+    the branch that survives, with their subtrees, and so is a comment on the position if
+    the survivor has none. Repeated until nothing more can be saved, because every subtree
+    that is kept can be what another line ran into.
+
+    Returns the ids to delete and the positions that were given moves.
+    """
+    below: dict[int | None, list[RepertoireMove]] = {}
+    for row in rows:
+        below.setdefault(row.parent_id, []).append(row)
+    epds = {row.id: row.epd for row in rows}
+    gone = {row.id for row in removed}
+
+    def subtree(top: Sequence[RepertoireMove]) -> list[RepertoireMove]:
+        collected: list[RepertoireMove] = []
+        frontier = list(top)
+        while frontier:
+            collected.extend(frontier)
+            frontier = [
+                child for row in frontier for child in below.get(row.id, []) if child.id not in gone
+            ]
+        return collected
+
+    def before(row: RepertoireMove) -> str:
+        return START_EPD if row.parent_id is None else epds[row.parent_id]
+
+    doomed = {row.id: row for row in subtree(removed)}
+    kept = [row for row in rows if row.id not in doomed]
+    # Where a position still stands (None is the start, which always does), and which moves
+    # it still has.
+    homes: dict[str, RepertoireMove | None] = {START_EPD: None}
+    for row in kept:
+        homes.setdefault(row.epd, row)
+    held = {(before(row), row.move_uci) for row in kept}
+
+    regrown: set[str] = set()
+    saved = True
+    while saved:
+        saved = False
+        for row in list(doomed.values()):
+            position = before(row)
+            if (
+                row.id not in doomed
+                or row.id in gone
+                or position not in homes
+                or (position, row.move_uci) in held
+            ):
+                continue
+            home = homes[position]
+            row.parent_id = home.id if home is not None else None
+            regrown.add(position)
+            for survivor in subtree([row]):
+                # A move further down may have found its own way out already.
+                if doomed.pop(survivor.id, None) is None:
+                    continue
+                homes.setdefault(survivor.epd, survivor)
+                held.add((before(survivor), survivor.move_uci))
+            saved = True
+
+    commented = {row.epd for row in rows if row.comment and row.id not in doomed}
+    for row in doomed.values():
+        home = homes.get(row.epd)
+        if row.comment and home is not None and row.epd not in commented:
+            home.comment = row.comment
+            home.updated_at = utcnow()
+            commented.add(row.epd)
+    return list(doomed), regrown

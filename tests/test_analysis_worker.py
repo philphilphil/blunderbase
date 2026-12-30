@@ -640,6 +640,44 @@ async def test_a_run_cancelled_mid_search_stops_the_engine_and_the_worker_goes_o
     assert [(run.engine_id, run.status) for run in runs] == [(quick.id, RunStatus.DONE)]
 
 
+async def test_a_deleted_games_result_does_not_land_on_the_next_run(
+    db: sessionmaker[Session], settings: Settings, tmp_path: Path, fixtures_dir: Path
+) -> None:
+    """A worker hears of a deleted run at its next heartbeat and may finish it before that.
+    With the id handed out again, the game imported next got the deleted one's evaluations."""
+    log = tmp_path / "commands.jsonl"
+    _register(
+        db,
+        tmp_path,
+        go=[{**NEUTRAL_REPLY, "delay": 0.5}],
+        go_default=NEUTRAL_REPLY,
+        log=str(log),
+    )
+    game = _import_game(db, fixtures_dir)
+    other = {"info": ["depth 8 score cp 300 nodes 100"], "bestmove": "(none)"}
+    engine = _register(db, tmp_path, name="OtherFish", go_default=other)
+
+    async with AnalysisWorkers(settings=settings, sessions=db, concurrency=1) as workers:
+        await _wait_for_status(db, RunStatus.RUNNING)
+        await _settle(lambda: bool(commands(log, "go-start")), "the engine searching")
+        with db() as session:
+            games_service.delete_games(session, [game.id])
+            games_service.forget_deletions(session)
+            import_service.run_import(
+                session, "pgn", path=str(fixtures_dir / "analysis_game.pgn"), analyze=False
+            )
+            again = session.scalars(select(Game)).one()
+            new = analysis.request_analysis(session, game_id=again.id, engine_id=engine.id, nodes=9)
+            new_id = new.id
+        workers.notify()
+        assert await workers.wait_idle(10.0)
+
+    with db() as session:
+        scores = session.scalars(select(MoveEval.eval_before_cp)).all()
+        assert set(scores) == {300}
+        assert set(session.scalars(select(MoveEval.run_id))) == {new_id}
+
+
 @pytest.mark.slow
 async def test_a_run_being_worked_on_keeps_saying_it_is_alive(
     db: sessionmaker[Session],

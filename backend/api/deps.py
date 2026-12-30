@@ -10,6 +10,7 @@ import contextlib
 from collections.abc import Iterator
 from datetime import datetime
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from fastapi import Depends, Query, Request
 from sqlalchemy.orm import Session
@@ -40,12 +41,26 @@ def event_broker(request: Request) -> EventBroker:
 def server_url(request: Request) -> str:
     """This server's own address, with no slash at the end: what the deployment calls itself.
 
-    For the few things that leave with an absolute address in them: a `runner.yaml`, a link
-    preview. `public_url` when it is configured, because a server behind a proxy has no way
-    of knowing its own name; otherwise the origin this very request arrived on, which is at
-    least an address that reached it once.
+    `public_url` when it is configured, because a server behind a proxy has no way of knowing
+    its own name; otherwise the origin this very request arrived on, which is at least an
+    address that reached it once.
     """
     return public_url(request) or f"{request.url.scheme}://{request.url.netloc}"
+
+
+def browser_url(request: Request) -> str:
+    """This server's address as the owner's own browser has it, for a `runner.yaml`.
+
+    Behind a proxy it does not trust, the server sees `http` where the browser used `https`,
+    and a runner given that address sends its token unencrypted. The browser names the right
+    one in the `Origin` of everything it posts. Only for a write the auth guard has let
+    through: there a page of another origin has already been refused, while on a GET that
+    header can be anybody's, which is why a link preview keeps to `server_url`.
+    """
+    origin = urlsplit(request.headers.get("origin", ""))
+    if public_url(request) or origin.scheme not in ("http", "https") or not origin.netloc:
+        return server_url(request)
+    return f"{origin.scheme}://{origin.netloc}"
 
 
 def public_url(request: Request) -> str:
@@ -80,7 +95,9 @@ def game_filters(
         list[Speed] | None,
         Query(description="repeatable: speed=blitz&speed=rapid keeps both"),
     ] = None,
-    time_control: str | None = None,
+    time_control: Annotated[
+        str | None, Query(description="an exact clock in seconds: 600+5, and 600 is 600+0")
+    ] = None,
     opponent: str | None = None,
     variant: str | None = None,
     has_blunders: bool | None = None,

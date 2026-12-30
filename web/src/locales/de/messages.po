@@ -28,8 +28,9 @@ msgstr "Zurück zur Übersicht"
 
 #: src/components/analysis/AnalyseButton.tsx
 #: src/components/analysis/AnalyseDialog.tsx
-msgid "Analyse…"
-msgstr "Analysieren …"
+#: src/lib/ui/shortcuts.ts
+msgid "Analyse game…"
+msgstr "Partie analysieren …"
 
 #: src/components/analysis/AnalyseButton.tsx
 #: src/components/badges/RunBadge.tsx
@@ -77,14 +78,12 @@ msgstr "Eine Analyse dieser Partie, vor jedem Import in der Warteschlange. Wo si
 
 #: src/components/analysis/AnalyseDialog.tsx
 #: src/components/analysis/AnalysisControls.tsx
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
 #: src/components/engine-dialog/EnginePicker.tsx
 #: src/routes/correspondence/components/ExpandDialog.tsx
 #: src/routes/correspondence/components/RunningNow.tsx
 #: src/routes/correspondence/components/SearchDialog.tsx
 #: src/routes/correspondence/components/TaskDialog.tsx
 #: src/routes/engines/EngineBadges.tsx
-#: src/routes/game/components/MaiaPanel.tsx
 #: src/routes/game/components/MobileGameView.tsx
 msgid "Engine"
 msgstr "Engine"
@@ -100,6 +99,7 @@ msgstr "Jeden Zug beenden bei"
 
 #: src/components/analysis/AnalyseDialog.tsx
 #: src/routes/correspondence/components/SearchDialog.tsx
+#: src/routes/correspondence/components/TaskDialog.tsx
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "Depth"
 msgstr "Tiefe"
@@ -168,7 +168,7 @@ msgstr "Von {moveName} bis zum Ende der Partie."
 #: src/lib/desktop/PgnDropOverlay.tsx
 #: src/routes/auth/ChangePasswordDialog.tsx
 #: src/routes/board/PromotionChooser.tsx
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 #: src/routes/board/SetUpBoard.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 #: src/routes/correspondence/components/EnginePane.tsx
@@ -187,7 +187,7 @@ msgstr "Von {moveName} bis zum Ende der Partie."
 #: src/routes/games/components/CollectionDialog.tsx
 #: src/routes/games/components/DeleteGamesDialog.tsx
 #: src/routes/games/components/ForgetFilterDialog.tsx
-#: src/routes/import/DeleteAllGamesDialog.tsx
+#: src/routes/import/ResetSyncedGamesDialog.tsx
 #: src/routes/mcp/McpKeys.tsx
 #: src/routes/notes/components/NoteEditor.tsx
 #: src/routes/repertoire/PgnTransfer.tsx
@@ -212,13 +212,16 @@ msgid "analysis engine — {name}"
 msgstr "Analyse-Engine – {name}"
 
 #: src/components/analysis/AnalysisControls.tsx
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "analysis engine"
 msgstr "Analyse-Engine"
 
 #: src/components/analysis/AnalysisControls.tsx
 msgid "{lines, plural, one {# line} other {# lines}}"
 msgstr "{lines, plural, one {# Variante} other {# Varianten}}"
+
+#: src/components/analysis/AnalysisControls.tsx
+msgid "Live"
+msgstr "Live"
 
 #: src/components/analysis/AnalysisControls.tsx
 msgid "Analyse this position continuously"
@@ -229,7 +232,10 @@ msgid "nothing is on the board"
 msgstr "auf dem Brett steht nichts"
 
 #: src/components/analysis/AnalysisControls.tsx
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "Analyse this position continuously (E)"
+msgstr "Diese Stellung fortlaufend analysieren (E)"
+
+#: src/components/analysis/AnalysisControls.tsx
 msgid "Nothing is on the board to analyse"
 msgstr "Auf dem Brett ist nichts zu analysieren"
 
@@ -242,8 +248,16 @@ msgid "Lines"
 msgstr "Varianten"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "The search ended."
+msgstr "Die Suche ist beendet."
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "{where} went away mid-search."
 msgstr "{where} ist mitten in der Suche verschwunden."
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "The engine on this machine stopped mid-search."
+msgstr "Die Engine auf diesem Rechner hat mitten in der Suche aufgehört."
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "The engine on {where} stopped mid-search."
@@ -252,10 +266,6 @@ msgstr "Die Engine auf {where} hat mitten in der Suche aufgehört."
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "The search was closed for sitting idle."
 msgstr "Die Suche wurde wegen Untätigkeit beendet."
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "The search ended."
-msgstr "Die Suche ist beendet."
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "Live analysis"
@@ -268,31 +278,24 @@ msgid "{nodes} nodes"
 msgstr "{nodes} Knoten"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "Analyse this position continuously."
-msgstr "Diese Stellung fortlaufend analysieren."
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "Start live analysis (E)"
-msgstr "Live-Analyse starten (E)"
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-#: src/routes/board/BoardPage.tsx
-#: src/routes/engines/BrowserRunnerPane.tsx
-msgid "Start"
-msgstr "Starten"
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-#: src/routes/correspondence/components/RunningNow.tsx
-msgid "this machine"
-msgstr "dieser Rechner"
+msgid "Dismiss"
+msgstr "Ausblenden"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "Resume on {engine}"
 msgstr "Auf {engine} fortsetzen"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "Dismiss"
-msgstr "Ausblenden"
+msgid "Search on {engine}"
+msgstr "Mit {engine} rechnen"
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "The game is over here, so there is nothing to search."
+msgstr "Hier ist die Partie zu Ende, es gibt nichts mehr zu rechnen."
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "Analyse this position continuously."
+msgstr "Diese Stellung fortlaufend analysieren."
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 #: src/routes/game/components/PeekBoard.tsx
@@ -460,8 +463,16 @@ msgid "Set up browser Stockfish to start this analysis without leaving the page.
 msgstr "Richte Stockfish im Browser ein, um diese Analyse zu starten, ohne die Seite zu verlassen."
 
 #: src/components/analysis/useEngineSetup.tsx
+msgid "The desktop app comes without an engine. Download Stockfish, then add it on the Engines page."
+msgstr "Die Desktop-App bringt keine Engine mit. Lade Stockfish herunter und füge es dann auf der Engines-Seite hinzu."
+
+#: src/components/analysis/useEngineSetup.tsx
 msgid "Go to Engines"
 msgstr "Zu Engines"
+
+#: src/components/analysis/useEngineSetup.tsx
+msgid "Get Stockfish"
+msgstr "Stockfish holen"
 
 #: src/components/analysis/useEngineSetup.tsx
 #: src/routes/engines/DemoEngines.tsx
@@ -472,6 +483,12 @@ msgstr "Stockfish wird eingerichtet …"
 #: src/routes/engines/DemoEngines.tsx
 msgid "Set up browser engine"
 msgstr "Browser-Engine einrichten"
+
+#: src/components/analysis/useEngineSetup.tsx
+#: src/routes/engines/AddEngineForm.tsx
+#: src/routes/engines/EnginesPage.tsx
+msgid "Add an engine"
+msgstr "Engine hinzufügen"
 
 #: src/components/badges/RunBadge.tsx
 #: src/routes/games/components/FilterBar.tsx
@@ -872,7 +889,7 @@ msgstr "Lichess konnte die Anmeldung nicht abschließen. Versuch es noch einmal.
 
 #: src/components/notes/CopyNoteLink.tsx
 #: src/routes/game/GamePage.tsx
-#: src/routes/game/components/MoveList.tsx
+#: src/routes/game/components/PgnButton.tsx
 msgid "No clipboard to copy to"
 msgstr "Keine Zwischenablage zum Kopieren"
 
@@ -1219,8 +1236,8 @@ msgid "Correspondence settings"
 msgstr "Fernschach-Einstellungen"
 
 #: src/components/shell/CommandPalette.tsx
-msgid "what searches and tasks start from"
-msgstr "womit Suchen und Aufträge beginnen"
+msgid "what searches and quick looks start from"
+msgstr "womit Suchen und Kurzanalysen beginnen"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
@@ -1505,20 +1522,20 @@ msgid "Correspondence searches: {inUse} of {slots} slots"
 msgstr "Fernschach-Suchen: {inUse} von {slots} Plätzen"
 
 #: src/components/shell/SideNav.tsx
-msgid "parked, warm: {parked}"
-msgstr "geparkt, warm: {parked}"
+msgid "paused, still in memory: {parked}"
+msgstr "pausiert, noch im Speicher: {parked}"
 
 #: src/components/shell/SideNav.tsx
 msgid "waiting: {queued}"
 msgstr "wartend: {queued}"
 
 #: src/components/shell/SideNav.tsx
-msgid "tasks: {running} of {tasks} running"
-msgstr "Aufgaben: {running} von {tasks} laufen"
+msgid "quick looks: {running} of {tasks} running"
+msgstr "Kurzanalysen: {running} von {tasks} laufen"
 
 #: src/components/shell/SideNav.tsx
-msgid "tasks: {tasks}"
-msgstr "Aufgaben: {tasks}"
+msgid "quick looks: {tasks}"
+msgstr "Kurzanalysen: {tasks}"
 
 #: src/components/shell/SideNav.tsx
 msgid "Settings › Engines: set one up"
@@ -1846,32 +1863,32 @@ msgid "Hung piece"
 msgstr "Figur eingestellt"
 
 #: src/lib/chess/errorKinds.ts
-msgid "gone at once, or mate in one"
-msgstr "sofort weg oder matt in eins"
+msgid "a piece gone at once, or mate in one allowed"
+msgstr "eine Figur sofort weg oder Matt in eins zugelassen"
 
 #: src/lib/chess/errorKinds.ts
 msgid "Ran into a tactic"
 msgstr "In eine Taktik gelaufen"
 
 #: src/lib/chess/errorKinds.ts
-msgid "lost a few moves later"
-msgstr "ein paar Züge später verloren"
+msgid "a piece lost a few moves later, or a longer mate allowed"
+msgstr "eine Figur ein paar Züge später verloren oder ein längeres Matt zugelassen"
 
 #: src/lib/chess/errorKinds.ts
 msgid "Missed chance"
 msgstr "Chance verpasst"
 
 #: src/lib/chess/errorKinds.ts
-msgid "a win of material, or most of a lead"
-msgstr "Materialgewinn oder großer Vorteil"
+msgid "no piece lost, but a piece, a mate or a clear lead let slip"
+msgstr "keine Figur verloren, aber Figurengewinn oder Matt verpasst oder klaren Vorteil hergegeben"
 
 #: src/lib/chess/errorKinds.ts
 msgid "Positional"
 msgstr "Positionell"
 
 #: src/lib/chess/errorKinds.ts
-msgid "nothing lost, just worse"
-msgstr "nichts verloren, nur schlechter"
+msgid "no piece lost, just worse"
+msgstr "keine Figur verloren, nur schlechter"
 
 #: src/lib/chess/moment.ts
 #: src/routes/explorer/components/MoveTreeTable.tsx
@@ -2386,10 +2403,6 @@ msgid "Mark the move ??"
 msgstr "Den Zug mit ?? bewerten"
 
 #: src/lib/ui/shortcuts.ts
-msgid "Analyse this game…"
-msgstr "Diese Partie analysieren …"
-
-#: src/lib/ui/shortcuts.ts
 msgid "Practise from this position against the computer, or stop"
 msgstr "Diese Stellung gegen den Computer ausspielen, oder aufhören"
 
@@ -2801,24 +2814,24 @@ msgid "connecting"
 msgstr "verbindet"
 
 #: src/routes/board/BoardPage.tsx
-msgid "The coach's previous position"
-msgstr "Die vorige Stellung des Trainers"
+msgid "The assistant's previous position"
+msgstr "Die vorige Stellung des Assistenten"
 
 #: src/routes/board/BoardPage.tsx
-msgid "Already on the coach's first position"
-msgstr "Schon auf der ersten Stellung des Trainers"
+msgid "Already on the assistant's first position"
+msgstr "Schon auf der ersten Stellung des Assistenten"
 
 #: src/routes/board/BoardPage.tsx
 msgid "Prev"
 msgstr "Zurück"
 
 #: src/routes/board/BoardPage.tsx
-msgid "Already on the coach's last position"
-msgstr "Schon auf der letzten Stellung des Trainers"
+msgid "Already on the assistant's last position"
+msgstr "Schon auf der letzten Stellung des Assistenten"
 
 #: src/routes/board/BoardPage.tsx
-msgid "The coach's next position"
-msgstr "Die nächste Stellung des Trainers"
+msgid "The assistant's next position"
+msgstr "Die nächste Stellung des Assistenten"
 
 #: src/routes/board/BoardPage.tsx
 msgid "Back to the starting position"
@@ -2886,22 +2899,27 @@ msgid "Game moves"
 msgstr "Züge der Partie"
 
 #: src/routes/board/BoardPage.tsx
+#: src/routes/engines/BrowserRunnerPane.tsx
+msgid "Start"
+msgstr "Starten"
+
+#: src/routes/board/BoardPage.tsx
 msgid "The followed game could not be read — {followedError}"
 msgstr "Die verfolgte Partie konnte nicht gelesen werden – {followedError}"
 
 #: src/routes/board/CoachComment.tsx
-msgid "Coach"
-msgstr "Trainer"
+#: src/routes/notes/filters.ts
+msgid "Assistant"
+msgstr "Assistent"
 
 #: src/routes/board/CoachComment.tsx
-#: src/routes/game/components/NotesTrack.tsx
 #: src/routes/notes/components/NoteItem.tsx
 msgid "via MCP"
 msgstr "über MCP"
 
 #: src/routes/board/CoachComment.tsx
-msgid "Nothing said yet. Whatever your assistant writes with <0>annotate</0> appears here as it types it."
-msgstr "Noch nichts gesagt. Was dein Assistent mit <0>annotate</0> schreibt, erscheint hier, während er es tippt."
+msgid "Nothing yet. What your assistant writes about the position appears here."
+msgstr "Noch nichts. Was dein Assistent zur Stellung schreibt, erscheint hier."
 
 #: src/routes/board/LineCard.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
@@ -2975,48 +2993,48 @@ msgstr "Springer"
 msgid "Promote to"
 msgstr "Umwandeln in"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Saved"
 msgstr "Gespeichert"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "open it"
 msgstr "öffnen"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Write a note about the position on the board"
 msgstr "Eine Notiz zur Stellung auf dem Brett schreiben"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Play a move or set up a position first"
 msgstr "Erst ziehen oder eine Stellung aufstellen"
 
-#: src/routes/board/SaveMoment.tsx
-msgid "Save this moment…"
-msgstr "Diesen Moment speichern …"
+#: src/routes/board/SaveAsNote.tsx
+msgid "Save as note…"
+msgstr "Als Notiz speichern …"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "About this position"
 msgstr "Zu dieser Stellung"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Note about this position"
 msgstr "Notiz zu dieser Stellung"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "What is worth remembering here?"
 msgstr "Was ist hier erinnernswert?"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Write something first"
 msgstr "Schreib zuerst etwas"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 #: src/routes/game/components/NoteComposer.tsx
 msgid "Save note"
 msgstr "Notiz speichern"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "The board's position is taken on the server, along with the game it is following and any line it has wandered into."
 msgstr "Die Stellung des Bretts wird auf dem Server festgehalten, zusammen mit der Partie, der es folgt, und jeder Variante, in die es abgebogen ist."
 
@@ -3098,8 +3116,8 @@ msgid "Paste a position or a game"
 msgstr "Eine Stellung oder eine Partie einfügen"
 
 #: src/routes/board/SetUpBoard.tsx
-msgid "A PGN lands on its last move, with its main line to step back through."
-msgstr "Ein PGN landet auf seinem letzten Zug; durch seine Hauptvariante gehst du zurück."
+msgid "The board goes to the end of the main line. Side lines are kept, comments are not."
+msgstr "Das Brett springt ans Ende der Hauptvariante. Nebenvarianten bleiben erhalten, Kommentare nicht."
 
 #: src/routes/board/SetUpBoard.tsx
 msgid "Paste something first"
@@ -3151,6 +3169,7 @@ msgid "Ad-hoc position"
 msgstr "Freie Stellung"
 
 #: src/routes/collections/CollectionsPage.tsx
+#: src/routes/notes/NotesPage.tsx
 msgid "Grid"
 msgstr "Raster"
 
@@ -3209,6 +3228,7 @@ msgid "Edit {collectionName}"
 msgstr "{collectionName} bearbeiten"
 
 #: src/routes/collections/CollectionsPage.tsx
+#: src/routes/engines/RunnerPane.tsx
 msgctxt "button"
 msgid "Edit"
 msgstr "Bearbeiten"
@@ -3234,8 +3254,8 @@ msgid "Avg opponent"
 msgstr "Gegner im Schnitt"
 
 #: src/routes/collections/CollectionsPage.tsx
-msgid "Blunders / game"
-msgstr "Grobe Patzer / Partie"
+msgid "Blunders / 100 moves"
+msgstr "Grobe Patzer / 100 Züge"
 
 #: src/routes/collections/CollectionsPage.tsx
 msgid "Last played {lastPlayed}"
@@ -3266,34 +3286,28 @@ msgstr "Eine Sammlung ist eine Gruppe von Partien mit Namen und Farbe – eine L
 msgid "Start one here, or from the games list: filter it to what the collection should hold and press Make a collection…, or tick games and use Add to under the table."
 msgstr "Leg eine hier an oder in der Partienliste: Filtere sie auf das, was in die Sammlung gehört, und drück Sammlung anlegen …, oder hake Partien an und nimm Hinzufügen zu unter der Tabelle."
 
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+msgid "{count, plural, one {# position queued for an engine.} other {# positions queued for an engine.}}"
+msgstr "{count, plural, one {# Stellung für eine Engine eingereiht.} other {# Stellungen für eine Engine eingereiht.}}"
+
 #. placeholder {0}: answer.created
 #. placeholder {1}: answer.queued
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "{0} positions added, {1} queued for an engine."
-msgstr "{0} Stellungen hinzugefügt, {1} für eine Engine eingereiht."
+msgid "{0, plural, one {# position added} other {# positions added}}, {1} queued for an engine."
+msgstr "{0, plural, one {# Stellung hinzugefügt} other {# Stellungen hinzugefügt}}, {1} für eine Engine eingereiht."
 
 #. placeholder {0}: answer.created
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "{0} positions added."
-msgstr "{0} Stellungen hinzugefügt."
-
-#. placeholder {0}: answer.queued
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "{0} positions queued for an engine."
-msgstr "{0} Stellungen für eine Engine eingereiht."
+msgid "{0, plural, one {# position added.} other {# positions added.}}"
+msgstr "{0, plural, one {# Stellung hinzugefügt.} other {# Stellungen hinzugefügt.}}"
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "Those moves were already in the tree."
 msgstr "Diese Züge standen schon im Baum."
 
-#. placeholder {0}: answer.queued
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "{0} stale positions queued for an engine."
-msgstr "{0} veraltete Stellungen für eine Engine eingereiht."
-
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "Nothing under there is stale."
-msgstr "Darunter ist nichts veraltet."
+msgid "There is nothing to search again there."
+msgstr "Dort gibt es nichts neu zu rechnen."
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "Previous move"
@@ -3394,7 +3408,7 @@ msgstr "PGN exportieren"
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "Put one engine on this position for as long as you let it"
-msgstr "Eine Engine auf diese Stellung setzen, so lange du sie lässt"
+msgstr "Eine Engine auf diese Stellung setzen, solange du sie lässt"
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 #: src/routes/correspondence/components/SearchDialog.tsx
@@ -3428,24 +3442,21 @@ msgid "Back to the list"
 msgstr "Zurück zur Liste"
 
 #: src/routes/correspondence/CorrespondencePage.tsx
-msgid "a task is being worked on"
-msgstr "an einer Aufgabe wird gerechnet"
-
-#: src/routes/correspondence/CorrespondencePage.tsx
-msgid "a task is waiting in the analysis queue"
-msgstr "eine Aufgabe wartet in der Analysewarteschlange"
+#: src/routes/correspondence/components/EnginePane.tsx
+msgid "quick look · running"
+msgstr "Kurzanalyse · läuft"
 
 #: src/routes/correspondence/CorrespondencePage.tsx
 #: src/routes/correspondence/components/EnginePane.tsx
-#: src/routes/correspondence/components/RunningNow.tsx
-msgid "parked, warm"
-msgstr "geparkt, warm"
+msgid "quick look · waiting in the queue"
+msgstr "Kurzanalyse · wartet in der Warteschlange"
 
 #: src/routes/correspondence/CorrespondencePage.tsx
 msgid "ICCF {number}"
 msgstr "ICCF {number}"
 
 #: src/routes/correspondence/CorrespondencePage.tsx
+#: src/routes/correspondence/components/RunningNow.tsx
 msgid "after {last}"
 msgstr "nach {last}"
 
@@ -3489,32 +3500,32 @@ msgid "Open in Games"
 msgstr "In Partien öffnen"
 
 #: src/routes/correspondence/CorrespondencePage.tsx
-msgid "Every parked search takes its slot back and goes on where it stopped"
-msgstr "Jede geparkte Suche bekommt ihren Platz zurück und macht dort weiter, wo sie aufgehört hat"
-
-#: src/routes/correspondence/CorrespondencePage.tsx
-msgid "Resume all"
-msgstr "Alle fortsetzen"
-
-#: src/routes/correspondence/CorrespondencePage.tsx
-msgid "Nothing is searching, so there is nothing to pause"
-msgstr "Nichts sucht gerade, also gibt es nichts zu pausieren"
-
-#: src/routes/correspondence/CorrespondencePage.tsx
-msgid "Every search gives its slot back and keeps its process"
-msgstr "Jede Suche gibt ihren Platz zurück und behält ihren Prozess"
-
-#: src/routes/correspondence/CorrespondencePage.tsx
-msgid "Pause all"
-msgstr "Alle pausieren"
-
-#: src/routes/correspondence/CorrespondencePage.tsx
 msgid "Import PGN…"
 msgstr "PGN importieren …"
 
 #: src/routes/correspondence/CorrespondencePage.tsx
 msgid "New game…"
 msgstr "Neue Partie …"
+
+#: src/routes/correspondence/CorrespondencePage.tsx
+msgid "Every paused search goes on as soon as there is a slot for it"
+msgstr "Jede pausierte Suche läuft weiter, sobald ein Platz für sie frei ist"
+
+#: src/routes/correspondence/CorrespondencePage.tsx
+msgid "Resume searches"
+msgstr "Suchen fortsetzen"
+
+#: src/routes/correspondence/CorrespondencePage.tsx
+msgid "Nothing is searching, so there is nothing to pause"
+msgstr "Nichts sucht gerade, also gibt es nichts zu pausieren"
+
+#: src/routes/correspondence/CorrespondencePage.tsx
+msgid "Every search frees its slot but keeps its memory. Quick looks go on."
+msgstr "Jede Suche gibt ihren Platz frei, behält aber ihren Speicher. Kurzanalysen laufen weiter."
+
+#: src/routes/correspondence/CorrespondencePage.tsx
+msgid "Pause searches"
+msgstr "Suchen pausieren"
 
 #: src/routes/correspondence/CorrespondencePage.tsx
 msgid "The correspondence games could not be read."
@@ -3608,14 +3619,6 @@ msgid "Masters"
 msgstr "Meister"
 
 #: src/routes/correspondence/components/CapacityStrip.tsx
-msgid "{gb} GB"
-msgstr "{gb} GB"
-
-#: src/routes/correspondence/components/CapacityStrip.tsx
-msgid "{mb} MB"
-msgstr "{mb} MB"
-
-#: src/routes/correspondence/components/CapacityStrip.tsx
 msgid "Reading what the engines are doing…"
 msgstr "Lese, was die Engines tun …"
 
@@ -3628,8 +3631,13 @@ msgid "engine slots held by searches on this machine"
 msgstr "Engine-Plätze auf diesem Rechner von Suchen belegt"
 
 #: src/routes/correspondence/components/CapacityStrip.tsx
-msgid "{parked, plural, one {# engine parked} other {# engines parked}}"
-msgstr "{parked, plural, one {# Engine geparkt} other {# Engines geparkt}}"
+msgid "<0>{parked, plural, one {# paused engine} other {# paused engines}}</0> still in memory"
+msgstr "<0>{parked, plural, one {# pausierte Engine} other {# pausierte Engines}}</0> noch im Speicher"
+
+#. placeholder {0}: formatMemory(memory)
+#: src/routes/correspondence/components/CapacityStrip.tsx
+msgid "<0>{parked, plural, one {# paused engine} other {# paused engines}}</0> {parked, plural, one {keeps} other {keep}} <1>{0}</1>"
+msgstr "<0>{parked, plural, one {# pausierte Engine} other {# pausierte Engines}}</0> {parked, plural, one {belegt} other {belegen}} <1>{0}</1>"
 
 #: src/routes/correspondence/components/CapacityStrip.tsx
 msgid "{queued, plural, one {# search waiting} other {# searches waiting}}"
@@ -3640,12 +3648,12 @@ msgid "for a slot"
 msgstr "auf einen Platz"
 
 #: src/routes/correspondence/components/CapacityStrip.tsx
-msgid "{tasks, plural, one {# task} other {# tasks}}"
-msgstr "{tasks, plural, one {# Aufgabe} other {# Aufgaben}}"
+msgid "{tasks, plural, one {# quick look} other {# quick looks}}"
+msgstr "{tasks, plural, one {# Kurzanalyse} other {# Kurzanalysen}}"
 
 #: src/routes/correspondence/components/CapacityStrip.tsx
 msgid "in the analysis queue, {tasksRunning} being worked on"
-msgstr "in der Analysewarteschlange, an {tasksRunning} wird gerechnet"
+msgstr "in der Analyse-Warteschlange, an {tasksRunning} wird gerechnet"
 
 #: src/routes/correspondence/components/CapacityStrip.tsx
 #: src/routes/correspondence/components/RunningNow.tsx
@@ -3655,7 +3663,7 @@ msgstr "wird gerechnet"
 #: src/routes/correspondence/components/CapacityStrip.tsx
 #: src/routes/correspondence/components/RunningNow.tsx
 msgid "waiting in the analysis queue"
-msgstr "wartet in der Analysewarteschlange"
+msgstr "wartet in der Analyse-Warteschlange"
 
 #: src/routes/correspondence/components/CapacityStrip.tsx
 msgid "away"
@@ -3697,40 +3705,46 @@ msgid "Pin"
 msgstr "Anheften"
 
 #: src/routes/correspondence/components/EnginePane.tsx
-msgid "An engine has already taken this task; it runs to its end"
-msgstr "Eine Engine hat diese Aufgabe schon übernommen; sie läuft bis zu ihrem Ende"
+msgid "An engine is already on this quick look; it runs to its end"
+msgstr "An dieser Kurzanalyse rechnet schon eine Engine; sie läuft bis zum Ende"
+
+#: src/routes/correspondence/components/EnginePane.tsx
+#: src/routes/correspondence/components/TreePane.tsx
+msgid "Cancel quick look"
+msgstr "Kurzanalyse abbrechen"
 
 #: src/routes/correspondence/components/EnginePane.tsx
 msgid "Resume"
 msgstr "Fortsetzen"
 
 #: src/routes/correspondence/components/EnginePane.tsx
-msgid "It is waiting for a slot already"
-msgstr "Sie wartet schon auf einen Platz"
-
-#: src/routes/correspondence/components/EnginePane.tsx
 msgid "Pause"
 msgstr "Pausieren"
 
 #: src/routes/correspondence/components/EnginePane.tsx
-#: src/routes/engines/BrowserRunnerPane.tsx
-#: src/routes/game/components/PracticeBar.tsx
-#: src/routes/game/components/RetryBar.tsx
-#: src/routes/import/JobProgress.tsx
-msgid "Stop"
-msgstr "Stoppen"
+msgid "Pause: frees the slot, keeps {kept} of memory so it can go on at once"
+msgstr "Pausieren: gibt den Platz frei, behält {kept} im Speicher und kann sofort weiterrechnen"
 
 #: src/routes/correspondence/components/EnginePane.tsx
-msgid "A bounded look through the analysis queue, which may be running on another machine"
-msgstr "Ein begrenzter Blick über die Analysewarteschlange, der auch auf einem anderen Rechner laufen kann"
+msgid "Pause: frees the slot, keeps the engine in memory so it can go on at once"
+msgstr "Pausieren: gibt den Platz frei, behält die Engine im Speicher und kann sofort weiterrechnen"
 
 #: src/routes/correspondence/components/EnginePane.tsx
-msgid "task running"
-msgstr "Aufgabe läuft"
+msgid "End search"
+msgstr "Suche beenden"
 
 #: src/routes/correspondence/components/EnginePane.tsx
-msgid "task waiting in the queue"
-msgstr "Aufgabe wartet in der Warteschlange"
+msgid "End search: the engine is let go, and what it found is not saved"
+msgstr "Suche beenden: Die Engine wird frei, und was sie gefunden hat, wird nicht gespeichert"
+
+#: src/routes/correspondence/components/EnginePane.tsx
+msgid "End search: the results stay, the engine is let go"
+msgstr "Suche beenden: Die Ergebnisse bleiben, die Engine wird frei"
+
+#: src/routes/correspondence/components/EnginePane.tsx
+#: src/routes/correspondence/components/RunningNow.tsx
+msgid "A short look with a fixed limit, in the analysis queue"
+msgstr "Kurzer Blick mit festem Limit, über die Analyse-Warteschlange"
 
 #: src/routes/correspondence/components/EnginePane.tsx
 msgid "The runner this search is on is not connected. It starts again from its last checkpoint when the runner comes back."
@@ -3752,31 +3766,27 @@ msgid "searching · {0}"
 msgstr "sucht · {0}"
 
 #: src/routes/correspondence/components/EnginePane.tsx
-msgid "The process is parked with its hash intact — resuming costs seconds"
-msgstr "Der Prozess ist mit intaktem Hash geparkt — das Fortsetzen kostet Sekunden"
-
-#: src/routes/correspondence/components/EnginePane.tsx
-#: src/routes/correspondence/components/RunningNow.tsx
-msgid "paused, cold"
-msgstr "pausiert, kalt"
-
-#: src/routes/correspondence/components/EnginePane.tsx
 #: src/routes/correspondence/components/RunningNow.tsx
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "waiting for a slot"
 msgstr "wartet auf einen Platz"
 
 #: src/routes/correspondence/components/EnginePane.tsx
-msgid "task stopped"
-msgstr "Aufgabe abgebrochen"
+msgid "quick look · stopped"
+msgstr "Kurzanalyse · abgebrochen"
+
+#: src/routes/correspondence/components/EnginePane.tsx
+msgid "search · stopped"
+msgstr "Suche · abgebrochen"
 
 #: src/routes/correspondence/components/EnginePane.tsx
 msgid "stored"
 msgstr "gespeichert"
 
 #: src/routes/correspondence/components/EnginePane.tsx
-msgid "This verdict is stale: below the stale depth, or from a version of this engine you no longer have"
-msgstr "Dieses Urteil ist veraltet: unter der Veraltet-Tiefe oder von einer Version dieser Engine, die du nicht mehr hast"
+#: src/routes/correspondence/components/TreePane.tsx
+msgid "From an older version of this engine"
+msgstr "Von einer älteren Version dieser Engine"
 
 #: src/routes/correspondence/components/EnginePane.tsx
 msgid "depth {depth}"
@@ -3802,8 +3812,8 @@ msgid "No lines were kept for this verdict."
 msgstr "Zu diesem Urteil wurden keine Varianten aufbewahrt."
 
 #: src/routes/correspondence/components/EnginePane.tsx
-msgid "No limit — this runs until you stop it."
-msgstr "Kein Limit — das läuft, bis du es stoppst."
+msgid "No limit — this runs until you end it."
+msgstr "Kein Limit – das läuft, bis du es beendest."
 
 #: src/routes/correspondence/components/EnginePane.tsx
 msgid "No history yet: an entry lands as the depth or the node count moves."
@@ -3849,7 +3859,7 @@ msgstr "Noch hat keine Engine diese Stellung angesehen."
 
 #: src/routes/correspondence/components/EnginesPane.tsx
 msgid "Search with… puts one on it for as long as you let it. Several engines can work on the same position at once, each in a pane of its own."
-msgstr "„Suchen mit…“ setzt eine darauf, so lange du sie lässt. Mehrere Engines können gleichzeitig an derselben Stellung arbeiten, jede in einem eigenen Feld."
+msgstr "„Suchen mit …“ setzt eine darauf, solange du sie lässt. Mehrere Engines können gleichzeitig an derselben Stellung arbeiten, jede in einem eigenen Feld."
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
 #: src/routes/correspondence/components/SearchDialog.tsx
@@ -3863,37 +3873,52 @@ msgid "The best moves after {where} become branches of their own, and an engine 
 msgstr "Die besten Züge nach {where} werden zu eigenen Ästen, und eine Engine sieht sich jeden davon an."
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
-msgid "Width"
-msgstr "Breite"
+msgid "Moves per position"
+msgstr "Züge pro Stellung"
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
-msgid "Stages"
-msgstr "Stufen"
-
-#. placeholder {0}: expansionSize(chosen, stages)
-#: src/routes/correspondence/components/ExpandDialog.tsx
-msgid "Up to {0} positions. Your marks change that as it goes: an excluded move is skipped, a bad one stops after one stage, and a good or interesting one gets a stage and a sibling more."
-msgstr "Bis zu {0} Stellungen. Deine Markierungen ändern das unterwegs: Ein ausgeschlossener Zug wird übersprungen, ein schlechter hört nach einer Stufe auf, und ein guter oder interessanter bekommt eine Stufe und einen Geschwisterzug mehr."
+msgid "Levels"
+msgstr "Ebenen"
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
-msgid "Queue tasks"
-msgstr "Aufgaben einreihen"
+msgid "{sum} = {total} positions."
+msgstr "{sum} = {total} Stellungen."
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
-msgid "Off, the moves go into the tree and nothing is calculated."
-msgstr "Aus wandern die Züge in den Baum, und gerechnet wird nichts."
+msgid "{total, plural, one {# position.} other {# positions.}}"
+msgstr "{total, plural, one {# Stellung.} other {# Stellungen.}}"
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
-msgid "Every task of this expansion runs on it, the later stages too. A runner's engine is allowed: a task is ordinary queue work."
-msgstr "Jede Aufgabe dieser Erweiterung läuft darauf, auch die späteren Stufen. Eine Engine auf einem Runner ist erlaubt: Eine Aufgabe ist gewöhnliche Warteschlangenarbeit."
+msgid "Moves you marked ! or !? get more, ? gets fewer, ✕ none."
+msgstr "Züge mit ! oder !? bekommen mehr, mit ? weniger, mit ✕ keine."
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
-msgid "No engine has looked at this position yet, so one task is queued on the move itself and the branches appear when it answers."
-msgstr "Noch hat keine Engine diese Stellung angesehen: Eine Aufgabe wird auf den Zug selbst eingereiht, und die Äste erscheinen, sobald sie antwortet."
+msgid "Take a quick look at each"
+msgstr "Kurzanalyse für jede Stellung"
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
-msgid "Pick the engine the tasks run on, or untick Queue tasks"
-msgstr "Wähle die Engine für die Aufgaben, oder nimm den Haken bei Aufgaben einreihen heraus"
+msgid "Off, the moves already found go into the tree and nothing is calculated."
+msgstr "Ausgeschaltet kommen die schon gefundenen Züge in den Baum, und gerechnet wird nichts."
+
+#: src/routes/correspondence/components/ExpandDialog.tsx
+msgid "It takes every quick look of this expansion, on the later levels too. An engine on a runner works as well."
+msgstr "Sie übernimmt jede Kurzanalyse dieser Erweiterung, auch auf den späteren Ebenen. Eine Engine auf einem Runner geht genauso."
+
+#: src/routes/correspondence/components/ExpandDialog.tsx
+msgid "No engine has found moves for this position yet, so there is nothing to add without a quick look."
+msgstr "Für diese Stellung hat noch keine Engine Züge gefunden, ohne Kurzanalyse gibt es also nichts zu ergänzen."
+
+#: src/routes/correspondence/components/ExpandDialog.tsx
+msgid "No engine has looked at this position yet, so it gets a quick look first. The branches appear when that is done."
+msgstr "Diese Stellung hat noch keine Engine angesehen, sie bekommt deshalb zuerst selbst eine Kurzanalyse. Die Äste erscheinen, sobald die fertig ist."
+
+#: src/routes/correspondence/components/ExpandDialog.tsx
+msgid "Fewer moves than that are known here, so this position gets a quick look first. The branches appear when that is done."
+msgstr "So viele Züge sind hier noch nicht bekannt, die Stellung bekommt deshalb zuerst selbst eine Kurzanalyse. Die Äste erscheinen, sobald die fertig ist."
+
+#: src/routes/correspondence/components/ExpandDialog.tsx
+msgid "Pick an engine, or untick Take a quick look at each"
+msgstr "Wähle eine Engine, oder nimm den Haken bei „Kurzanalyse für jede Stellung“ heraus"
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
 msgid "Expand"
@@ -4057,6 +4082,7 @@ msgstr "Die Partie wird sofort gespeichert, ohne Züge und ohne Analysedurchlauf
 #: src/routes/engines/AddEngineForm.tsx
 #: src/routes/engines/CreateRunnerForm.tsx
 #: src/routes/engines/EngineDetail.tsx
+#: src/routes/engines/RunnerPane.tsx
 #: src/routes/games/components/CollectionDialog.tsx
 msgid "Name"
 msgstr "Name"
@@ -4210,22 +4236,28 @@ msgstr "Zu dieser Partie ist noch nichts geschrieben."
 msgid "up to {0} nodes"
 msgstr "bis zu {0} Knoten"
 
+#. placeholder {0}: formatSpan(search.limit_seconds)
+#: src/routes/correspondence/components/RunningNow.tsx
+msgid "up to {0}"
+msgstr "bis zu {0}"
+
 #. placeholder {0}: snapshot.depth
 #: src/routes/correspondence/components/RunningNow.tsx
 msgid "depth {0}"
 msgstr "Tiefe {0}"
 
 #: src/routes/correspondence/components/RunningNow.tsx
-msgid "A bounded look through the analysis queue"
-msgstr "Ein begrenzter Blick über die Analysewarteschlange"
+msgid "quick look"
+msgstr "Kurzanalyse"
 
 #: src/routes/correspondence/components/RunningNow.tsx
-msgid "task"
-msgstr "Aufgabe"
+#: src/routes/engines/EngineDetail.tsx
+msgid "starting position"
+msgstr "Ausgangsstellung"
 
 #: src/routes/correspondence/components/RunningNow.tsx
-msgid "from the side to move's point of view"
-msgstr "aus Sicht der Seite am Zug"
+msgid "this machine"
+msgstr "dieser Rechner"
 
 #: src/routes/correspondence/components/RunningNow.tsx
 msgid "No engine is on a correspondence position right now."
@@ -4233,43 +4265,53 @@ msgstr "Gerade sitzt keine Engine auf einer Fernschach-Stellung."
 
 #: src/routes/correspondence/components/SearchDialog.tsx
 msgid "One engine on {where}, for as long as you let it. It keeps its slot until it finishes or you pause it."
-msgstr "Eine Engine auf {where}, so lange du sie lässt. Sie behält ihren Platz, bis sie fertig ist oder du sie pausierst."
+msgstr "Eine Engine auf {where}, solange du sie lässt. Sie behält ihren Platz, bis sie fertig ist oder du sie pausierst."
 
 #: src/routes/correspondence/components/SearchDialog.tsx
 msgid "None of these can run a search here: one is needed on this machine that can drive a board. Each greyed engine says why under the pointer."
 msgstr "Keine davon kann hier suchen: Dafür braucht es eine Engine auf diesem Rechner, die ein Brett bedienen kann. Jede ausgegraute sagt unter dem Zeiger, warum nicht."
 
 #: src/routes/correspondence/components/SearchDialog.tsx
+#: src/routes/engines/EngineDetail.tsx
+msgid "Threads"
+msgstr "Threads"
+
+#: src/routes/correspondence/components/SearchDialog.tsx
+msgid "Hash (MB)"
+msgstr "Hash (MB)"
+
+#: src/routes/correspondence/components/SearchDialog.tsx
+msgid "This machine has {cores, plural, one {# core} other {# cores}}. More threads than that slow a search down."
+msgstr "Dieser Rechner hat {cores, plural, one {# Kern} other {# Kerne}}. Mehr Threads bremsen eine Suche nur."
+
+#: src/routes/correspondence/components/SearchDialog.tsx
 msgid "Stop it at"
 msgstr "Beenden bei"
 
 #: src/routes/correspondence/components/SearchDialog.tsx
+#: src/routes/correspondence/components/TaskDialog.tsx
 msgid "Minutes"
 msgstr "Minuten"
 
 #: src/routes/correspondence/components/SearchDialog.tsx
-msgid "Runs until you pause or stop it. Worth it only where the number is still moving between depths; the tree gains more from the time than the root does."
-msgstr "Läuft, bis du pausierst oder stoppst. Lohnt sich nur, wo die Zahl noch von Tiefe zu Tiefe wandert; der Baum gewinnt aus der Zeit mehr als die Wurzel."
+msgid "Runs until you pause or end it. Worth it only where the number is still moving between depths; the tree gains more from the time than the root does."
+msgstr "Läuft, bis du sie pausierst oder beendest. Lohnt sich nur, wo die Zahl noch von Tiefe zu Tiefe wandert; der Baum gewinnt aus der Zeit mehr als die Wurzel."
 
 #: src/routes/correspondence/components/SearchDialog.tsx
 msgid "Left empty, the limit is ignored and it runs on."
 msgstr "Bleibt das Feld leer, wird das Limit ignoriert und sie läuft weiter."
 
 #: src/routes/correspondence/components/SearchDialog.tsx
-msgid "Only the marked moves"
-msgstr "Nur die markierten Züge"
+msgid "Only these moves"
+msgstr "Nur diese Züge"
 
 #: src/routes/correspondence/components/SearchDialog.tsx
-msgid "The engine spends everything on the moves you pick and answers nothing about the rest."
-msgstr "Die Engine steckt alles in die Züge, die du wählst, und sagt zum Rest nichts."
+msgid "Pick none and the engine looks at every move. With a pick, the result is not saved in the tree."
+msgstr "Ohne Auswahl sieht sich die Engine jeden Zug an. Mit Auswahl wird das Ergebnis nicht im Baum gespeichert."
 
 #: src/routes/correspondence/components/SearchDialog.tsx
 msgid "Pick an engine that can search here"
 msgstr "Wähle eine Engine, die hier suchen kann"
-
-#: src/routes/correspondence/components/SearchDialog.tsx
-msgid "Pick at least one move, or untick Only the marked moves"
-msgstr "Wähle mindestens einen Zug, oder nimm den Haken bei Nur die markierten Züge heraus"
 
 #: src/routes/correspondence/components/SearchDialog.tsx
 msgid "Start searching"
@@ -4277,8 +4319,8 @@ msgstr "Suche starten"
 
 #: src/routes/correspondence/components/TaskDialog.tsx
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "Queue task…"
-msgstr "Aufgabe einreihen …"
+msgid "Quick look…"
+msgstr "Kurzanalyse …"
 
 #: src/routes/correspondence/components/TaskDialog.tsx
 #: src/routes/correspondence/components/TreePane.tsx
@@ -4286,44 +4328,56 @@ msgid "Refresh subtree…"
 msgstr "Teilbaum auffrischen …"
 
 #: src/routes/correspondence/components/TaskDialog.tsx
-msgid "One bounded look at {where}, through the analysis queue. It holds a slot for a minute or two and runs wherever the queue has room."
-msgstr "Ein begrenzter Blick auf {where} durch die Analysewarteschlange. Er belegt einen Platz für ein, zwei Minuten und läuft dort, wo die Warteschlange Platz hat."
+msgid "A short look at {where}, with a fixed limit. It waits its turn in the analysis queue and ends by itself."
+msgstr "Ein kurzer Blick auf {where} mit festem Limit. Die Kurzanalyse wartet in der Analyse-Warteschlange, bis sie an der Reihe ist, und endet von selbst."
 
 #: src/routes/correspondence/components/TaskDialog.tsx
-msgid "A task on every stale position from {where} down: too shallow, or judged by a version of the engine you no longer have."
-msgstr "Eine Aufgabe auf jeder veralteten Stellung von {where} abwärts: zu flach, oder beurteilt von einer Version der Engine, die du nicht mehr hast."
+msgid "A new look at every position from {where} down that is not deep enough yet, those without an evaluation included."
+msgstr "Rechnet jede Stellung von {where} abwärts neu, die noch nicht tief genug ist, auch die ohne Bewertung."
 
 #: src/routes/correspondence/components/TaskDialog.tsx
-msgid "Any engine that is switched on, on this machine or on a runner. The budget and the line count are the ones under Settings › Correspondence."
-msgstr "Jede eingeschaltete Engine, auf diesem Rechner oder auf einem Runner. Budget und Variantenzahl kommen aus Einstellungen › Fernschach."
+msgid "Search everything below depth <0/> again, <1/> minutes each"
+msgstr "Alles unter Tiefe <0/> neu rechnen, je <1/> Minuten"
 
 #: src/routes/correspondence/components/TaskDialog.tsx
-msgid "Pick the engine the task runs on"
-msgstr "Wähle die Engine für die Aufgabe"
+msgid "Any engine that is switched on, on this machine or on a runner. The limit and the number of lines are set under Settings › Correspondence."
+msgstr "Jede eingeschaltete Engine, auf diesem Rechner oder auf einem Runner. Das Limit und die Zahl der Varianten stellst du unter Einstellungen › Fernschach ein."
 
 #: src/routes/correspondence/components/TaskDialog.tsx
-msgid "Queue task"
-msgstr "Aufgabe einreihen"
+msgid "Any engine that is switched on, on this machine or on a runner."
+msgstr "Jede eingeschaltete Engine, auf diesem Rechner oder auf einem Runner."
+
+#: src/routes/correspondence/components/TaskDialog.tsx
+msgid "Pick an engine"
+msgstr "Wähle eine Engine"
+
+#: src/routes/correspondence/components/TaskDialog.tsx
+msgid "Start quick look"
+msgstr "Kurzanalyse starten"
 
 #: src/routes/correspondence/components/TaskDialog.tsx
 msgid "Refresh"
 msgstr "Auffrischen"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "Refuted further down: the minimax under this move is worse for the side that played it than the engine's own number here"
-msgstr "Weiter unten widerlegt: das Minimax unter diesem Zug ist für die Seite, die ihn gemacht hat, schlechter als die eigene Zahl der Engine hier"
+msgid "No engine has looked at this move itself. With best play in the lines below it is {below}."
+msgstr "Diesen Zug selbst hat noch keine Engine angesehen. Bei bestem Spiel in den Varianten darunter sind es {below}."
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "Better than it looked: the minimax under this move is better for the side that played it than the engine's own number here"
-msgstr "Besser als gedacht: das Minimax unter diesem Zug ist für die Seite, die ihn gemacht hat, besser als die eigene Zahl der Engine hier"
+msgid "The engine says {own}. With best play in the lines below it is {below}."
+msgstr "Die Engine sagt {own}. Bei bestem Spiel in den Varianten darunter sind es {below}."
+
+#: src/routes/correspondence/components/TreePane.tsx
+msgid "More for this move"
+msgstr "Mehr zu diesem Zug"
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "Unfold the lines under this move"
-msgstr "Die Linien unter diesem Zug ausklappen"
+msgstr "Die Varianten unter diesem Zug ausklappen"
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "Fold the lines under this move away"
-msgstr "Die Linien unter diesem Zug einklappen"
+msgstr "Die Varianten unter diesem Zug einklappen"
 
 #. placeholder {0}: fold.hidden
 #: src/routes/correspondence/components/TreePane.tsx
@@ -4331,12 +4385,8 @@ msgid "{0} positions folded away — click to show them"
 msgstr "{0} Stellungen eingeklappt – klicken, um sie zu zeigen"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "Two engines disagree here"
-msgstr "Zwei Engines sind hier uneins"
-
-#: src/routes/correspondence/components/TreePane.tsx
-msgid "This number is stale: it was reached below the stale depth, or by a version of the engine you no longer have. Refresh subtree asks again."
-msgstr "Diese Zahl ist veraltet: Sie wurde unter der Veraltet-Tiefe erreicht oder von einer Version der Engine, die du nicht mehr hast. Teilbaum auffrischen fragt noch einmal."
+msgid "Engines disagree: {verdicts}"
+msgstr "Engines uneins: {verdicts}"
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "One engine's verdict is pinned here"
@@ -4365,20 +4415,21 @@ msgid "{0} notes on this position"
 msgstr "{0} Notizen zu dieser Stellung"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "parked"
-msgstr "geparkt"
+#: src/routes/correspondence/searches.ts
+msgid "paused"
+msgstr "pausiert"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "An engine is parked here, warm — resuming costs seconds"
-msgstr "Hier ist eine Engine geparkt, warm — das Fortsetzen kostet Sekunden"
+msgid "An engine is paused here and still in memory, so it can go on at once"
+msgstr "Hier ist eine Engine pausiert und noch im Speicher, sie kann sofort weiterrechnen"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "A task is waiting in the analysis queue"
-msgstr "Eine Aufgabe wartet in der Analysewarteschlange"
+msgid "A quick look is waiting in the analysis queue"
+msgstr "Eine Kurzanalyse wartet in der Analyse-Warteschlange"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "Tasks are still out on the positions under this move"
-msgstr "Auf den Stellungen unter diesem Zug sind noch Aufgaben unterwegs"
+msgid "The quick looks at the positions under this move are not all done yet"
+msgstr "Die Kurzanalysen für die Stellungen unter diesem Zug sind noch nicht alle fertig"
 
 #. placeholder {0}: outstanding.left
 #. placeholder {1}: outstanding.total
@@ -4387,12 +4438,9 @@ msgid "{0} of {1}"
 msgstr "{0} von {1}"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "Own"
-msgstr "Eigen"
-
-#: src/routes/correspondence/components/TreePane.tsx
-msgid "Backed"
-msgstr "Baumwert"
+#: src/routes/game/components/MobileGameView.tsx
+msgid "Eval"
+msgstr "Bewertung"
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "This game has no tree yet."
@@ -4403,28 +4451,24 @@ msgid "An excluded move is never given engine time"
 msgstr "Ein ausgeschlossener Zug bekommt nie Engine-Zeit"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "A task is already on this position"
-msgstr "Auf dieser Stellung liegt schon eine Aufgabe"
+msgid "This position is already getting a quick look"
+msgstr "Für diese Stellung gibt es schon eine Kurzanalyse, die läuft oder wartet"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "One bounded look at this position, through the analysis queue"
-msgstr "Ein begrenzter Blick auf diese Stellung, über die Analysewarteschlange"
+msgid "A short look at this position, with a fixed limit, in the analysis queue"
+msgstr "Kurzer Blick auf diese Stellung mit festem Limit, über die Analyse-Warteschlange"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "Make the best moves here into children and put a task under each"
-msgstr "Die besten Züge hier zu Kindern machen und unter jedes eine Aufgabe legen"
+msgid "Add the best moves here as branches, with a quick look at each"
+msgstr "Die besten Züge hier als Äste anlegen, jeder mit einer Kurzanalyse"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "Queue a task on every stale position from here down"
-msgstr "Auf jeder veralteten Stellung von hier abwärts eine Aufgabe einreihen"
+msgid "Search the shallow positions from here down again"
+msgstr "Die flach berechneten Stellungen von hier abwärts neu rechnen"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "Take this waiting task back out of the queue"
-msgstr "Diese wartende Aufgabe wieder aus der Warteschlange nehmen"
-
-#: src/routes/correspondence/components/TreePane.tsx
-msgid "Cancel task"
-msgstr "Aufgabe abbrechen"
+msgid "Take it back out of the analysis queue"
+msgstr "Nimmt sie wieder aus der Analyse-Warteschlange"
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "Mark"
@@ -4481,6 +4525,26 @@ msgstr "Schlecht"
 #: src/routes/correspondence/format.ts
 msgid "Excluded"
 msgstr "Ausgeschlossen"
+
+#: src/routes/correspondence/searches.ts
+msgid "This engine is already on this position. End its search or cancel its quick look first."
+msgstr "Diese Engine rechnet schon an dieser Stellung. Beende zuerst ihre Suche oder brich ihre Kurzanalyse ab."
+
+#: src/routes/correspondence/searches.ts
+msgid "{gb} GB"
+msgstr "{gb} GB"
+
+#: src/routes/correspondence/searches.ts
+msgid "{mb} MB"
+msgstr "{mb} MB"
+
+#: src/routes/correspondence/searches.ts
+msgid "paused · still in memory"
+msgstr "pausiert · noch im Speicher"
+
+#: src/routes/correspondence/searches.ts
+msgid "paused · keeps {memory}"
+msgstr "pausiert · belegt {memory}"
 
 #: src/routes/correspondence/searches.ts
 msgid "{whole}s"
@@ -4720,8 +4784,9 @@ msgstr "Mehr grobe Patzer und weniger Punkte. Beides geht meistens zusammen."
 
 #: src/routes/dashboard/TrendsCard.tsx
 #: src/routes/stats/cards/HourCard.tsx
-msgid "Blunders per game"
-msgstr "Grobe Patzer pro Partie"
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "Blunders per 100 moves"
+msgstr "Grobe Patzer pro 100 Züge"
 
 #: src/routes/dashboard/TrendsCard.tsx
 msgid "Win % given away"
@@ -4830,11 +4895,6 @@ msgid "an engine needs a name and a path"
 msgstr "eine Engine braucht einen Namen und einen Pfad"
 
 #: src/routes/engines/AddEngineForm.tsx
-#: src/routes/engines/EnginesPage.tsx
-msgid "Add an engine"
-msgstr "Engine hinzufügen"
-
-#: src/routes/engines/AddEngineForm.tsx
 #: src/routes/engines/EngineDetail.tsx
 msgid "Path"
 msgstr "Pfad"
@@ -4929,6 +4989,13 @@ msgid "Revoke and uninstall"
 msgstr "Widerrufen und deinstallieren"
 
 #: src/routes/engines/BrowserRunnerPane.tsx
+#: src/routes/game/components/PracticeBar.tsx
+#: src/routes/game/components/RetryBar.tsx
+#: src/routes/import/JobProgress.tsx
+msgid "Stop"
+msgstr "Stoppen"
+
+#: src/routes/engines/BrowserRunnerPane.tsx
 msgid "Uninstall…"
 msgstr "Deinstallieren …"
 
@@ -4937,8 +5004,8 @@ msgid "a runner needs a name"
 msgstr "ein Runner braucht einen Namen"
 
 #: src/routes/engines/CreateRunnerForm.tsx
-msgid "a runner needs at least one slot"
-msgstr "ein Runner braucht mindestens einen Slot"
+msgid "a runner takes 1 to {MAX_AT_ONCE} jobs at once"
+msgstr "ein Runner nimmt 1 bis {MAX_AT_ONCE} Aufträge gleichzeitig an"
 
 #: src/routes/engines/CreateRunnerForm.tsx
 msgid "{runnerName} is registered"
@@ -4969,12 +5036,14 @@ msgid "Add a remote runner"
 msgstr "Externen Runner hinzufügen"
 
 #: src/routes/engines/CreateRunnerForm.tsx
-msgid "Slots"
-msgstr "Slots"
+#: src/routes/engines/LocalMachinePane.tsx
+#: src/routes/engines/RunnerPane.tsx
+msgid "Runs at once"
+msgstr "Gleichzeitig laufend"
 
 #: src/routes/engines/CreateRunnerForm.tsx
-msgid "A slot is one engine job or one analysis board. The token is minted here and shown once."
-msgstr "Ein Slot ist ein Engine-Auftrag oder ein Analysebrett. Das Token entsteht hier und wird einmal gezeigt."
+msgid "Counts engine jobs and analysis boards together. The token is minted here and shown once."
+msgstr "Zählt Engine-Aufträge und Analysebretter zusammen. Das Token entsteht hier und wird einmal gezeigt."
 
 #: src/routes/engines/CreateRunnerForm.tsx
 msgid "Register remote runner"
@@ -4990,8 +5059,8 @@ msgid "Browser Stockfish"
 msgstr "Browser-Stockfish"
 
 #: src/routes/engines/DemoEngines.tsx
-msgid "The analysis pass, Analyse… and continuous analysis, all in this tab. Nothing is saved."
-msgstr "Der Analysedurchlauf, Analysieren… und die fortlaufende Analyse, alles in diesem Tab. Nichts wird gespeichert."
+msgid "The analysis pass, Analyse game… and continuous analysis, all in this tab. Nothing is saved."
+msgstr "Der Analysedurchlauf, „Partie analysieren …“ und die fortlaufende Analyse, alles in diesem Tab. Nichts wird gespeichert."
 
 #: src/routes/engines/DemoEngines.tsx
 msgid "Stockfish is ready in this browser."
@@ -5095,8 +5164,8 @@ msgid "Assigned to <0>{assignment}</0>."
 msgstr "Zugewiesen an <0>{assignment}</0>."
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "Assigned to nothing, so it runs only when it is picked by name — in a game’s Analyse dialog, a test run or an analysis board."
-msgstr "Nichts zugewiesen, sie läuft also nur, wenn sie namentlich gewählt wird – im Dialog Analysieren einer Partie, bei einem Testlauf oder auf einem Analysebrett."
+msgid "Assigned to nothing, so it runs only when it is picked by name — in the Analyse game dialog, a test run or an analysis board."
+msgstr "Nichts zugewiesen, sie läuft also nur, wenn sie namentlich gewählt wird – im Dialog „Partie analysieren“, bei einem Testlauf oder auf einem Analysebrett."
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Which engine runs what is chosen under <0>What runs what</0> at the top of this page."
@@ -5130,10 +5199,6 @@ msgstr "Eine Datei, eine Kommandozeile mit Argumenten oder ein Name in PATH. „
 #: src/routes/engines/EngineDetail.tsx
 msgid "A file, a command line with arguments, or a name on PATH. Probe starts it to check the path."
 msgstr "Eine Datei, eine Kommandozeile mit Argumenten oder ein Name in PATH. „Abfragen“ startet sie, um den Pfad zu prüfen."
-
-#: src/routes/engines/EngineDetail.tsx
-msgid "Threads"
-msgstr "Threads"
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Hash"
@@ -5204,10 +5269,6 @@ msgid "A test run starts the binary here; <0>{enginePath}</0> is a path on <1>{r
 msgstr "Ein Testlauf startet die Binärdatei hier; <0>{enginePath}</0> ist ein Pfad auf <1>{runnerName}</1>."
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "starting position"
-msgstr "Anfangsstellung"
-
-#: src/routes/engines/EngineDetail.tsx
 msgid "Ratings"
 msgstr "Wertungen"
 
@@ -5237,7 +5298,6 @@ msgstr "{engineName} entfernen? Bereits gespeicherte Analysen behalten ihre Durc
 
 #: src/routes/engines/EngineDetail.tsx
 #: src/routes/game/components/RemoveMovesDialog.tsx
-#: src/routes/games/components/TableFooter.tsx
 msgctxt "button"
 msgid "Remove"
 msgstr "Entfernen"
@@ -5301,10 +5361,6 @@ msgstr "Durchläufe, Bretter und Suchen · Vorgabe {configured}"
 #: src/routes/engines/LocalMachinePane.tsx
 msgid "Passes, boards and searches · default cores − 2"
 msgstr "Durchläufe, Bretter und Suchen · Vorgabe Kerne − 2"
-
-#: src/routes/engines/LocalMachinePane.tsx
-msgid "Runs at once"
-msgstr "Gleichzeitig laufend"
 
 #: src/routes/engines/LocalMachinePane.tsx
 msgid "{cores} cores"
@@ -5478,8 +5534,8 @@ msgid "Already the engine's default"
 msgstr "Schon der Standardwert der Engine"
 
 #: src/routes/engines/RolesForm.tsx
-msgid "Goes over every imported game, and is what Analyse opens on."
-msgstr "Geht jede importierte Partie durch, und mit ihr öffnet Analysieren."
+msgid "Goes over every imported game, and is what Analyse game opens on."
+msgstr "Geht jede importierte Partie durch und ist in „Partie analysieren“ vorausgewählt."
 
 #: src/routes/engines/RolesForm.tsx
 msgid "Says what a player at your level would have played."
@@ -5526,36 +5582,32 @@ msgid "Each job runs on the engine chosen for it and on no other — nothing fal
 msgstr "Jede Aufgabe läuft auf der Engine, die dafür gewählt ist, und auf keiner anderen – es gibt keinen Ersatz, eine leer gelassene Rolle läuft also einfach nicht."
 
 #: src/routes/engines/RunnerPane.tsx
-msgid "Name of {runnerName}"
-msgstr "Name von {runnerName}"
-
-#: src/routes/engines/RunnerPane.tsx
-msgid "Slots on {runnerName}"
-msgstr "Slots auf {runnerName}"
-
-#: src/routes/engines/RunnerPane.tsx
 msgid "A runner needs a name"
 msgstr "Ein Runner braucht einen Namen"
+
+#: src/routes/engines/RunnerPane.tsx
+msgid "A runner takes 1 to {MAX_AT_ONCE} jobs at once"
+msgstr "Ein Runner nimmt 1 bis {MAX_AT_ONCE} Aufträge gleichzeitig an"
 
 #: src/routes/engines/RunnerPane.tsx
 msgid "Edit {runnerName}"
 msgstr "{runnerName} bearbeiten"
 
 #: src/routes/engines/RunnerPane.tsx
-msgid "Rename or resize"
-msgstr "Umbenennen oder Slots ändern"
-
-#: src/routes/engines/RunnerPane.tsx
 msgid "last seen {seen}"
 msgstr "zuletzt gesehen {seen}"
+
+#: src/routes/engines/RunnerPane.tsx
+msgid "Set to {configured}, but the runner itself allows only {total}. Raise slots in its runner.yaml and restart it."
+msgstr "Auf {configured} gestellt, aber der Runner selbst erlaubt nur {total}. Erhöhe slots in seiner runner.yaml und starte ihn neu."
 
 #: src/routes/engines/RunnerPane.tsx
 msgid "{free} free · {queued} queued here"
 msgstr "{free} frei · {queued} hier in der Warteschlange"
 
 #: src/routes/engines/RunnerPane.tsx
-msgid "{busy, plural, one {# queue run} other {# queue runs}} and {streams, plural, one {# analysis board} other {# analysis boards}} are holding slots."
-msgstr "{busy, plural, one {# Durchlauf aus der Warteschlange} other {# Durchläufe aus der Warteschlange}} und {streams, plural, one {# Analysebrett} other {# Analysebretter}} belegen Slots."
+msgid "{busy, plural, one {# queue run} other {# queue runs}} and {streams, plural, one {# analysis board} other {# analysis boards}} are running."
+msgstr "{busy, plural, one {# Durchlauf aus der Warteschlange} other {# Durchläufe aus der Warteschlange}} und {streams, plural, one {# Analysebrett} other {# Analysebretter}} laufen."
 
 #: src/routes/engines/RunnerPane.tsx
 msgid "Advertised engines"
@@ -5707,10 +5759,6 @@ msgstr "verbunden · Polling – nur Warteschlange"
 #: src/routes/engines/runners.ts
 msgid "connected · websocket"
 msgstr "verbunden · WebSocket"
-
-#: src/routes/engines/runners.ts
-msgid "{used}/{total} slots"
-msgstr "{used}/{total} Slots"
 
 #: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/game/components/VariationMenu.tsx
@@ -6317,6 +6365,22 @@ msgstr "Die Engine wurde bei dieser Partie beim Import zurückgehalten, damit du
 msgid "Show the engine"
 msgstr "Engine zeigen"
 
+#: src/routes/game/components/EvalBar.tsx
+msgid "{evaluation} · White {percent}%"
+msgstr "{evaluation} · Weiß {percent} %"
+
+#: src/routes/game/components/EvalBar.tsx
+msgid "waiting for the engine"
+msgstr "wartet auf die Engine"
+
+#: src/routes/game/components/EvalBar.tsx
+msgid "not analysed"
+msgstr "nicht analysiert"
+
+#: src/routes/game/components/EvalBar.tsx
+msgid "Evaluation: {label}"
+msgstr "Bewertung: {label}"
+
 #: src/routes/game/components/EvalGraph.tsx
 msgid "Graph"
 msgstr "Diagramm"
@@ -6490,10 +6554,6 @@ msgid "Reading this position…"
 msgstr "Stellung wird gelesen …"
 
 #: src/routes/game/components/MaiaPanel.tsx
-msgid "No engine run"
-msgstr "Kein Engine-Durchlauf"
-
-#: src/routes/game/components/MaiaPanel.tsx
 msgid "The rest of the line this run gave, from where the board now stands"
 msgstr "Der Rest der Variante aus diesem Durchlauf, ab der Stellung, die jetzt auf dem Brett steht"
 
@@ -6507,24 +6567,8 @@ msgid "{0}s a move"
 msgstr "{0} s pro Zug"
 
 #: src/routes/game/components/MaiaPanel.tsx
-msgid "Run"
-msgstr "Analyse"
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "What the engine finds in this position now"
-msgstr "Was die Engine jetzt in dieser Stellung findet"
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "Live"
-msgstr "Live"
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "Stop live analysis"
-msgstr "Live-Analyse anhalten"
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "Stop live analysis (E)"
-msgstr "Live-Analyse stoppen (E)"
+msgid "Not analysed yet"
+msgstr "Noch nicht analysiert"
 
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "human moves"
@@ -6573,10 +6617,6 @@ msgstr "wahrscheinliche Fortsetzung"
 msgctxt "phone tab with the Retry mistakes round"
 msgid "Retry"
 msgstr "Fehler"
-
-#: src/routes/game/components/MobileGameView.tsx
-msgid "Eval"
-msgstr "Bewertung"
 
 #: src/routes/game/components/MobileGameView.tsx
 msgid "vs"
@@ -6643,22 +6683,6 @@ msgstr "Züge 1–{collapsedThrough} eingeklappt"
 #: src/routes/game/components/MoveList.tsx
 msgid "No moves — this game has an empty move list."
 msgstr "Keine Züge – diese Partie hat eine leere Zugliste."
-
-#: src/routes/game/components/MoveList.tsx
-msgid "PGN copied"
-msgstr "PGN kopiert"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "PGN not copied: {refusal}"
-msgstr "PGN nicht kopiert: {refusal}"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "Copy PGN"
-msgstr "PGN kopieren"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "Copy PGN (C)"
-msgstr "PGN kopieren (C)"
 
 #: src/routes/game/components/MoveList.tsx
 msgid "Unpin this line"
@@ -6854,28 +6878,50 @@ msgid "What was this game about? Click to write."
 msgstr "Worum ging es in dieser Partie? Klicken zum Schreiben."
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "Written elsewhere, about a position this game reached"
-msgstr "Anderswo geschrieben, über eine Stellung, die diese Partie erreicht hat"
+msgid "About a position this game reached"
+msgstr "Zu einer Stellung, die diese Partie erreicht hat"
 
 #: src/routes/game/components/NotesTrack.tsx
 msgid "On a pinned variation"
 msgstr "An einer angehefteten Variante"
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "from the model game {origin}"
-msgstr "aus der Musterpartie {origin}"
+msgid "Same position in a line against {opponent}"
+msgstr "Gleiche Stellung in einer Variante gegen {opponent}"
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "from {origin}"
-msgstr "aus {origin}"
+msgid "Same position against {opponent}"
+msgstr "Gleiche Stellung gegen {opponent}"
+
+#. {game} is two players, e.g. Carlsen vs Caruana
+#: src/routes/game/components/NotesTrack.tsx
+msgid "Same position in a line of {game}"
+msgstr "Gleiche Stellung in einer Variante aus {game}"
+
+#. {game} is two players, e.g. Carlsen vs Caruana
+#: src/routes/game/components/NotesTrack.tsx
+msgid "Same position in {game}"
+msgstr "Gleiche Stellung in {game}"
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "from the Board"
-msgstr "vom Brett"
+msgid "Note on this position"
+msgstr "Notiz zur Stellung"
 
-#: src/routes/game/components/NotesTrack.tsx
-msgid "from the explorer"
-msgstr "aus dem Explorer"
+#: src/routes/game/components/PgnButton.tsx
+msgid "PGN copied"
+msgstr "PGN kopiert"
+
+#: src/routes/game/components/PgnButton.tsx
+msgid "PGN not copied: {refusal}"
+msgstr "PGN nicht kopiert: {refusal}"
+
+#: src/routes/game/components/PgnButton.tsx
+msgid "Copy PGN"
+msgstr "PGN kopieren"
+
+#: src/routes/game/components/PgnButton.tsx
+msgid "Copy PGN (C)"
+msgstr "PGN kopieren (C)"
 
 #: src/routes/game/components/PracticeBar.tsx
 msgid "Practice · you play White against {opponent}"
@@ -7106,12 +7152,12 @@ msgid "Back to the question"
 msgstr "Zurück zur Aufgabe"
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You played {move} here. Find a better move for White."
-msgstr "Hier hast du {move} gespielt. Finde einen besseren Zug für Weiß."
+msgid "You played {move} here. Find a good move for White."
+msgstr "Hier hast du {move} gespielt. Finde einen guten Zug für Weiß."
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You played {move} here. Find a better move for Black."
-msgstr "Hier hast du {move} gespielt. Finde einen besseren Zug für Schwarz."
+msgid "You played {move} here. Find a good move for Black."
+msgstr "Hier hast du {move} gespielt. Finde einen guten Zug für Schwarz."
 
 #: src/routes/game/components/RetryBar.tsx
 msgid "Checking {checking}…"
@@ -7165,7 +7211,7 @@ msgstr "Schau noch einmal hin"
 #. Button beside a tried move that shows the opponent's best answer to it
 #: src/routes/game/components/RetryBar.tsx
 msgid "Their reply"
-msgstr "Antwort zeigen"
+msgstr "Gegenzug zeigen"
 
 #: src/routes/game/components/RetryBar.tsx
 msgid "yours"
@@ -7205,12 +7251,12 @@ msgid "There is no mistake or blunder of yours to retry in this game."
 msgstr "In dieser Partie gibt es keinen Fehler oder groben Patzer von dir zu verbessern."
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You found a better move in {found} of {total} positions, {first} at the first try."
-msgstr "Du hast in {found} von {total} Stellungen einen besseren Zug gefunden, {first} davon im ersten Versuch."
+msgid "You found a good move in {found} of {total} positions, {first} at the first try."
+msgstr "Du hast in {found} von {total} Stellungen einen guten Zug gefunden, {first} davon im ersten Versuch."
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You found a better move in {found} of {total} positions."
-msgstr "Du hast in {found} von {total} Stellungen einen besseren Zug gefunden."
+msgid "You found a good move in {found} of {total} positions."
+msgstr "Du hast in {found} von {total} Stellungen einen guten Zug gefunden."
 
 #: src/routes/game/components/RetryBar.tsx
 msgid "You wrote a note on {noted}."
@@ -7559,8 +7605,8 @@ msgid "New collection"
 msgstr "Neue Sammlung"
 
 #: src/routes/games/components/CollectionDialog.tsx
-msgid "A collection is a set of games. Changing its rule moves none of them."
-msgstr "Eine Sammlung ist eine Menge von Partien. Eine geänderte Regel bewegt keine davon."
+msgid "A collection is a set of games. Changing its rule takes none of them out."
+msgstr "Eine Sammlung ist eine Menge von Partien. Eine geänderte Regel nimmt keine davon heraus."
 
 #: src/routes/games/components/CollectionDialog.tsx
 msgid "{handIn, plural, one {With the game you picked.} other {With the # games you picked.}}"
@@ -7623,8 +7669,8 @@ msgid "{matchCount, plural, one {Also add the # game you already have that match
 msgstr "{matchCount, plural, one {Auch die # vorhandene Partie aufnehmen, die passt} other {Auch die # vorhandenen Partien aufnehmen, die passen}}"
 
 #: src/routes/games/components/CollectionDialog.tsx
-msgid "A rule only looks at games as they arrive (sync, the live stream, PGN). Taking a game out by hand sticks."
-msgstr "Eine Regel sieht sich Partien nur an, wenn sie ankommen (Synchronisierung, Livestream, PGN). Nimmst du eine Partie von Hand heraus, bleibt sie draußen."
+msgid "Without it, only new games join."
+msgstr "Ohne Haken kommen nur neue Partien dazu."
 
 #: src/routes/games/components/CollectionDialog.tsx
 msgid "Delete {collectionName}? Its games stay in your library, in every other collection and in Stats."
@@ -7652,8 +7698,8 @@ msgid "Any source"
 msgstr "Jede Quelle"
 
 #: src/routes/games/components/CollectionDialog.tsx
-msgid "Seconds, then the increment: 2700+45 is 45 minutes plus 45 seconds a move"
-msgstr "Sekunden, dann das Inkrement: 2700+45 sind 45 Minuten plus 45 Sekunden pro Zug"
+msgid "Minutes, then the increment: 45+45 is 45 minutes plus 45 seconds a move"
+msgstr "Minuten, dann das Inkrement: 45+45 sind 45 Minuten plus 45 Sekunden pro Zug"
 
 #: src/routes/games/components/CollectionDialog.tsx
 msgctxt "collection rule field"
@@ -7768,8 +7814,8 @@ msgid "{count, plural, one {Delete 1 game} other {Delete # games}}"
 msgstr "{count, plural, one {1 Partie löschen} other {# Partien löschen}}"
 
 #: src/routes/games/components/DeleteGamesDialog.tsx
-msgid "{count, plural, one {The game goes with their analysis, the notes written about them and the variations kept off them. Notes about a position stay, and so does the sync history — a source you sync again will not fetch it back. There is no undo.} other {They go with their analysis, the notes written about them and the variations kept off them. Notes about a position stay, and so does the sync history — a source you sync again will not fetch them back. There is no undo.}}"
-msgstr "{count, plural, one {Die Partie geht mitsamt ihrer Analyse, den Notizen über sie und den Varianten, die an ihr hängen. Notizen zu einer Stellung bleiben, und die Synchronisierungs-Historie ebenso – eine Quelle, die du erneut synchronisierst, holt sie nicht zurück. Es gibt kein Zurück.} other {Sie gehen mitsamt ihrer Analyse, den Notizen über sie und den Varianten, die an ihnen hängen. Notizen zu einer Stellung bleiben, und die Synchronisierungs-Historie ebenso – eine Quelle, die du erneut synchronisierst, holt sie nicht zurück. Es gibt kein Zurück.}}"
+msgid "{count, plural, one {Its analysis, pinned lines, symbols and notes about the whole game go with it. Notes on its positions stay. The next sync does not bring the game back. There is no undo.} other {Their analysis, pinned lines, symbols and notes about a whole game go with them. Notes on their positions stay. The next sync does not bring the games back. There is no undo.}}"
+msgstr "{count, plural, one {Analyse, angeheftete Varianten, Symbole und Notizen zur ganzen Partie werden mitgelöscht. Notizen zu einzelnen Stellungen bleiben. Die nächste Synchronisierung holt die Partie nicht zurück. Das lässt sich nicht rückgängig machen.} other {Analysen, angeheftete Varianten, Symbole und Notizen zu ganzen Partien werden mitgelöscht. Notizen zu einzelnen Stellungen bleiben. Die nächste Synchronisierung holt die Partien nicht zurück. Das lässt sich nicht rückgängig machen.}}"
 
 #: src/routes/games/components/DeleteGamesDialog.tsx
 msgid "{count, plural, one {Delete it} other {Delete them}}"
@@ -7898,7 +7944,6 @@ msgid "It goes from every device. The games it shows stay. There is no undo."
 msgstr "Er verschwindet auf jedem Gerät. Die Partien, die er zeigt, bleiben. Das lässt sich nicht rückgängig machen."
 
 #: src/routes/games/components/ForgetFilterDialog.tsx
-#: src/routes/import/DeletedGamesCard.tsx
 msgid "Forget"
 msgstr "Vergessen"
 
@@ -8115,8 +8160,12 @@ msgid "Include in sync"
 msgstr "Mit synchronisieren"
 
 #: src/routes/import/AccountCard.tsx
-msgid "Include this source in automatic sync and Sync all. You can still sync it manually."
-msgstr "Diese Quelle bei der automatischen Synchronisierung und bei „Alle synchronisieren“ mitnehmen. Manuell geht es weiterhin."
+msgid "Include Lichess in Sync all, automatic sync and live import. Sync in this box works either way."
+msgstr "Lichess bei „Alle synchronisieren“, beim automatischen Synchronisieren und beim Live-Import mitnehmen. „Synchronisieren“ in diesem Kasten geht immer."
+
+#: src/routes/import/AccountCard.tsx
+msgid "Include this account in Sync all and automatic sync. Sync in this box works either way."
+msgstr "Dieses Konto bei „Alle synchronisieren“ und beim automatischen Synchronisieren mitnehmen. „Synchronisieren“ in diesem Kasten geht immer."
 
 #: src/routes/import/AccountCard.tsx
 msgid "Username"
@@ -8158,38 +8207,21 @@ msgstr "<0>alle</0><1/><2>Minuten</2>"
 msgid "Minutes between syncs"
 msgstr "Minuten zwischen den Synchronisierungen"
 
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Reset imported library"
-msgstr "Importierte Bibliothek zurücksetzen"
-
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Every game goes, with game analysis, game notes and sync history. Accounts, engines and position-only notes stay. There is no undo."
-msgstr "Jede Partie verschwindet, mit Partieanalysen, Partienotizen und Synchronisierungsverlauf. Konten, Engines und reine Stellungsnotizen bleiben. Das lässt sich nicht rückgängig machen."
-
-#. placeholder {0}: games ?? 0
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "{0, plural, one {{count} game goes} other {{count} games go}}, with game analysis, game notes and sync history. Accounts, engines and position-only notes stay. There is no undo."
-msgstr "{0, plural, one {{count} Partie verschwindet} other {{count} Partien verschwinden}}, mit Partieanalysen, Partienotizen und Synchronisierungsverlauf. Konten, Engines und reine Stellungsnotizen bleiben. Das lässt sich nicht rückgängig machen."
-
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Your password"
-msgstr "Dein Passwort"
-
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Type your password first"
-msgstr "Gib zuerst dein Passwort ein"
-
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Delete them"
-msgstr "Partien löschen"
-
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "Deleted games"
 msgstr "Gelöschte Partien"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "{total, plural, one {One game is on record as deleted, so importing it again is refused — otherwise the next sync would put it straight back. Forgetting a row lets the next import store that game again, with no analysis and no notes.} other {{count} games are on record as deleted, so importing them again is refused — otherwise the next sync would put them straight back. Forgetting a row lets the next import store that game again, with no analysis and no notes.}}"
-msgstr "{total, plural, one {Eine Partie ist als gelöscht vermerkt, deshalb wird ein erneuter Import abgelehnt – sonst würde die nächste Synchronisierung sie sofort zurückbringen. Vergisst du eine Zeile, darf der nächste Import diese Partie wieder speichern, ohne Analyse und ohne Notizen.} other {{count} Partien sind als gelöscht vermerkt, deshalb wird ein erneuter Import abgelehnt – sonst würde die nächste Synchronisierung sie sofort zurückbringen. Vergisst du eine Zeile, darf der nächste Import diese Partie wieder speichern, ohne Analyse und ohne Notizen.}}"
+msgid "{total, plural, one {Syncs and imports skip this game. To get it back, press “Allow again”, then sync “From the beginning” or import its PGN. Its old analysis, symbols and pinned lines are gone.} other {Syncs and imports skip these # games. To get one back, press “Allow again”, then sync “From the beginning” or import its PGN. Its old analysis, symbols and pinned lines are gone.}}"
+msgstr "{total, plural, one {Diese Partie wird beim Synchronisieren und Importieren übersprungen. Willst du sie zurück, drück auf „Wieder zulassen“ und synchronisiere dann „Von Anfang an“ oder importiere ihre PGN-Datei. Ihre alten Analysen, Symbole und angehefteten Varianten sind weg.} other {Diese # Partien werden beim Synchronisieren und Importieren übersprungen. Willst du eine zurück, drück auf „Wieder zulassen“ und synchronisiere dann „Von Anfang an“ oder importiere ihre PGN-Datei. Ihre alten Analysen, Symbole und angehefteten Varianten sind weg.}}"
+
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "{allowed, plural, one {# game allowed again. Sync “From the beginning” or import its PGN to get it back.} other {# games allowed again. Sync “From the beginning” or import their PGN to get them back.}}"
+msgstr "{allowed, plural, one {# Partie wieder zugelassen. Synchronisiere „Von Anfang an“ oder importiere ihre PGN-Datei, um sie zurückzuholen.} other {# Partien wieder zugelassen. Synchronisiere „Von Anfang an“ oder importiere ihre PGN-Dateien, um sie zurückzuholen.}}"
+
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "Open Import"
+msgstr "Import öffnen"
 
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "Hide list"
@@ -8200,28 +8232,32 @@ msgid "Show list"
 msgstr "Liste anzeigen"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "Forgetting"
-msgstr "Wird vergessen"
+msgid "Allowing"
+msgstr "Wird zugelassen"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "Forget all"
-msgstr "Alle vergessen"
+msgid "Allow all"
+msgstr "Alle zulassen"
 
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "Reading the record…"
 msgstr "Die Vermerke werden gelesen …"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "and {rest} more — “Forget all” covers every one of them."
-msgstr "und {rest} weitere – „Alle vergessen“ deckt sie alle ab."
+msgid "{rest, plural, one {and # more — “Allow all” covers it too.} other {and # more — “Allow all” covers every one of them.}}"
+msgstr "{rest, plural, one {und # weitere – „Alle zulassen“ gilt auch für sie.} other {und # weitere – „Alle zulassen“ gilt für alle.}}"
 
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "deleted {when}"
 msgstr "gelöscht {when}"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "Forget the deletion of {white} vs {black}"
-msgstr "Die Löschung von {white} gegen {black} vergessen"
+msgid "Allow again: {white} vs {black}"
+msgstr "Wieder zulassen: {white} gegen {black}"
+
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "Allow again"
+msgstr "Wieder zulassen"
 
 #: src/routes/import/JobProgress.tsx
 msgid "Stopping"
@@ -8321,8 +8357,9 @@ msgid "Download backup"
 msgstr "Sicherung herunterladen"
 
 #: src/routes/import/LibraryManagement.tsx
-msgid "Reset imported Library"
-msgstr "Importierte Bibliothek zurücksetzen"
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "Reset synced games"
+msgstr "Synchronisierte Partien zurücksetzen"
 
 #. placeholder {0}: deleted.games
 #. placeholder {1}: deleted.runs
@@ -8332,16 +8369,20 @@ msgid "Deleted {0, plural, one {# game} other {# games}}, {1, plural, one {# ana
 msgstr "{0, plural, one {# Partie} other {# Partien}}, {1, plural, one {# Analysedurchlauf} other {# Analysedurchläufe}} und {2, plural, one {# Notiz} other {# Notizen}} gelöscht."
 
 #: src/routes/import/LibraryManagement.tsx
-msgid "Delete the imported games and everything attached to them."
-msgstr "Löscht die importierten Partien und alles, was daran hängt."
+msgid "Delete your games from Lichess, Chess.com and FICS, so that the next sync starts over. All other games stay."
+msgstr "Löscht deine Partien von Lichess, Chess.com und FICS, damit die nächste Synchronisierung von vorn beginnt. Alle anderen Partien bleiben."
 
 #: src/routes/import/LibraryManagement.tsx
-msgid "{total, plural, one {Delete # game and everything attached to it.} other {Delete # games and everything attached to them.}}"
-msgstr "{total, plural, one {Löscht # Partie und alles, was daran hängt.} other {Löscht # Partien und alles, was daran hängt.}}"
+msgid "{total, plural, =0 {There are no games from Lichess, Chess.com or FICS to reset.} one {Delete your # game from Lichess, Chess.com and FICS, so that the next sync starts over. All other games stay.} other {Delete your # games from Lichess, Chess.com and FICS, so that the next sync starts over. All other games stay.}}"
+msgstr "{total, plural, =0 {Es gibt keine Partien von Lichess, Chess.com oder FICS zum Zurücksetzen.} one {Löscht deine # Partie von Lichess, Chess.com und FICS, damit die nächste Synchronisierung von vorn beginnt. Alle anderen Partien bleiben.} other {Löscht deine # Partien von Lichess, Chess.com und FICS, damit die nächste Synchronisierung von vorn beginnt. Alle anderen Partien bleiben.}}"
 
 #: src/routes/import/LibraryManagement.tsx
-msgid "Reset imported Library…"
-msgstr "Importierte Bibliothek zurücksetzen …"
+msgid "No synced games to delete"
+msgstr "Keine synchronisierten Partien zum Löschen"
+
+#: src/routes/import/LibraryManagement.tsx
+msgid "Reset synced games…"
+msgstr "Synchronisierte Partien zurücksetzen …"
 
 #: src/routes/import/LichessLive.tsx
 msgid "Connect again to import games as soon as they end."
@@ -8441,6 +8482,38 @@ msgstr "Wähle zuerst eine Datei"
 msgid "Upload"
 msgstr "Hochladen"
 
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "A sync is running. Stop it or wait until it is done."
+msgstr "Gerade läuft eine Synchronisierung. Stoppe sie oder warte, bis sie fertig ist."
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "This deletes your games from Lichess, Chess.com and FICS, with their analysis, pinned lines, symbols and notes about a whole game. There is no undo."
+msgstr "Das löscht deine Partien von Lichess, Chess.com und FICS samt Analysen, angehefteten Varianten, Symbolen und Notizen zu ganzen Partien. Rückgängig machen lässt es sich nicht."
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "{games, plural, one {This deletes your # game from Lichess, Chess.com and FICS, with its analysis, pinned lines, symbols and notes about the whole game. There is no undo.} other {This deletes your # games from Lichess, Chess.com and FICS, with their analysis, pinned lines, symbols and notes about a whole game. There is no undo.}}"
+msgstr "{games, plural, one {Das löscht deine # Partie von Lichess, Chess.com und FICS samt Analyse, angehefteten Varianten, Symbolen und Notizen zur ganzen Partie. Rückgängig machen lässt es sich nicht.} other {Das löscht deine # Partien von Lichess, Chess.com und FICS samt Analysen, angehefteten Varianten, Symbolen und Notizen zu ganzen Partien. Rückgängig machen lässt es sich nicht.}}"
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "PGN imports, correspondence games, model games and position notes stay."
+msgstr "PGN-Importe, Fernschachpartien, Musterpartien und Stellungsnotizen bleiben."
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "The next sync of each account brings its games back and analyses them again. In a collection you will find only those its rule matches, including any you took out."
+msgstr "Die nächste Synchronisierung jedes Kontos holt seine Partien zurück und analysiert sie neu. In einer Sammlung findest du nur die wieder, auf die ihre Regel passt, auch solche, die du herausgenommen hattest."
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "Your password"
+msgstr "Dein Passwort"
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "Type your password first"
+msgstr "Gib zuerst dein Passwort ein"
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "Delete them"
+msgstr "Partien löschen"
+
 #: src/routes/import/SourcesPanel.tsx
 msgid "Accounts"
 msgstr "Konten"
@@ -8518,6 +8591,11 @@ msgid "Deleted"
 msgstr "Gelöscht"
 
 #: src/routes/import/SyncHistory.tsx
+msgctxt "games in a sync"
+msgid "Failed"
+msgstr "Fehler"
+
+#: src/routes/import/SyncHistory.tsx
 msgid "Status"
 msgstr "Status"
 
@@ -8530,8 +8608,13 @@ msgid "Show failures"
 msgstr "Fehlschläge anzeigen"
 
 #: src/routes/import/SyncHistory.tsx
-msgid "{first}–{last} of {total}"
-msgstr "{first}–{last} von {total}"
+msgid "{first}–{last} of {runs}"
+msgstr "{first}–{last} von {runs}"
+
+#. A duration in hours and minutes, e.g. "3h 7m"
+#: src/routes/import/format.ts
+msgid "{hours}h {mins}m"
+msgstr "{hours} h {mins} min"
 
 #. A duration in minutes and seconds, e.g. "4m 12s"
 #: src/routes/import/format.ts
@@ -8542,6 +8625,30 @@ msgstr "{mins} min {secs} s"
 #: src/routes/import/format.ts
 msgid "{secs}s"
 msgstr "{secs} s"
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "Claude app"
+msgstr "Claude-App"
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "Copy address"
+msgstr "Adresse kopieren"
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "In Claude, add a custom connector with this address, choose API key, sent as “Authorization: Bearer”, and paste your key. Claude must be able to reach the address from the internet."
+msgstr "Füg in Claude einen eigenen Connector mit dieser Adresse hinzu, wähl „API key“, gesendet als „Authorization: Bearer“, und füg deinen Schlüssel ein. Claude muss die Adresse über das Internet erreichen."
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "If it cannot, use the extension: open the file, press Install in Claude and paste your key."
+msgstr "Geht das nicht, nimm die Erweiterung: Öffne die Datei, klick in Claude auf „Installieren“ und füg deinen Schlüssel ein."
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "Open the file, press Install in Claude and paste your key. It works while this computer can reach Blunderbase."
+msgstr "Öffne die Datei, klick in Claude auf „Installieren“ und füg deinen Schlüssel ein. Das funktioniert, solange dieser Computer Blunderbase erreicht."
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "Download extension"
+msgstr "Erweiterung herunterladen"
 
 #: src/routes/mcp/CopyButton.tsx
 msgid "Copy"
@@ -8613,12 +8720,12 @@ msgid "streamable HTTP at /mcp"
 msgstr "Streamable HTTP unter /mcp"
 
 #: src/routes/mcp/McpPage.tsx
-msgid "These carry the key you just minted; copy them before you press Done."
-msgstr "Sie tragen den Schlüssel, den du gerade erzeugt hast; kopiere sie, bevor du auf Fertig klickst."
+msgid "The commands below carry the key you just minted; copy them before you press Done."
+msgstr "Die Befehle unten tragen den Schlüssel, den du gerade erzeugt hast; kopiere sie, bevor du auf Fertig klickst."
 
 #: src/routes/mcp/McpPage.tsx
-msgid "Mint a key above and these fill in with it; until then the secret is a placeholder to replace."
-msgstr "Erzeuge oben einen Schlüssel, dann füllt er sich hier ein; bis dahin ist das Geheimnis ein Platzhalter, den du ersetzen musst."
+msgid "Mint a key above and the commands below fill in with it; until then the secret is a placeholder to replace."
+msgstr "Erzeuge oben einen Schlüssel, dann füllt er sich in die Befehle unten ein; bis dahin ist das Geheimnis ein Platzhalter, den du ersetzen musst."
 
 #: src/routes/mcp/McpPage.tsx
 msgid "Every client reads this database over the same URL your browser is on."
@@ -8677,16 +8784,12 @@ msgid "These are the newest {LIMIT} notes. Narrow the filters to reach older one
 msgstr "Das sind die neuesten {LIMIT} Notizen. Enger filtern, um ältere zu erreichen."
 
 #: src/routes/notes/NotesPage.tsx
-msgid "Stream"
-msgstr "Liste"
+msgid "Full"
+msgstr "Ausführlich"
 
 #: src/routes/notes/NotesPage.tsx
-msgid "One column, every note in full"
-msgstr "Eine Spalte, jede Notiz vollständig"
-
-#: src/routes/notes/NotesPage.tsx
-msgid "Sheet"
-msgstr "Tafel"
+msgid "Every note in full, the board beside the text"
+msgstr "Jede Notiz vollständig, das Brett neben dem Text"
 
 #: src/routes/notes/NotesPage.tsx
 msgid "A grid of positions, text clamped"
@@ -8694,7 +8797,7 @@ msgstr "Ein Raster aus Stellungen, Text gekürzt"
 
 #: src/routes/notes/NotesPage.tsx
 msgid "List"
-msgstr "Tabelle"
+msgstr "Liste"
 
 #: src/routes/notes/NotesPage.tsx
 msgid "One line per note, with the game it was written on"
@@ -8960,10 +9063,6 @@ msgid "In the app"
 msgstr "In der App"
 
 #: src/routes/notes/filters.ts
-msgid "Assistant"
-msgstr "Assistent"
-
-#: src/routes/notes/filters.ts
 msgid "games won"
 msgstr "gewonnene Partien"
 
@@ -9019,8 +9118,8 @@ msgid "{0, plural, one {# symbol} other {# symbols}}"
 msgstr "{0, plural, one {# Symbol} other {# Symbole}}"
 
 #: src/routes/notes/presentation.ts
-msgid "opening line"
-msgstr "Eröffnungsvariante"
+msgid "position"
+msgstr "Stellung"
 
 #: src/routes/notes/presentation.ts
 msgid "variation"
@@ -9177,7 +9276,7 @@ msgstr "Spielen – damit steht der Zug im Repertoire"
 
 #: src/routes/repertoire/LinesTree.tsx
 msgid "Filter lines…"
-msgstr "Varianten filtern…"
+msgstr "Varianten filtern …"
 
 #: src/routes/repertoire/LinesTree.tsx
 msgid "Filter lines by a move or a word from a comment"
@@ -9247,6 +9346,15 @@ msgstr "hat einen Kommentar"
 msgid "{hidden, plural, one {# line folded} other {# lines folded}}"
 msgstr "{hidden, plural, one {# Variante zugeklappt} other {# Varianten zugeklappt}}"
 
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Goes on in another line that reaches this position"
+msgstr "Geht in einer anderen Variante weiter, die diese Stellung erreicht"
+
+#. After the last move of a line that runs into another prepared line
+#: src/routes/repertoire/LinesTree.tsx
+msgid "transposes"
+msgstr "Zugumstellung"
+
 #: src/routes/repertoire/PgnTransfer.tsx
 msgid "The file could not be read."
 msgstr "Die Datei ließ sich nicht lesen."
@@ -9261,7 +9369,7 @@ msgstr "Als PGN exportieren"
 
 #: src/routes/repertoire/PgnTransfer.tsx
 msgid "Import from PGN…"
-msgstr "Aus PGN importieren…"
+msgstr "Aus PGN importieren …"
 
 #: src/routes/repertoire/PgnTransfer.tsx
 msgid "Replace your white repertoire?"
@@ -9360,14 +9468,6 @@ msgstr "Diese Variante steht noch nicht in deinem Repertoire mit Schwarz."
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Add this line"
 msgstr "Variante aufnehmen"
-
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "Your white repertoire"
-msgstr "Dein Repertoire mit Weiß"
-
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "Your black repertoire"
-msgstr "Dein Repertoire mit Schwarz"
 
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "{total, plural, one {# move} other {# moves}}"
@@ -9490,8 +9590,8 @@ msgid "Maia on the analysis pass"
 msgstr "Maia beim Analysedurchlauf"
 
 #: src/routes/settings/AnalysisSettings.tsx
-msgid "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse…"
-msgstr "Ergänzt jeden Durchlauf um Vorhersagen menschlicher Züge – den, den jede importierte Partie bekommt, und die, die du mit Analysieren … anforderst."
+msgid "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse game…"
+msgstr "Ergänzt jeden Durchlauf um Vorhersagen menschlicher Züge – den, den jede importierte Partie bekommt, und die, die du mit „Partie analysieren …“ anforderst."
 
 #: src/routes/settings/AnalysisSettings.tsx
 msgid "Ask about both sides"
@@ -9515,8 +9615,8 @@ msgid "Analysis pass"
 msgstr "Analysedurchlauf"
 
 #: src/routes/settings/AnalysisSettings.tsx
-msgid "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse…, which starts from these numbers."
-msgstr "Läuft automatisch bei jeder importierten Partie und beim Nachtragen. Gründlichere Arbeit an einer Partie forderst du dort an, mit Analysieren …, das von diesen Zahlen ausgeht."
+msgid "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse game…, which starts from these numbers."
+msgstr "Läuft automatisch bei jeder importierten Partie und beim Nachtragen. Gründlichere Arbeit an einer Partie forderst du dort an, mit „Partie analysieren …“, das von diesen Zahlen ausgeht."
 
 #: src/routes/settings/AnalysisSettings.tsx
 msgid "Move classification"
@@ -9589,31 +9689,23 @@ msgstr "Stufen geändert? <0>Fehlende Stufen nachtragen</0> unter Analyse."
 
 #: src/routes/settings/CorrespondenceSettings.tsx
 msgid "Lines per search"
-msgstr "Linien pro Suche"
+msgstr "Varianten pro Suche"
 
 #: src/routes/settings/CorrespondenceSettings.tsx
 msgid "Default 3"
 msgstr "Standard 3"
 
 #: src/routes/settings/CorrespondenceSettings.tsx
-msgid "Nodes per task"
-msgstr "Knoten pro Aufgabe"
+msgid "Nodes per quick look"
+msgstr "Knoten pro Kurzanalyse"
 
 #: src/routes/settings/CorrespondenceSettings.tsx
 msgid "Default 40,000,000"
 msgstr "Voreinstellung 40.000.000"
 
 #: src/routes/settings/CorrespondenceSettings.tsx
-msgid "Lines per task"
-msgstr "Linien pro Aufgabe"
-
-#: src/routes/settings/CorrespondenceSettings.tsx
-msgid "Stale below depth"
-msgstr "Veraltet unter Tiefe"
-
-#: src/routes/settings/CorrespondenceSettings.tsx
-msgid "Default 30"
-msgstr "Voreinstellung 30"
+msgid "Lines per quick look"
+msgstr "Varianten pro Kurzanalyse"
 
 #: src/routes/settings/CorrespondenceSettings.tsx
 msgid "Defaults for a new search"
@@ -9637,19 +9729,19 @@ msgstr "Wie viele Engine-Prozesse diese Maschine gleichzeitig laufen lässt – 
 
 #: src/routes/settings/CorrespondenceSettings.tsx
 msgid "Which engine searches is chosen on the position: Search with… offers every engine that is switched on, with the one holding the analysis role suggested."
-msgstr "Welche Engine sucht, wird an der Stellung entschieden: Suchen mit … bietet jede eingeschaltete Engine an und schlägt die mit der Rolle Analyse vor."
+msgstr "Welche Engine sucht, wird an der Stellung entschieden: „Suchen mit …“ bietet jede eingeschaltete Engine an und schlägt die mit der Rolle Analyse vor."
 
 #: src/routes/settings/CorrespondenceSettings.tsx
-msgid "Tasks"
-msgstr "Aufgaben"
+msgid "Quick looks"
+msgstr "Kurzanalysen"
 
 #: src/routes/settings/CorrespondenceSettings.tsx
-msgid "A task is one bounded look at one position, through the ordinary analysis queue — it holds a slot for a minute or two where a search keeps its own, and an expansion is a dozen of them at once. Unlike a search, it can run on a remote runner; which engine is chosen when the task is queued, with the analysis role’s suggested."
-msgstr "Eine Aufgabe ist ein begrenzter Blick auf eine Stellung durch die gewöhnliche Analysewarteschlange – sie belegt einen Platz für ein, zwei Minuten, wo eine Suche ihren behält, und eine Erweiterung sind ein Dutzend davon auf einmal. Anders als eine Suche kann sie auf einem Remote Runner laufen; die Engine wird beim Einreihen gewählt, vorgeschlagen ist die mit der Rolle Analyse."
+msgid "A quick look searches one position up to a fixed limit, through the ordinary analysis queue. Expand… queues one for every move it adds. You choose the engine each time, with the analysis role’s suggested."
+msgstr "Eine Kurzanalyse durchsucht eine Stellung bis zu einem festen Limit, über die gewöhnliche Analyse-Warteschlange. „Erweitern …“ reiht für jeden neuen Zug eine ein. Die Engine wählst du jedes Mal, vorgeschlagen ist die mit der Rolle Analyse."
 
 #: src/routes/settings/CorrespondenceSettings.tsx
-msgid "Forty million nodes is a minute or two of a modern engine. The line count is also how wide an expansion can be, since the branches are made from those lines. Below the stale depth a stored verdict is marked on the tree as one to ask again."
-msgstr "Vierzig Millionen Knoten sind ein bis zwei Minuten einer modernen Engine. Die Linienzahl ist zugleich, wie breit eine Erweiterung sein kann, denn die Äste entstehen aus diesen Linien. Unter der Veraltet-Tiefe wird ein gespeichertes Urteil im Baum als eines markiert, das noch einmal zu fragen ist."
+msgid "Forty million nodes is a minute or two for Stockfish and far longer for Leela. The line count is also how many moves per position Expand… adds, unless you type another number there."
+msgstr "Vierzig Millionen Knoten sind für Stockfish ein bis zwei Minuten, für Leela weit mehr. Die Zahl der Varianten ist zugleich die Zahl der Züge pro Stellung, die „Erweitern …“ hinzufügt, wenn du dort keine andere eingibst."
 
 #: src/routes/settings/FeaturesSettings.tsx
 msgid "The settings could not be read."
@@ -9801,8 +9893,8 @@ msgid "By time of day"
 msgstr "Nach Tageszeit"
 
 #: src/routes/stats/cards/HourCard.tsx
-msgid "blunders per game, UTC"
-msgstr "Patzer pro Partie, UTC"
+msgid "per 100 moves, UTC"
+msgstr "pro 100 Züge, UTC"
 
 #: src/routes/stats/cards/HourCard.tsx
 msgid "No analysed games with a time in this window."
@@ -9813,6 +9905,10 @@ msgid "{hour} UTC · games analysed: {analysed}"
 msgstr "{hour} UTC · analysierte Partien: {analysed}"
 
 #: src/routes/stats/cards/KindCard.tsx
+msgid "{share}% of blunders"
+msgstr "{share} % der groben Patzer"
+
+#: src/routes/stats/cards/KindCard.tsx
 msgid "Blunders: {blunders} · mistakes: {mistakes}"
 msgstr "Grobe Patzer: {blunders} · Fehler: {mistakes}"
 
@@ -9821,16 +9917,23 @@ msgid "Blunders: {blunders} · mistakes: {mistakes} · win chance lost each time
 msgstr "Grobe Patzer: {blunders} · Fehler: {mistakes} · verschenkte Gewinnchance: im Schnitt {loss} %"
 
 #: src/routes/stats/cards/KindCard.tsx
-msgid "window before: {previous}%"
-msgstr "Zeitraum davor: {previous} %"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "window before: {previous}"
+msgstr "Zeitraum davor: {previous}"
+
+#: src/routes/stats/cards/KindCard.tsx
+#: src/routes/stats/cards/RateCards.tsx
+msgid "too few moves to say much"
+msgstr "zu wenige Züge für eine klare Aussage"
 
 #: src/routes/stats/cards/KindCard.tsx
 msgid "By kind"
 msgstr "Nach Art"
 
 #: src/routes/stats/cards/KindCard.tsx
-msgid "share of blunders"
-msgstr "Anteil der Patzer"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "per 100 moves"
+msgstr "pro 100 Züge"
 
 #: src/routes/stats/cards/KindCard.tsx
 msgid "{unread, plural, one {# blunder has no kind, because its analysis kept no line to read it from.} other {# blunders have no kind, because their analysis kept no line to read it from.}}"
@@ -9844,18 +9947,6 @@ msgstr "Keine analysierten Züge in diesem Zeitraum."
 #: src/routes/stats/cards/RateCards.tsx
 msgid "Blunders: {blunders} in {moves} moves · your average: {usual} per 100"
 msgstr "Grobe Patzer: {blunders} in {moves} Zügen · dein Schnitt: {usual} pro 100"
-
-#: src/routes/stats/cards/RateCards.tsx
-msgid "window before: {previous}"
-msgstr "Zeitraum davor: {previous}"
-
-#: src/routes/stats/cards/RateCards.tsx
-msgid "too few moves to say much"
-msgstr "zu wenige Züge für eine klare Aussage"
-
-#: src/routes/stats/cards/RateCards.tsx
-msgid "per 100 moves"
-msgstr "pro 100 Züge"
 
 #: src/routes/stats/cards/RateCards.tsx
 msgid "By phase"
@@ -9878,8 +9969,8 @@ msgid "By speed"
 msgstr "Nach Bedenkzeit"
 
 #: src/routes/stats/cards/SpeedCard.tsx
-msgid "blunders per game"
-msgstr "Patzer pro Partie"
+msgid "blunders per 100 moves"
+msgstr "grobe Patzer pro 100 Züge"
 
 #: src/routes/stats/cards/SpeedCard.tsx
 msgid "No games in this window."
@@ -9900,20 +9991,16 @@ msgctxt "stats by speed"
 msgid "Score%"
 msgstr "Pkt%"
 
-#. Table column, very narrow: blunders per game, which the card's title line spells out
+#. Table column, very narrow: blunders per 100 moves, which the card's title line spells out
 #: src/routes/stats/cards/SpeedCard.tsx
 msgctxt "stats by speed"
-msgid "Bl/g"
-msgstr "P/P"
+msgid "Bl/100"
+msgstr "P/100"
 
 #. The initials of win, draw and loss after each count
 #: src/routes/stats/cards/SpeedCard.tsx
 msgid "{wins}W · {draws}D · {losses}L"
 msgstr "{wins}S · {draws}R · {losses}N"
-
-#: src/routes/stats/cards/TrendPanel.tsx
-msgid "Blunders per 100 moves"
-msgstr "Grobe Patzer pro 100 Züge"
 
 #: src/routes/stats/cards/TrendPanel.tsx
 msgid "{blunders} in all"

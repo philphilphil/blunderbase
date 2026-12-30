@@ -9,6 +9,8 @@ import { useCreateRunner } from '@/lib/api/queries'
 import type { RunnerCreated } from '@/lib/api/types'
 import { copyText } from '@/lib/clipboard'
 
+import { MAX_AT_ONCE } from './runners'
+
 /**
  * Register a remote machine and hand over its token.
  *
@@ -35,8 +37,8 @@ export function CreateRunnerForm({ onCancel }: { onCancel: () => void }) {
       setInvalid(t`a runner needs a name`)
       return
     }
-    if (!Number.isFinite(count) || count < 1) {
-      setInvalid(t`a runner needs at least one slot`)
+    if (!(count >= 1 && count <= MAX_AT_ONCE)) {
+      setInvalid(t`a runner takes 1 to ${MAX_AT_ONCE} jobs at once`)
       return
     }
     setInvalid(null)
@@ -102,7 +104,7 @@ export function CreateRunnerForm({ onCancel }: { onCancel: () => void }) {
         <Trans>Add a remote runner</Trans>
       </h2>
 
-      <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_6.875rem]">
+      <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_9rem]">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="add-runner-name">
             <Trans>Name</Trans>
@@ -118,7 +120,7 @@ export function CreateRunnerForm({ onCancel }: { onCancel: () => void }) {
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="add-runner-slots">
-            <Trans>Slots</Trans>
+            <Trans>Runs at once</Trans>
           </Label>
           <Input
             id="add-runner-slots"
@@ -138,7 +140,7 @@ export function CreateRunnerForm({ onCancel }: { onCancel: () => void }) {
       <div className="flex items-center gap-2">
         <p className="flex-1 text-label leading-[1.6] text-dim">
           <Trans>
-            A slot is one engine job or one analysis board. The token is minted here and shown
+            Counts engine jobs and analysis boards together. The token is minted here and shown
             once.
           </Trans>
         </p>

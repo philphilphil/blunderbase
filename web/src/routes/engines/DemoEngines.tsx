@@ -56,8 +56,8 @@ export function DemoEngines() {
           </h2>
           <p className="mt-1.5 text-data leading-[1.6] text-dim">
             <Trans>
-              The analysis pass, Analyse… and continuous analysis, all in this tab. Nothing is
-              saved.
+              The analysis pass, Analyse game… and continuous analysis, all in this tab. Nothing
+              is saved.
             </Trans>
           </p>
           {state.ready ? (

@@ -75,16 +75,20 @@ directory are local snapshots pulled 2026-08-25.
     26×18 bordered toggle that sat beside the label and that nobody could name: "which
     level" and "all of them" answer one question, and folding it in gave the Maia column
     its width back. A level the position has no data for is offered disabled.
-  - **Live is started from its own pane.** An idle Live tab offers Start in the pane, and
-    while the search runs a Stop tool stands *beside* the tabs, never in one: a tab only
-    shows a pane and never starts or stops anything.
-  - **The engine strip's order is tabs │ facts … │ tools.** The facts (engine, MPV, the
+  - **Live is a switch, not a tab** (issue #81; it was Run | Live). Off, the engine pane has
+    the stored lines; on, the live lines take their place. A tab only shows a pane and never
+    starts or stops anything, and Live starts an engine. A search that is refused or ends by
+    itself says why over the stored lines. The button beside it is **Analyse game…**, since
+    it works on the game and Live on the position.
+  - **The engine strip's order is switch │ facts … │ tools.** The facts (engine, MPV, the
     limit) say what the pane shows and are the only part that yields; the tools after the
-    rule (Arrows, **Analyse…**) keep their place. Under 22rem of strip (the pane at 1280)
-    the Arrows picker drops its word and then the MPV readout goes, so **Analyse…** is
-    never the thing pushed off.
+    rule (Arrows, **Analyse game…**) keep their place. Under 24rem of strip (the pane up to
+    1536) the Arrows picker drops its word, and a fact without room for all of it goes whole,
+    MPV before the engine's name (at 1280 both), never cut to a letter: **Analyse game…** is
+    not the thing pushed off. "Not analysed yet" is said in the pane, where a sentence fits.
+    With Live on, the machine is named in the engine picker's list and not on the strip.
   - **The game's dialogs end in `DialogFooter`** (`components/engine-dialog/DialogFrame`:
-    Analyse…, Practise…, Collections): Cancel as a tool button, then the one filled
+    Analyse game…, Practise…, Collections): Cancel as a tool button, then the one filled
     primary, last. Cancel had been an outline in one dialog and a ghost in the next.
   - **"Add to library" is the control row's one filled button** on a model game's screen
     (a game opened from the explorer's references, `StudioActions`): it is the one
@@ -107,7 +111,7 @@ directory are local snapshots pulled 2026-08-25.
     folds into cards on a phone): the Games table and the explorer's move tables.
   - **Speeds are names**, capitalised and in one order, bullet to correspondence, on every
     picker and chip; the Dashboard's list carries each speed's game count.
-  - **German writes an ellipsis after a word with a space** ("Analysieren …"), in the
+  - **German writes an ellipsis after a word with a space** ("Löschen …"), in the
     catalog and the manual alike.
 - **Game collections: named, coloured groups of games** (issue #37,
   `prototypes/organize-collections.html`, chosen 2026-09-26 over
@@ -123,7 +127,8 @@ directory are local snapshots pulled 2026-08-25.
   filter chip — no title, score line or Clear of its own — and the rail fold and the
   "collection page" mode of the library are gone. Games get in by hand or by a rule, and a
   rule is a subset of the library's own filter vocabulary (plus `rated`, which the library
-  gained for it) matched against new imports only, so taking a game out by hand sticks.
+  gained for it) matched against new imports; the dialog's box that also adds the games
+  already there is ticked for a new or changed rule. Taking a game out by hand sticks.
   **Set apart was deliberately not built.** The prototype's per-collection switch that hid a
   collection's games from the library, the dashboard and Stats, and the Stats strip that
   announced it, are left out: a collection never hides games, and it is a filter dimension
@@ -158,10 +163,13 @@ directory are local snapshots pulled 2026-08-25.
   other. What holds it together (`routes/stats/`):
   - **A number is the switch for its own chart.** Five numbers in one strip, one strip-high
     chart under them; never two series on two axes.
-  - **One unit across the cards.** Phase, clock and piece are blunders per 100 moves with the
-    average marked through every bar. Counts only say what is played most.
+  - **One unit across the cards.** Blunders are per 100 moves on every card, and on the
+    Dashboard and Collections too; only hung pieces are per game, where 0.31 is easier to
+    picture than 0.9 per 100 moves. Counts only say what is played most, and per game bullet
+    looked cleaner than blitz because its games are short. Phase, clock and piece have the
+    average marked through every bar; the kinds add up to it.
   - **Bars are grey; red is one row**, the worst, when it is more than a tenth over the
-    average and has enough behind it (`FEW_MOVES`, `FEW_GAMES`); thin rows are faint.
+    average and has enough behind it (`FEW_MOVES`); thin rows are faint.
   - **Rating is a line per speed on one platform**, the most played in the accent, the rest
     grey and named at their ends. The palette has no second hue that stays apart from the
     accent for a colour-blind reader.
@@ -212,18 +220,20 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
   the queue's concurrency joins it as a setting with the env var as an override. (Since
   issue #50 the two pages are rows under **Settings**, `/settings/engines` and
   `/settings/machines`, and the `Compute` entry is gone; its addresses redirect.)
-- **Notes screen: a flat list, in one of two views**
+- **Notes screen: a flat list, in one of three views**
   (`prototypes/notes-screen.html`, chosen 2026-09-02). The grouping by game is gone —
   a game is where a note was *written*, not what it is about, `/games` is already the
   index of games, and at 1.5 notes per noted game the headings forced a row break each
   and left the columns two-thirds empty, which is what made the screen look wrong. Time
-  orders it instead, cut into date rules that cost a line rather than a row. Two views
-  behind a segmented control at the head of the filter row: **Stream**, two notes to a row
-  with the board beside the words and every note whole, and **Sheet**, a denser grid with
-  the board on top and the text clamped. The stream's cap is on the column (46rem, about
-  ninety characters) and not on the page, so a wide monitor buys a second column rather
-  than a longer line. Both write, and the choice is a per-browser preference rather than
-  a URL parameter. The prototype's third and fourth options — a two-pane reading desk, and
+  orders it instead, cut into date rules that cost a line rather than a row. Three views
+  behind a segmented control at the head of the filter row: **Full**, two notes to a row
+  with the board beside the words and every note whole, **Grid**, denser tiles with the
+  board on top and the text clamped, and **List**, one line per note with the game it was
+  written on. (The first two were called Stream and Sheet until issue #81; the code and the
+  stored preference still say so. Grid is the word Collections uses for the same icon.) The
+  full view's cap is on the column (46rem, about ninety characters) and not on the page, so
+  a wide monitor buys a second column rather than a longer line. All three write, and the
+  choice is a per-browser preference rather than a URL parameter. The prototype's third and fourth options — a two-pane reading desk, and
   shelves grouped by tag — are not built; the desk is the answer to a note count this
   library does not have yet.
 - **Visual direction: the restrained desktop-tool pass**
@@ -260,6 +270,14 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
     when there are actions), then the **Hide engine** switch, the one global left in the
     bar because it must be reachable before a game is opened. The bar's left padding is
     the page gutter (`pl-6`), so the title sits over the column it names.
+  - **A narrow bar drops words before it drops controls** (issue #81). A bar that is one
+    line at every width takes what does not fit from its title and then from the window, so
+    it gives things up in a fixed order, checked in German from a 1000px window up. In the
+    titlebar the app's own controls go first: under 1280px the queue, its Clear and Hide
+    engine are without their words, and the page's commands keep theirs. In the Games footer
+    with rows ticked it is the range text, the words beside ×, Remove and Show the engine,
+    then Rows, then the pager (`FITS` in `TableFooter`). `icon-only` (index.css) is the
+    button without its word; its `title` says it.
   - **The frame: the rail carries the app, the bar carries the page** (clarity D3-A).
     From `md` the shell is a two-column grid: the 200px rail full height (52px folded, the
     fold kept in `blunderbase.navCollapsed`), and a column of the 42px bar over the page.
@@ -382,7 +400,7 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
       signal (≥ 3:1).
     - `ghost`: icon actions in table rows, note cards and pane strips, where a face would
       be noise. No ghost *text* buttons.
-    - `destructive-outline`: the red command in a toolbar (Delete, Reset library), a face
+    - `destructive-outline`: the red command in a toolbar (Delete, Reset synced games), a face
       with a blunder border and text, last after a gap. `destructive`, filled red, is only
       a confirmation dialog's confirm button.
     - `link`: prose only; a link that goes somewhere is `TextLink`.
@@ -418,9 +436,13 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
       "Speed: Blitz, Rapid" over a checklist, on the Dashboard, Stats and the Explorer.
     - **`ActionMenu`** (`action-menu.tsx`): a list of commands, a labelled face ending in
       `ChevronDown` (⌄, never ⇅) or the `⋯` square; `role=menu`, arrows, Escape.
+    - **`MoveMenu`** (`components/move-menu/`): the menu on a move, in a game's variation, on
+      the Board and in the correspondence tree. `useMoveMenu` opens it with a right-click, a
+      long press and the menu key; where it holds what is nowhere else, a ghost `⋯` on the row
+      opens it too.
     - **`Switch`** (`switch.tsx`): a mode or setting that persists (Hide engine, vs
-      previous window, Sync automatically). Muted on purpose: a pale accent track and an
-      accent thumb, never the saturated iOS pill. `routes/engines/Toggle.tsx` renders it.
+      previous window, Sync automatically, the game's Live). Muted on purpose: a pale accent
+      track and an accent thumb, never the saturated iOS pill.
     - **`Checkbox`** (`checkbox.tsx`): drawn as a field (an outlined `bg-field` box on the
       strong edge), on and mixed as the accent fill with a glyph.
     - **`FilterChip`** (`chip.tsx`, h-6): "any of these" for a few short values (rating
@@ -504,7 +526,8 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
   code base is a `rem`/`em` or a Tailwind scale utility, which makes that one
   declaration the only knob. No `zoom`, no `transform`. A design-file pixel is
   written as `px / 16` rem — the design's 13px body text is `0.8125rem`, its
-  524px board column `32.75rem`.
+  524px board column `32.75rem`. The Explorer's and the Repertoire's board column is
+  `31.25rem` and gives way to the table beside it (`web/src/lib/ui/boardColumns.ts`).
   - Media-query breakpoints are deliberately *not* scaled: `rem` inside a media
     query resolves against the browser's initial font size, so `xl:` still means
     1280 physical pixels and the three-column Stats grid still appears at 1440.

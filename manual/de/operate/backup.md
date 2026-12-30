@@ -31,11 +31,12 @@ Das geht nur auf der Kommandozeile. Stopp zuerst Blunderbase, dann:
 
 ```bash
 blunderbase db restore /safe/place/blunderbase-2026-09-01.db --force
-blunderbase db upgrade
 ```
 
-**`--force` ersetzt die jetzige Datenbank.** Bevor etwas überschrieben wird, prüft der Befehl die
-Sicherung. `db upgrade` bringt eine ältere Sicherung auf den aktuellen Stand.
+**`--force` ersetzt die jetzige Bibliothek.** Die Sicherung wird geprüft und auf den aktuellen Stand
+gebracht, bevor etwas ersetzt wird. Deine bisherige Bibliothek bleibt als `blunderbase-before-restore.db`
+daneben liegen. Das nächste Wiederherstellen ersetzt diese Datei erst ganz am Ende, der Platz muss dann
+also für alle drei reichen. Du kannst sie vorher löschen.
 
 Beim Sichern und beim Wiederherstellen wird je ein SHA-256 ausgegeben, und beide müssen gleich sein.
 Starte Blunderbase und prüf, ob die Zahl der Partien in der Bibliothek stimmt.
@@ -45,24 +46,22 @@ Starte Blunderbase und prüf, ob die Zahl der Partien in der Bibliothek stimmt.
 Sichern und die Datei aus dem Volume holen:
 
 ```bash
-docker exec blunderbase blunderbase db backup /data/blunderbase-backup.db
-docker cp blunderbase:/data/blunderbase-backup.db ./blunderbase-backup.db
+docker exec blunderbase blunderbase db backup /data/backup.db --force
+docker cp blunderbase:/data/backup.db ./backup.db
 ```
 
 Wiederherstellen, im Ordner mit deiner `docker-compose.yml`:
 
 ```bash
 docker compose stop blunderbase
-docker cp ./blunderbase-backup.db blunderbase:/data/restore.db
-# Die Kopie gehört root; Blunderbase muss sie lesen können.
-docker compose run --rm --no-deps --user root \
-  --entrypoint chown blunderbase blunderbase:blunderbase /data/restore.db
-docker compose run --rm --no-deps \
-  --entrypoint blunderbase blunderbase db restore /data/restore.db --force
+docker compose run --rm -T blunderbase db restore - --force < backup.db
 docker compose up -d blunderbase
 ```
 
-Auf den aktuellen Stand bringt der Container die Datenbank beim Start selbst.
+PowerShell kennt kein `<`: Setz den zweiten Befehl dort in `cmd /c "…"`.
+
+Deine bisherige Bibliothek bleibt im Volume. Um zu ihr zurückzukehren, schreib im zweiten Befehl
+`/data/blunderbase-before-restore.db` statt `-` und lass `< backup.db` weg.
 
 ## Was in beidem nicht steckt { #what-is-not-in-either }
 

@@ -108,6 +108,13 @@ export default defineConfig({
         target: BACKEND,
         changeOrigin: true,
       },
+      // A `runner.yaml` names the address the page was opened on, which here is Vite's. A
+      // pattern for the same reason: '/runner' would take `/runners` with it.
+      '^/runner/': {
+        target: BACKEND,
+        changeOrigin: true,
+        ws: true,
+      },
       // The built manual, so `make run` shows the same `/manual/` link the container does.
       // It is there only once `make docs` has built it; before that the backend has no
       // such mount and the proxy passes a 404 through.

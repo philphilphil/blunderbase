@@ -14,6 +14,7 @@ import { Chess } from 'chessops/chess'
 import { chessgroundDests } from 'chessops/compat'
 import { parseFen } from 'chessops/fen'
 import { parseSan } from 'chessops/san'
+import { SquareSet } from 'chessops/squareSet'
 import { isNormal, type NormalMove, type SquareName } from 'chessops/types'
 import { makeUci, parseUci } from 'chessops/util'
 
@@ -30,6 +31,23 @@ export function positionOf(fen: string | null | undefined): Chess | null {
 export function destsFor(fen: string | null | undefined): Map<SquareName, SquareName[]> {
   const position = positionOf(fen)
   return position ? chessgroundDests(position) : new Map()
+}
+
+/**
+ * How many legal moves a position has, 0 for a FEN that names none. Not a count of `destsFor`,
+ * which names castling twice (chessground accepts it on the rook as well) and a promotion once.
+ */
+export function countMoves(fen: string | null | undefined): number {
+  const position = positionOf(fen)
+  if (!position) return 0
+  let count = 0
+  for (const [from, dests] of position.allDests()) {
+    count += dests.size()
+    if (position.board.getRole(from) === 'pawn') {
+      count += 3 * dests.intersect(SquareSet.backranks()).size()
+    }
+  }
+  return count
 }
 
 /**

@@ -54,7 +54,7 @@ under [Library](library.md#import).
 
 ## Switch on what else you need
 
-[Correspondence](correspondence.md), the [AI assistant](coach.md) and the [repertoire](repertoire.md) are off
+[Correspondence](correspondence.md), the [AI assistant](assistant.md) and the [repertoire](repertoire.md) are off
 at first. You switch them on under [Settings › General › Features](settings.md#features). Switching one off
 again deletes nothing.
 

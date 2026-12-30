@@ -64,25 +64,27 @@ Under **More settings** you find all **UCI options** and a **Test run** on a pos
 
 ## An engine for correspondence
 
-A [correspondence search](../guide/correspondence.md) can run for days. Add the engine a second time
-under another name for it, with more `Threads` and as much `Hash` as you can spare, and pick that one in
-**Search with…**.
+A [correspondence search](../guide/correspondence.md) can run for days. Give it more **Threads** and as
+much **Hash** as you can spare in **Search with…**; your imports keep the engine's own values, and the
+next search on that engine opens with yours.
 
 - Each search takes one of the machine's [**Runs at once**](runners.md#how-much-at-once) for as long as
   it runs. With all of them busy, imported games wait.
-- A paused search keeps its memory; stopping it frees the memory. After a restart of Blunderbase the
-  hash is gone, but [the tree is not](../guide/correspondence.md#pause-stop-and-what-survives).
+- A paused search keeps its memory until you [end it](../guide/correspondence.md#pause-end-and-what-survives).
+  After a restart of Blunderbase the hash is gone, but the tree is not.
 - Two searches on one graphics card slow each other down and may not fit its memory. One CPU engine
   and one GPU engine side by side work well.
 
 If you have a second machine, let a [remote runner](runners.md#remote-runners) do the searches and
-[tasks](../guide/correspondence.md#tasks-and-expansion).
+[quick looks](../guide/correspondence.md#quick-looks-and-expansion). Threads and Hash then come from its
+`runner.yaml`.
 
 ## The engine in your browser
 
-Without any engine, **Analyse…** and **Live** offer **Set up browser engine**. Stockfish then runs in
+Without any engine, **Analyse game…** and **Live** offer **Set up browser engine**. Stockfish then runs in
 this browser, about 15 MB, and only while Blunderbase is open in it. You can also install and remove it
-under **This browser** on the Engines page. The desktop app does not have it.
+under **This browser** on the Engines page. The desktop app does not have it: there you get a link to the
+Stockfish download and the form to [add it](#adding-an-engine).
 
 It needs HTTPS or `localhost`, and a proxy must leave
 [two headers](deploy.md#settings-worth-knowing) alone.

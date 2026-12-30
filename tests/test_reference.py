@@ -35,6 +35,7 @@ from backend.db.models import Account, AppSetting, DeletedGame, Game, ImportJob
 from backend.mcp.server import build_server
 from backend.services import app_settings as app_settings_service
 from backend.services import games as games_service
+from backend.services import import_service
 from backend.services import reference as reference_service
 from backend.services.games import GameFilters
 from tests.conftest import running_app
@@ -721,6 +722,9 @@ async def test_the_reference_tools_are_registered_and_describe_themselves(
         assert tools[name].description and len(tools[name].description) > 40
     # The coach has to be told these are not the owner's own games.
     assert "opening_explorer" in tools["reference_explorer"].description
+    # The way to find an added game again has to be an argument search_games takes.
+    assert "`whose`" in tools["import_reference_game"].description
+    assert "whose" in tools["search_games"].input_schema["properties"]
     assert set(tools["get_reference_game"].input_schema.get("required", ())) == {
         "source",
         "game_id",
@@ -815,6 +819,28 @@ def test_a_masters_game_is_named_after_its_book(tokened: Session) -> None:
     # The archive's PGN carries no ECO tag, so the game is named from the vendored book.
     assert game.eco == "C00"
     assert game.opening_name == "French Defense"
+
+
+@respx.mock
+def test_a_game_added_from_the_explorer_is_no_sync_in_the_history(tokened: Session) -> None:
+    """Neither book's: a Lichess row would even date the account box's last sync."""
+    respx.get(LICHESS_PGN_URL).mock(return_value=httpx.Response(200, text=LICHESS_GAME_PGN))
+    respx.get(MASTERS_PGN_URL).mock(return_value=httpx.Response(200, text=MASTERS_GAME_PGN))
+    # A sync that found nothing new names its player, also once its account is gone.
+    synced = ImportJob(source=Source.LICHESS, status=JobStatus.DONE, message="phib")
+    tokened.add(synced)
+    tokened.commit()
+
+    # Twice: the second finds the game already there and writes a row all the same.
+    for _ in range(2):
+        reference_service.import_game(tokened, source="lichess", game_id="qg000007")
+    reference_service.import_game(tokened, source="masters", game_id="abcd1234")
+
+    assert tokened.scalar(select(func.count(ImportJob.id))) == 4
+    assert [job.id for job in import_service.list_jobs(tokened)] == [synced.id]
+    assert import_service.count_jobs(tokened) == 1
+    # Asked for by name, they are still there.
+    assert import_service.count_jobs(tokened, source="lichess") == 3
 
 
 @respx.mock

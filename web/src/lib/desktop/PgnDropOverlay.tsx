@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { useUploadPgn } from '@/lib/api/queries'
 import { readPgnFile } from '@/lib/chess/pgnFile'
 import { toast } from '@/lib/toast'
+import { useDialog } from '@/lib/ui/useDialog'
 
 function pgnFiles(list: FileList | null): File[] {
   if (!list) return []
@@ -150,11 +151,7 @@ function WhoseGamesDialog({
   onImport: () => void
 }) {
   const { t } = useLingui()
-  useEffect(() => {
-    const key = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
-    document.addEventListener('keydown', key)
-    return () => document.removeEventListener('keydown', key)
-  }, [onClose])
+  const dialog = useDialog(onClose)
 
   const count = files.length
   const named =
@@ -166,10 +163,12 @@ function WhoseGamesDialog({
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="pgn-drop-title"
-        className="bb-card bb-rise-in flex w-full max-w-[22rem] flex-col gap-4 px-5 py-5 shadow-[0_1rem_3rem_var(--bb-shadow)]"
+        tabIndex={-1}
+        className="bb-card bb-rise-in flex w-full max-w-[22rem] flex-col gap-4 px-5 py-5 shadow-[0_1rem_3rem_var(--bb-shadow)] outline-none"
       >
         <div className="flex flex-col gap-1.5">
           <h2 id="pgn-drop-title" className="text-heading font-semibold text-ink">

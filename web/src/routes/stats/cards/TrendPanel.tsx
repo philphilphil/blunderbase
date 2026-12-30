@@ -39,6 +39,7 @@ import {
 } from '@/components/ui/chart'
 import type { RatingLine, StatsDashboardResponse } from '@/lib/api/types'
 import { useDateFormat } from '@/lib/i18n/dateFormat'
+import { formatDecimal } from '@/lib/i18n/number'
 import { rem, scaleMargin, scalePx } from '@/lib/ui/scale'
 import { SOURCE_LABELS, SPEED_LABELS } from '@/routes/games/format'
 
@@ -156,7 +157,7 @@ export function TrendPanel({
     {
       key: 'blunders',
       label: t`Blunders per 100 moves`,
-      value: now.per100?.toFixed(1) ?? '—',
+      value: now.per100 === null ? '—' : formatDecimal(now.per100),
       caption: t`${blunders} in all`,
       change: change(now.per100, was.per100),
       digits: 1,
@@ -165,7 +166,7 @@ export function TrendPanel({
     {
       key: 'hung',
       label: t`Hung pieces per game`,
-      value: now.hung?.toFixed(2) ?? '—',
+      value: now.hung === null ? '—' : formatDecimal(now.hung, 2),
       caption: t`mistakes included`,
       change: change(now.hung, was.hung),
       digits: 2,
@@ -174,7 +175,7 @@ export function TrendPanel({
     {
       key: 'score',
       label: t`Score`,
-      value: now.score === null ? '—' : `${now.score.toFixed(1)}%`,
+      value: now.score === null ? '—' : `${formatDecimal(now.score)}%`,
       caption: t`${wins} won, ${losses} lost`,
       change: change(now.score, was.score),
       digits: 1,
@@ -373,10 +374,12 @@ function TrendChart({
   const ticks = axisTicks(low, Math.max(...spread))
   const write = (value: number) =>
     metric === 'score'
-      ? `${value.toFixed(1)}%`
+      ? `${formatDecimal(value)}%`
       : metric === 'games'
         ? formatCount(value)
-        : value.toFixed(metric === 'hung' ? 2 : metric === 'rating' ? 0 : 1)
+        : metric === 'rating'
+          ? String(Math.round(value))
+          : formatDecimal(value, metric === 'hung' ? 2 : 1)
 
   const config: ChartConfig = Object.fromEntries(
     series.map(({ key, name }, index) => [

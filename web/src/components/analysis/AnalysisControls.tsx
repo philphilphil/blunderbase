@@ -14,48 +14,11 @@ import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { cn } from '@/lib/utils'
 
 /**
- * The live search's on/off, and the Maia-on-analysis setting: the app's one `Switch`
- * (components/ui/switch.tsx) with its label kept for screen readers, since every row it
- * sits in already says what it switches. A mode that persists is a switch, never a pressed
- * button or a lit chip (docs/design/README.md, "Controls").
- *
- * Kept under its old name and API so the settings pages that import it need not change.
- * The switch's focus is the global ring around its track, never a fill.
- */
-export function Toggle({
-  checked,
-  onChange,
-  label,
-  disabled,
-  title,
-  className,
-}: {
-  checked: boolean
-  onChange: (next: boolean) => void
-  label: string
-  disabled?: boolean
-  title?: string
-  className?: string
-}) {
-  return (
-    <Switch
-      checked={checked}
-      onCheckedChange={onChange}
-      label={label}
-      hideLabel
-      disabled={disabled}
-      title={title}
-      className={className}
-    />
-  )
-}
-
-/**
  * How one engine reads in the picker. Only engines that can drive a board right now are
  * listed — the picker is a choice, and a row that cannot be chosen is noise in it. Why an
  * engine is queue-only is the Engines page's business.
  */
-export function engineOptionLabel(host: EngineHost, localName: string): string {
+function engineOptionLabel(host: EngineHost, localName: string): string {
   // The host is always named, the local one included: a list that only qualifies the remote
   // ones reads as though the bare names were somehow the default, and two engines of the
   // same name on two machines is the ordinary case this picker exists for. The local one is
@@ -63,16 +26,36 @@ export function engineOptionLabel(host: EngineHost, localName: string): string {
   return `${host.name} · ${host.runnerName ?? localName}`
 }
 
+/** Browser engines include the runner in their unique wire name; the host beside it owns it here. */
+export function displayEngine(engine: string, runner: string | null): string {
+  const suffix = runner ? ` (${runner})` : ''
+  return suffix && engine.endsWith(suffix) ? engine.slice(0, -suffix.length) : engine
+}
+
 /**
- * The picker's first option: no engine named, so the server's analysis role decides. Who
- * that is can only be known from a session that is actually open, so before the first one
- * the option says what it does rather than who. One helper because the footer picker and
- * the engine pane's title strip both carry this option, and must never word it apart.
+ * The engines a search can run on, as picker options: one helper, because the footer picker
+ * and the engine pane's title strip carry the same list and must never word it apart.
+ *
+ * The first option names no engine, so the server's analysis role decides. Who that is can
+ * only be known from a session that is actually open, so before the first one the option
+ * says what it does rather than who, and after it which engine on which machine, like the
+ * options below it.
  */
-export function useDefaultEngineLabel(stream: StreamSessionApi): string {
+function useEngineOptions(stream: StreamSessionApi) {
   const { t } = useLingui()
-  const name = stream.engineId === null ? (stream.session?.engine ?? null) : null
-  return name ? t`analysis engine — ${name}` : t`analysis engine`
+  const localName = localMachineName(useRuntimeCapabilities().remote_runners)
+  const { session } = stream
+  const runner = session?.runner ?? null
+  const name =
+    session && stream.engineId === null
+      ? `${displayEngine(session.engine, runner)} · ${runner ?? localName}`
+      : null
+  return [
+    { value: '', label: name ? t`analysis engine — ${name}` : t`analysis engine` },
+    ...stream.engines
+      .filter((host) => host.streams)
+      .map((host) => ({ value: String(host.engineId), label: engineOptionLabel(host, localName) })),
+  ]
 }
 
 /** The line counts a search can report, as picker options ("3 lines"). */
@@ -91,41 +74,43 @@ interface ControlProps {
   className?: string
 }
 
-/**
- * The setup dialog behind whatever starts the search, and the effect that opens it.
- *
- * A hook rather than part of `LiveSwitch` because the game page starts its search from the
- * engine pane's Live tab, not a switch. Whichever control a surface uses must call this
- * exactly once per stream: the effect opens the dialog, and two would open it twice.
- */
-export function useLiveSetup(stream: StreamSessionApi) {
+/** The setup dialog behind the switch, and the effect that opens it. */
+function useLiveSetup(stream: StreamSessionApi) {
   const setup = useEngineSetup()
-  const { error, resume } = stream
+  const { error, resume, dismiss } = stream
   const { show } = setup
   // Switching the board on with no engine behind it is a missing step, not a failure, so
-  // it opens the same setup dialog Analyse… does and turns the board on once Stockfish
+  // it opens the same setup dialog Analyse game… does and turns the board on once Stockfish
   // is there. Two refusals reach here. `browser_engine_missing` is this tab's own — the
   // demo's board never asked a server — and needs no confirming. `stream_unavailable` is
   // the server's, and is the *same* status whether the analysis role has no engine or its
   // engine is simply away, so the roles are read to tell which; only the first is
   // something a browser engine fixes, and the second stays the sentence the panel shows.
+  //
+  // Saying no to the dialog puts the refusal down with it: left standing, it would open the
+  // dialog again each time a switch is drawn (the phone's Engine tab comes and goes).
+  //
+  // The desktop app's dialog says to download Stockfish, which is wrong once an engine is
+  // there and only the role is empty. The refusal then stands with those engines beside it.
+  const { remote_runners: browserEngine } = useRuntimeCapabilities()
+  const enginesOffered = !browserEngine && stream.engines.some((host) => host.streams)
   useEffect(() => {
     if (!(error instanceof ApiError)) return
-    if (error.error === 'browser_engine_missing') return show(resume)
-    if (error.error !== 'stream_unavailable') return
+    if (error.error === 'browser_engine_missing') return show(resume, dismiss)
+    if (error.error !== 'stream_unavailable' || enginesOffered) return
     let cancelled = false
     void listEngineRoles()
       .then((roles) => {
         if (cancelled) return
         if (roles.roles.some((role) => role.role === 'analysis' && !role.configured)) {
-          show(resume)
+          show(resume, dismiss)
         }
       })
       .catch(() => {})
     return () => {
       cancelled = true
     }
-  }, [error, resume, show])
+  }, [error, enginesOffered, resume, dismiss, show])
   return setup.dialog
 }
 
@@ -133,10 +118,18 @@ export function useLiveSetup(stream: StreamSessionApi) {
  * The switch that opens and closes the search, and the setup dialog behind it.
  *
  * Its own component rather than a line of `AnalysisControls` so a surface can place it apart
- * from the pickers. The dialog rides with the switch (`useLiveSetup`), since the switch is
- * the one control such a surface has exactly one of.
+ * from the pickers. The dialog rides with the switch, since the switch is the one control
+ * such a surface has exactly one of; two for one stream would open the dialog twice.
  */
-export function LiveSwitch({ stream, fen, className }: ControlProps) {
+export function LiveSwitch({
+  stream,
+  fen,
+  named = false,
+  className,
+}: ControlProps & {
+  /** Write "Live" beside the track, where nothing around the switch says what it switches. */
+  named?: boolean
+}) {
   const { t } = useLingui()
   const dialog = useLiveSetup(stream)
   const idle = fen === null || fen === ''
@@ -144,12 +137,13 @@ export function LiveSwitch({ stream, fen, className }: ControlProps) {
   return (
     <>
       {dialog}
-      <Toggle
+      <Switch
         checked={stream.enabled}
-        onChange={stream.setEnabled}
-        label={t`Analyse this position continuously`}
+        onCheckedChange={stream.setEnabled}
+        label={named ? t`Live` : t`Analyse this position continuously`}
+        hideLabel={!named}
         disabled={idle}
-        title={idle ? t`nothing is on the board` : t`Analyse this position continuously`}
+        title={idle ? t`nothing is on the board` : t`Analyse this position continuously (E)`}
         className={className}
       />
     </>
@@ -166,15 +160,8 @@ export function LiveSwitch({ stream, fen, className }: ControlProps) {
 export function LivePickers({ stream, fen, className }: ControlProps) {
   const { t } = useLingui()
   const idle = fen === null || fen === ''
-  const defaultLabel = useDefaultEngineLabel(stream)
   const lineOptions = useLineOptions()
-  const localName = localMachineName(useRuntimeCapabilities().remote_runners)
-  const engineOptions = [
-    { value: '', label: defaultLabel },
-    ...stream.engines
-      .filter((host) => host.streams)
-      .map((host) => ({ value: String(host.engineId), label: engineOptionLabel(host, localName) })),
-  ]
+  const engineOptions = useEngineOptions(stream)
   const why = idle ? t`Nothing is on the board to analyse` : undefined
 
   return (
@@ -204,20 +191,67 @@ export function LivePickers({ stream, fen, className }: ControlProps) {
 }
 
 /**
- * How many lines the search reports, on the engine pane's Live tab, where the run's own
- * `MPV 3` readout stands on the other tab. It is the same fact about the other claim, but
+ * The search's engine, on the engine pane's title strip while Live is on: its name is the
+ * picker (⇅, a face on hover), the way the Maia pane's level is its own, since the strip has
+ * no room for a select beside the name it would repeat. The machine is in the list and the
+ * tooltip, not a chip beside the name: the chip took the room the name needs.
+ */
+export function LiveEnginePicker({ stream }: { stream: StreamSessionApi }) {
+  const { t } = useLingui()
+  const options = useEngineOptions(stream)
+  const { session } = stream
+  const value = stream.engineId === null ? '' : String(stream.engineId)
+  return (
+    <PickerSelect
+      label={t`Engine`}
+      size="strip"
+      hideLabel
+      display={
+        <span
+          data-testid="infinite-analysis-engine"
+          // The same size as the stored run's engine name, which stands here with Live off.
+          className="min-w-0 truncate text-label font-medium text-ink"
+        >
+          {session ? displayEngine(session.engine, session.runner ?? null) : t`analysis engine`}
+        </span>
+      }
+      title={options.find((option) => option.value === value)?.label}
+      value={value}
+      options={options}
+      onChange={(next) => stream.setEngineId(next === '' ? null : Number(next))}
+      // Shrinks rather than holding its width: the name truncates before anything to its
+      // right is pushed off a strip that has run out of room.
+      className="min-w-0 shrink"
+    />
+  )
+}
+
+/**
+ * How many lines the search reports, on the engine pane while Live is on, where the run's
+ * own `MPV 3` readout stands while it is off. It is the same fact about the other claim, but
  * this one can be changed, so it is a strip picker (⇅, a face on hover) and `MPV 3` a flat
  * readout: a reader should see which is which.
+ *
+ * On a strip under 20rem (the pane at 1280) it is the number alone, the words in its tooltip
+ * and list: "3 Varianten" left the engine's name beside it no room at all.
  */
 export function LiveLinesChip({ stream, className }: { stream: StreamSessionApi; className?: string }) {
   const { t } = useLingui()
   const lineOptions = useLineOptions()
+  const chosen = lineOptions.find((option) => option.value === String(stream.multipv))?.label
   return (
     <span data-testid="live-lines-chip" className={cn('inline-flex flex-none', className)}>
       <PickerSelect
         label={t`Lines`}
         hideLabel
         size="strip"
+        display={
+          <>
+            <span className="@max-[20rem]:hidden">{chosen}</span>
+            <span className="hidden @max-[20rem]:inline">{stream.multipv}</span>
+          </>
+        }
+        title={chosen}
         value={String(stream.multipv)}
         options={lineOptions}
         onChange={(value) => stream.setMultipv(Number(value))}

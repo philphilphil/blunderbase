@@ -11,6 +11,7 @@ import { msg, t } from '@lingui/core/macro'
 
 import type { GameFilters, Outcome, Result, Source, Speed, Whose } from '@/lib/api/types'
 import type { Color } from '@/lib/api/types'
+import { formatClock } from '@/lib/chess/timeControl'
 
 import { SOURCE_LABELS } from './format'
 
@@ -30,6 +31,7 @@ export interface LibraryFilters {
   result?: Result
   outcome?: Outcome
   speed?: Speed
+  /** The stored clock, base in seconds (`600+5`); every screen writes it as `10+5`. */
   time_control?: string
   /** Rated games only, casual only, or both when absent. */
   rated?: boolean
@@ -294,7 +296,7 @@ export function groupSummary(
     case 'time': {
       const parts = [
         filters.speed ? i18n._(SPEED_WORDS[filters.speed]) : null,
-        filters.time_control ?? null,
+        filters.time_control ? formatClock(filters.time_control) : null,
         filters.rated === undefined
           ? null
           : i18n._(filters.rated ? RATED_WORDS.rated : RATED_WORDS.casual),

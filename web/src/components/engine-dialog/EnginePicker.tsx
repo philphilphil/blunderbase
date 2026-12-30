@@ -9,7 +9,7 @@
  * decides what is greyed: in `search` mode an engine with trouble is shown disabled with
  * the reason under the pointer, because an owner who sees their runner's Stockfish and
  * reads why it cannot search yet knows more than one who never sees it; in `task` mode
- * everything is live. The game's Analyse… dialog reads the same rows from
+ * everything is live. The Analyse game… dialog reads the same rows from
  * `GET /analysis/engines`, where `search_trouble` instead says why a *run* would be
  * refused (a local binary gone, Maia on another host). It picks in `run` mode, which greys
  * those the way `search` mode greys its own — an engine the press would only bounce off is
@@ -17,6 +17,9 @@
  *
  * The engine flagged `default` is the analysis role's, and every mode opens on it where the
  * mode allows — the modes must never suggest different engines for one position.
+ *
+ * The MB beside a name is the engine's own hash. `search` mode leaves it out: that dialog has
+ * a Hash field, and the search may be about to use another number.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 
@@ -81,7 +84,7 @@ export function EnginePicker({
               <span className="truncate">{engine.name}</span>
               {engine.runner_id !== null && engine.runner_id !== undefined ? (
                 <span className="truncate text-meta text-dim-2">· {engine.host}</span>
-              ) : engine.hash_mb ? (
+              ) : engine.hash_mb && mode !== 'search' ? (
                 <span className="font-mono text-meta text-dim-2">
                   {t`${engine.hash_mb} MB`}
                 </span>

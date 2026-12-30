@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -250,6 +251,38 @@ def test_every_runner_that_predates_the_browser_flag_is_a_machine(settings: Sett
     command.downgrade(config, "0011_json_null_evals")
 
     assert "browser" not in _columns(engine, "runners")
+
+
+def test_a_runner_from_before_its_own_limit_was_kept_has_none(settings: Settings) -> None:
+    """Until it connects again the app's number is all there is to go by. Going back and
+    forth keeps the row and the ids that are never reused."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0044_saved_filters")
+
+    engine = get_engine(settings)
+    assert "reported_slots" not in _columns(engine, "runners")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO runners (name, token_hash, slots, connected, browser, created_at) "
+                "VALUES ('gpu-box', 'deadbeef', 8, 0, 0, :now)"
+            ),
+            {"now": "2026-12-01 12:00:00"},
+        )
+
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        row = connection.execute(text("SELECT slots, reported_slots FROM runners")).one()
+    assert tuple(row) == (8, None)
+
+    command.downgrade(config, "0044_saved_filters")
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT slots FROM runners")).scalar_one() == 8
+        table = connection.execute(
+            text("SELECT sql FROM sqlite_master WHERE name = 'runners'")
+        ).scalar_one()
+    assert "AUTOINCREMENT" in table
 
 
 def test_every_engine_that_predates_the_streams_flag_drives_a_board(settings: Settings) -> None:
@@ -917,11 +950,15 @@ def test_the_kinds_clear_every_stat_fold_and_the_downgrade_keeps_the_folds(
     assert [tuple(row) for row in kept] == [("{}", 1)] * 3
 
 
-def test_a_changed_kind_rule_clears_the_folds_the_old_one_wrote(settings: Settings) -> None:
-    """0040: a fold does not say which rule wrote it, so the sweep has to find them all."""
+@pytest.mark.parametrize("before", ["0039_error_kinds", "0044_saved_filters"])
+def test_a_changed_kind_rule_clears_the_folds_the_old_one_wrote(
+    settings: Settings, before: str
+) -> None:
+    """Both `refold` migrations: a fold does not say which rule wrote it, so the sweep has to
+    find them all."""
     upgrade_to_head(settings)
     config = alembic_config(settings)
-    command.downgrade(config, "0039_error_kinds")
+    command.downgrade(config, before)
     engine = get_engine(settings)
     with engine.begin() as connection:
         connection.execute(
@@ -941,6 +978,150 @@ def test_a_changed_kind_rule_clears_the_folds_the_old_one_wrote(settings: Settin
     with engine.connect() as connection:
         [row] = connection.execute(text(f"SELECT {columns}, stat_worst_win_loss FROM games"))
     assert tuple(row) == ("{}", None, None, None, None, None)
+
+
+def test_run_and_search_ids_are_never_reused_and_nothing_under_them_is_lost(
+    settings: Settings,
+) -> None:
+    """0045 rebuilds two tables other rows point at: evaluations hang off a run, and a drop
+    of the old table with the foreign keys on would take every one of them along."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0044_saved_filters")
+    engine = get_engine(settings)
+    now = {"now": "2026-12-01 12:00:00"}
+
+    def run(statement: str) -> int:
+        with engine.begin() as connection:
+            return connection.execute(text(statement), now).scalar_one()
+
+    def add_run() -> int:
+        return run(
+            "INSERT INTO analysis_runs (status, multipv, priority, attempts, created_at) "
+            "VALUES ('done', 1, 0, 0, :now) RETURNING id"
+        )
+
+    def add_search(node: int) -> int:
+        return run(
+            "INSERT INTO correspondence_searches (node_id, kind, status, created_at) "
+            f"VALUES ({node}, 'search', 'stopped', :now) RETURNING id"
+        )
+
+    game = run(
+        "INSERT INTO games (source, dedup_hash, white_name, black_name, result, variant, pgn, "
+        "moves_uci, moves_san, ply_count, imported_at) VALUES ('iccf', 'h', 'a', 'b', '*', "
+        "'standard', '', '[]', '[]', 0, :now) RETURNING id"
+    )
+    node = run(
+        "INSERT INTO correspondence_nodes (game_id, epd, created_at, updated_at) "
+        f"VALUES ({game}, 'e', :now, :now) RETURNING id"
+    )
+    first_run, first_search = add_run(), add_search(node)
+    run(f"INSERT INTO move_evals (run_id, ply) VALUES ({first_run}, 0) RETURNING id")
+
+    def spent(add: Callable[[], int], table: str) -> bool:
+        """Whether the id of the newest row stays spent once that row is deleted."""
+        newest = add()
+        run(f"DELETE FROM {table} WHERE id = {newest} RETURNING id")
+        again = add()
+        run(f"DELETE FROM {table} WHERE id = {again} RETURNING id")
+        return again != newest
+
+    def both_spent() -> tuple[bool, bool]:
+        return (
+            spent(add_run, "analysis_runs"),
+            spent(lambda: add_search(node), "correspondence_searches"),
+        )
+
+    assert both_spent() == (False, False)
+
+    command.upgrade(config, "head")
+
+    assert both_spent() == (True, True)
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT id FROM analysis_runs")).all() == [(first_run,)]
+        assert connection.execute(text("SELECT id FROM correspondence_searches")).all() == [
+            (first_search,)
+        ]
+        assert connection.execute(text("SELECT run_id FROM move_evals")).all() == [(first_run,)]
+        claim_index = connection.execute(
+            text(
+                "SELECT sql FROM sqlite_master "
+                "WHERE name = 'ix_analysis_runs_status_priority_created_at'"
+            )
+        ).scalar_one()
+    assert "priority DESC" in claim_index
+
+    command.downgrade(config, "0044_saved_filters")
+    assert both_spent() == (False, False)
+
+
+def test_a_search_from_before_it_had_its_own_threads_runs_on_the_engines(
+    settings: Settings,
+) -> None:
+    """Null is the engine's own value, so a search parked across the upgrade goes on as it was.
+    Going back keeps the row, its indexes and the ids that are never reused."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0048_refold_lost_leads")
+    engine = get_engine(settings)
+    assert not {"threads", "hash_mb"} & _columns(engine, "correspondence_searches")
+
+    now = {"now": "2026-12-01 12:00:00"}
+    with engine.begin() as connection:
+        game = connection.execute(
+            text(
+                "INSERT INTO games (source, dedup_hash, white_name, black_name, result, variant, "
+                "pgn, moves_uci, moves_san, ply_count, imported_at) VALUES ('iccf', 'h', 'a', "
+                "'b', '*', 'standard', '', '[]', '[]', 0, :now) RETURNING id"
+            ),
+            now,
+        ).scalar_one()
+        node = connection.execute(
+            text(
+                "INSERT INTO correspondence_nodes (game_id, epd, created_at, updated_at) "
+                f"VALUES ({game}, 'e', :now, :now) RETURNING id"
+            ),
+            now,
+        ).scalar_one()
+        connection.execute(
+            text(
+                "INSERT INTO correspondence_searches (node_id, kind, status, multipv, created_at) "
+                f"VALUES ({node}, 'search', 'paused', 3, :now)"
+            ),
+            now,
+        )
+
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        row = connection.execute(
+            text("SELECT status, multipv, threads, hash_mb FROM correspondence_searches")
+        ).one()
+    assert tuple(row) == ("paused", 3, None, None)
+
+    command.downgrade(config, "0048_refold_lost_leads")
+    with engine.connect() as connection:
+        kept = connection.execute(text("SELECT status, multipv FROM correspondence_searches")).one()
+        table = connection.execute(
+            text("SELECT sql FROM sqlite_master WHERE name = 'correspondence_searches'")
+        ).scalar_one()
+    assert tuple(kept) == ("paused", 3)
+    assert "AUTOINCREMENT" in table
+    assert {index["name"] for index in inspect(engine).get_indexes("correspondence_searches")} == {
+        "ix_correspondence_searches_node_id",
+        "ix_correspondence_searches_status",
+    }
+
+
+def test_deleting_an_import_job_does_not_walk_the_whole_library(settings: Settings) -> None:
+    """SQLite asks this of `games` for every job a reset of the synced games deletes, and a
+    year of syncing on a schedule leaves thousands of them."""
+    upgrade_to_head(settings)
+    with get_engine(settings).connect() as connection:
+        plan = connection.execute(
+            text("EXPLAIN QUERY PLAN SELECT rowid FROM games WHERE import_job_id = 1")
+        ).all()
+    assert "ix_games_import_job_id" in str(plan)
 
 
 def test_notes_get_their_marks_and_stay_searchable_both_ways(settings: Settings) -> None:
@@ -1009,6 +1190,12 @@ def test_notes_get_their_marks_and_stay_searchable_both_ways(settings: Settings)
             ":name, 'uci', '/usr/bin/sf', '{}', 1, :now",
             "0042_runner_ids",
         ),
+        (
+            "collections",
+            "name, color, created_at, rule_set_at",
+            ":name, 'accent', :now, :now",
+            "0033_start_position_cards",
+        ),
     ],
 )
 def test_ids_are_never_reused(
@@ -1041,3 +1228,97 @@ def test_ids_are_never_reused(
     assert rows == [(kept, "kept"), (kept + 1, "reuses")]
     remove(kept + 1)
     assert add("fresh") == kept + 2
+
+
+def test_every_table_that_never_reuses_an_id_still_says_so_after_all_migrations(
+    settings: Settings,
+) -> None:
+    """Any batch that rebuilds a table drops AUTOINCREMENT unless it passes it along, and
+    autogenerate does not see that it is gone."""
+    upgrade_to_head(settings)
+    with get_engine(settings).connect() as connection:
+        tables = connection.execute(
+            text("SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE :word"),
+            {"word": "%AUTOINCREMENT%"},
+        ).scalars()
+        kept = set(tables)
+    declared = {
+        name
+        for name, table in Base.metadata.tables.items()
+        if table.dialect_options["sqlite"]["autoincrement"]
+    }
+    assert kept == declared
+
+
+def test_a_collection_id_spent_before_the_removals_table_stays_spent(settings: Settings) -> None:
+    """0047 adds a column to `collections` and must not start its count over: a saved filter
+    and a bookmark may still name the collection that was deleted last."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0046_runner_reported_slots")
+    engine = get_engine(settings)
+
+    def add(name: str) -> int:
+        with engine.begin() as connection:
+            return connection.execute(
+                text(
+                    "INSERT INTO collections (name, color, created_at, rule_set_at) "
+                    "VALUES (:name, 'accent', :now, :now) RETURNING id"
+                ),
+                {"name": name, "now": "2026-12-01 12:00:00"},
+            ).scalar_one()
+
+    def remove(name: str) -> None:
+        with engine.begin() as connection:
+            connection.execute(text("DELETE FROM collections WHERE name = :name"), {"name": name})
+
+    first = add("first")
+    assert add("league") == first + 1
+    remove("league")
+
+    command.upgrade(config, "head")
+    assert add("training") == first + 2
+    with engine.connect() as connection:
+        reaches = connection.execute(text("SELECT rule_reaches_back FROM collections")).scalars()
+        assert set(reaches) == {0}
+
+    command.downgrade(config, "0046_runner_reported_slots")
+    remove("training")
+    assert add("openings") == first + 3
+
+
+def test_a_position_of_a_repertoire_keeps_one_main_move(settings: Settings) -> None:
+    """0050: two move orders into one position each had a move of rank 0. The one written first
+    stays the main move, the copies of a move share a rank, and the other colour is its own."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0049_search_threads_hash")
+    engine = get_engine(settings)
+    rows = [
+        # id, color, parent, uci, epd, rank
+        (1, "black", None, "e2e4", "one", 0),
+        (2, "black", 1, "b8c6", "met", 0),
+        (3, "black", None, "d2d4", "two", 0),
+        (4, "black", 3, "b8c6", "met", 0),
+        (5, "black", 2, "f1b5", "x", 0),
+        (6, "black", 4, "g8f6", "y", 0),
+        (7, "black", 4, "f1b5", "x", 1),
+        (8, "white", None, "d2d4", "two", 0),
+    ]
+    with engine.begin() as connection:
+        for row in rows:
+            connection.execute(
+                text(
+                    "INSERT INTO repertoire_moves (id, color, parent_id, move_uci, move_san, epd, "
+                    "comment, rank, created_at, updated_at) "
+                    "VALUES (:id, :color, :parent, :uci, :uci, :epd, '', :rank, :now, :now)"
+                ),
+                dict(zip(("id", "color", "parent", "uci", "epd", "rank"), row, strict=True))
+                | {"now": "2026-12-01 12:00:00"},
+            )
+
+    command.upgrade(config, "head")
+
+    with engine.connect() as connection:
+        ranks = connection.execute(text("SELECT id, rank FROM repertoire_moves ORDER BY id")).all()
+    assert dict(map(tuple, ranks)) == {1: 0, 2: 0, 3: 1, 4: 0, 5: 0, 6: 1, 7: 0, 8: 0}

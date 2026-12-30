@@ -23,7 +23,8 @@
  *
  * Below `md` the 46px line becomes as many lines as it needs. Nothing here shortens on a
  * phone: "Queue analysis" is what the button does, and a second line costs less than
- * guessing which word the owner would still recognise it by.
+ * guessing which word the owner would still recognise it by. From `md` it is one line that
+ * must not break, so with rows ticked it gives things up as it narrows (`FITS`).
  *
  * "Add to" comes first among the actions because it is the one a selection is most often
  * made for, and it opens the shared collection checklist (`CollectionChecklist`) above
@@ -31,7 +32,6 @@
  * With the Collection filter set the footer also offers "Remove from collection": the
  * checklist can do the same, but in a list narrowed to one collection taking games out is
  * the everyday act and deserves a button.
- * Both make the one line wider, so the words the pager implies leave earlier than they did.
  *
  * "Show the engine" is the game page's button of that name over a selection, for games an
  * import held the engine back on. It is there only while a selected game is held back —
@@ -50,9 +50,55 @@ import { CollectionChecklist, type ChecklistGame } from '@/components/collection
 import { Button } from '@/components/ui/button'
 import { PickerSelect } from '@/components/ui/native-select'
 import { Pager } from '@/components/ui/pager'
+import { formatCount } from '@/lib/i18n/number'
+import { cn } from '@/lib/utils'
 
-import { formatCount } from '../format'
 import { pageRange, PAGE_SIZE_OPTIONS, type PageSizeChoice } from '../paging'
+
+/**
+ * What leaves the one line, and at which width of the footer, while rows are ticked.
+ *
+ * The order is by what is missed least: the range text, the words of the buttons whose icon
+ * says it (×, then Remove and Show the engine), Rows, and then the pager. A selection counts
+ * only on the page it was made on (`GamesPage`), so turning the page is the last thing wanted
+ * while one is up, and all of it is back when it is cleared. The commands a selection is made
+ * for keep their words longest, the primary to the end.
+ *
+ * One set for each number of buttons that are there only for some selections (Remove, Show
+ * the engine). The widths are the German row's, which is the longer, with room for a
+ * three-digit count and page number.
+ */
+const FITS = [
+  {
+    range: 'md:@max-[72rem]:hidden',
+    clear: 'md:@max-[62rem]:icon-only',
+    extras: '',
+    rows: 'md:@max-[55rem]:hidden',
+    pager: 'md:@max-[46rem]:hidden',
+    delete: 'md:@max-[36rem]:icon-only',
+    queue: 'md:@max-[31rem]:icon-only',
+  },
+  {
+    range: 'md:@max-[85rem]:hidden',
+    clear: 'md:@max-[75rem]:icon-only',
+    extras: 'md:@max-[68rem]:icon-only',
+    rows: 'md:@max-[57rem]:hidden',
+    pager: 'md:@max-[48rem]:hidden',
+    delete: 'md:@max-[37rem]:icon-only',
+    queue: 'md:@max-[34rem]:icon-only',
+  },
+  {
+    range: 'md:@max-[93rem]:hidden',
+    clear: 'md:@max-[84rem]:icon-only',
+    extras: 'md:@max-[76rem]:icon-only',
+    rows: 'md:@max-[60rem]:hidden',
+    pager: 'md:@max-[51rem]:hidden',
+    delete: 'md:@max-[41rem]:icon-only',
+    queue: 'md:@max-[36rem]:icon-only',
+  },
+] as const
+/** With nothing ticked only the hint truncates, and the range text leaves to give it room. */
+const NOTHING_TICKED = { range: 'md:@max-[64rem]:hidden', rows: '', pager: '' }
 
 export interface TableFooterProps {
   selectedCount: number
@@ -126,6 +172,10 @@ export function TableFooter({
   const firstRow = formatCount(first)
   const lastRow = formatCount(last)
   const games = formatCount(total)
+  const removable = inCollection && onRemoveFromCollection !== undefined
+  const revealable = heldBackCount > 0 && onShowEngine !== undefined
+  const fits = FITS[(Number(removable) + Number(revealable)) as 0 | 1 | 2]
+  const paging = selectedCount > 0 ? fits : NOTHING_TICKED
 
   return (
     <div data-shot="table-footer" className="@container flex h-[2.875rem] flex-none items-center gap-3 border-t border-hairline bg-panel px-5 max-md:h-auto max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1.5 max-md:px-3 max-md:py-2.5">
@@ -134,33 +184,38 @@ export function TableFooter({
           <span className="flex-none text-data font-medium tabular text-ink">
             <Trans>{selected} selected</Trans>
           </span>
-          <Button type="button" size="sm" variant="secondary" onClick={onClearSelection}>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={onClearSelection}
+            title={t`Clear selection`}
+            className={fits.clear}
+          >
             <X aria-hidden />
-            <Trans>Clear selection</Trans>
+            <span>
+              <Trans>Clear selection</Trans>
+            </span>
           </Button>
           <span aria-hidden className="h-4 w-px flex-none bg-hairline max-md:hidden" />
           <AddTo games={selectedGames} onNew={onNewCollection} />
-          {inCollection && onRemoveFromCollection ? (
+          {removable ? (
             <Button
               type="button"
               size="sm"
               variant="secondary"
               disabled={removing}
               onClick={onRemoveFromCollection}
-              aria-label={t`Remove from collection`}
+              title={t`Remove from collection`}
+              className={fits.extras}
             >
               <FolderMinus aria-hidden />
-              {/* The long form where there is room; "Remove", with the Collection picker set
-                  over the table, says the same thing where there is not. */}
-              <span className="md:@max-[60rem]:hidden">
+              <span>
                 <Trans>Remove from collection</Trans>
-              </span>
-              <span aria-hidden className="hidden md:@max-[60rem]:inline">
-                <Trans context="button">Remove</Trans>
               </span>
             </Button>
           ) : null}
-          {heldBackCount > 0 && onShowEngine ? (
+          {revealable ? (
             <Button
               type="button"
               size="sm"
@@ -171,16 +226,28 @@ export function TableFooter({
                 one: 'The engine was held back on # selected game when it was imported. Show its evaluations, badges and lines now.',
                 other: 'The engine was held back on # selected games when they were imported. Show their evaluations, badges and lines now.',
               })}
+              className={fits.extras}
             >
               <Eye aria-hidden />
-              <Trans comment="Selection footer button that reveals the engine on games imported with it hidden">
-                Show the engine
-              </Trans>
+              <span>
+                <Trans comment="Selection footer button that reveals the engine on games imported with it hidden">
+                  Show the engine
+                </Trans>
+              </span>
             </Button>
           ) : null}
-          <Button type="button" size="sm" disabled={queueing} onClick={onQueue}>
+          <Button
+            type="button"
+            size="sm"
+            disabled={queueing}
+            onClick={onQueue}
+            title={t`Queue analysis`}
+            className={fits.queue}
+          >
             <Play aria-hidden />
-            <Trans>Queue analysis</Trans>
+            <span>
+              <Trans>Queue analysis</Trans>
+            </span>
           </Button>
           <Button
             type="button"
@@ -188,10 +255,13 @@ export function TableFooter({
             variant="destructive-outline"
             disabled={deleting}
             onClick={onDelete}
-            className="ml-2 max-md:ml-0"
+            title={t({ message: 'Delete…', context: 'button' })}
+            className={cn('ml-2 max-md:ml-0', fits.delete)}
           >
             <Trash2 aria-hidden />
-            <Trans context="button">Delete…</Trans>
+            <span>
+              <Trans context="button">Delete…</Trans>
+            </span>
           </Button>
         </>
       ) : (
@@ -223,8 +293,8 @@ export function TableFooter({
         One line at a fixed height on a desktop, because the table under "Fit" measures its
         room against it and a footer that wrapped when rows were selected would page the
         selection away. So where the games area is narrow — a laptop with the rail open, or
-        German labels — the words that the controls already imply leave instead: the range
-        text first. The phone wraps (`max-md:`) and keeps it.
+        German labels — things leave it instead (`FITS`). The phone wraps (`max-md:`) and
+        keeps them all.
       */}
       <PickerSelect
         label={t`Rows`}
@@ -235,7 +305,7 @@ export function TableFooter({
           label: option === 'fit' ? t`Fit (${fitRows})` : String(option),
         }))}
         onChange={(value) => onPageSizeChange(value === 'fit' ? 'fit' : Number(value))}
-        className="flex-none"
+        className={cn('flex-none', paging.rows)}
       />
 
       <Pager
@@ -244,10 +314,10 @@ export function TableFooter({
         pages={pageCount}
         onPrev={() => onPageChange(page - 1)}
         onNext={() => onPageChange(page + 1)}
-        className="flex-none"
+        className={cn('flex-none', paging.pager)}
       />
 
-      <span className="flex-none font-mono text-label tabular text-dim md:@max-[64rem]:hidden">
+      <span className={cn('flex-none font-mono text-label tabular text-dim', paging.range)}>
         <Trans>
           {firstRow}–{lastRow} of {games}
         </Trans>

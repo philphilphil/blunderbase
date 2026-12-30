@@ -57,11 +57,11 @@ import type {
   GameColumns,
   GameColumnsUpdate,
   GameFilters,
-  GamesDeleted,
   GameSummary,
   DeletionsForgotten,
   GamesRemoved,
   ImportRequest,
+  SyncedGamesReset,
   SyncSchedule,
   LineCreate,
   LineResponse,
@@ -494,32 +494,40 @@ export function usePrepareBackup(
 }
 
 /**
- * Empty the library after the confirmation appropriate to this runtime.
- *
- * The invalidation is deliberately whole prefixes rather than the keys this page happens
- * to hold: every screen the app has ever rendered was rendered against games that no
- * longer exist. Stats and the profile, the queue and the runs, the explorer tree, the
- * sync history and the notes list all go back to the server — what comes back is empty,
- * which is the point.
+ * What holds something about a game, so has to be read again once games are gone. Whole
+ * prefixes rather than the keys a page happens to hold: any screen the app has rendered may
+ * have been rendered against a game that no longer exists.
  */
-export function useDeleteAllGames(
-  options?: UseMutationOptions<GamesDeleted, Error, string | undefined>,
+const TOUCHED_BY_A_DELETE = [
+  queryKeys.games(),
+  queryKeys.stats(),
+  queryKeys.analysis(),
+  queryKeys.explorer(),
+  queryKeys.notes(),
+  queryKeys.lines(),
+  // The games leave every collection they were in, whose counts are on the Collections
+  // screen's cards and in the Collection filter.
+  queryKeys.collections(),
+  // A correspondence game can be among them, and the rail counts those.
+  queryKeys.correspondence(),
+]
+
+/** How many games the reset would take: the number on its card and in its confirmation. */
+export function useSyncedGames() {
+  return useQuery({ queryKey: queryKeys.syncedGames(), queryFn: api.getSyncedGames })
+}
+
+/** Reset the synced games, after the confirmation appropriate to this runtime. */
+export function useResetSyncedGames(
+  options?: UseMutationOptions<SyncedGamesReset, Error, string | undefined>,
 ) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (password: string | undefined) => api.deleteAllGames(password),
+    mutationFn: (password: string | undefined) => api.resetSyncedGames(password),
     ...options,
     onSuccess: (...args) => {
-      for (const queryKey of [
-        queryKeys.games(),
-        queryKeys.stats(),
-        queryKeys.analysis(),
-        queryKeys.imports(),
-        queryKeys.explorer(),
-        queryKeys.notes(),
-        // The collections themselves survive an empty library, with nothing in them.
-        queryKeys.collections(),
-      ]) {
+      // The sync history went with the games.
+      for (const queryKey of [...TOUCHED_BY_A_DELETE, queryKeys.imports()]) {
         void client.invalidateQueries({ queryKey })
       }
       options?.onSuccess?.(...args)
@@ -536,7 +544,7 @@ export function useDeletedGames(query: { limit?: number; offset?: number } = {})
 }
 
 /**
- * Forget some deletions, or all of them when called with nothing.
+ * Forget some deletions, or all of them when called with nothing: "Allow again" on the page.
  *
  * Only the list itself is invalidated: forgetting brings no game back, so no games query,
  * no stat and no explorer row moved. What changed is what the *next* import will do.
@@ -556,11 +564,8 @@ export function useForgetDeletions(
 }
 
 /**
- * Delete one game or a selection of them.
- *
- * The invalidation is narrower than the wipe's but the same idea: everything that counted
- * these games has to count again. `['import']` is not in it — the sync history survives a
- * delete, so no job row moved.
+ * Delete one game or a selection of them. Unlike after a reset, `['import']` is left alone:
+ * the sync history survives a delete, so no job row moved.
  */
 export function useDeleteGames(
   options?: UseMutationOptions<GamesRemoved, Error, number[]>,
@@ -570,19 +575,8 @@ export function useDeleteGames(
     mutationFn: (gameIds: number[]) => api.deleteGames(gameIds),
     ...options,
     onSuccess: (...args) => {
-      for (const queryKey of [
-        queryKeys.games(),
-        queryKeys.stats(),
-        queryKeys.analysis(),
-        queryKeys.explorer(),
-        queryKeys.notes(),
-        queryKeys.lines(),
-        // Every deleted game is written into the record the Manage screen lists.
-        queryKeys.library(),
-        // And leaves every collection it was in, whose counts are on the Collections
-        // screen's cards and in the Collection filter.
-        queryKeys.collections(),
-      ]) {
+      // Every deleted game is written into the record the Manage screen lists.
+      for (const queryKey of [...TOUCHED_BY_A_DELETE, queryKeys.library()]) {
         void client.invalidateQueries({ queryKey })
       }
       options?.onSuccess?.(...args)
@@ -1347,6 +1341,24 @@ export function useRepertoire(
   })
 }
 
+/**
+ * Read one colour's tree as the last write left it: the cached one, or the refetch that
+ * write set off. For a decision that must not be made on the tree still on the screen.
+ */
+export function useReadRepertoire() {
+  const client = useQueryClient()
+  return useCallback(
+    (color: Color) =>
+      client.fetchQuery({
+        queryKey: queryKeys.repertoireTree(color),
+        queryFn: () => api.getRepertoire(color),
+        // An invalidated tree is read again whatever this says.
+        staleTime: Infinity,
+      }),
+    [client],
+  )
+}
+
 export function useAddRepertoireLine(
   options?: UseMutationOptions<
     Awaited<ReturnType<typeof api.addRepertoireLine>>,
@@ -1723,6 +1735,10 @@ export function useDeleteMcpKey(options?: UseMutationOptions<void, Error, number
       options?.onSuccess?.(...args)
     },
   })
+}
+
+export function useDownloadClaudeExtension(options?: UseMutationOptions<Download, Error, void>) {
+  return useMutation({ mutationFn: () => api.downloadClaudeExtension(), ...options })
 }
 
 // --- search ---------------------------------------------------------------
@@ -2348,7 +2364,7 @@ export function useExpandCorrespondenceNode(
 }
 
 /**
- * A task on every stale position under one node. A 409
+ * A task on every position under one node that is not deep enough. A 409
  * `correspondence_refresh_too_large` names how many were found and is a sentence to show
  * rather than an error to swallow.
  */
@@ -2406,6 +2422,25 @@ export function useCorrespondenceStatus(
     queryKey: queryKeys.correspondenceStatus(),
     queryFn: api.getCorrespondenceStatus,
     ...options,
+  })
+}
+
+/**
+ * What a search on this engine may set for itself; null for no engine asks nothing.
+ *
+ * Not retried: the server may have to start the binary to answer, and one that does not start
+ * is the search's failure to report, not something to ask three times while a dialog waits.
+ *
+ * Nor kept once the dialog is gone: the engine may be edited before the next one opens, here or
+ * in another window, and the search would then run on other numbers than the dialog showed.
+ */
+export function useCorrespondenceSearchOptions(engineId: number | null) {
+  return useQuery({
+    queryKey: queryKeys.correspondenceSearchOptions(engineId),
+    queryFn: () => api.getCorrespondenceSearchOptions(engineId as number),
+    enabled: engineId !== null,
+    retry: false,
+    gcTime: 0,
   })
 }
 

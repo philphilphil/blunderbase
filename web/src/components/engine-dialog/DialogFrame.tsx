@@ -2,17 +2,20 @@
  * The frame every engine dialog wears, and the labelled field inside it.
  *
  * The correspondence dialogs — new game, import PGN, the opponent's move, search with…,
- * expand… — and the game's Analyse… all stand on it, and they must not each invent their
+ * expand… — and the game's Analyse game… all stand on it, and they must not each invent their
  * own overlay: a reader who has learned that Escape closes one, that the backdrop closes
  * it, and that the title is what the screen reader announces has learned it for all of
  * them. It lives outside either screen because both use it.
  *
  * `role="dialog"` is load-bearing beyond accessibility: the game board's keys stand down
  * while one is open (`useBoardKeys`), so a key pressed on a chip here never moves the board.
+ *
+ * Escape and the focus are `useDialog`'s, which the dialogs drawn without this frame share.
  */
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { Label } from '@/components/ui/label'
+import { useDialog } from '@/lib/ui/useDialog'
 import { cn } from '@/lib/utils'
 
 export function Frame({
@@ -30,11 +33,7 @@ export function Frame({
   children: ReactNode
   className?: string
 }) {
-  useEffect(() => {
-    const key = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
-    document.addEventListener('keydown', key)
-    return () => document.removeEventListener('keydown', key)
-  }, [onClose])
+  const dialog = useDialog(onClose)
 
   return (
     <div
@@ -42,11 +41,13 @@ export function Frame({
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
+        tabIndex={-1}
         className={cn(
-          'bb-card bb-rise-in flex w-full max-w-[34rem] flex-col gap-4 px-5 py-5 shadow-[0_1rem_3rem_var(--bb-shadow)]',
+          'bb-card bb-rise-in flex w-full max-w-[34rem] flex-col gap-4 px-5 py-5 shadow-[0_1rem_3rem_var(--bb-shadow)] outline-none',
           className,
         )}
       >

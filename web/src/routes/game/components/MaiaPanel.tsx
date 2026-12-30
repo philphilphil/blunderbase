@@ -1,17 +1,16 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Square, User } from 'lucide-react'
+import { User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { AnalyseButton, type AnalyseButtonProps } from '@/components/analysis/AnalyseButton'
-import { LiveLinesChip, useLiveSetup } from '@/components/analysis/AnalysisControls'
+import { LiveEnginePicker, LiveLinesChip, LiveSwitch } from '@/components/analysis/AnalysisControls'
 import {
   LiveSearchLines,
   LiveSearchMeta,
-  LiveSearchStatus,
+  LiveSearchNotice,
 } from '@/components/analysis/InfiniteAnalysisPanel'
 import { LinePreviewRowChip } from '@/components/analysis/LinePreviewSettings'
 import { Readout } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { PickerSelect, type PickerSelectOption } from '@/components/ui/native-select'
 import { liveLineId, type StreamSessionApi } from '@/lib/analysis'
 import type { GameRunSummary } from '@/lib/api/types'
@@ -33,7 +32,6 @@ import {
 import { usePlyLabel, usePlyOffset } from '../plyNumbering'
 import { MoveButton, PlyNumber } from './LineMove'
 import { STRIP_RULE } from './paneTabs'
-import { PaneTab, PaneTabList } from './PaneTabList'
 import { PeekBoard } from './PeekBoard'
 
 /** The human column's own colour — the purple `docs/design/README.md` gives Maia. */
@@ -118,6 +116,13 @@ export interface MaiaPanelProps {
   alongLine?: boolean
   /** The run those lines came from, whose spend the engine column's header reports. */
   run?: GameRunSummary | null
+  /**
+   * Whether the game has a finished run at all. `run` is the position's own and is missing at
+   * the last move of any game, where nothing is left to search; only a game without one is
+   * called not analysed. That is said in the pane and not on its strip, which has no room for
+   * a sentence at the widths most windows have.
+   */
+  analysed?: boolean
   /** The ply the position sits at, for numbering a rollout. */
   ply: number
   /**
@@ -153,27 +158,14 @@ export interface MaiaPanelProps {
    * the rest of the line to step through, so a click is an entry point rather than a cut.
    */
   onPlayLine?: (ucis: string[], index: number) => void
+  /** The live search, which has the engine pane while it is on. */
+  search?: StreamSessionApi
   /**
-   * The live search, when it shares the engine pane behind a Run | Live switch. The tab is
-   * the page's state, not the panel's: the page moves it when the search is switched on or
-   * off and when the board leaves the game line, and the panel only reports a click.
-   */
-  search?: EnginePaneSearch
-  /**
-   * The Analyse… button's state, drawn at the end of the title strip on the Run tab. Left
-   * out where nothing can be queued — a model game nobody has added to the library.
+   * The Analyse game… button's state, drawn at the end of the title strip while Live is off.
+   * Left out where nothing can be queued — a model game nobody has added to the library.
    */
   analyse?: Omit<AnalyseButtonProps, 'variant'>
   className?: string
-}
-
-/** Which of the engine pane's two claims is showing: the stored run's, or the live search's. */
-export type EnginePaneTab = 'run' | 'live'
-
-export interface EnginePaneSearch {
-  stream: StreamSessionApi
-  tab: EnginePaneTab
-  onTabChange: (tab: EnginePaneTab) => void
 }
 
 /**
@@ -206,15 +198,17 @@ export interface EnginePaneSearch {
  * without the pointer having to hit each token. The panel only reports them; what any of
  * them draws is the surface's business.
  *
- * With `search` given, the engine pane is two claims behind one switch, Run | Live: what
- * the stored pass concluded, and what a search is finding now. They used to be two boxes,
- * the run here and the search at the foot of the column, and a reader with the search on
- * had two lists of lines for one position four rows apart with only the board saying which
- * won. One pane, and the tab says which claim is on it; the Live tab is also the search's
- * start and stop (`EnginePaneTabs`), so everything right of the tabs belongs to the claim
- * on show and nothing on the strip is shared between the two. The search's two pickers
- * are the strip's own readings of them — the engine's name and the line-count chip, each
- * with its select laid over it, where the run's tab shows the run's name and its MPV.
+ * With `search` given, a Live switch leads the engine pane: off, the lines the stored run
+ * kept; on, what a search is finding now, in their place. They used to be two boxes, and a
+ * reader had two lists of lines for one position with only the board saying which won; then
+ * two tabs, Run and Live, where one looked like a command and only showed something and the
+ * other looked like a view and started an engine. A switch needs no learning: it says
+ * whether an engine is searching, and the pane shows whichever claim that leaves.
+ * Everything right of it belongs to the claim on show: the search's two pickers, or the
+ * run's name, its MPV and the button that asks for another run.
+ *
+ * A search that was refused or ended leaves the switch off, so the stored lines are back;
+ * why it stopped stands over them (`LiveSearchNotice`).
  */
 export function MaiaPanel({
   rating,
@@ -229,6 +223,7 @@ export function MaiaPanel({
   engine,
   alongLine = false,
   run,
+  analysed = false,
   ply,
   fen,
   live,
@@ -244,7 +239,7 @@ export function MaiaPanel({
   className,
 }: MaiaPanelProps) {
   const { t } = useLingui()
-  const onLive = search?.tab === 'live'
+  const searching = search?.enabled ? search : null
   const rollout = live?.rollout ?? []
   const nodes = formatNodes(run?.nodes)
   const comparing = showHuman && compare && comparison.length > 1
@@ -307,9 +302,8 @@ export function MaiaPanel({
   // drawn here too (`LiveSearchLines` is told not to), found by the id they report.
   const peeked =
     onHoverLine && hovered !== null && prefs.row === 'peek' && fen
-      ? onLive
-        ? (search?.stream.snapshot?.lines.find((line) => liveLineId(line.multipv) === hovered) ??
-          null)
+      ? searching
+        ? (searching.snapshot?.lines.find((line) => liveLineId(line.multipv) === hovered) ?? null)
         : (engine.find((line) => runLineId(line.multipv) === hovered) ?? null)
       : null
   const peekReplay = peeked && fen ? cachedReplay(fen, peeked.pv) : null
@@ -430,45 +424,53 @@ export function MaiaPanel({
         >
           {/* A container, so the readouts on the strip can give way by the strip's own
               width rather than the window's: this pane is narrow at widths where the screen
-              is not, and it is the switch at the end that must survive (`LiveSearchMeta`). */}
-          {/* The strip's order is the grammar's: tabs │ facts … │ tools (spec §3.3). The
+              is not, and it is the tools at the end that must survive (`LiveSearchMeta`). */}
+          {/* The strip's order is the grammar's: switch │ facts … │ tools (spec §3.3). The
               facts say what the pane is showing; the tools after the rule act on it. */}
           <div className="bb-pane-title @container gap-1 pr-2">
             {search ? (
               <>
-                <EnginePaneTabs search={search} hasRun={!!run} />
-                <span aria-hidden className={cn(STRIP_RULE, 'mx-1')} />
+                <LiveSwitch stream={search} fen={fen ?? null} named />
+                {searching ? (
+                  <span aria-hidden className={cn(STRIP_RULE, 'mx-1 @max-[20rem]:ml-0')} />
+                ) : null}
               </>
             ) : null}
-            {onLive && search ? (
-              // The name it draws is the engine picker, the way the Maia level is its own.
-              <LiveSearchStatus stream={search.stream} dot={false} pick />
-            ) : run && !run.engine ? null : (
-              // A fact about the pane, not a heading competing with the tabs: the run's
-              // engine in body, "No engine run" in the quieter soft. A run that names no
-              // engine says nothing here rather than "No engine run" over its own lines.
-              <span
-                className={cn(
-                  'min-w-0 shrink truncate text-label',
-                  run ? 'text-body' : 'text-soft',
-                )}
-              >
-                {run?.engine ?? t`No engine run`}
-              </span>
-            )}
-            {/* The run's MPV, a flat readout: a fact of the run that cannot be changed here.
-                It leaves a strip under 20rem (the pane at 1280), after the Arrows word, so
-                the Analyse button at the end is never the thing pushed off. */}
-            {!onLive && run?.multipv ? (
-              <Readout num className="ml-1 flex-none @max-[20rem]:hidden">
-                MPV {run.multipv}
-              </Readout>
+            {searching ? (
+              <LiveEnginePicker stream={searching} />
+            ) : run?.engine || run?.multipv ? (
+              // Which run is speaking: its engine, then its MPV, a flat readout, since neither
+              // can be changed here. A fact with no room for all of it leaves the strip instead
+              // of being cut to a letter: the row wraps, and its one line's height hides what
+              // went to the next. The empty first item is what lets the name itself wrap. The
+              // rule belongs to whichever fact comes first, so it never stands before nothing.
+              <div className="flex h-5 min-w-0 flex-wrap content-start items-center overflow-hidden">
+                <span aria-hidden className="h-5 w-0" />
+                {run.engine ? (
+                  <span className="flex h-5 flex-none items-center">
+                    {search ? <span aria-hidden className={cn(STRIP_RULE, 'mr-2 ml-1')} /> : null}
+                    <span title={run.engine} className="max-w-40 truncate text-label text-body">
+                      {run.engine}
+                    </span>
+                  </span>
+                ) : null}
+                {run.multipv ? (
+                  <span className="flex h-5 flex-none items-center">
+                    {search && !run.engine ? (
+                      <span aria-hidden className={cn(STRIP_RULE, 'ml-1')} />
+                    ) : null}
+                    <Readout num className="ml-2 flex-none">
+                      MPV {run.multipv}
+                    </Readout>
+                  </span>
+                ) : null}
+              </div>
             ) : null}
             {/* The analysis board's own purple, the colour the score chip under the board
                 takes while it is reading the same line: these rows are the tail of a line
                 the run drew, not a new opinion about the position in front of you. A
                 readout, so a borderless tint. */}
-            {alongLine && !onLive ? (
+            {alongLine && !searching ? (
               <span
                 data-testid="maia-engine-along-line"
                 title={t`The rest of the line this run gave, from where the board now stands`}
@@ -480,10 +482,17 @@ export function MaiaPanel({
             {/* The spacer and the readouts are one element, and the only one on the strip
                 that yields: it takes what is left and clips its own contents, so when the
                 pane runs out of width the numbers go and the tools after them stay where a
-                hand expects them. */}
-            <div className="flex min-w-0 flex-1 items-center justify-end gap-2 overflow-hidden">
-              {onLive && search ? (
-                <LiveSearchMeta stream={search.stream} />
+                hand expects them. Under 20rem (the pane at 1280) every readout of a search is
+                gone, so the empty element goes too and the rules close up: what they gave
+                back is what the engine's name was missing. */}
+            <div
+              className={cn(
+                'flex min-w-0 flex-1 items-center justify-end gap-2 overflow-hidden',
+                searching && '@max-[20rem]:hidden',
+              )}
+            >
+              {searching ? (
+                <LiveSearchMeta stream={searching} />
               ) : (
                 <>
                   {/* The limit the run stopped each move at, whichever of the three it was:
@@ -502,52 +511,59 @@ export function MaiaPanel({
                 </>
               )}
             </div>
-            {(onLive && search) || onHoverLine || (analyse && !onLive) ? (
-              <span aria-hidden className={cn(STRIP_RULE, 'mx-1')} />
+            {searching || onHoverLine || analyse ? (
+              <span
+                aria-hidden
+                className={cn(
+                  STRIP_RULE,
+                  'mx-1',
+                  searching && '@max-[20rem]:mr-0 @max-[20rem]:ml-auto',
+                )}
+              />
             ) : null}
-            {/* The search's line count, on Live: a picker, since it can be changed. */}
-            {onLive && search ? <LiveLinesChip stream={search.stream} /> : null}
+            {/* The search's line count: a picker, since it can be changed. */}
+            {searching ? <LiveLinesChip stream={searching} /> : null}
             {/*
               What hovering a line does. The gear that held the rest of those settings is
               under the board (`components/board/BoardSettings`), where a reader actually
               meets it; this stays because it belongs to the rows right below it.
             */}
-            {onHoverLine ? <LinePreviewRowChip compact={onLive || 'narrow'} /> : null}
+            {onHoverLine ? <LinePreviewRowChip compact={searching ? true : 'narrow'} /> : null}
             {/*
-              The stored run's verb, on the Run tab only: on Live the readouts beside it are
-              the search's, and a button there would seem to act on them.
+              The stored run's verb, only while its lines are showing: with Live on the
+              readouts beside it are the search's, and a button there would seem to act on
+              them.
             */}
-            {analyse && !onLive ? <AnalyseButton {...analyse} variant="strip" /> : null}
+            {analyse && !searching ? <AnalyseButton {...analyse} variant="strip" /> : null}
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[0.4375rem] py-1.5">
-          {onLive && search ? (
-            <>
-              <LiveSearchLines
-                stream={search.stream}
-                fen={fen ?? null}
-                ply={numberedPly}
-                orientation={orientation}
-                onHoverMove={onHoverMove}
-                onHoverLine={onHoverLine}
-                // The wheel is this section's: its listener above covers the live rows as
-                // well as the run's, and a second one on the rows would step twice.
-                onStepPreview={undefined}
-                onPlayLine={onPlayLine}
-                previewLine={previewLine}
-                previewPly={previewPly}
-                peek={false}
-                onHovered={(row, over) =>
-                  setHovered((current) => (over ? row : current === row ? null : current))
-                }
-                // The Live tab starts the search; this is the way back in once it stopped.
-                onStart={() => search.stream.setEnabled(true)}
-              />
-            </>
+          {search && !searching ? <LiveSearchNotice stream={search} /> : null}
+          {searching ? (
+            <LiveSearchLines
+              stream={searching}
+              fen={fen ?? null}
+              ply={numberedPly}
+              orientation={orientation}
+              onHoverMove={onHoverMove}
+              onHoverLine={onHoverLine}
+              // The wheel is this section's: its listener above covers the live rows as
+              // well as the run's, and a second one on the rows would step twice.
+              onStepPreview={undefined}
+              onPlayLine={onPlayLine}
+              previewLine={previewLine}
+              previewPly={previewPly}
+              peek={false}
+              onHovered={(row, over) =>
+                setHovered((current) => (over ? row : current === row ? null : current))
+              }
+            />
           ) : /* Switched off, the column holds its place and says nothing at all — the same
               rule the human column beside it follows. */
           !showEngine ? null : engine.length === 0 ? (
-            <p className="px-1 py-1 text-data text-dim">–</p>
+            <p className="px-1 py-1 text-data text-dim">
+              {run || analysed ? '–' : <Trans>Not analysed yet</Trans>}
+            </p>
           ) : (
             <div className="flex flex-col gap-0.5">
               {engine.map((line) => {
@@ -580,93 +596,6 @@ export function MaiaPanel({
       )}
       {peek ? <PeekBoard fen={peek} caption={peekLabel} orientation={orientation} /> : null}
     </div>
-  )
-}
-
-/**
- * Run | Live, the engine pane's tabs: the same folder tabs as every other pane strip
- * (`PaneTabList`), sibling `role=tab` buttons with nothing else in the group.
- *
- * Each tab carries a dot only where the dot says something — the run's when there is a run
- * to go back to, the search's green pulse while it runs — so a reader on the Run tab can see
- * the search is still going without switching to it.
- *
- * Clicking Live starts the search when none is running (the host's `onTabChange`): a Live
- * pane with nothing in it but a Start button only ever asked for a second click. Stopping
- * is not a tab's job — that would make Run a stop, and the reader may want to read the
- * stored lines while the search keeps going — so while it runs a Stop tool stands beside
- * the tabs, reachable from either. The setup dialog for a missing engine rides here,
- * because this strip is where the search's controls are.
- */
-function EnginePaneTabs({
-  search,
-  hasRun,
-}: {
-  search: EnginePaneSearch
-  /** Whether a stored run speaks for this game: only then does the Run tab carry its dot. */
-  hasRun: boolean
-}) {
-  const { t } = useLingui()
-  const dialog = useLiveSetup(search.stream)
-  const { phase, enabled } = search.stream
-  // A status dot on a tab only where it says something: green (alive) while the search
-  // runs, orange while it opens, red on an error; nothing while it is off. The run's dot
-  // is the steady quiet one, and only when there is a run to go back to.
-  const liveDot =
-    phase === 'running'
-      ? 'animate-pulse bg-good'
-      : phase === 'opening'
-        ? 'bg-mistake'
-        : phase === 'error'
-          ? 'bg-blunder'
-          : null
-  return (
-    <>
-      {dialog}
-      <PaneTabList label={t`Engine`} className="-ml-2.5 flex-none">
-        <PaneTab
-          selected={search.tab === 'run'}
-          onSelect={() => search.onTabChange('run')}
-          data-testid="engine-pane-tab-run"
-          // A notch tighter than a plain pane tab: this is the tightest strip on the screen.
-          className="px-2"
-        >
-          {hasRun ? <span aria-hidden className="size-1.5 flex-none rounded-full bg-dim" /> : null}
-          {t`Run`}
-        </PaneTab>
-        <PaneTab
-          selected={search.tab === 'live'}
-          onSelect={() => search.onTabChange('live')}
-          data-testid="engine-pane-tab-live"
-          title={t`What the engine finds in this position now`}
-          className="px-2"
-        >
-          {liveDot ? (
-            <span aria-hidden className={cn('size-1.5 flex-none rounded-full', liveDot)} />
-          ) : null}
-          {t`Live`}
-        </PaneTab>
-      </PaneTabList>
-      {/*
-        Stop sits beside the tabs, not in one, and is here from either tab while the search
-        runs. Starting is the Live tab itself (and `E`), so an idle strip holds no ▷
-        between the tabs and the facts.
-      */}
-      {enabled ? (
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          // Named in full: the practice bar has a Stop of its own on the same screen.
-          aria-label={t`Stop live analysis`}
-          title={t`Stop live analysis (E)`}
-          data-testid="engine-pane-live-stop"
-          onClick={() => search.stream.setEnabled(false)}
-          className="ml-0.5 self-center hover:text-blunder"
-        >
-          <Square className="size-3" fill="currentColor" strokeWidth={0} aria-hidden />
-        </Button>
-      ) : null}
-    </>
   )
 }
 
@@ -1118,6 +1047,7 @@ function EngineRow({
   onPlayLine?: (ucis: string[], index: number) => void
 }) {
   const plyLabel = usePlyLabel()
+  const notate = useNotation()
   const verdict = line.played && isFlagged(line.classification) ? glyphStyle(line.classification) : null
   // A row whose PV never replayed has no line to preview and no ply to point at — the
   // appended "played" row of a position the engine could not walk. It reports nothing
@@ -1144,7 +1074,7 @@ function EngineRow({
         }
         if (!onHoverLine) onHoverMove?.(null)
       }}
-      title={line.text || plyLabel(ply)}
+      title={line.text ? notate(line.text) : plyLabel(ply)}
       className={cn(
         'flex items-baseline gap-1.5 rounded-md px-1 py-[0.1875rem]',
         verdict ? null : 'hover:bg-raised',

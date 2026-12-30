@@ -2,9 +2,9 @@
  * Design 2a, the "This week" panel — three numbers and how they moved.
  *
  * The design names accuracy and ACPL. Neither exists in this backend, so the three are the
- * ones it does compute: blunders per game, the win percentage an average move gives away,
- * and the score. Movement comes from `/stats/compare` against the equally long window
- * before this one.
+ * ones it does compute: blunders per 100 moves (Stats' unit, so the two screens agree), the
+ * win percentage an average move gives away, and the score. Movement comes from
+ * `/stats/compare` against the equally long window before this one.
  */
 import type { MessageDescriptor } from '@lingui/core'
 import { msg, plural } from '@lingui/core/macro'
@@ -17,6 +17,7 @@ import { useStats } from '@/lib/api/queries'
 import { useProfile } from '@/lib/api/queries'
 import type { GameFilters, StatsBucket } from '@/lib/api/types'
 import { useDateFormat, writeDate, writeDayMonth } from '@/lib/i18n/dateFormat'
+import { formatDecimal } from '@/lib/i18n/number'
 import { cn } from '@/lib/utils'
 
 import {
@@ -102,21 +103,21 @@ export function TrendsCard({ className }: { className?: string }) {
   const phaseDelta = comparePhase.data?.delta as DeltaPayload | undefined
 
   const games = numOr(speedTotal, 'games')
-  const perGame = num(speedTotal, 'blunders_per_game')
+  const per100 = num(speedTotal, 'blunders_per_100_moves')
   const winLoss = num(phaseTotal, 'avg_win_loss')
   const score = asPercent(num(speedTotal, 'score'))
 
   const metrics: Metric[] = [
     {
-      label: t`Blunders per game`,
-      value: perGame === null ? '—' : perGame.toFixed(1),
-      delta: num(speedDelta?.total, 'blunders_per_game'),
+      label: t`Blunders per 100 moves`,
+      value: per100 === null ? '—' : formatDecimal(per100),
+      delta: num(speedDelta?.total, 'blunders_per_100_moves'),
       lowerIsBetter: true,
       digits: 1,
     },
     {
       label: t`Win % given away`,
-      value: winLoss === null ? '—' : winLoss.toFixed(1),
+      value: winLoss === null ? '—' : formatDecimal(winLoss),
       delta: num(phaseDelta?.total, 'avg_win_loss'),
       lowerIsBetter: true,
       digits: 1,

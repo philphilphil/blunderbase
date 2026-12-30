@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
@@ -85,5 +86,17 @@ describe('CoverageSplit', () => {
     expect(screen.getByText('0 games')).toBeInTheDocument()
     expect(screen.getAllByText('0.0%')).toHaveLength(2)
     expect(segments()).toEqual([])
+  })
+
+  it('writes a count and the share beside it with the same signs in German', () => {
+    i18n.loadAndActivate({ locale: 'de', messages: {} })
+    try {
+      render(<CoverageSplit coverage={coverage({ total: 7714, no_pass: 6879, analysed: 835 })} />)
+
+      expect(screen.getByText('6.879')).toBeInTheDocument()
+      expect(screen.getByText('89,2%')).toBeInTheDocument()
+    } finally {
+      i18n.loadAndActivate({ locale: 'en', messages: {} })
+    }
   })
 })

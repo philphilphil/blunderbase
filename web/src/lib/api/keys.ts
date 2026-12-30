@@ -50,6 +50,11 @@ export const queryKeys = {
   games: (): QueryKey => ['games'],
   gameList: (query: GameQuery = {}): QueryKey => ['games', 'list', query],
   gameCards: (query: GameQuery = {}): QueryKey => ['games', 'cards', query],
+  /**
+   * How many games a reset of the synced games would take. A corner of `['games']` although
+   * it is read from `/library`: every import and every delete moves it.
+   */
+  syncedGames: (): QueryKey => ['games', 'synced'],
   gameDetails: (): QueryKey => ['games', 'detail'],
   gameDetail: (id: number, query: GameDetailQuery = {}): QueryKey => [
     'games',
@@ -69,7 +74,7 @@ export const queryKeys = {
   collectionList: (): QueryKey => ['collections', 'list'],
   /**
    * Every collection with its score line — the Collections screen. The one collections key
-   * an analysis moves (blunders per game), so `analysis.done` names it alone.
+   * an analysis moves (blunders per 100 moves), so `analysis.done` names it alone.
    */
   collectionOverview: (): QueryKey => ['collections', 'overview'],
 
@@ -293,4 +298,10 @@ export const queryKeys = {
   correspondenceSearches: (active = true): QueryKey => ['correspondence', 'searches', active],
   /** Slots, parked processes, hosts and the engines the picker offers. */
   correspondenceStatus: (): QueryKey => ['correspondence', 'status'],
+  /** The threads and hash one engine may be given for a search, and what the last one had. */
+  correspondenceSearchOptions: (engineId: number | null): QueryKey => [
+    'correspondence',
+    'search-options',
+    engineId,
+  ],
 } as const

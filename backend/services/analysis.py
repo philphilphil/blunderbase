@@ -1003,7 +1003,7 @@ def cancel_run(session: Session, run_id: int) -> bool:
     run = require_run(session, run_id)
     if run.correspondence_search_id is not None:
         raise AnalysisRequestError(
-            "this run is a correspondence task; stop it from the correspondence tree"
+            "this run is a quick look from a correspondence game; cancel it in that game's tree"
         )
     if run.status not in (RunStatus.QUEUED, RunStatus.RUNNING):
         return False

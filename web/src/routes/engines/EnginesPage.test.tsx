@@ -128,7 +128,7 @@ describe('EnginesPage — what runs what', () => {
     expect(screen.getByLabelText<HTMLSelectElement>('Analysis')).toHaveValue('7')
     expect(screen.getByLabelText<HTMLSelectElement>('Human moves')).toHaveValue('2')
     expect(
-      screen.getByText('Goes over every imported game, and is what Analyse opens on.'),
+      screen.getByText('Goes over every imported game, and is what Analyse game opens on.'),
     ).toBeInTheDocument()
     expect(
       screen.getByText('Says what a player at your level would have played.'),
@@ -396,6 +396,76 @@ describe('EnginesPage — the list', () => {
       'aria-current',
       'true',
     )
+  })
+
+  it('says when a runner limits itself to less than the number set for it', async () => {
+    stubFetch({
+      ...ROUTES,
+      '/api/runners/status': runnersStatus([
+        runner({ id: 3, name: 'gpu-box', slots: 2, slots_configured: 8, busy: 1, free_slots: 1 }),
+      ]),
+    })
+    renderPage(<EnginesPage />, '/settings/engines?machine=3')
+
+    const pane = within(await screen.findByTestId('runner-pane'))
+    expect(pane.getByText('1 of 2 in use')).toBeInTheDocument()
+    expect(
+      pane.getByText(
+        'Set to 8, but the runner itself allows only 2. Raise slots in its runner.yaml and restart it.',
+      ),
+    ).toBeInTheDocument()
+
+    // The box holds the owner's number, not the one the runner leaves of it.
+    await userEvent.click(pane.getByRole('button', { name: 'Edit gpu-box' }))
+    expect(pane.getByLabelText('Runs at once')).toHaveValue('8')
+  })
+
+  it('writes a new number for a runner, and refuses none at all or too many', async () => {
+    const fetchMock = stubFetch({
+      ...ROUTES,
+      '/api/runners/status': runnersStatus([
+        runner({ id: 3, name: 'gpu-box', slots: 4, slots_configured: 4 }),
+      ]),
+      '/api/runners/3': runner({ id: 3, name: 'gpu-box', slots: 6, slots_configured: 6 }),
+    })
+    renderPage(<EnginesPage />, '/settings/engines?machine=3')
+
+    const pane = within(await screen.findByTestId('runner-pane'))
+    expect(pane.queryByText(/the runner itself allows only/)).toBeNull()
+    await userEvent.click(pane.getByRole('button', { name: 'Edit gpu-box' }))
+    const box = pane.getByLabelText('Runs at once')
+    await userEvent.clear(box)
+    const save = pane.getByRole('button', { name: 'Save' })
+    expect(save).toBeDisabled()
+    expect(save).toHaveAttribute('title', 'A runner takes 1 to 64 jobs at once')
+    await userEvent.type(box, '65')
+    expect(save).toBeDisabled()
+
+    await userEvent.clear(box)
+    await userEvent.type(box, '6')
+    await userEvent.click(save)
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls
+          .filter(([, init]) => init?.method === 'PATCH')
+          .map(([, init]) => JSON.parse(String(init?.body))),
+      ).toEqual([{ slots: 6 }]),
+    )
+  })
+
+  it('still renames a runner whose number was set before there was a most', async () => {
+    stubFetch({
+      ...ROUTES,
+      '/api/runners/status': runnersStatus([
+        runner({ id: 3, name: 'gpu-box', slots: 100, slots_configured: 100 }),
+      ]),
+    })
+    renderPage(<EnginesPage />, '/settings/engines?machine=3')
+
+    const pane = within(await screen.findByTestId('runner-pane'))
+    await userEvent.click(pane.getByRole('button', { name: 'Edit gpu-box' }))
+    await userEvent.type(pane.getByLabelText('Name'), '-2')
+    expect(pane.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
 
   it('falls back to the local machine for an item that does not exist', async () => {
@@ -1113,10 +1183,11 @@ describe('EnginesPage — remote runners', () => {
     renderPage()
     await pick('gpu-box')
     await userEvent.click(await screen.findByRole('button', { name: 'Edit gpu-box' }))
-    const field = screen.getByLabelText<HTMLInputElement>('Name of gpu-box')
+    const pane = within(screen.getByTestId('runner-pane'))
+    const field = pane.getByLabelText<HTMLInputElement>('Name')
     await userEvent.clear(field)
     await userEvent.type(field, 'gpu-two')
-    await userEvent.click(within(field.closest('div')!).getByRole('button', { name: 'Save' }))
+    await userEvent.click(pane.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(requestedPaths(fetchMock)).toContain('/api/runners/3'))
     const patch = fetchMock.mock.calls.find(([input]) => String(input).endsWith('/api/runners/3'))!
     expect(patch[1]?.method).toBe('PATCH')

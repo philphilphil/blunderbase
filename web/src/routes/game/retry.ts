@@ -186,8 +186,8 @@ function verdictOf(
     classification,
     score: from.score,
     reply: from.reply,
-    // The game's own move never counts, however a later threshold would judge it: the
-    // question was for a better one.
+    // The game's own move never counts, however a later threshold would judge it: it is the
+    // mistake the question is about.
     found: !played && (classification === 'best' || classification === 'good'),
     best,
     played,
@@ -385,7 +385,7 @@ export function withRetry(round: RetryRound): RetryRound {
   return askAgain({ ...round, spent: { ...round.spent, [at]: true } }, [at])
 }
 
-/** The mistakes nobody found a better move for: shown, or skipped. */
+/** The mistakes nobody found a good move for: shown, or skipped. */
 export function missedIndices(round: RetryRound): number[] {
   return askedIndices(round).filter((index) => {
     const outcome = round.answers[index]?.outcome

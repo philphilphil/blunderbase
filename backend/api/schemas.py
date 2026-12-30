@@ -197,12 +197,8 @@ class AppSettings(BaseModel):
     )
     correspondence_task_multipv: int | None = Field(
         default=None,
-        description="how many lines a task keeps, 1 to 5 — and how wide an "
-        "expansion can be, since the children come from those lines",
-    )
-    correspondence_stale_depth: int | None = Field(
-        default=None,
-        description="below this depth a stored verdict is marked stale, 1 to 100",
+        description="how many lines a task keeps, 1 to 5, and how wide an expansion is "
+        "that names no width, since the children come from those lines",
     )
 
 
@@ -273,7 +269,10 @@ class AppSettingsUpdate(Input):
         default=None, description="1 to 5 lines per task"
     )
     correspondence_stale_depth: int | None = Field(
-        default=None, description="1 to 100; below this depth a verdict is stale"
+        default=None,
+        deprecated=True,
+        description="ignored: a refresh asks for its depth instead (`below_depth`). Still "
+        "taken, so that a client which sends back what it once read can save",
     )
 
 
@@ -326,7 +325,7 @@ class GameColumnsUpdate(Input):
 # How many games one request may name — a batch to analyse, or a selection to delete. A
 # selection is made by hand on the games page, so the ceiling is only there to keep a stray
 # client from asking for a transaction the size of the library; `blunderbase analyze` with
-# no game is what queues everything, and `POST /games/delete-all` is what empties it.
+# no game is what queues everything.
 MAX_BATCH_GAMES = 500
 
 
@@ -433,7 +432,13 @@ class GameList(BaseModel):
     offset: int
 
 
-class GamesWipe(Input):
+class SyncedGames(BaseModel):
+    """How many games a reset would take: the owner's own from the synced sites."""
+
+    games: int = 0
+
+
+class SyncedGamesResetRequest(Input):
     """The owner's password again where password authentication is available.
 
     Desktop has a native, single-owner session and confirms the destructive action in its
@@ -443,11 +448,12 @@ class GamesWipe(Input):
     password: str | None = Field(default=None, min_length=1)
 
 
-class GamesDeleted(BaseModel):
-    """What the wipe removed, so the page can say it rather than only imply it.
+class SyncedGamesReset(BaseModel):
+    """What the reset removed, so the page can say it rather than only imply it.
 
     `import_jobs` is in the answer because it is the surprising half: the sync history goes
-    with the games, which is what makes the next sync of a source a fresh one.
+    with the games, which is what makes the next sync of a source a fresh one. `notes` counts
+    the ones that are gone, not the ones on positions that stayed without their game.
     """
 
     games: int = 0
@@ -461,8 +467,7 @@ class GameDeleteRequest(Input):
 
     The same ceiling and the same de-duplication as a batch analysis request, for the same
     reason: a selection is made by hand on the games page, and the cap is only there to
-    keep a stray client from asking for a transaction the size of the library. Emptying the
-    library is `POST /games/delete-all`, which asks for the password.
+    keep a stray client from asking for a transaction the size of the library.
     """
 
     game_ids: list[int] = Field(min_length=1, max_length=MAX_BATCH_GAMES)
@@ -476,10 +481,11 @@ class GameDeleteRequest(Input):
 class GamesRemoved(BaseModel):
     """What one delete of a selection took.
 
-    `import_jobs` has no place here, unlike in `GamesDeleted`: the sync history survives a
+    `import_jobs` has no place here, unlike in `SyncedGamesReset`: the sync history survives a
     delete of some games, so the next sync does not fetch them straight back. `lines` is the
     kept variations off those games, which go with them, and `remembered` is how many were
-    written into `deleted_games` so no import quietly brings them back.
+    written into `deleted_games` so no import quietly brings them back. `notes` counts the
+    ones that are gone, not the ones on positions that stayed without their game.
     """
 
     games: int = 0
@@ -1668,7 +1674,7 @@ class NoteResponse(Payload):
     line: LineResponse | None = None
     game: dict[str, Any] | None = None
     #: The move it was written on, labelled — `services.notes.note_move`. Null where there
-    #: is no move to name: the starting position, or a note about a game as a whole.
+    #: is no move to name: the starting position, a note about a game as a whole, or a stray.
     move: dict[str, Any] | None = None
     #: How many of the owner's games pass through the note's position, and how many model
     #: games do. Both 0 for a note on a position no stored game ever reached.
@@ -2154,8 +2160,7 @@ class CorrespondenceEvalRow(Payload):
     tablebase: dict[str, Any] | None = None
     stale: bool = Field(
         default=False,
-        description="the verdict is shallower than `correspondence_stale_depth`, or came "
-        "from a version of the engine that is no longer installed",
+        description="the verdict came from a version of the engine that is no longer installed",
     )
     updated_at: str | None = None
 
@@ -2172,6 +2177,16 @@ class CorrespondenceSearchRow(Payload):
     id: int
     node_id: int
     game_id: int | None = None
+    san: str | None = Field(
+        default=None,
+        description="the move into the position, in the list of searches only; null on the "
+        "game's first position",
+    )
+    turn: str | None = Field(
+        default=None,
+        description="whose move it is there, in the list of searches only: the snapshot's "
+        "numbers are from this side's point of view",
+    )
     engine_id: int | None = None
     engine_name: str | None = None
     kind: str
@@ -2184,6 +2199,12 @@ class CorrespondenceSearchRow(Payload):
     limit_nodes: int | None = None
     limit_seconds: int | None = None
     root_moves: list[str] | None = None
+    threads: int | None = Field(
+        default=None, description="this search's own `Threads`; null is the engine's"
+    )
+    hash_mb: int | None = Field(
+        default=None, description="this search's own `Hash` in MB; null is the engine's"
+    )
     created_at: str | None = None
     started_at: str | None = None
     paused_at: str | None = None
@@ -2248,6 +2269,36 @@ class CorrespondenceSearchCreate(Input):
     root_moves: list[str] | None = Field(
         default=None, description="UCI `searchmoves`; null searches everything"
     )
+    threads: int | None = Field(
+        default=None,
+        description="the engine's `Threads` for this search only; null is the engine's own "
+        "value, and a runner's engine takes no other",
+    )
+    hash_mb: int | None = Field(
+        default=None, description="the engine's `Hash` in MB, under the same rules"
+    )
+
+
+class CorrespondenceSearchOption(Payload):
+    """One engine option a search may set for itself, and what is known about it."""
+
+    own: int | None = Field(default=None, description="the engine's own value")
+    last: int | None = Field(
+        default=None,
+        description="what the last search on this engine was given; null where it was given "
+        "nothing and took the engine's own",
+    )
+    min: int | None = None
+    max: int | None = None
+
+
+class CorrespondenceSearchOptions(Payload):
+    """What a search on one engine may set: null for an option that engine does not have."""
+
+    engine_id: int
+    cores: int | None = Field(default=None, description="this machine's CPU count")
+    threads: CorrespondenceSearchOption | None = None
+    hash_mb: CorrespondenceSearchOption | None = None
 
 
 class CorrespondenceSearchList(Payload):
@@ -2263,7 +2314,9 @@ class CorrespondenceParked(Payload):
     node_id: int
     engine_id: int | None = None
     engine_name: str | None = None
-    hash_mb: int | None = Field(default=None, description="the engine's `Hash` option, in MB")
+    hash_mb: int | None = Field(
+        default=None, description="the search's own `Hash` in MB, else its engine's"
+    )
 
 
 class CorrespondenceHost(Payload):
@@ -2361,8 +2414,8 @@ class CorrespondenceTreeNode(CorrespondenceNodeResponse):
     disagree: bool = False
     stale: bool = Field(
         default=False,
-        description="the verdict this node shows is one to ask again — too shallow, or "
-        "from an engine version that has since been upgraded",
+        description="the verdict this node shows is from an engine version that has since "
+        "been upgraded",
     )
     task: CorrespondenceTask | None = Field(
         default=None, description="the task queued or running on this position, if there is one"
@@ -2466,15 +2519,27 @@ class CorrespondenceExpansion(Payload):
     created: int = 0
     queued: int = 0
     stale: int | None = Field(
-        default=None, description="how many stale positions a refresh found under the node"
+        default=None,
+        description="how many positions under the node a refresh found below its depth",
     )
     searches: list[CorrespondenceSearchRow] = Field(default_factory=list)
 
 
 class CorrespondenceRefresh(Input):
-    """Which engine a refresh queues its tasks on. Null is the analysis role's engine."""
+    """What a refresh asks again, for how long, and which engine it asks."""
 
-    engine_id: int | None = None
+    engine_id: int | None = Field(default=None, description="null is the analysis role's engine")
+    below_depth: int = Field(
+        default=30,
+        ge=1,
+        description="every position whose verdict has not reached this depth gets a task, "
+        "and every one that has none",
+    )
+    seconds: int | None = Field(
+        default=None,
+        ge=1,
+        description="how long each task may take; null is `correspondence_task_nodes`",
+    )
 
 
 # --- runner gateway -------------------------------------------------------
@@ -2505,7 +2570,8 @@ class RunnerPoll(Frame):
     proto: int = 1
     runner: str = ""
     version: str | None = None
-    slots: int = Field(default=1, ge=0)
+    # The runner's own limit, as in a `hello`: omitted by one that leaves the number to the app.
+    slots: int | None = Field(default=None, ge=0)
     # Omitted after the first poll means "what I advertised last still stands"; an empty
     # list means "I advertise nothing", which switches the previous ones off.
     engines: list[dict[str, Any]] | None = None
@@ -2524,6 +2590,7 @@ class RunnerPollResponse(BaseModel):
     runner_id: int
     proto: int
     runner: str
+    slots: int = Field(description="how many jobs this runner takes at once, as it stands now")
     poll_seconds: float
     engines: list[dict[str, Any]] = Field(default_factory=list)
     dispatch: list[dict[str, Any]] = Field(default_factory=list)
@@ -2597,14 +2664,19 @@ class RunnerEngine(Payload):
 class RunnerResponse(Payload):
     """`services.runners.runner_payload`: one registered machine.
 
-    The row and the live picture in one object: `connected` and `last_seen_at` are columns,
-    while `transport` and the three slot counts are what the gateway knows about the link
-    it is holding. A process with no gateway reports the row alone.
+    The row and the live picture in one object: `connected`, `last_seen_at` and the two
+    `slots` come from columns, while `transport`, `busy`, `streams` and `free_slots` are what
+    the gateway knows about the link it is holding. A process with no gateway reports the row
+    alone.
     """
 
     id: int
     name: str
-    slots: int = 1
+    slots: int = Field(default=1, description="engine jobs and boards at once, as in force")
+    slots_configured: int = Field(
+        default=1,
+        description="the number set in the app; `slots` is lower when the runner limits itself",
+    )
     version: str | None = None
     connected: bool = False
     browser: bool = Field(
@@ -2622,14 +2694,14 @@ class RunnerResponse(Payload):
 
 class RunnerCreate(Input):
     name: str = Field(min_length=1, max_length=64)
-    slots: int = Field(default=1, ge=1, description="engine jobs and boards at once")
+    slots: int = Field(default=1, ge=1, description="engine jobs and boards at once, 1 to 64")
 
 
 class RunnerUpdate(Input):
     """Only the fields that are present are changed."""
 
     name: str | None = Field(default=None, min_length=1, max_length=64)
-    slots: int | None = Field(default=None, ge=1)
+    slots: int | None = Field(default=None, ge=1, description="1 to 64")
 
 
 class RunnerCreated(BaseModel):
@@ -2788,13 +2860,28 @@ class LiveLineMove(BaseModel):
     san: str
 
 
+class LiveTreeMove(BaseModel):
+    """One move on the board, main line or side line."""
+
+    id: int
+    # The move it was played after, or null where it was played from `root_fen`. Of several
+    # with the same one, the first leads the line on and the others are side lines.
+    parent: int | None = None
+    uci: str
+    san: str
+    # Part of the game or the main line the board was set up with, so not to be removed.
+    given: bool = False
+
+
 class LiveState(Payload):
     """`services.live.get_state`: the board the owner and the coach share, whole.
 
     The page fetches this once on load or reconnect and follows `live.updated` from there,
     which is why every field the socket carries is documented here too. `line_moves` is the
-    whole line from `root_fen`, the moves ahead of the board included, and `line_cursor` is
-    how many of them the board has played.
+    whole line the board is in, from `root_fen` and with the moves ahead of the board, and
+    `line_cursor` is how many of them the board has played. `movetext` is those as written
+    down ("1. e4 e6 2. d4"). `tree` is every line on the board, a move always after the one
+    it follows, and `at` the move the board stands after.
     """
 
     position_index: int = 0
@@ -2808,6 +2895,9 @@ class LiveState(Payload):
     root_fen: str | None = None
     line_moves: list[LiveLineMove] = Field(default_factory=list)
     line_cursor: int = 0
+    movetext: str = ""
+    tree: list[LiveTreeMove] = Field(default_factory=list)
+    at: int | None = None
     moves: list[str] = Field(default_factory=list)
     last_move: str | None = None
     arrows: list[LiveArrow] = Field(default_factory=list)
@@ -2914,8 +3004,8 @@ class CollectionResponse(Payload):
 class CollectionSummary(BaseModel):
     """The score line a collection's card leads with, from the owner's side.
 
-    The same definitions Stats uses: `points` counts a draw as half, `blunders_per_game` is
-    over the games with a finished analysis and null when none has one.
+    The same definitions Stats uses: `points` counts a draw as half, and both blunder rates
+    are over the games with a finished analysis and null when none has one.
     """
 
     games: int = 0
@@ -2925,6 +3015,7 @@ class CollectionSummary(BaseModel):
     points: float = 0.0
     avg_opponent_rating: int | None = None
     blunders_per_game: float | None = None
+    blunders_per_100_moves: float | None = None
     first_played_at: datetime | None = None
     last_played_at: datetime | None = None
 

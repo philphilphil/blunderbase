@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro'
 
 import type { ImportJob } from '@/lib/api/types'
 import { writeDateTime, type DateFormat } from '@/lib/i18n/dateFormat'
+import { formatDecimal } from '@/lib/i18n/number'
 
 /**
  * `26.08.2026 09:31` — an absolute stamp, because a sync history is read as a log; the date
@@ -13,14 +14,34 @@ export function stamp(iso: string | null | undefined, format: DateFormat): strin
   return Number.isNaN(value) ? '—' : writeDateTime(new Date(value), format)
 }
 
-/** How long the sync took, as the history writes it: `1.3s`, `47s`, `4m 12s`. */
+/** The size of a file, a chosen PGN or the backup to come: `481.0 MB`, `12 kB`. */
+export function fileSize(bytes: number): string {
+  if (bytes >= 1_000_000_000) return `${formatDecimal(bytes / 1_000_000_000)} GB`
+  if (bytes >= 1_000_000) return `${formatDecimal(bytes / 1_000_000)} MB`
+  if (bytes >= 1_000) return `${Math.round(bytes / 1_000)} kB`
+  return `${bytes} B`
+}
+
+/**
+ * How long the sync took, as the history writes it: `1.3s`, `47s`, `4m 12s`, `3h 7m`. A dash
+ * without a finish time: the sync is still running, or a crash or a quit cut it off and
+ * nobody knows when.
+ */
 export function duration(job: ImportJob): string {
   if (!job.started_at || !job.finished_at) return '—'
   const ms = Date.parse(job.finished_at) - Date.parse(job.started_at)
   if (!Number.isFinite(ms) || ms < 0) return '—'
-  if (ms < 10_000) return seconds((ms / 1000).toFixed(1))
+  if (ms < 10_000) return seconds(formatDecimal(ms / 1000))
   const whole = Math.round(ms / 1000)
   if (whole < 60) return seconds(String(whole))
+  if (whole >= 3600) {
+    const hours = Math.floor(whole / 3600)
+    const mins = Math.floor((whole % 3600) / 60)
+    return t({
+      message: `${hours}h ${mins}m`,
+      comment: 'A duration in hours and minutes, e.g. "3h 7m"',
+    })
+  }
   const mins = Math.floor(whole / 60)
   const secs = whole % 60
   return t({

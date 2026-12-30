@@ -149,3 +149,76 @@ def test_the_nginx_snippet_holds_even_where_everyone_is_trusted(app: object) -> 
             for n in range(auth_service.LOCKOUT_THRESHOLD * 4)
         ]
     assert 429 in statuses
+
+
+# --- naming the missing setting ----------------------------------------------------------
+
+GATEWAY = "172.18.0.1"
+
+
+def hints(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [line for line in caplog.messages if "FORWARDED_ALLOW_IPS" in line]
+
+
+def sign_in(proxy: TestClient, password: str, forwarded: str | None) -> int:
+    headers = {} if forwarded is None else {"x-forwarded-for": forwarded}
+    return proxy.post("/auth/login", json={"password": password}, headers=headers).status_code
+
+
+def test_the_owner_signing_in_through_an_untrusted_proxy_is_told_once_what_to_set(
+    app: object, caplog: pytest.LogCaptureFixture
+) -> None:
+    with through_the_proxy(app, "127.0.0.1", gateway=GATEWAY) as proxy:
+        assert sign_in(proxy, OWNER_PASSWORD, OWNER) == 200
+        assert sign_in(proxy, OWNER_PASSWORD, OWNER) == 200
+    [hint] = hints(caplog)
+    assert f"through a proxy at {GATEWAY} that is not trusted" in hint
+    assert f"set FORWARDED_ALLOW_IPS={GATEWAY}." in hint
+    assert OWNER_PASSWORD not in caplog.text
+
+    # Another address is another line, and it is only ever a line: nothing is trusted by it.
+    with through_the_proxy(app, "127.0.0.1", gateway="172.18.0.9") as proxy:
+        assert sign_in(proxy, OWNER_PASSWORD, OWNER) == 200
+    assert len(hints(caplog)) == 2
+
+
+def test_choosing_the_first_password_through_the_proxy_names_it_too(
+    settings: Settings, caplog: pytest.LogCaptureFixture
+) -> None:
+    settings.analysis_workers = False
+    with through_the_proxy(create_app(settings), "127.0.0.1", gateway=GATEWAY) as proxy:
+        answer = proxy.post(
+            "/auth/setup", json={"password": OWNER_PASSWORD}, headers={"x-forwarded-for": OWNER}
+        )
+    assert answer.status_code == 200
+    assert len(hints(caplog)) == 1
+
+
+def test_a_stranger_cannot_put_an_address_into_the_log(
+    app: object, caplog: pytest.LogCaptureFixture
+) -> None:
+    with through_the_proxy(app, "127.0.0.1", gateway=STRANGER) as proxy:
+        assert sign_in(proxy, WRONG, "10.9.8.7") == 401
+        assert proxy.get("/auth/status", headers={"x-forwarded-for": "10.9.8.7"}).is_success
+    assert hints(caplog) == []
+
+
+@pytest.mark.parametrize(
+    ("trusted", "forwarded"),
+    [
+        (GATEWAY, OWNER),
+        (GATEWAY, f"{OWNER}:51234"),
+        (GATEWAY, "[2001:db8::7]:51234"),
+        ("172.18.0.0/16", f"203.0.113.9, {OWNER}"),
+        ("*", OWNER),
+        # Nobody in between, or nobody who says so.
+        ("127.0.0.1", None),
+        ("127.0.0.1", ""),
+    ],
+)
+def test_nothing_is_said_where_nothing_is_missing(
+    app: object, caplog: pytest.LogCaptureFixture, trusted: str, forwarded: str | None
+) -> None:
+    with through_the_proxy(app, trusted, gateway=GATEWAY) as proxy:
+        assert sign_in(proxy, OWNER_PASSWORD, forwarded) == 200
+    assert hints(caplog) == []

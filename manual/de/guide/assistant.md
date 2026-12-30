@@ -18,7 +18,7 @@ kein Assistent mehr hinein, deine Schlüssel bleiben aber erhalten.
 3. **Widerrufen …** sperrt diesen Assistenten aus.
 
 Behandle einen Schlüssel wie ein Passwort: Wer ihn hat und dein Blunderbase erreicht, kann deine Partien und
-Notizen lesen und [manches ändern](#what-can-the-coach-do).
+Notizen lesen und [manches ändern](#what-can-the-assistant-do).
 
 ## Einen Client verbinden { #connect-a-client }
 
@@ -28,37 +28,28 @@ Kopierst du sie, bevor du **Fertig** drückst, ist dein neuer Schlüssel schon e
 Ein Assistent, der im Web läuft, etwa claude.ai oder ChatGPT im Browser, kann sich nur mit einem Server
 verbinden, den er [über das Internet erreicht](../operate/deploy.md).
 
+### Die Claude-App { #the-claude-app }
+
+Was die Seite anbietet, hängt davon ab, unter welcher Adresse du sie geöffnet hast.
+
+- **Erweiterung herunterladen**, in der Desktop-App und im Heimnetz: Öffne die Datei, klick in Claude auf
+  **Installieren** und füg deinen Schlüssel ein. Tut sich nichts, zieh die Datei in den Claude-Einstellungen
+  auf die Seite **Erweiterungen**.
+- **Eine Adresse zum Kopieren**, auf einem Server mit [https-Adresse](../operate/deploy.md): Füg sie in Claude
+  als [eigenen Connector](https://claude.ai/customize/connectors) hinzu. Wähl als Anmeldung **API key**,
+  gesendet als **Authorization: Bearer**, und füg deinen Schlüssel ein. Das geht auch mit Claude im Web und
+  auf dem Handy.
+
+Mit der Erweiterung startest du Blunderbase vor Claude. Ändert sich die Adresse, trag die neue in Claude in
+den Einstellungen der Erweiterung ein.
+
 ## In der Desktop-App { #in-the-desktop-app }
 
-Dein Assistent kommt nur an Blunderbase heran, solange es geöffnet ist, und nur vom selben Computer aus. Claude
-Code und Codex funktionieren mit den Befehlen auf der Seite, Assistenten im Web nicht. Klappt die Verbindung
-eines Tages nicht mehr, sieh nach, ob sich die Adresse auf der Seite geändert hat.
+Dein Assistent kommt nur an Blunderbase heran, solange es geöffnet ist, und nur vom selben Computer aus. Die
+Claude-App, Claude Code und Codex funktionieren, Assistenten im Web nicht. Klappt die Verbindung eines Tages
+nicht mehr, sieh nach, ob sich die Adresse auf der Seite geändert hat.
 
-Die Claude-Desktop-App braucht ein kleines Hilfsprogramm, das [Node.js](https://nodejs.org/) voraussetzt. Öffne
-in Claude **Settings → Developer → Edit Config** und trag das hier ein, mit dem Port von der Seite **KI / MCP**
-und deinem Schlüssel:
-
-```json
-{
-  "mcpServers": {
-    "blunderbase-mcp": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "mcp-remote",
-        "http://127.0.0.1:<port>/mcp",
-        "--header",
-        "Authorization:${AUTH_HEADER}"
-      ],
-      "env": { "AUTH_HEADER": "Bearer <your bearer key>" }
-    }
-  }
-}
-```
-
-Beende Claude danach und starte es neu.
-
-## Was kann der Assistent? { #what-can-the-coach-do }
+## Was kann der Assistent? { #what-can-the-assistant-do }
 
 Frag ihn nach deinen Partien, Eröffnungen, Statistiken und Notizen, zum Beispiel:
 

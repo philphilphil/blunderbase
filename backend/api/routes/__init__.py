@@ -6,6 +6,7 @@ from backend.api.routes import (
     accounts,
     analysis,
     auth,
+    claude_extension,
     collections,
     correspondence,
     engines,
@@ -65,7 +66,7 @@ CORE_ROUTERS: tuple[APIRouter, ...] = (
 )
 
 REMOTE_RUNNER_ROUTERS: tuple[APIRouter, ...] = (runner_gateway.router, runners.router)
-MCP_ROUTERS: tuple[APIRouter, ...] = (mcp_keys.router,)
+MCP_ROUTERS: tuple[APIRouter, ...] = (mcp_keys.router, claude_extension.router)
 
 # The complete server surface remains useful to callers that inspect the module. App
 # construction chooses the runtime subset below rather than teaching each handler modes.

@@ -401,8 +401,8 @@ export function EngineDetail({
             </Trans>
           ) : (
             <Trans>
-              Assigned to nothing, so it runs only when it is picked by name — in a game&rsquo;s
-              Analyse dialog, a test run or an analysis board.
+              Assigned to nothing, so it runs only when it is picked by name — in the Analyse
+              game dialog, a test run or an analysis board.
             </Trans>
           )}{' '}
           <Trans>

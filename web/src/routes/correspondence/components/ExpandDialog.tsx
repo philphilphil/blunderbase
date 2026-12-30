@@ -1,25 +1,30 @@
 /**
  * **Expand…** — the verb that fills an evening of engine time in one press.
  *
- * Three answers, and the third is the one that surprises people: *width* is how many moves
- * each stage keeps, *stages* is how many levels deep it goes, and **Queue tasks** off means
- * put the moves in the tree and calculate nothing. The arithmetic is printed under them
- * because width and stages multiply — three and three is up to thirty-nine positions, which
- * is a night of one engine — and nobody does that sum in their head while deciding.
+ * Three answers, and the third is the one that surprises people: *moves per position* (the
+ * API's `width`), *levels* (its `stages`), and **Take a quick look at each** off (the API's
+ * `tasks`), which means put the moves in the tree and calculate nothing. The sum is printed
+ * under them, level by level, because the two multiply — three and three is 3 + 9 + 27
+ * positions, an evening of one engine — and nobody does that in their head while deciding.
+ * The server keeps to it: a task keeps as many lines as its next level needs, and a position
+ * with fewer than that stored is looked at again first. The first level is no larger than the
+ * moves this position has; how many the later ones have, nobody knows yet.
  *
- * Width is left blank by default rather than filled in: blank is the deployment's **Lines
- * per task**, the same rule every other correspondence number follows, and a box that
- * pre-filled the current default would quietly freeze it the first time the setting moved.
+ * The moves per position are left blank by default rather than filled in: blank is the
+ * deployment's **Lines per quick look**, the same rule every other correspondence number follows,
+ * and a box that pre-filled the current default would quietly freeze it the first time the
+ * setting moved.
  *
- * The engine is chosen here, once, for every task of the expansion — the later stages
+ * The engine is chosen here, once, for every task of the expansion — the later levels
  * included, which the server carries on each task's row. Any enabled UCI engine will do,
  * a runner's included: a task is ordinary queue work, and the machine bought for
  * correspondence is usually the runner.
  *
  * What the marks under the node do to both numbers is the manual's business
- * (`guide/correspondence`, *Tasks and expansion*) and the server's; the dialog says the one
+ * (`guide/correspondence`, *Quick looks and expansion*) and the server's; the dialog says the one
  * sentence that stops it being a surprise and does not restate the table.
  */
+import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Loader2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
@@ -38,8 +43,10 @@ import type {
 } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
 
+import { countMoves } from '../moves'
+
 /** 1 to 3, and the server clamps to the same — see `MAX_EXPAND_STAGES`. */
-const STAGES = [1, 2, 3] as const
+const LEVELS = [1, 2, 3] as const
 
 export interface ExpandDialogProps {
   node: CorrespondenceTreeNode
@@ -59,11 +66,15 @@ function width(value: string): number | null {
   return Math.max(1, Math.min(5, Math.trunc(parsed)))
 }
 
-/** Up to `w + w² + w³` positions, which is the number an owner is actually buying. */
-export function expansionSize(w: number, stages: number): number {
-  let total = 0
-  for (let stage = 1; stage <= stages; stage += 1) total += w ** stage
-  return total
+/** How many positions each level adds: the first moves, then `w` for every one before. */
+export function expansionLevels(w: number, levels: number, first = w): number[] {
+  return Array.from({ length: levels }, (_, level) => first * w ** level)
+}
+
+/** How many moves the position's shown verdict has a line for: what a first level is made of. */
+function knownMoves(node: CorrespondenceTreeNode): number {
+  const shown = node.evals.find((row) => row.engine_id === node.chosen_engine_id)
+  return shown?.best_lines?.length ?? 0
 }
 
 export function ExpandDialog({
@@ -78,20 +89,27 @@ export function ExpandDialog({
   const { t } = useLingui()
   const notate = useNotation()
   const [value, setValue] = useState('')
-  const [stages, setStages] = useState(1)
+  const [levels, setLevels] = useState(1)
   const [tasks, setTasks] = useState(true)
   const [engineId, setEngineId] = useState<number | null>(preferredEngine(engines, 'task'))
 
   const chosen = width(value) ?? defaultWidth
   const where = node.san ? notate(node.san) : t`the starting position`
-  const evaluated = (node.evals ?? []).length > 0
-  // With the tasks off no engine is needed; with them on, one has to be picked.
-  const ready = !tasks || engineId !== null
+  const known = knownMoves(node)
+  // A forced reply is one move, and needs no second line, however many are asked for.
+  const first = Math.min(chosen, countMoves(node.fen))
+  // Without tasks there is one level, made of the moves that are known already.
+  const sizes = tasks ? expansionLevels(chosen, levels, first) : [Math.min(chosen, known)]
+  const total = sizes.reduce((sum, size) => sum + size, 0)
+  const sum = sizes.join(' + ')
+  // With the tasks off no engine is needed, but moves that one has found already; with them
+  // on, one has to be picked.
+  const ready = tasks ? engineId !== null : known > 0
 
   function submit(event: FormEvent) {
     event.preventDefault()
     if (pending || !ready) return
-    onExpand({ width: width(value), stages, tasks, engine_id: tasks ? engineId : null })
+    onExpand({ width: width(value), stages: levels, tasks, engine_id: tasks ? engineId : null })
   }
 
   return (
@@ -103,7 +121,11 @@ export function ExpandDialog({
     >
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start gap-4">
-          <Field id="correspondence-expand-width" label={<Trans>Width</Trans>} className="w-28">
+          <Field
+            id="correspondence-expand-width"
+            label={<Trans>Moves per position</Trans>}
+            className="w-38"
+          >
             <Input
               id="correspondence-expand-width"
               type="number"
@@ -117,23 +139,27 @@ export function ExpandDialog({
           </Field>
           <div className="flex flex-col gap-1.5">
             <Label>
-              <Trans>Stages</Trans>
+              <Trans>Levels</Trans>
             </Label>
             {/* One of three values, all on screen: the app's one-of-N control. */}
             <Segmented
-              label={t`Stages`}
-              value={String(stages)}
-              onChange={(chosen) => setStages(Number(chosen))}
-              options={STAGES.map((count) => ({ value: String(count), label: String(count) }))}
+              label={t`Levels`}
+              value={String(tasks ? levels : 1)}
+              onChange={(chosen) => setLevels(Number(chosen))}
+              options={LEVELS.map((count) => ({ value: String(count), label: String(count) }))}
+              disabled={!tasks}
               labelClassName="min-w-4 text-center"
             />
           </div>
-          <p className="max-w-[16rem] pt-6 text-meta leading-[1.6] text-dim-2">
-            <Trans>
-              Up to {expansionSize(chosen, stages)} positions. Your marks change that as it
-              goes: an excluded move is skipped, a bad one stops after one stage, and a good
-              or interesting one gets a stage and a sibling more.
-            </Trans>
+          <p className="basis-full text-meta leading-[1.6] text-dim-2">
+            <span className="text-body">
+              {sizes.length > 1
+                ? t`${sum} = ${total} positions.`
+                : t`${plural(total, { one: '# position.', other: '# positions.' })}`}
+            </span>{' '}
+            {tasks ? (
+              <Trans>Moves you marked ! or !? get more, ? gets fewer, ✕ none.</Trans>
+            ) : null}
           </p>
         </div>
 
@@ -141,7 +167,7 @@ export function ExpandDialog({
           <Checkbox
             checked={tasks}
             onCheckedChange={setTasks}
-            label={<Trans>Queue tasks</Trans>}
+            label={<Trans>Take a quick look at each</Trans>}
             aria-describedby="correspondence-expand-tasks-hint"
             className="self-start"
           />
@@ -149,7 +175,7 @@ export function ExpandDialog({
             id="correspondence-expand-tasks-hint"
             className="pl-6 text-meta leading-[1.5] text-dim-2"
           >
-            <Trans>Off, the moves go into the tree and nothing is calculated.</Trans>
+            <Trans>Off, the moves already found go into the tree and nothing is calculated.</Trans>
           </span>
         </div>
 
@@ -161,21 +187,37 @@ export function ExpandDialog({
             <EnginePicker engines={engines} mode="task" value={engineId} onChange={setEngineId} />
             <p className="text-meta leading-[1.5] text-dim-2">
               <Trans>
-                Every task of this expansion runs on it, the later stages too. A runner's
-                engine is allowed: a task is ordinary queue work.
+                It takes every quick look of this expansion, on the later levels too. An engine
+                on a runner works as well.
               </Trans>
             </p>
           </div>
         ) : null}
 
-        {evaluated ? null : (
+        {!tasks && known === 0 ? (
           <p className="text-meta leading-[1.55] text-dim-2">
             <Trans>
-              No engine has looked at this position yet, so one task is queued on the move
-              itself and the branches appear when it answers.
+              No engine has found moves for this position yet, so there is nothing to add without
+              a quick look.
             </Trans>
           </p>
-        )}
+        ) : null}
+
+        {tasks && known < first ? (
+          <p className="text-meta leading-[1.55] text-dim-2">
+            {node.evals.length === 0 ? (
+              <Trans>
+                No engine has looked at this position yet, so it gets a quick look first. The
+                branches appear when that is done.
+              </Trans>
+            ) : (
+              <Trans>
+                Fewer moves than that are known here, so this position gets a quick look first.
+                The branches appear when that is done.
+              </Trans>
+            )}
+          </p>
+        ) : null}
 
         {error ? (
           <p role="alert" className="text-label text-blunder">
@@ -189,7 +231,9 @@ export function ExpandDialog({
           <Button
             type="submit"
             disabled={pending || !ready}
-            title={ready ? undefined : t`Pick the engine the tasks run on, or untick Queue tasks`}
+            title={
+              tasks && !ready ? t`Pick an engine, or untick Take a quick look at each` : undefined
+            }
           >
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
             <Trans>Expand</Trans>

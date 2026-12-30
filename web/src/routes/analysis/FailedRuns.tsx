@@ -10,8 +10,8 @@ import { useFailedRuns, useRetryFailed } from '@/lib/api/queries'
 import type { RunResponse } from '@/lib/api/types'
 import { RUN_STYLES, runKind, runLabel, type RunKind } from '@/lib/chess/classification'
 import { useDateFormat } from '@/lib/i18n/dateFormat'
+import { formatCount } from '@/lib/i18n/number'
 import { cn } from '@/lib/utils'
-import { formatCount } from '@/routes/games/format'
 // The same absolute stamp the sync history uses, and for the same reason: a list of
 // failures is read as a log, where "3 days ago" is worse than the day it happened.
 import { stamp } from '@/routes/import/format'

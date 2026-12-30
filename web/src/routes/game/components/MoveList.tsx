@@ -1,7 +1,8 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Check, Copy, Pin, PinOff, X } from 'lucide-react'
+import { Pin, PinOff } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 
+import { useMoveMenu, type MenuAnchor } from '@/components/move-menu/useMoveMenu'
 import { SymbolMarks } from '@/components/notes/SymbolMarks'
 import { Segmented } from '@/components/ui/segmented'
 import type { MoveRow } from '@/lib/api/types'
@@ -9,7 +10,6 @@ import { GLYPHS, glyphFor } from '@/lib/chess/classification'
 import { formatScore, type Score } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { glyphOfSign, moveMarkOf, sortSymbols } from '@/lib/chess/noteSymbols'
-import { copyPending, copyText } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 
 import {
@@ -22,8 +22,8 @@ import {
 import type { MoveFigure } from '../moveFigure'
 import { usePlyNumbering, usePlyOffset } from '../plyNumbering'
 import { isPrefix } from '../sessionVariations'
-import { useMoveMenu, type MenuAnchor } from '../useMoveMenu'
-import { PANE_TOOL, STRIP_FACTS, STRIP_RULE, TAB_ROW } from './paneTabs'
+import { STRIP_FACTS, STRIP_RULE, TAB_ROW } from './paneTabs'
+import { PgnButton, type PgnSource } from './PgnButton'
 import { VariationMenu, type Removal } from './VariationMenu'
 
 /**
@@ -238,6 +238,9 @@ export function MoveList({
   const [expanded, setExpanded] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   const activeRow = useRef<HTMLDivElement>(null)
+  const table = useRef<HTMLDivElement>(null)
+  /** Whether the list keeps the current move in view: until the reader scrolls it out of view. */
+  const follows = useRef(true)
 
   const offset = usePlyOffset()
   const cursorMove = cursor < 0 ? 0 : moveNumberOf(cursor, offset)
@@ -409,36 +412,39 @@ export function MoveList({
   // columns and the window, so stepping through a game dragged the whole screen about.
   // The scroller is the row's offset parent (it is `relative`), so the arithmetic is local.
   useEffect(() => {
-    const box = scroller.current
-    const row = activeRow.current
-    if (!box || !row) return
-    const top = row.offsetTop
-    const bottom = top + row.offsetHeight
-    if (top < box.scrollTop) box.scrollTop = top
-    // With what stands under it, but never so far that the move itself goes out at the top.
-    else if (bottom > box.scrollTop + box.clientHeight)
-      box.scrollTop = Math.min(top, bottom - box.clientHeight)
+    follows.current = true
+    if (scroller.current && activeRow.current) reveal(scroller.current, activeRow.current)
     // Walking a variation moves nothing in the table, but the line itself has to stay in view
     // while it does.
   }, [cursor, walkedTo, walked?.entry.sans.length])
 
-  // The box also gets shorter under the reader, when the note box opens below it. A row that
-  // was in view stays in view; one that had been scrolled away from is left alone.
+  // The row also moves with the cursor standing still: the pinned lines load after the game and
+  // push it down, and the box gets shorter when the engine is shown again or the note box opens.
+  // It is kept in view then too, unless the reader has scrolled away from it.
   useEffect(() => {
     const box = scroller.current
-    if (!box || typeof ResizeObserver === 'undefined') return
-    let height = box.clientHeight
+    const content = table.current
+    if (!box || !content) return
+    let boxHeight = box.clientHeight
+    let contentHeight = content.offsetHeight
     const observer = new ResizeObserver(() => {
-      const before = height
-      height = box.clientHeight
-      const row = activeRow.current
-      if (!row || height >= before) return
-      const bottom = row.offsetTop + row.offsetHeight
-      const wasInView = row.offsetTop >= box.scrollTop && bottom <= box.scrollTop + before
-      if (wasInView && bottom > box.scrollTop + height) box.scrollTop = bottom - height
+      boxHeight = box.clientHeight
+      contentHeight = content.offsetHeight
+      if (follows.current && activeRow.current) reveal(box, activeRow.current)
     })
+    const onScroll = () => {
+      // The browser scrolls too, to fit a layout that has just changed. That says nothing about
+      // the reader, and the observer has yet to answer the change.
+      if (box.clientHeight !== boxHeight || content.offsetHeight !== contentHeight) return
+      if (activeRow.current) follows.current = inView(box, activeRow.current)
+    }
     observer.observe(box)
-    return () => observer.disconnect()
+    observer.observe(content)
+    box.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      observer.disconnect()
+      box.removeEventListener('scroll', onScroll)
+    }
   }, [])
 
   return (
@@ -507,7 +513,11 @@ export function MoveList({
         {folded ? (
           <button
             type="button"
-            onClick={() => setExpanded(true)}
+            onClick={() => {
+              // Opened to read the opening, so the list stays there.
+              follows.current = false
+              setExpanded(true)
+            }}
             className="flex w-full items-center gap-2 px-3 pb-1 pt-2.5 text-left"
           >
             <div className="h-px flex-1 bg-hairline" />
@@ -524,7 +534,7 @@ export function MoveList({
           </p>
         ) : null}
 
-        <div className="flex flex-col font-mono text-lead">
+        <div ref={table} className="flex flex-col font-mono text-lead">
           {orphans.length > 0 ? <Lines>{orphans}</Lines> : null}
           {rows.map((pair) => {
             const cell = (move: MoveRow | undefined, black = false) => (
@@ -605,6 +615,29 @@ export function MoveList({
 }
 
 /**
+ * Scroll the list as little as brings a row into view with the lines under it. Where the two do
+ * not fit, the move stays at the top and the lines are cut off.
+ */
+function reveal(box: HTMLElement, row: HTMLElement) {
+  const top = row.offsetTop
+  const bottom = top + row.offsetHeight
+  if (top < box.scrollTop) box.scrollTop = top
+  else if (bottom > box.scrollTop + box.clientHeight)
+    box.scrollTop = Math.min(top, bottom - box.clientHeight)
+}
+
+/**
+ * Whether the reader can still see a row's move, its first line, by at least half. The lines
+ * under it do not count: scrolled on to those, the move has been left. In a box lower than one
+ * line, half the box is enough.
+ */
+function inView(box: HTMLElement, row: HTMLElement): boolean {
+  const half = ((row.firstElementChild as HTMLElement | null) ?? row).offsetHeight / 2
+  const from = row.offsetTop - box.scrollTop
+  return from + half > 0 && from + Math.min(half, box.clientHeight / 2) < box.clientHeight
+}
+
+/**
  * What the clock read when each move was played, keyed by ply — or null where this game
  * was played without one.
  *
@@ -679,98 +712,6 @@ function EvalCell({ score }: { score: Score | null }) {
     >
       {formatScore(score, { empty: '' })}
     </span>
-  )
-}
-
-/**
- * Design 1a's `PGN`, pinned to the right of the title strip. It copies rather than downloads:
- * the thing anyone wants a game's PGN for — pasting it into an analysis board, handing it
- * to your assistant over MCP — starts with it on the clipboard.
- *
- * The one PGN button on the screen, named so a key can press it.
- *
- * `c` copies the game, and it does it by pressing this rather than by copying the text a
- * second time somewhere else: the button owns the clipboard call *and* the copied/failed
- * flash that says it worked, and a second path would be a second answer to "did that
- * work". Exactly one of these is mounted at any width — the title strip's, or the phone
- * header's.
- */
-export const PGN_BUTTON_ID = 'game-pgn-copy'
-
-/**
- * What the button copies: the text, or where to get it. A game in the library is asked for from
- * the server when the button is pressed, since only that knows the notes as they are then.
- */
-export type PgnSource = string | (() => Promise<string>)
-
-/**
- * Copy the whole game as PGN. Exported because the title strip it normally sits in is switched
- * off below `md` (`showTitleStrip`), and the phone layout has to put it somewhere of its own.
- */
-export function PgnButton({ pgn }: { pgn?: PgnSource }) {
-  const { t } = useLingui()
-  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
-  /** Why the PGN could not be had, where it was that and not the clipboard. */
-  const [refusal, setRefusal] = useState<string | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => () => {
-    if (timer.current !== null) clearTimeout(timer.current)
-  }, [])
-
-  if (!pgn) return null
-
-  async function copy() {
-    if (timer.current !== null) clearTimeout(timer.current)
-    setRefusal(null)
-    try {
-      const copied = typeof pgn === 'string' ? await copyText(pgn) : await copyPending(pgn!())
-      setState(copied ? 'copied' : 'failed')
-    } catch (error) {
-      // The server did not hand it over. Not the bare moves instead: a copy without the notes
-      // that looks like one with them is found out only where it was pasted.
-      setRefusal(error instanceof Error ? error.message : String(error))
-      setState('failed')
-    }
-    timer.current = setTimeout(() => setState('idle'), 1_600)
-  }
-
-  // The name stays "Copy PGN" whatever the flash says, so the key's target is findable;
-  // the flash is the glyph, the title and a polite announcement.
-  const said =
-    state === 'copied'
-      ? t`PGN copied`
-      : state === 'failed'
-        ? refusal !== null
-          ? t`PGN not copied: ${refusal}`
-          : t`No clipboard to copy to`
-        : null
-  const Glyph = state === 'copied' ? Check : state === 'failed' ? X : Copy
-  return (
-    <>
-      <button
-        type="button"
-        id={PGN_BUTTON_ID}
-        onClick={() => void copy()}
-        aria-label={t`Copy PGN`}
-        aria-keyshortcuts="c"
-        title={said ?? t`Copy PGN (C)`}
-        // An icon tool in the strip's tools slot (`PANE_TOOL`), like the focus and compare
-        // tools beside it. It had been the ghost word "PGN", a text button without a face,
-        // which the grammar does not allow; a labelled face squeezed the ply count off a
-        // narrow strip. The copy glyph turns into a check (or a cross) for the flash.
-        className={cn(
-          PANE_TOOL,
-          state === 'copied' && 'text-good',
-          state === 'failed' && 'text-blunder',
-        )}
-      >
-        <Glyph aria-hidden className="size-3.5" />
-      </button>
-      <span role="status" className="sr-only">
-        {said}
-      </span>
-    </>
   )
 }
 

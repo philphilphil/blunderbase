@@ -2,16 +2,16 @@
 
 The file is small on purpose. A runner is not a second deployment — it has no database, no
 web app and no opinions about analysis — so its configuration is the address to dial, the
-token to present, how many jobs it will hold at once, and which binaries live on that
-machine.
+token to present, and which binaries live on that machine. How many jobs it takes at once is
+set in the app; a `slots` here only limits that number.
 
 Two rules shape the reading of it:
 
 - **A key nobody recognises is a refusal, not a shrug.** The same posture as the `Input`
-  request models: a typo in `slots` that silently left the default in place would show up
-  as a runner that is mysteriously slow, hours later and on somebody else's machine. Every
-  refusal names the field *and* the file it came from, because the person reading the log
-  is not necessarily the person who wrote the yaml.
+  request models: a typo in `slots` that silently left the limit off would show up as a
+  machine that is mysteriously overloaded, hours later and somewhere else. Every refusal
+  names the field *and* the file it came from, because the person reading the log is not
+  necessarily the person who wrote the yaml.
 - **The environment beats the file.** A token in a compose `environment:` block wins over
   one in a mounted yaml, so the secret can stay out of the file that gets copied around.
 
@@ -136,7 +136,8 @@ class RunnerConfig:
     server: str
     token: str
     name: str
-    slots: int = 1
+    # The most this machine takes at once, or None: whatever number the app says.
+    slots: int | None = None
     verify_tls: bool = True
     poll_seconds: float = 5.0
     log_level: str = "info"
@@ -178,11 +179,12 @@ class RunnerConfig:
         if unknown:
             known = ", ".join(sorted(TOP_LEVEL))
             _refuse(source, f"{', '.join(unknown)} is not a runner setting (it knows {known})")
+        slots = data.get("slots")
         return cls(
             server=_server(source, data.get("server")),
             token=_required_text(source, "token", data.get("token")),
             name=_required_text(source, "name", data.get("name")),
-            slots=_positive_int(source, "slots", data.get("slots"), default=1),
+            slots=None if slots is None else _positive_int(source, "slots", slots, default=1),
             verify_tls=_boolean(source, "verify_tls", data.get("verify_tls"), default=True),
             poll_seconds=_positive_float(
                 source, "poll_seconds", data.get("poll_seconds"), default=5.0

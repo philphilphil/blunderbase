@@ -4,9 +4,8 @@
 
 To a position. Write a note with `N` in a game, and you see it again in every game that reaches the same
 position, whatever the move order. Only a [symbol](game.md#symbols) and a
-[note about the whole game](game.md#a-note-about-the-whole-game) stay with that one game.
-
-If you delete a game, the notes you wrote in it are deleted too, even if other games show them.
+[note about the whole game](game.md#a-note-about-the-whole-game) belong to that one game and are deleted with
+it. A note on a position stays when you delete the game.
 
 ## Where do they show up?
 

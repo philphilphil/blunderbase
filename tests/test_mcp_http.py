@@ -396,6 +396,44 @@ def test_a_loopback_bind_still_refuses_a_stranger_hostname(settings: Settings) -
     assert response.status_code == 421
 
 
+@pytest.mark.parametrize(
+    ("forwarded_proto", "address"),
+    [
+        ("https", "https://blunderbase.example.com"),
+        (None, "https://blunderbase.example.com"),
+        ("http", "http://blunderbase.example.com"),
+    ],
+)
+def test_a_refused_hostname_is_named_with_the_setting_that_lets_it_in(
+    settings: Settings,
+    caplog: pytest.LogCaptureFixture,
+    forwarded_proto: str | None,
+    address: str,
+) -> None:
+    """The client only shows a 421, so the log says what is missing: once, and only for a
+    request that carried a right key, which is itself never in the line."""
+    settings.analysis_workers = False
+    token = minted_key_for(settings)
+    headers = {**MCP_HEADERS, "host": "blunderbase.example.com"}
+    if forwarded_proto is not None:
+        headers["x-forwarded-proto"] = forwarded_proto
+
+    def hints() -> list[str]:
+        return [line for line in caplog.messages if "BLUNDERBASE_PUBLIC_URL" in line]
+
+    with TestClient(create_app(settings), base_url=BASE_URL) as client:
+        wrong = {**headers, "authorization": "Bearer bb_mcp_nonsense"}
+        assert client.post("/mcp", json=INITIALIZE, headers=wrong).status_code == 401
+        assert hints() == []
+        right = {**headers, "authorization": f"Bearer {token}"}
+        for _ in range(2):
+            assert client.post("/mcp", json=INITIALIZE, headers=right).status_code == 421
+    [hint] = hints()
+    assert "/mcp refused a request for blunderbase.example.com." in hint
+    assert hint.endswith(f"set BLUNDERBASE_PUBLIC_URL={address}")
+    assert token not in caplog.text
+
+
 def test_a_wildcard_bind_takes_any_hostname(settings: Settings) -> None:
     """`serve --host 0.0.0.0` / BLUNDERBASE_HOST=0.0.0.0 is reached by whatever name or
     LAN address the network gives it; the bearer key is the door."""

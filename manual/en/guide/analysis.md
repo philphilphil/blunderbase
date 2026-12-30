@@ -13,7 +13,7 @@ Stockfish usually comes set up, Maia you [install yourself](../operate/engines.m
 Every imported game is analysed by the engine with the
 [Analysis role](../operate/engines.md#the-two-roles), as deep as
 [Settings › Analysis](settings.md#how-much-work-does-a-pass-do) says. For more, open the game and press
-[**Analyse…**](game.md#ask-for-a-deeper-look).
+[**Analyse game…**](game.md#ask-for-a-deeper-look).
 
 An analysis you asked for counts more than the one from the import, whichever is newer; between two you
 asked for, the newer one counts. If it covered only some of the moves, the others keep their old

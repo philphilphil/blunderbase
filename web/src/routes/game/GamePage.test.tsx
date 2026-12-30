@@ -296,6 +296,7 @@ function stubFetch(
       streamCalls.push({ method, url, body })
       if (method === 'DELETE') return new Response(null, { status: 204 })
       if (method === 'POST') {
+        if (refusePost) return json(refusePost.body, refusePost.status)
         return json(
           {
             id: 'str_1',
@@ -511,8 +512,8 @@ describe('GamePage', () => {
 
     // The analysis trigger lives in the engine pane's title strip, beside the live switch
     // it is fenced off from, and not in the board's transport row.
-    const analyse = screen.getByRole('button', { name: 'Analyse…' })
-    expect(within(screen.getByTestId('maia-engine-lines')).getByRole('button', { name: 'Analyse…' })).toBe(
+    const analyse = screen.getByRole('button', { name: 'Analyse game…' })
+    expect(within(screen.getByTestId('maia-engine-lines')).getByRole('button', { name: 'Analyse game…' })).toBe(
       analyse,
     )
     // The board's own toggles are not in that row either: they ride the top player row.
@@ -522,15 +523,15 @@ describe('GamePage', () => {
     expect(topRow!.contains(toggles!)).toBe(true)
   })
 
-  it('moves Analyse… into the board row while the engine is hidden', async () => {
+  it('moves Analyse game… into the board row while the engine is hidden', async () => {
     setEngineHidden(true)
     renderPage()
     await screen.findByText('Scandinavian Defense')
 
     // ⇧E takes the engine pane away, and asking is what a reader does next.
     expect(screen.queryByTestId('maia-engine-lines')).not.toBeInTheDocument()
-    const analyse = screen.getByRole('button', { name: 'Analyse…' })
-    // The board row is the one holding the transport, which is where Analyse… stands in.
+    const analyse = screen.getByRole('button', { name: 'Analyse game…' })
+    // The board row is the one holding the transport, which is where Analyse game… stands in.
     const row = screen.getByRole('button', { name: 'First' }).closest('div')!.parentElement!
       .parentElement!
     expect(row.contains(analyse)).toBe(true)
@@ -696,7 +697,7 @@ describe('GamePage', () => {
     await screen.findByText('Scandinavian Defense')
 
     await user.keyboard('a')
-    const dialog = await screen.findByRole('dialog', { name: 'Analyse…' })
+    const dialog = await screen.findByRole('dialog', { name: 'Analyse game…' })
     // A key is not a run: nothing is queued until the dialog is answered.
     expect(posted).toHaveLength(0)
     // The engines are radios, which take the arrows themselves, so an arrow pressed on one
@@ -711,8 +712,8 @@ describe('GamePage', () => {
     renderPage()
     await screen.findByText('Scandinavian Defense')
 
-    await user.click(screen.getByRole('button', { name: 'Analyse…' }))
-    let dialog = await screen.findByRole('dialog', { name: 'Analyse…' })
+    await user.click(screen.getByRole('button', { name: 'Analyse game…' }))
+    let dialog = await screen.findByRole('dialog', { name: 'Analyse game…' })
     expect(within(dialog).getByRole('radio', { name: 'This move' })).toBeDisabled()
     expect(within(dialog).getByRole('radio', { name: 'From here on' })).toBeDisabled()
     expect(within(dialog).getByRole('radio', { name: 'Whole game' })).toHaveAttribute('aria-checked', 'true')
@@ -721,8 +722,8 @@ describe('GamePage', () => {
     // Two plies in: the board shows the position after 1…d5, so "this move" is 1…d5 —
     // ply 1, the move whose classification is on show.
     await user.keyboard('{ArrowRight}{ArrowRight}')
-    await user.click(screen.getByRole('button', { name: 'Analyse…' }))
-    dialog = await screen.findByRole('dialog', { name: 'Analyse…' })
+    await user.click(screen.getByRole('button', { name: 'Analyse game…' }))
+    dialog = await screen.findByRole('dialog', { name: 'Analyse game…' })
     await user.click(within(dialog).getByRole('radio', { name: 'This move' }))
     await user.click(within(dialog).getByRole('radio', { name: 'Seconds' }))
     expect(within(dialog).getByLabelText('Limit')).toHaveValue(5)
@@ -1258,17 +1259,16 @@ describe('GamePage', () => {
     renderPage()
     await screen.findByText('Scandinavian Defense')
 
-    // Stop is a tool beside the engine pane's tabs, there while the search runs.
-    const stop = () => screen.queryByRole('button', { name: 'Stop live analysis' })
-    expect(stop()).not.toBeInTheDocument()
+    const live = () => screen.getByRole('switch', { name: 'Live' })
+    expect(live()).not.toBeChecked()
 
     await user.keyboard('e')
     await waitFor(() => expect(streamCalls.filter((c) => c.method === 'POST')).toHaveLength(1))
-    expect(stop()).toBeInTheDocument()
+    expect(live()).toBeChecked()
 
     // The same key is the way back out — it is one switch, not a way in.
     await user.keyboard('e')
-    expect(stop()).not.toBeInTheDocument()
+    expect(live()).not.toBeChecked()
   })
 
   it('leaves an analysis line with escape, keeping it', async () => {
@@ -1380,8 +1380,8 @@ describe('GamePage', () => {
     const { rerender } = renderPage()
     await screen.findByText('Scandinavian Defense')
 
-    await user.click(screen.getByRole('button', { name: 'Analyse…' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Analyse…' })
+    await user.click(screen.getByRole('button', { name: 'Analyse game…' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Analyse game…' })
     // The analysis role's engine is preselected, and the limit opens on depth 24.
     expect(within(dialog).getByRole('radio', { name: /stockfish/ })).toHaveAttribute('aria-checked', 'true')
     await user.click(within(dialog).getByRole('button', { name: 'Analyse' }))
@@ -1409,7 +1409,7 @@ describe('GamePage', () => {
     // The Analyse dialog gives way as soon as the list comes back empty: a form with no
     // engine to pick is not a step anyone can take.
     expect(await screen.findByText('No engine is set up')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: 'Analyse…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Analyse game…' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Go to Engines' })).toHaveAttribute('href', '/settings/engines')
     expect(screen.getByRole('button', { name: 'Set up browser engine' })).toBeInTheDocument()
     expect(toast.error).not.toHaveBeenCalled()
@@ -1430,11 +1430,11 @@ describe('GamePage', () => {
     await act(async () => {
       await client.invalidateQueries({ queryKey: ['engines'] })
     })
-    expect(screen.queryByRole('dialog', { name: 'Analyse…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Analyse game…' })).not.toBeInTheDocument()
 
     // Pressed again, it opens with the list as it is now.
     await user.keyboard('a')
-    expect(await screen.findByRole('dialog', { name: 'Analyse…' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Analyse game…' })).toBeInTheDocument()
   })
 
   it('does not open the dialog from the key while a requested run is live', async () => {
@@ -1443,9 +1443,9 @@ describe('GamePage', () => {
     vi.stubGlobal('fetch', stubFetch({ '/analysis/runs': [QUEUED_RUN] }))
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Analyse…' })).toBeDisabled())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Analyse game…' })).toBeDisabled())
     await user.keyboard('a')
-    expect(screen.queryByRole('dialog', { name: 'Analyse…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Analyse game…' })).not.toBeInTheDocument()
   })
 
   it('says in the dialog why the run was refused', async () => {
@@ -1463,8 +1463,8 @@ describe('GamePage', () => {
     renderPage()
     await screen.findByText('Scandinavian Defense')
 
-    await user.click(screen.getByRole('button', { name: 'Analyse…' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Analyse…' })
+    await user.click(screen.getByRole('button', { name: 'Analyse game…' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Analyse game…' })
     await user.click(within(dialog).getByRole('button', { name: 'Analyse' }))
 
     // The backend's own words, passed through rather than replaced by a generic one.
@@ -1482,10 +1482,10 @@ describe('GamePage', () => {
     renderPage()
     await screen.findByText('Scandinavian Defense')
 
-    const trigger = screen.getByRole('button', { name: 'Analyse…' })
+    const trigger = screen.getByRole('button', { name: 'Analyse game…' })
     await user.click(trigger)
     await user.click(
-      within(await screen.findByRole('dialog', { name: 'Analyse…' })).getByRole('button', { name: 'Analyse' }),
+      within(await screen.findByRole('dialog', { name: 'Analyse game…' })).getByRole('button', { name: 'Analyse' }),
     )
     await waitFor(() => expect(posted).toHaveLength(1))
 
@@ -1503,14 +1503,14 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.click(screen.getByRole('button', { name: 'Analyse…' }))
+    await user.click(screen.getByRole('button', { name: 'Analyse game…' }))
     await user.click(
-      within(await screen.findByRole('dialog', { name: 'Analyse…' })).getByRole('button', { name: 'Analyse' }),
+      within(await screen.findByRole('dialog', { name: 'Analyse game…' })).getByRole('button', { name: 'Analyse' }),
     )
     await waitFor(() => expect(posted).toHaveLength(1))
     // The mutation's own run stands in until the run list catches up: run 21, requested.
     // No progress frame has arrived yet, so the button just sits disabled.
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Analyse…' })).toBeDisabled())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Analyse game…' })).toBeDisabled())
 
     const socket = SilentSocket.instances.at(-1)!
     // The pass an import queued over the same game is not this button's run.
@@ -1523,7 +1523,7 @@ describe('GamePage', () => {
       done: 2,
       total: 4,
     })
-    expect(screen.getByRole('button', { name: 'Analyse…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Analyse game…' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: '50%' })).toBeNull()
 
     socket.emit({
@@ -1581,28 +1581,38 @@ describe('GamePage', () => {
     expect(screen.getByText(/No evaluations yet/)).toBeInTheDocument()
     // An empty column is a bare dash, not a sentence.
     expect(within(screen.getByTestId('maia-panel')).getAllByText('–').length).toBeGreaterThan(0)
-    expect(screen.getByText('No engine run')).toBeInTheDocument()
+    expect(screen.getByText('Not analysed yet')).toBeInTheDocument()
     // A run is the obvious next thing to do, so the button is idle and enabled rather than
     // describing a run that has already happened.
-    expect(screen.getByRole('button', { name: 'Analyse…' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Analyse game…' })).toBeEnabled()
   })
 
-  it('offers a live search beside the stored run, and opens one when asked', async () => {
+  it('does not call an analysed game unanalysed at its last move', async () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
 
-    // One pane, two claims: what the run concluded, and what an engine could find now. At
-    // rest the pane is on Run; clicking Live is asking for the search, so it starts one.
+    // Nothing is left to search there, so the pane has no lines, but the game has its run.
+    await user.keyboard('{End}')
+    expect(screen.getByText('ply 4 / 4')).toBeInTheDocument()
+    expect(screen.queryByText('Not analysed yet')).not.toBeInTheDocument()
+  })
+
+  it('offers a live search over the stored run, and opens one when asked', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+
+    // One pane, two claims: what the run concluded, and what an engine could find now.
     const pane = within(screen.getByTestId('maia-panel'))
+    const live = pane.getByRole('switch', { name: 'Live' })
     expect(pane.getByText('stockfish')).toBeInTheDocument()
-    expect(pane.getByRole('tab', { name: 'Run' })).toHaveAttribute('aria-selected', 'true')
-    expect(pane.getByRole('tab', { name: 'Live' })).toHaveAttribute('aria-selected', 'false')
+    expect(live).not.toBeChecked()
     // Nothing is opened until the reader asks.
     expect(streamCalls).toHaveLength(0)
 
-    await user.click(pane.getByRole('tab', { name: 'Live' }))
-    expect(pane.getByRole('tab', { name: 'Live' })).toHaveAttribute('aria-selected', 'true')
+    await user.click(live)
+    expect(live).toBeChecked()
     await waitFor(() => expect(streamCalls.filter((c) => c.method === 'POST')).toHaveLength(1))
     expect(streamCalls[0]!.body).toMatchObject({
       surface: 'game',
@@ -1614,72 +1624,82 @@ describe('GamePage', () => {
     })
   })
 
-  it('moves the engine pane to Live with the search, and keeps Run a click away', async () => {
+  it('puts the live lines in place of the stored ones while Live is on', async () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
     const pane = () => within(screen.getByTestId('maia-panel'))
-    const tab = (name: string) => pane().getByRole('tab', { name })
-    const stop = () => pane().queryByRole('button', { name: 'Stop live analysis' })
+    const live = () => pane().getByRole('switch', { name: 'Live' })
+    const analyse = () => pane().queryByRole('button', { name: 'Analyse game…' })
+    expect(analyse()).toBeInTheDocument()
 
-    // Live: the search starts and the pane is on Live — with the pickers that steer the
-    // search, and without the run's rows.
-    await user.click(tab('Live'))
+    // On: the pickers that steer the search, without the run's rows or the run's button.
+    await user.click(live())
     await waitFor(() => expect(streamCalls.filter((c) => c.method === 'POST')).toHaveLength(1))
-    expect(tab('Live')).toHaveAttribute('aria-selected', 'true')
     expect(pane().getByRole('combobox', { name: 'Lines' })).toBeInTheDocument()
-    // The run's rows — its played row among them — are behind the other tab now.
     expect(pane().queryByTestId('engine-played-line')).not.toBeInTheDocument()
+    expect(analyse()).not.toBeInTheDocument()
 
-    // Run is still there to look at while the search keeps going: the stored lines come
-    // back, the pickers go, the stop stays offered, and nothing was closed.
-    await user.click(tab('Run'))
-    expect(tab('Run')).toHaveAttribute('aria-selected', 'true')
+    // Off: the search is closed and the stored lines are back.
+    await user.click(live())
+    expect(live()).not.toBeChecked()
     expect(pane().getByTestId('engine-played-line')).toBeInTheDocument()
     expect(pane().queryByRole('combobox', { name: 'Lines' })).not.toBeInTheDocument()
-    expect(stop()).toBeInTheDocument()
-    expect(streamCalls.filter((c) => c.method === 'DELETE')).toHaveLength(0)
+    expect(analyse()).toBeInTheDocument()
+    await waitFor(() => expect(streamCalls.filter((c) => c.method === 'DELETE')).toHaveLength(1))
 
-    // Back to Live while it runs is only a view change: no second search.
-    await user.click(tab('Live'))
-    expect(tab('Live')).toHaveAttribute('aria-selected', 'true')
-    expect(streamCalls.filter((c) => c.method === 'POST')).toHaveLength(1)
-
-    // Stopped: the stored lines are what is left to read, so the pane goes back to Run.
-    await user.click(stop()!)
-    expect(stop()).not.toBeInTheDocument()
-    expect(tab('Run')).toHaveAttribute('aria-selected', 'true')
-
-    // And Live again starts a fresh search.
-    await user.click(tab('Live'))
+    // And on again starts a fresh search.
+    await user.click(live())
     await waitFor(() => expect(streamCalls.filter((c) => c.method === 'POST')).toHaveLength(2))
-    expect(tab('Live')).toHaveAttribute('aria-selected', 'true')
   })
 
-  it('lands the engine pane on Live when the board leaves the game line mid-search', async () => {
+  it('says why Live was refused, over the stored lines it falls back to', async () => {
+    const user = userEvent.setup()
+    refusePost = {
+      status: 409,
+      body: { error: 'stream_limit', detail: '3 analysis board(s) can be open at once' },
+    }
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    const pane = within(screen.getByTestId('maia-engine-lines'))
+
+    await user.click(pane.getByRole('switch', { name: 'Live' }))
+    expect(await pane.findByText(/3 analysis board\(s\) can be open at once/)).toBeInTheDocument()
+    expect(pane.getByRole('switch', { name: 'Live' })).not.toBeChecked()
+    expect(pane.getByTestId('engine-played-line')).toBeInTheDocument()
+
+    await user.click(pane.getByRole('button', { name: 'Dismiss' }))
+    expect(pane.queryByText(/can be open at once/)).not.toBeInTheDocument()
+    expect(pane.getByTestId('engine-played-line')).toBeInTheDocument()
+  })
+
+  it('offers the way back when a live search ends by itself', async () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    const pane = () => within(screen.getByTestId('maia-panel'))
-    const tab = (name: string) => pane().getByRole('tab', { name })
+    const pane = within(screen.getByTestId('maia-engine-lines'))
+    const live = pane.getByRole('switch', { name: 'Live' })
 
-    await user.click(tab('Live'))
-    await waitFor(() => expect(streamCalls.filter((c) => c.method === 'POST')).toHaveLength(1))
-    await user.click(tab('Run'))
-    expect(tab('Run')).toHaveAttribute('aria-selected', 'true')
+    await user.click(live)
+    // The engine is named once the session has answered, which is when it can end.
+    expect(
+      await pane.findByRole('option', { name: 'analysis engine — stockfish · This server or PC' }),
+    ).toBeInTheDocument()
+    SilentSocket.instances.at(-1)!.emit({
+      event: 'stream.ended',
+      session_id: 'str_1',
+      reason: 'engine_failed',
+      error: 'exit code 1',
+      engine_id: 1,
+      runner_id: null,
+    })
+    expect(live).not.toBeChecked()
+    expect(pane.getByText('The engine on this machine stopped mid-search.')).toBeInTheDocument()
+    expect(pane.getByTestId('engine-played-line')).toBeInTheDocument()
 
-    // Into a book line: the run never looked here, the search is the only claim about the
-    // position, so the pane goes to it without being asked.
-    await user.click(screen.getByRole('tab', { name: /^Book/ }))
-    await user.click(await screen.findByRole('row', { name: /d4/ }))
-    expect(await screen.findByText('Back to game')).toBeInTheDocument()
-    expect(tab('Live')).toHaveAttribute('aria-selected', 'true')
-
-    // Back on the game line the choice is the reader's again: a Run click holds.
-    await user.click(tab('Run'))
-    await user.keyboard('{Escape}')
-    expect(screen.getByText('ply 0 / 4')).toBeInTheDocument()
-    expect(tab('Run')).toHaveAttribute('aria-selected', 'true')
+    await user.click(pane.getByRole('button', { name: 'Resume on stockfish' }))
+    expect(live).toBeChecked()
+    await waitFor(() => expect(streamCalls.filter((c) => c.method === 'POST')).toHaveLength(2))
   })
 
   it('reads the live lines in the same frame as the run beside them', async () => {
@@ -1692,7 +1712,7 @@ describe('GamePage', () => {
     await user.keyboard('{ArrowRight}')
     expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('tab', { name: 'Live' }))
+    await user.click(screen.getByRole('switch', { name: 'Live' }))
     await waitFor(() => expect(streamCalls.filter((c) => c.method === 'POST')).toHaveLength(1))
     const { fen } = streamCalls[0]!.body as { fen: string }
 
@@ -1716,12 +1736,12 @@ describe('GamePage', () => {
 
     const pane = within(screen.getByTestId('maia-engine-lines'))
     expect(pane.getAllByTestId('infinite-analysis-line')).toHaveLength(1)
-    // Not −0.40: the same engine may not disagree with itself between two tabs of one
-    // pane, so the search says what the run behind the other tab would have said.
+    // Not −0.40: the same engine may not disagree with itself when the switch is pressed, so
+    // the search says what the stored line it stands in for would have said.
     expect(pane.getByText('+0.40')).toBeInTheDocument()
     expect(pane.queryByText('−0.40')).not.toBeInTheDocument()
     // The stored run's own row for this position, unchanged, says the same number.
-    await user.click(pane.getByRole('tab', { name: 'Run' }))
+    await user.click(pane.getByRole('switch', { name: 'Live' }))
     expect(pane.queryByTestId('infinite-analysis-line')).not.toBeInTheDocument()
     expect(pane.getByText('+0.40')).toBeInTheDocument()
   })
@@ -1737,7 +1757,7 @@ describe('GamePage', () => {
     const bar = () => screen.getByRole('img', { name: /Evaluation/ })
     expect(bar()).toHaveAttribute('title', expect.stringContaining('+0.40'))
 
-    await user.click(screen.getByRole('tab', { name: 'Live' }))
+    await user.click(screen.getByRole('switch', { name: 'Live' }))
     await waitFor(() => expect(streamCalls.filter((c) => c.method === 'POST')).toHaveLength(1))
     const { fen } = streamCalls[0]!.body as { fen: string }
 
@@ -2132,7 +2152,7 @@ describe('GamePage', () => {
     expect(screen.getByText('d5')).toBeInTheDocument()
     // And so is what the app has *done* — the run happened, whatever it found: the button
     // that asks for another.
-    expect(screen.getByRole('button', { name: 'Analyse…' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Analyse game…' })).toBeInTheDocument()
 
     act(() => setEngineHidden(false))
     expect(document.querySelector('[data-classification="blunder"]')).toBeInTheDocument()
@@ -2263,7 +2283,7 @@ describe('the board’s controls', () => {
     renderPage({ pathname: '/games/14', state: { from: '/explorer?fen=start' } })
     await screen.findByText('Scandinavian Defense')
     // Arrived from the explorer: the way back is one click behind the ⋯ rather than a
-    // button competing with Analyse… for the row.
+    // button competing with Analyse game… for the row.
     const more = await screen.findByRole('button', { name: 'More for this game' })
     expect(screen.queryByRole('menuitem')).not.toBeInTheDocument()
     await user.click(more)
@@ -2396,14 +2416,12 @@ describe('GamePage practice', () => {
     await waitFor(() => expect(screen.queryByText(/analysis \+/)).not.toBeInTheDocument())
 
     // H shows the engine without ending the game, as the live search on the board: the
-    // stored run never looked at a practice position, so Run would be an empty pane.
+    // stored run never looked at a practice position, so its lines would be an empty pane.
     await user.keyboard('h')
     expect(await screen.findByTestId('maia-panel')).toBeInTheDocument()
     expect(screen.getByTestId('practice-bar')).toBeInTheDocument()
     await waitFor(() => expect(streamCalls.filter((c) => c.method === 'POST')).toHaveLength(1))
-    expect(
-      within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'Stop live analysis' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Live' })).toBeChecked()
 
     // Hiding it again stops the search, which would otherwise still be the answer.
     await user.keyboard('h')
@@ -2501,10 +2519,10 @@ describe('GamePage retry mistakes', () => {
     })
   }
 
-  it('asks for a better move without giving anything away, then shows the answer', async () => {
+  it('asks for a good move without giving anything away, then shows the answer', async () => {
     const user = await begin()
 
-    expect(bar()).toHaveTextContent('You played 1…d5 here. Find a better move for Black.')
+    expect(bar()).toHaveTextContent('You played 1…d5 here. Find a good move for Black.')
     // Nothing the engine said is on the screen, and nor is what happened next in the game.
     expect(screen.queryByTestId('maia-panel')).not.toBeInTheDocument()
     expect(screen.getByTestId('move-list')).not.toHaveTextContent('d5')
@@ -2524,7 +2542,7 @@ describe('GamePage retry mistakes', () => {
     expect(streamCalls).toHaveLength(0)
 
     await user.click(button('Summary'))
-    expect(bar()).toHaveTextContent('You found a better move in 1 of 1 positions, 1 at the first try.')
+    expect(bar()).toHaveTextContent('You found a good move in 1 of 1 positions, 1 at the first try.')
     await user.click(button('Done'))
     expect(screen.queryByTestId('retry-bar')).not.toBeInTheDocument()
     expect(screen.getByTestId('maia-panel')).toBeInTheDocument()
@@ -2610,12 +2628,12 @@ describe('GamePage retry mistakes', () => {
     await user.click(button('Their reply'))
     expect(bar()).toHaveTextContent('After 1…h6 the reply is 2.d4.')
     await user.keyboard('{Escape}')
-    expect(bar()).toHaveTextContent('Find a better move for Black.')
+    expect(bar()).toHaveTextContent('Find a good move for Black.')
 
     await answer(user, 'c6')
     await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
     await user.click(button('Summary'))
-    expect(bar()).toHaveTextContent('You found a better move in 1 of 1 positions.')
+    expect(bar()).toHaveTextContent('You found a good move in 1 of 1 positions.')
     expect(bar()).toHaveTextContent('Found later')
   })
 
@@ -2637,7 +2655,7 @@ describe('GamePage retry mistakes', () => {
       })
       expect(bar()).toHaveTextContent('could not be checked, so it does not count: stockfish crashed')
     })
-    expect(bar()).toHaveTextContent('Find a better move for Black.')
+    expect(bar()).toHaveTextContent('Find a good move for Black.')
 
     await answer(user, 'c6')
     await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
@@ -3029,7 +3047,7 @@ describe('GamePage retry mistakes', () => {
     await user.click(table.getByRole('button', { name: /d4/ }))
     expect(bar()).not.toHaveTextContent('After 2…c6')
     await user.click(button('Back to the question'))
-    expect(bar()).toHaveTextContent('Find a better move for Black.')
+    expect(bar()).toHaveTextContent('Find a good move for Black.')
   })
 
   /** `twoMistakes` where White found the reply, and the engine's play from there is known. */
@@ -3093,7 +3111,7 @@ describe('GamePage retry mistakes', () => {
 
     // Back along the line to the question, and from there along the game as ever.
     for (let moves = 0; moves < 4; moves += 1) await press('Previous')
-    expect(bar()).toHaveTextContent('Find a better move for Black.')
+    expect(bar()).toHaveTextContent('Find a good move for Black.')
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
     await press('Previous')
     expect(bar()).toHaveTextContent('You are looking back.')
@@ -3478,10 +3496,10 @@ describe('the game view below md', () => {
     await user.click(tab('Engine'))
     expect(tab('Engine')).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByTestId('maia-panel')).toBeInTheDocument()
-    // The live search is a tab of the engine pane here as on the desktop, not a card of
+    // The live search is a switch in the engine pane here as on the desktop, not a card of
     // its own under it.
     expect(
-      within(screen.getByTestId('maia-panel')).getByRole('tab', { name: 'Live' }),
+      within(screen.getByTestId('maia-panel')).getByRole('switch', { name: 'Live' }),
     ).toBeInTheDocument()
     // Asserted on the table itself rather than on a move: the engine box prints SAN too,
     // so "e4" being on screen says nothing about which panel is open.
@@ -4280,7 +4298,7 @@ describe('GamePage notes', () => {
     // and says which of the two kinds of `1…` that is.
     expect(list.getByTitle('On a pinned variation')).toHaveTextContent('1…c6')
     expect(
-      list.getByTitle('Written elsewhere, about a position this game reached'),
+      list.getByTitle('About a position this game reached'),
     ).toHaveTextContent('1.e4')
     // The game's own note leads; the variation's is the aside under it.
     const bodies = screen.getByTestId('game-notes').textContent ?? ''

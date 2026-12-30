@@ -21,6 +21,9 @@ import { useCallback, useSyncExternalStore } from 'react'
  */
 export const MOBILE_QUERY = '(max-width: 767.98px)'
 
+/** Under Tailwind's `xl` floor, where the titlebar's own controls lose their words (`TopBar`). */
+export const NARROW_QUERY = '(max-width: 1279.98px)'
+
 function matchesNow(query: string): boolean {
   return (
     typeof window !== 'undefined' &&

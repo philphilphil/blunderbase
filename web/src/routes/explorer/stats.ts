@@ -13,6 +13,7 @@ import { t } from '@lingui/core/macro'
 
 import type { ExplorerMove, GameSummary } from '@/lib/api/types'
 import { MINUS } from '@/lib/chess/evaluation'
+import { formatDecimal } from '@/lib/i18n/number'
 
 /** The three-part win / draw / loss bar, as percentages that always add up to 100. */
 export interface Split {
@@ -67,8 +68,8 @@ export function scoreTone(score: number | null | undefined): string {
  */
 export function formatAvgDrop(avg: number | null | undefined): string {
   if (avg === null || avg === undefined) return '—'
-  if (avg <= 0) return '0.0%'
-  return `${MINUS}${avg.toFixed(1)}%`
+  if (avg <= 0) return `${formatDecimal(0)}%`
+  return `${MINUS}${formatDecimal(avg)}%`
 }
 
 export function dropTone(avg: number | null | undefined): string {

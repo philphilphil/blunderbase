@@ -14,6 +14,8 @@
 import type { I18n } from '@lingui/core'
 import { Trans, useLingui } from '@lingui/react/macro'
 
+import { formatDecimal } from '@/lib/i18n/number'
+
 import {
   Async,
   BarRows,
@@ -101,12 +103,12 @@ function RateCard({
     // Named locals: the identifier is what a translator sees as the placeholder.
     const blunders = formatCount(row.blunders)
     const moves = formatCount(row.moves)
-    const usual = average.toFixed(1)
-    const previous = row.previous?.toFixed(1)
+    const usual = formatDecimal(average)
+    const previous = row.previous === null ? undefined : formatDecimal(row.previous)
     return {
       key: row.key,
       label: row.label,
-      value: row.rate.toFixed(1),
+      value: formatDecimal(row.rate),
       width: (row.rate / scale) * 100,
       worst: row.key === worst,
       faint,

@@ -18,9 +18,10 @@
  * the key. Both are needed: a mode with only a shortcut is a mode only its author uses,
  * and a mode with only a button is one you have to reach for the mouse to leave.
  *
- * It stays in the bar on a phone, without its word (`compact`: an eye in the thumb and the
- * name for screen readers). There is no second copy of it anywhere, and the two screens it
- * changes are exactly the two a phone is most likely to be reading.
+ * It stays in the bar in a narrow window and on a phone, without its word (`compact`: an eye
+ * in the thumb, and the name for screen readers and in the tooltip). There is no second copy
+ * of it anywhere, and the two screens it changes are exactly the two a phone is most likely
+ * to be reading.
  *
  * The keypress says what it did. On the game and the library the change is unmissable, but
  * the key works on Settings and on Import too, where nothing on screen would move and a
@@ -53,7 +54,7 @@ export function EngineToggle({
   compact = false,
   className,
 }: {
-  /** The phone bar's form: no word beside the track, an eye inside the thumb. */
+  /** The form for a bar without room to spare: no word beside the track, an eye inside the thumb. */
   compact?: boolean
   className?: string
 }) {

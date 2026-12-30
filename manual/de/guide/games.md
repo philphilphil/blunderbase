@@ -13,12 +13,9 @@ Alle deine Partien in einer Liste. Ist sie noch leer, fang mit
 3. [Suchen](#search-the-table).
 
 **Meine** zeigt deine eigenen Partien, **Fremde** alle anderen, zum Beispiel
-[Musterpartien](explorer.md#open-a-model-game); die zählen in keiner Statistik. Bei zwei Filtern kommt es
-auf die Schreibweise an:
+[Musterpartien](explorer.md#open-a-model-game); die zählen in keiner Statistik.
 
-- **Eröffnung** nimmt einen ECO-Code oder dessen Anfang: `B1` findet jede Caro-Kann-Partie, B10 bis B19.
-- **Bedenkzeit** nimmt eine genaue Uhr in Sekunden, so geschrieben wie auf der jeweiligen Seite. Zehn
-  Minuten ohne Inkrement heißen auf Lichess `600+0` und auf Chess.com `600`.
+**Eröffnung** nimmt einen ECO-Code oder dessen Anfang: `B1` findet jede Caro-Kann-Partie, B10 bis B19.
 
 Wählst du eine [Sammlung](collections.md), springt die Liste auf **Alle**, damit du jede Partie darin
 siehst.
@@ -60,14 +57,18 @@ Hak die Partien an, dann erscheinen die Befehle unter der Tabelle:
 
 1. **Hinzufügen zu** legt sie in eine [Sammlung](collections.md#add-games-by-hand) oder nimmt sie heraus.
 2. **Analyse einreihen** gibt ihnen [dieselbe Analyse wie beim Import](analysis.md#which-pass-does-a-game-get).
-   Genauer geht es in der einzelnen Partie mit [Analysieren …](game.md#ask-for-a-deeper-look)
+   Genauer geht es in der einzelnen Partie mit [Partie analysieren …](game.md#ask-for-a-deeper-look)
 3. **Löschen …** [entfernt sie](#delete-games).
+
+In einem schmalen Fenster machen die Schaltflächen zum Blättern diesen Befehlen Platz. Hebst du die
+Auswahl mit × auf, sind sie wieder da.
 
 ## Partien löschen { #delete-games }
 
-Mit einer Partie verschwinden ihre Analyse, ihre angehefteten Varianten und alle Notizen, die du in ihr
-geschrieben hast. Rückgängig machen lässt sich das nicht. Die nächste Synchronisierung holt sie nicht
-zurück, es sei denn, du erlaubst es unter [Bibliothek › Verwalten](library.md#manage).
+Mit einer Partie verschwinden ihre Analyse, ihre angehefteten Varianten, ihre Symbole und die Notizen zur
+ganzen Partie. Rückgängig machen lässt sich das nicht.
+[Notizen zu ihren Stellungen](notes.md#what-does-a-note-stick-to) bleiben. Die nächste Synchronisierung holt
+die Partie nicht zurück, es sei denn, du [lässt sie wieder zu](library.md#deleted-games).
 
 ## Eine gefilterte Liste teilen { #share-a-filtered-list }
 

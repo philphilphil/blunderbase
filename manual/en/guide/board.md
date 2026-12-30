@@ -6,24 +6,27 @@ A board to try things out on, without a game. Play moves for both sides, with an
 like. Your stored games are not changed.
 
 There is only one Board, and it is the same in every browser you open. It is not stored: after a restart of
-the server it is empty, so [save](#save-the-moment) what you want to keep.
+the server it is empty, so [save as a note](#save-as-a-note) or [copy](#the-moves-panel) what you want to keep.
 
 ## Set up a position
 
 ![The field for a FEN or a PGN, with an arrow to the button that opens it](../assets/shots/board-setup.webp){ width=421 }
 
-**Set up…** takes a FEN or a PGN. From a PGN you get the main line only, without comments and variations.
+**Set up…** takes a FEN or a PGN. From a PGN you get the main line and the side lines, but not the comments.
 **Reset** clears the board.
 
-## Save the moment
+## Save as a note
 
-**Save this moment…** writes a [note](notes.md) about the position. You then see it in every game that
-reaches it.
+**Save as note…** writes a [note](notes.md) about the position. You then see it in every game that reaches it.
+Your moves are already in the box, unless one of your games is on the Board: then they are kept with the game.
 
 ## The Moves panel
 
-Step through your moves with `←` and `→`. The Board keeps one line: if you go back and play something else,
-the old moves after that point are gone.
+Step through your moves with `←` and `→`. If you go back and play something else, that becomes a side line
+under the move it replaces, and a click on any move takes you there. To remove a line, right-click one of its
+moves; on a phone, hold it.
+
+**Copy PGN** (`C`), the icon at the top, copies all of it, side lines included.
 
 ## The engine
 
@@ -38,9 +41,8 @@ and the next move, and your prepared moves if the [repertoire](repertoire.md) is
 
 ## With the AI assistant
 
-Once you have [connected your assistant](coach.md), you share this Board. It sees what you play, and it can put
+Once you have [connected your assistant](assistant.md), you share this Board. It sees what you play, and it can put
 up a game or a position, play moves and draw arrows. While it does, you see **on air**.
 
-What it writes to you appears under **Coach**. That is always your own assistant; Blunderbase itself says
-nothing there. If it puts up one of your games, you can step through it under **Game replay** without changing
-the Board.
+What it writes to you appears under **Assistant**. If it puts up one of your games, you can step through it
+under **Game replay** without changing the Board.

@@ -13,10 +13,12 @@
  * about which one the region exists for.
  *
  * Nothing else is per-source. What a run is told — how far back, how many, whether to
- * queue an evaluation pass — belongs to the head above the grid; a box owns only its name
- * and its button. The one thing it grows is the sync in flight, in the box that is doing
- * it rather than in a block appended under the grid — and, on Lichess alone, the sign-in
- * line (`LichessLive`), because Lichess is the one source that can tell us a game ended.
+ * queue an evaluation pass — belongs to the head above the grid; a box owns only its name,
+ * its button and, once connected, whether it is included in sync (with no account there is
+ * nothing to include, and a ticked box said otherwise). The one thing it grows is the sync in
+ * flight, in the box that is doing it rather than in a block appended under the grid — and,
+ * on Lichess alone, the sign-in line (`LichessLive`), because Lichess is the one source that
+ * can tell us a game ended.
  */
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
@@ -31,6 +33,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useSyncSchedule, useUpdateSyncSchedule, useStartImport } from '@/lib/api/queries'
 import type { AccountSummary, ImportJob, Source } from '@/lib/api/types'
+import { formatCount } from '@/lib/i18n/number'
 import { relative } from '@/lib/mcp/status'
 import { cn } from '@/lib/utils'
 
@@ -92,6 +95,7 @@ export function AccountCard({
   const updateSchedule = useUpdateSyncSchedule()
   const start = useStartImport()
   const running = progress?.running === true || start.isPending
+  // A sync that was cut off has no finish time; when it began is the last thing known of it.
   const when = lastJob ? relative(lastJob.finished_at ?? lastJob.created_at) : null
 
   function submit() {
@@ -128,7 +132,7 @@ export function AccountCard({
             box says less than the reason there is no number. */}
         {account ? (
           <Readout num className="text-label text-body">
-            {account.games?.toLocaleString() ?? '—'}
+            {account.games == null ? '—' : formatCount(account.games)}
             <span className="ml-1 font-sans text-dim">
               <Trans>games</Trans>
             </span>
@@ -140,19 +144,33 @@ export function AccountCard({
         )}
       </div>
 
-      <SyncCheckbox
-        label={t`Include in sync`}
-        title={t`Include this source in automatic sync and Sync all. You can still sync it manually.`}
-        checked={!schedule.data?.disabled_sources?.includes(source)}
-        disabled={!schedule.data || updateSchedule.isPending}
-        onChange={(enabled) => updateSchedule.mutate({
-          minutes: schedule.data?.minutes ?? null,
-          disabled_sources: enabled
-            ? (schedule.data?.disabled_sources ?? []).filter((value) => value !== source)
-            : [...(schedule.data?.disabled_sources ?? []), source],
-        })}
-      />
-      {schedule.isError || updateSchedule.isError ? <p role="alert" className="text-data text-blunder">{schedule.error?.message ?? updateSchedule.error?.message}</p> : null}
+      {account ? (
+        <>
+          <SyncCheckbox
+            label={t`Include in sync`}
+            title={
+              source === 'lichess'
+                ? t`Include Lichess in Sync all, automatic sync and live import. Sync in this box works either way.`
+                : t`Include this account in Sync all and automatic sync. Sync in this box works either way.`
+            }
+            checked={!schedule.data?.disabled_sources?.includes(source)}
+            disabled={!schedule.data || updateSchedule.isPending}
+            onChange={(enabled) =>
+              updateSchedule.mutate({
+                minutes: schedule.data?.minutes ?? null,
+                disabled_sources: enabled
+                  ? (schedule.data?.disabled_sources ?? []).filter((value) => value !== source)
+                  : [...(schedule.data?.disabled_sources ?? []), source],
+              })
+            }
+          />
+          {schedule.isError || updateSchedule.isError ? (
+            <p role="alert" className="text-data text-blunder">
+              {schedule.error?.message ?? updateSchedule.error?.message}
+            </p>
+          ) : null}
+        </>
+      ) : null}
       <Label htmlFor={`${source}-username`} className="sr-only">
         <Trans>Username</Trans>
       </Label>
@@ -180,15 +198,17 @@ export function AccountCard({
         <p className="text-label text-blunder">{start.error.message}</p>
       ) : null}
 
-      <div className="flex items-center gap-2">
-        <span className="font-mono text-label text-dim tabular">
+      {/* Three boxes across leave this row too short for the German words on one line: the
+          stamp breaks first, and only a narrower box puts the button under it. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="flex-1 text-label text-dim tabular">
           {when === null ? t`never synced` : t`synced ${when}`}
         </span>
-        <div className="flex-1" />
         <Button
           type="button"
           variant="secondary"
           size="sm"
+          className="ml-auto"
           disabled={running}
           title={running ? t`This account is syncing` : undefined}
           onClick={submit}

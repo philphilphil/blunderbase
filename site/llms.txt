@@ -33,7 +33,7 @@ What it does:
 - [Explorer](https://blunderbase.org/manual/guide/explorer/)
 - [Statistics](https://blunderbase.org/manual/guide/stats/)
 - [Notes](https://blunderbase.org/manual/guide/notes/)
-- [Your AI assistant](https://blunderbase.org/manual/guide/coach/): connecting an MCP client
+- [Your AI assistant](https://blunderbase.org/manual/guide/assistant/): connecting an MCP client
 - [Install](https://blunderbase.org/manual/operate/install/)
 - [Engines](https://blunderbase.org/manual/operate/engines/)
 - [Configuration](https://blunderbase.org/manual/operate/configuration/)

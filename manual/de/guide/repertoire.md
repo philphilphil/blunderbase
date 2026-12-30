@@ -11,7 +11,8 @@ Du hast ein Repertoire für Weiß und eins für Schwarz. Über dem Brett wechsel
 ## Eine Variante aufnehmen { #add-a-line }
 
 Spiel die Züge einfach auf dem Brett. Jeder neue Zug ist sofort gespeichert. War einer ein Versehen,
-[lösch ihn wieder](#shape-the-tree).
+[lösch ihn wieder](#shape-the-tree). Eine vorbereitete Stellung wird auch bei anderer Zugfolge erkannt; wie
+es dort weitergeht, gibst du also nur einmal ein.
 
 ## Einen Zug kommentieren { #comment-on-a-move }
 
@@ -23,7 +24,8 @@ Kommentar gehört nur zum Repertoire. Deine [Notizen](notes.md) zur selben Stell
 ![Der Kommentar zum Zug 1…c6, darunter die beiden Schaltflächen](../assets/shots/repertoire-comment.webp){ width=608 }
 
 1. Stellt den gewählten Zug an die erste Stelle, wenn du in einer Stellung mehrere kennst.
-2. Entfernt ihn mit allem, was danach kommt; rückgängig machen lässt sich das nicht.
+2. Entfernt ihn mit allem, was danach kommt und über keine andere Zugfolge erreicht wird; rückgängig machen
+   lässt sich das nicht.
 
 ## Ab hier { #from-here }
 
@@ -46,11 +48,14 @@ vorbereitet** findest du deine Lücken. Ein Klick auf so einen Zug nimmt ihn auf
 1. Such nach einem Zug (`Nf3`) oder einem Wort aus einem Kommentar.
 2. Zeigt alle Varianten, in denen dir noch ein eigener Zug fehlt.
 
+**Zugumstellung** am Ende einer Variante heißt: Sie geht in einer anderen weiter, die dieselbe Stellung
+erreicht. Auch im exportierten PGN hört sie dort auf.
+
 ## Exportieren und importieren { #export-and-import }
 
 Beides steckt oben im Menü **PGN** und betrifft die Farbe, die du gerade siehst. **Als PGN exportieren**
 speichert eine Datei, die auch andere Schachprogramme öffnen.
 
-**Aus PGN importieren…** ersetzt das Repertoire dieser Farbe samt Kommentaren und lässt sich nicht rückgängig
+**Aus PGN importieren …** ersetzt das Repertoire dieser Farbe samt Kommentaren und lässt sich nicht rückgängig
 machen. Exportier vorher das alte, der Dialog bietet es dir an. Die Datei darf mehrere Partien enthalten;
 sie werden zu einem Baum zusammengeführt, müssen aber alle in der normalen Grundstellung beginnen.

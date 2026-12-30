@@ -222,26 +222,27 @@ describe('NotesPage', () => {
     expect(loose.querySelectorAll('a')).toHaveLength(0)
   })
 
-  it('opens in the stream, switches to the sheet, and remembers the sheet', async () => {
+  it('opens in full, switches to the grid, and remembers it under its old name', async () => {
     const user = userEvent.setup()
     draw()
     await screen.findByText('The bishop has nothing to do on b5 here.')
 
-    // The stream is the default and draws no placeholder: a note with no position simply
-    // has no board beside it.
-    expect(screen.getByRole('radio', { name: 'Stream' })).toHaveAttribute('aria-checked', 'true')
+    // Full is the default and draws no placeholder: a note with no position simply has no
+    // board beside it.
+    expect(screen.getByRole('radio', { name: 'Full' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.queryByText('no position')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('radio', { name: 'Sheet' }))
+    await user.click(screen.getByRole('radio', { name: 'Grid' }))
 
     // Same notes, same rules, different shape — and the boardless note says what it is
     // rather than leaving a hole in the grid.
     expect(screen.getByText('The bishop has nothing to do on b5 here.')).toBeInTheDocument()
     expect(screen.getByText('August 2026')).toBeInTheDocument()
     expect(screen.getByText('no position')).toBeInTheDocument()
+    // The stored value is the one browsers already hold, so nobody loses their view.
     expect(window.localStorage.getItem(NOTE_VIEW_KEY)).toBe('sheet')
 
-    await user.click(screen.getByRole('radio', { name: 'Stream' }))
+    await user.click(screen.getByRole('radio', { name: 'Full' }))
     expect(screen.queryByText('no position')).not.toBeInTheDocument()
   })
 
@@ -445,7 +446,7 @@ describe('NotesPage', () => {
     draw()
     const stand = '?? Blunder · 1 arrow, 1 circle'
 
-    for (const view of ['Stream', 'Sheet']) {
+    for (const view of ['Full', 'Grid']) {
       await user.click(screen.getByRole('radio', { name: view }))
       expect(await screen.findByText(stand)).toBeInTheDocument()
       expect(screen.getByRole('img', { name: 'Blunder' })).toHaveTextContent('??')

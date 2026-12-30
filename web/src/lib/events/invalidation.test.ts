@@ -85,7 +85,7 @@ describe('invalidationsFor — analysis lifecycle', () => {
       expect(has(keys, queryKeys.games())).toBe(true)
       expect(has(keys, queryKeys.stats())).toBe(true)
       expect(has(keys, queryKeys.explorer())).toBe(true)
-      // The Collections cards' blunders per game is read from analysis; the plain list's
+      // The Collections cards' blunders per 100 moves are read from analysis; the plain list's
       // counts, which every chip reads, are not.
       expect(has(keys, queryKeys.collectionOverview())).toBe(true)
       expect(has(keys, queryKeys.collectionList())).toBe(false)
@@ -345,6 +345,14 @@ describe('invalidationsFor — lichess connection', () => {
   it('refreshes only the status when the live import reports its state', () => {
     const keys = invalidationsFor({ event: 'lichess.connection', stream: 'live' })
     expect(names(keys)).toEqual(names([queryKeys.lichess()]))
+  })
+
+  it.each([true, false])('refreshes the tick in every window on sync: %s, not the books', (sync) => {
+    // The status line reads the tick first, so a second Import page left with the old one
+    // would call the live import off while games arrive.
+    expect(names(invalidationsFor({ event: 'lichess.connection', sync }))).toEqual(
+      names([queryKeys.lichess(), queryKeys.syncSchedule()]),
+    )
   })
 })
 

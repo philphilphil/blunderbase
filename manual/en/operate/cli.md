@@ -3,11 +3,13 @@
 Two commands are installed: `blunderbase`, the application, and `blunderbase-runner`, the
 [remote runner](runners.md).
 
-In Docker, prefix anything below with `docker exec -it blunderbase`, or run it as a one-off:
+In Docker, prefix anything below with `docker exec -it blunderbase`:
 
 ```bash
 docker exec -it blunderbase blunderbase engines list
 ```
+
+Only `db restore` needs Blunderbase stopped, so it [runs in a container of its own](backup.md#with-docker).
 
 Both read the same [configuration](configuration.md) as the server, so
 `BLUNDERBASE_DB_PATH` decides which library a command touches.
@@ -93,7 +95,7 @@ $ blunderbase runners revoke gpu-box
 
 | Flag | Default | What it does |
 |---|---|---|
-| `--slots N` | `1` | Engine jobs at once |
+| `--slots N` | `1` | Engine jobs and analysis boards at once; can be changed in the app later |
 | `--server` | `BLUNDERBASE_PUBLIC_URL` | How the runner reaches this server |
 
 ## engines
@@ -136,7 +138,7 @@ $ blunderbase analyze --fen "rn1qkb1r/..." --engine sf-local --seconds 30
 
 Without `--game-id` or `--fen` this is the backfill: the import pass over every game that
 has none, at the budget and line count set under **Settings › Analysis**, in the
-queue's own order. With either, it is a run you ask for, as **Analyse…** on a game queues
+queue's own order. With either, it is a run you ask for, as **Analyse game…** queues
 it: ahead of every import pass still waiting, on the engine, lines and limit the flags
 name. The flags from `--engine` to `--seconds` belong to that case only: given without
 `--game-id` or `--fen`, the command refuses them rather than queue a backfill that ignores
@@ -180,9 +182,9 @@ $ blunderbase db restore /safe/place/blunderbase-2026-09-01.db --force
 
 | Command | What it does |
 |---|---|
-| `blunderbase db upgrade` | Apply pending migrations. Safe when restoring an older release, and a no-op at the current revision |
+| `blunderbase db upgrade` | Apply pending migrations. A no-op at the current revision |
 | `blunderbase db backup <output>` | Write an integrity-checked copy of the complete database. `--force` replaces an existing output file |
-| `blunderbase db restore <input>` | Replace the database with an integrity-checked backup. `--force` is required to replace an existing database |
+| `blunderbase db restore <input>` | Replace the database with a backup, checked and upgraded first. `-` reads it from standard input. `--force` is required to replace an existing database, which is kept as `blunderbase-before-restore.db` |
 | `blunderbase db rebuild-cards` | Recompute the stored card of every analysed game |
 | `blunderbase db rebuild-stats` | Recompute the stored stat summary of every analysed game |
 | `blunderbase db rebuild-book` | Recompute the explorer's precomputed opening book over every position |

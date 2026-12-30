@@ -1,6 +1,6 @@
 /**
- * **Settings → Correspondence**: the numbers a new game, a new search and a new task start
- * from.
+ * **Settings → Correspondence**: the numbers a new game, a new search and a new quick look
+ * (`correspondence_task_*`) start from.
  *
  * It is a small page on purpose, and only there while the mode is. Correspondence mode is
  * off by default — most owners never play it and should never see the rail entry — and the
@@ -15,7 +15,7 @@
  * Nothing here needs a restart.
  *
  * **There is no engine setting here.** Every enabled UCI engine is offered wherever an
- * engine is chosen — the search dialog, Queue task, Expand, Refresh — with the analysis role's
+ * engine is chosen — the search dialog, Quick look, Expand, Refresh — with the analysis role's
  * preselected; a search greys out the engines it cannot run on and says why. A list kept
  * here was a second place for the same choice, and one that hid engines from the dialogs.
  *
@@ -46,7 +46,6 @@ type NumberKey =
   | 'correspondence_multipv'
   | 'correspondence_task_nodes'
   | 'correspondence_task_multipv'
-  | 'correspondence_stale_depth'
 
 export function CorrespondenceSettingsPage() {
   const { t } = useLingui()
@@ -105,26 +104,18 @@ export function CorrespondenceSettingsPage() {
   const taskFields: SettingSpec<NumberKey>[] = [
     {
       key: 'correspondence_task_nodes',
-      label: t`Nodes per task`,
+      label: t`Nodes per quick look`,
       min: 1,
       step: 1_000_000,
       unset: t`Default 40,000,000`,
     },
     {
       key: 'correspondence_task_multipv',
-      label: t`Lines per task`,
+      label: t`Lines per quick look`,
       min: 1,
       max: 5,
       step: 1,
       unset: t`Default 3`,
-    },
-    {
-      key: 'correspondence_stale_depth',
-      label: t`Stale below depth`,
-      min: 1,
-      max: 100,
-      step: 1,
-      unset: t`Default 30`,
     },
   ]
   const keys = [
@@ -142,7 +133,6 @@ export function CorrespondenceSettingsPage() {
       correspondence_multipv: parse(text('correspondence_multipv')),
       correspondence_task_nodes: parse(text('correspondence_task_nodes')),
       correspondence_task_multipv: parse(text('correspondence_task_multipv')),
-      correspondence_stale_depth: parse(text('correspondence_stale_depth')),
     })
   }
 
@@ -209,15 +199,13 @@ export function CorrespondenceSettingsPage() {
         <Card>
           <CardHeader className="flex-col items-stretch gap-1">
             <CardTitle>
-              <Trans>Tasks</Trans>
+              <Trans>Quick looks</Trans>
             </CardTitle>
             <CardDescription>
               <Trans>
-                A task is one bounded look at one position, through the ordinary analysis
-                queue — it holds a slot for a minute or two where a search keeps its own, and
-                an expansion is a dozen of them at once. Unlike a search, it can run on a
-                remote runner; which engine is
-                chosen when the task is queued, with the analysis role&rsquo;s suggested.
+                A quick look searches one position up to a fixed limit, through the ordinary
+                analysis queue. Expand… queues one for every move it adds. You choose the engine
+                each time, with the analysis role&rsquo;s suggested.
               </Trans>
             </CardDescription>
           </CardHeader>
@@ -233,10 +221,9 @@ export function CorrespondenceSettingsPage() {
               ))}
               <p className="max-w-xs pt-6 text-meta leading-[1.6] text-dim-2">
                 <Trans>
-                  Forty million nodes is a minute or two of a modern engine. The line count
-                  is also how wide an expansion can be, since the branches are made from
-                  those lines. Below the stale depth a stored verdict is marked on the tree
-                  as one to ask again.
+                  Forty million nodes is a minute or two for Stockfish and far longer for
+                  Leela. The line count is also how many moves per position Expand… adds, unless
+                  you type another number there.
                 </Trans>
               </p>
             </div>

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import { ApiError } from '@/lib/api/client'
 import type {
   CorrespondenceEval,
   CorrespondenceSearch,
+  CorrespondenceStatus,
   CorrespondenceTreeNode,
 } from '@/lib/api/types'
 
@@ -10,10 +12,14 @@ import {
   countPruned,
   countTasks,
   enginePanes,
+  formatMemory,
   formatSpan,
+  heldMegabytes,
   isTask,
+  pausedWords,
   prunableNodes,
   readHistory,
+  searchRefusal,
   sparkline,
   taskCounts,
   taskProgress,
@@ -61,6 +67,23 @@ function search(patch: Partial<CorrespondenceSearch> = {}): CorrespondenceSearch
 function stored(patch: Partial<CorrespondenceEval> = {}): CorrespondenceEval {
   return { engine_id: 1, engine_name: 'Stockfish 17', cp: 20, depth: 40, ...patch }
 }
+
+describe('searchRefusal', () => {
+  it('says which commands make room where the engine is on the position already', () => {
+    const busy = new ApiError(409, {
+      error: 'correspondence_search_busy',
+      detail: "'Stockfish' is already on that position (queued); end or cancel that first",
+    })
+    expect(searchRefusal(busy)).toBe(
+      'This engine is already on this position. End its search or cancel its quick look first.',
+    )
+  })
+
+  it('passes any other refusal on, and is null without one', () => {
+    expect(searchRefusal(new Error('no engine'))).toBe('no engine')
+    expect(searchRefusal(null)).toBeNull()
+  })
+})
 
 describe('enginePanes', () => {
   it('folds a search and that engine’s stored row into one pane', () => {
@@ -187,6 +210,40 @@ describe('the eval history', () => {
   })
 })
 
+describe('what a paused search keeps', () => {
+  const status = {
+    slots: 1,
+    in_use: 0,
+    queued: 0,
+    paused: 1,
+    parked: [{ search_id: 1, node_id: 1, engine_id: 1, engine_name: 'A', hash_mb: 2048 }],
+    hosts: [],
+    engines: [{ engine_id: 1, name: 'A', hash_mb: 512, default: true, search_trouble: null }],
+  } as CorrespondenceStatus
+
+  it('reads the parked process first, then the search, then its engine', () => {
+    expect(heldMegabytes(search({ id: 1, engine_id: 1 }), status)).toBe(2048)
+    // Not parked yet: what Pause would keep.
+    expect(heldMegabytes(search({ id: 2, engine_id: 1, hash_mb: 1024 }), status)).toBe(1024)
+    expect(heldMegabytes(search({ id: 2, engine_id: 1 }), status)).toBe(512)
+    expect(heldMegabytes(search({ id: 2, engine_id: 9 }), status)).toBeNull()
+    expect(heldMegabytes(search({ id: 2, engine_id: 1 }), undefined)).toBeNull()
+  })
+
+  it('names the memory only while there is a process holding it', () => {
+    const warm = search({ status: 'paused', warm: true })
+    expect(pausedWords(warm, 1024)).toBe('paused · keeps 1 GB')
+    expect(pausedWords(warm, null)).toBe('paused · still in memory')
+    // After a restart the process is gone, whatever the search was given.
+    expect(pausedWords(search({ status: 'paused', warm: false }), 1024)).toBe('paused')
+  })
+
+  it('prints memory in the unit it is readable in', () => {
+    expect(formatMemory(512)).toBe('512 MB')
+    expect(formatMemory(1536)).toBe('1.5 GB')
+  })
+})
+
 describe('formatSpan', () => {
   it('says a three-day search in days, not in minutes', () => {
     expect(formatSpan(48)).toBe('48s')
@@ -251,7 +308,7 @@ describe('tasks', () => {
             kind: 'task',
             status: 'stopped',
             engine_id: 1,
-            error: 'the analysis queue was cleared before this task ran',
+            error: 'the analysis queue was cleared before this quick look ran',
           }),
         ],
       }),

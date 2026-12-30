@@ -46,7 +46,7 @@ Your library is in this file. If the app does not start, look into `desktop.log`
 | macOS | `~/Library/Application Support/app.blunderbase.desktop/blunderbase.db` |
 | Windows | `%APPDATA%\app.blunderbase.desktop\blunderbase.db` |
 
-An AI assistant can connect [only from the same computer](../guide/coach.md#in-the-desktop-app), while
+An AI assistant can connect [only from the same computer](../guide/assistant.md#in-the-desktop-app), while
 the app is open.
 
 ### Updates
@@ -83,7 +83,7 @@ then travel unencrypted, so **never do this for an address the internet can reac
 
 After five wrong passwords, sign-in from that address pauses for five seconds, then longer each time, up
 to five minutes. Behind a proxy, set [`FORWARDED_ALLOW_IPS`](deploy.md#settings-worth-knowing), or all
-visitors share that limit.
+visitors share that limit; the server's log says what to set.
 
 ## Changing the password
 
@@ -96,7 +96,7 @@ With a key you create under **Settings › AI / MCP**, one for each client. Your
 there. **A key is shown only once**; Blunderbase stores just a hash of it. Revoking one affects only that
 client, and switching the AI assistant off blocks them all.
 
-[Your AI assistant](../guide/coach.md) shows how to connect a client.
+[Your AI assistant](../guide/assistant.md) shows how to connect a client.
 
 ## Upgrading
 

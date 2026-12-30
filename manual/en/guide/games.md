@@ -11,12 +11,9 @@ All your games in one list. If it is still empty, start with [Library › Import
 3. [Search](#search-the-table).
 
 **Mine** shows your own games. **Others** shows the ones that are not yours, such as
-[model games](explorer.md#open-a-model-game); they count in no statistic. Two filters want to be typed in
-a certain way:
+[model games](explorer.md#open-a-model-game); they count in no statistic.
 
-- **Opening** takes an ECO code or the start of one: `B1` finds every Caro-Kann, B10 to B19.
-- **Time control** takes an exact clock in seconds, spelled the way the site does. Ten minutes without
-  increment is `600+0` on Lichess and `600` on Chess.com.
+**Opening** takes an ECO code or the start of one: `B1` finds every Caro-Kann, B10 to B19.
 
 Choosing a [collection](collections.md) switches the list to **All**, so you see every game in it.
 
@@ -56,14 +53,17 @@ Tick the games, and the commands appear below the table:
 
 1. **Add to** puts them in a [collection](collections.md#add-games-by-hand) or takes them out.
 2. **Queue analysis** gives them the [same analysis as an import](analysis.md#which-pass-does-a-game-get).
-   To go deeper, open a game and use [Analyse…](game.md#ask-for-a-deeper-look)
+   To go deeper, open a game and use [Analyse game…](game.md#ask-for-a-deeper-look)
 3. **Delete…** [removes them](#delete-games).
+
+In a narrow window the page buttons make room for these commands. They are back when you clear the
+selection with ×.
 
 ## Delete games
 
-A deleted game takes its analysis, its pinned lines and every note you wrote in it along, and there is
-no undo. The next sync does not bring it back, unless you allow it under
-[Library › Manage](library.md#manage).
+A deleted game takes its analysis, pinned lines, symbols and notes about the whole game along, and there is
+no undo. [Notes on its positions](notes.md#what-does-a-note-stick-to) stay. The next sync does not bring the
+game back, unless you [allow it](library.md#deleted-games).
 
 ## Share a filtered list
 

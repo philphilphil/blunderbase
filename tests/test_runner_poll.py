@@ -8,11 +8,14 @@ one dispatcher, not two.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterator
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx import Response
 
 from backend.api.app import create_app
 from backend.config import Settings
@@ -210,6 +213,74 @@ def test_a_poll_never_takes_more_than_the_room_it_reports(
 
     assert len(answer["dispatch"]) == 1
     assert api.app.state.gateway.state(_runner_id).busy == 1
+
+
+def test_a_poller_with_no_limit_of_its_own_takes_the_apps_number(
+    api: TestClient, settings: Settings
+) -> None:
+    """It names no number, so every answer has to: that is how it learns to make room."""
+    runner_id, token = register(settings, slots=2)
+    game_id = seed_game(api)
+    first = announce(api, token, slots=None)
+    assert first["slots"] == 2
+    for _ in range(4):
+        enqueue(api, game_id, first["engines"][0]["engine_id"])
+
+    held = announce(api, token, slots=None, engines=None)["dispatch"]
+    assert len(held) == 2
+
+    assert api.patch(f"/runners/{runner_id}", json={"slots": 3}).status_code == 200
+    active = [{key: run[key] for key in ("run_id", "attempt_token")} for run in held]
+    more = announce(api, token, slots=None, engines=None, active_runs=active)
+    assert (more["slots"], len(more["dispatch"])) == (3, 1)
+
+
+def test_a_poller_started_again_with_another_limit_is_held_to_the_new_one(
+    api: TestClient, settings: Settings
+) -> None:
+    """Raising `slots` in the yaml and restarting is what the app tells the owner to do, and
+    a restart quicker than the silence a poller is allowed must count as one."""
+    _runner_id, token = register(settings, slots=8)
+
+    assert announce(api, token, slots=2)["slots"] == 2
+    assert announce(api, token, slots=4)["slots"] == 4
+    assert announce(api, token, slots=None)["slots"] == 8
+
+
+@pytest.mark.parametrize("read", ["_register", "_report_slots"], ids=["first", "again"])
+def test_an_edit_made_while_a_runner_announces_itself_is_not_undone(
+    api: TestClient, settings: Settings, monkeypatch: pytest.MonkeyPatch, read: str
+) -> None:
+    """The announcement reads the row on a thread. An edit saved between that read and its
+    use has to win, or the runner keeps the old number until it connects again."""
+    runner_id, token = register(settings, slots=2)
+    if read == "_report_slots":
+        announce(api, token, slots=None)
+    gateway = api.app.state.gateway
+    real = getattr(gateway, read)
+    edits = ThreadPoolExecutor(max_workers=1)
+    edited: list[Future[Response]] = []
+
+    def slow(*args: object) -> object:
+        answer = real(*args)
+        edited.append(edits.submit(api.patch, f"/runners/{runner_id}", json={"slots": 5}))
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            with get_sessionmaker(settings)() as session:
+                if runners_service.require_runner(session, runner_id).slots == 5:
+                    break
+            time.sleep(0.02)
+        # The row has it. What is left of the edit is telling the link.
+        time.sleep(0.3)
+        return answer
+
+    monkeypatch.setattr(gateway, read, slow)
+    with edits:
+        announce(api, token, slots=None)
+        assert edited[0].result(timeout=10).json()["slots"] == 5
+
+    assert gateway.state(runner_id).slots == 5
+    assert announce(api, token, slots=None, engines=None)["slots"] == 5
 
 
 def test_a_heartbeat_keeps_a_run_alive_and_a_stolen_one_is_taken_back(

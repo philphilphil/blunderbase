@@ -27,7 +27,7 @@ import { RATINGS, SPEEDS, type Speed } from '../reference'
 import { FilterField } from './FilterField'
 
 /** A row of the filter form that runs under both of its columns (see the JSX). */
-const SPAN_ROW = '@min-[25.5rem]:col-span-2 @min-[25.5rem]:[contain:inline-size]'
+const SPAN_ROW = '@min-[28rem]:col-span-2 @min-[28rem]:[contain:inline-size]'
 
 export function ReferenceFilters({
   speeds,

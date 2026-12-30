@@ -10,8 +10,8 @@ Select a machine in the list to see how busy it is and which engines it has.
 - **This server or PC** is where Blunderbase runs. Here you set [how much runs at once](#how-much-at-once).
 - **This browser** installs, starts, stops and removes the
   [browser engine](engines.md#the-engine-in-your-browser).
-- For a **Remote runner** you change name and slots with **Rename or resize**, or [remove it](#revoking)
-  with **Revoke…**.
+- For a **Remote runner** you change its name and how much runs at once with **Edit**, or
+  [remove it](#revoking) with **Revoke…**.
 
 The desktop app shows only **This computer**; it has no remote runners and no browser engine.
 
@@ -41,7 +41,8 @@ connects to your server by itself, so that computer needs no open port. Put
 ![The form for a new remote runner](../assets/shots/engines-runner.webp){ width=583 }
 
 1. Any name.
-2. How many engine jobs the runner may do at once.
+2. How many engine jobs and analysis boards the runner may run at the same time, 1 to 64. You can change it
+   later in the app, without restarting the runner.
 
 Press **Remote runner** below the list of machines, or run this on the server:
 
@@ -49,12 +50,12 @@ Press **Remote runner** below the list of machines, or run this on the server:
 $ blunderbase runners create gpu-box --slots 8
 ```
 
-Either way you get a finished `runner.yaml` with the token in it. **The token is shown only once.** If you lose it, [revoke](#revoking) the runner and
-register a new one.
+Either way you get a finished `runner.yaml` with the token in it. **The token is shown only once.** If you
+lose it, [revoke](#revoking) the runner and register a new one.
 
-The address in the file comes from
-[`BLUNDERBASE_PUBLIC_URL`](deploy.md#settings-worth-knowing); on the command line, `--server` overrides
-it.
+The address in the file is the one in your browser, or
+[`BLUNDERBASE_PUBLIC_URL`](deploy.md#settings-worth-knowing) if that is set. The command line knows no
+browser and needs that setting or `--server`.
 
 ## 2. Write `runner.yaml` on the other machine
 
@@ -67,7 +68,7 @@ server: https://blunderbase.example.com
 token: bb_rnr_…
 name: gpu-box                    # only a label
 
-slots: 4                         # default 1; the lower of this and the server's number counts
+slots: 4                         # never more at once than this, whatever the app says; default no limit
 verify_tls: true                 # check the server's certificate
 log_level: info                  # debug, info, warning or error
 poll_seconds: 5.0                # how often to ask for work when polling
@@ -86,18 +87,18 @@ engines:
       Threads: 8
       Hash: 4096
     streams: true                # may run live; a Maia never does
-    instances: 2                 # most processes at once; default one per slot
+    instances: 2                 # most processes at once; default one for every job
 
   - name: maia3
     path: /engines/maia3/bin/maia3-5m
     kind: maia
-    instances: 1                 # one process on the graphics card, shared by all slots
+    instances: 1                 # one process on the graphics card, shared by all jobs
 ```
 
-Set `instances: 1` for an engine that uses a graphics card, or every slot starts its own copy. A key the
+Set `instances: 1` for an engine that uses a graphics card, or every job starts its own copy. A key the
 runner does not know stops it with an error that names the key.
 
-Server, token, name and slots can also come from
+Server, token, name and `slots` can also come from
 [environment variables](configuration.md#read-by-the-runner-process), which override the file.
 
 ## 3. Start it
@@ -108,7 +109,7 @@ $ blunderbase-runner --config runner.yaml
 ```
 
 `--check` starts every engine once, connects and prints which ones the server accepted. Do not run it
-regularly: it takes over the connection of a running runner with the same token.
+regularly: a running runner with the same token loses its connection and stays away for a minute.
 
 Then give the new engines their [roles](engines.md#the-two-roles) in the app.
 
@@ -124,9 +125,6 @@ $ BLUNDERBASE_RUNNER_TOKEN=bb_rnr_… docker compose -f docker-compose.runner.ym
 
 Stockfish is included at `/usr/games/stockfish`. For Maia, uncomment the `./engines` volume; its files
 are then under `/opt/engines`.
-
-Docker may call the container "unhealthy". That check is meant for the server and says nothing about a
-runner; look at its log instead.
 
 ## Watching it work
 
@@ -144,7 +142,8 @@ token, `2` a runner whose version does not fit the server.
 | "engine … cannot be started" | Correct its `path` on that machine |
 | `unauthorized` or `4401` | The token is wrong; register a new runner |
 | `revoked` or `4403` | The runner was revoked; register a new one |
-| `4409` | A second runner uses the same token, or you ran `--check`. Stop the other one |
+| "… redirects to …" | Enter the address it names as `server` in `runner.yaml` |
+| `4409` | You ran `--check`, or a second runner uses the same token. Register one for each machine |
 | `proto_mismatch` or `4426` | Update the runner to the server's version |
 | `rate_limited` or `4429` | Too many attempts with a wrong token. Correct it and wait a minute |
 | "falling back to polling" | It still works, but without live engines. If it stays that way, check that your [proxy](deploy.md) lets WebSockets through |

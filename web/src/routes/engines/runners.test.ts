@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { RunnerResponse } from '@/lib/api/types'
 
-import { canStream, slotLabel, slotShares, statusLabel } from './runners'
+import { canStream, slotShares, statusLabel } from './runners'
 
 function runner(over: Partial<RunnerResponse> = {}): RunnerResponse {
   return {
@@ -40,12 +40,6 @@ describe('statusLabel', () => {
       label: 'not connected',
       tone: 'away',
     })
-  })
-})
-
-describe('slotLabel', () => {
-  it('counts queue runs and analysis boards against the same cap', () => {
-    expect(slotLabel(runner({ busy: 2, streams: 1 }))).toBe('3/4 slots')
   })
 })
 

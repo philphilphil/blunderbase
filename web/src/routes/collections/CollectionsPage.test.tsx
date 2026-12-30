@@ -45,6 +45,7 @@ const LEAGUE = {
     points: 5.5,
     avg_opponent_rating: 1724,
     blunders_per_game: 0.625,
+    blunders_per_100_moves: 2.1277,
     first_played_at: '2026-08-06T19:00:00Z',
     last_played_at: '2026-09-24T19:00:00Z',
   },
@@ -67,6 +68,7 @@ const LOSSES = {
     points: 0,
     avg_opponent_rating: null,
     blunders_per_game: null,
+    blunders_per_100_moves: null,
     first_played_at: null,
     last_played_at: null,
   },
@@ -154,7 +156,7 @@ describe('CollectionsPage', () => {
     expect(league.getByText('Lichess 45+45 League, this season')).toBeInTheDocument()
     expect(league.getByText('5½ / 8')).toBeInTheDocument()
     expect(league.getByText('1724')).toBeInTheDocument()
-    expect(league.getByText('0.63')).toBeInTheDocument()
+    expect(league.getByText('2.1')).toBeInTheDocument()
     expect(league.getByText('45+45')).toBeInTheDocument()
     expect(league.getByText('rated')).toBeInTheDocument()
     expect(league.getByText(/adds new imports/)).toBeInTheDocument()
@@ -183,7 +185,7 @@ describe('CollectionsPage', () => {
 
     // The same four figures under the same names, so cards side by side line up.
     for (const each of [league, losses]) {
-      for (const name of ['Your score', 'Results', 'Avg opponent', 'Blunders / game']) {
+      for (const name of ['Your score', 'Results', 'Avg opponent', 'Blunders / 100 moves']) {
         expect(each.getByText(name)).toBeInTheDocument()
       }
     }
@@ -210,6 +212,10 @@ describe('CollectionsPage', () => {
     expect(row.getByText('5½ / 8')).toBeInTheDocument()
     expect(row.getByText('1724')).toBeInTheDocument()
     expect(row.getByText('Lichess 45+45 League, this season')).toBeInTheDocument()
+    // Under its own heading the rule is only its parts, and none is a dash.
+    expect(row.getByText('Lichess')).toBeInTheDocument()
+    expect(row.queryByText(/adds new imports/)).not.toBeInTheDocument()
+    expect(screen.queryByText('No rule · added by hand')).not.toBeInTheDocument()
     // The row is the link as the card is, and its actions are icons with names.
     expect(screen.getByRole('link', { name: '45-45 League' })).toHaveAttribute(
       'href',

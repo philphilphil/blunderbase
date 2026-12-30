@@ -13,7 +13,7 @@ Stockfish ist meist schon eingerichtet, Maia [installierst du selbst](../operate
 Jede importierte Partie analysiert die Engine mit der
 [Rolle Analyse](../operate/engines.md#the-two-roles), so tief, wie es unter
 [Einstellungen › Analyse](settings.md#how-much-work-does-a-pass-do) steht. Willst du mehr, öffne die
-Partie und drück [**Analysieren …**](game.md#ask-for-a-deeper-look).
+Partie und drück [**Partie analysieren …**](game.md#ask-for-a-deeper-look).
 
 Eine Analyse, die du angefordert hast, zählt mehr als die vom Import, egal welche neuer ist; von zwei
 angeforderten zählt die neuere. Ging sie nur über einen Teil der Züge, behalten die anderen ihre alte

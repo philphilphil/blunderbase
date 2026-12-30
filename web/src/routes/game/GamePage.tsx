@@ -74,16 +74,12 @@ import { EvalGraph, type GraphTab } from './components/EvalGraph'
 import { FlaggedMoments } from './components/FlaggedMoments'
 import { GameHeaderBar } from './components/GameHeaderBar'
 import { GameLoadError, GameViewSkeleton } from './components/GameStates'
-import { MaiaPanel, type EnginePaneTab } from './components/MaiaPanel'
+import { MaiaPanel } from './components/MaiaPanel'
 import { MobileGameView, type MobileTab } from './components/MobileGameView'
-import {
-  MoveList,
-  PGN_BUTTON_ID,
-  type BetterLine,
-  type MoveListVariation,
-} from './components/MoveList'
+import { MoveList, type BetterLine, type MoveListVariation } from './components/MoveList'
 import { COMPOSER_TEXT_ID, NoteComposer, type ComposerFocus } from './components/NoteComposer'
 import { NotesTrack, type NotesTrackTab } from './components/NotesTrack'
+import { PGN_BUTTON_ID } from './components/PgnButton'
 import { PracticeBar } from './components/PracticeBar'
 import { PracticeDialog } from './components/PracticeDialog'
 import { RemoveMovesDialog } from './components/RemoveMovesDialog'
@@ -234,12 +230,12 @@ const DEFAULT_RIGHT_REM = 36
  * board there is as tall as the window allows, so a second row would come off its height.
  * Narrower than that the board leaves room below it, and the row may break and keep its words.
  * In a line the row has Back to game as well and needs more, and with the engine hidden it has
- * Analyse…, whose own pane is gone then. The widths are the German row's, which is the longer.
+ * Analyse game…, whose own pane is gone then. The widths are the German row's, which is the longer.
  */
 const ICONS_ON_GAME = '@min-[30rem]/panel:@max-[41rem]/panel:sr-only'
 const ICONS_IN_LINE = '@min-[30rem]/panel:@max-[50rem]/panel:sr-only'
-const ICONS_ON_GAME_UNAIDED = '@min-[30rem]/panel:@max-[49rem]/panel:sr-only'
-const ICONS_IN_LINE_UNAIDED = '@min-[30rem]/panel:@max-[58rem]/panel:sr-only'
+const ICONS_ON_GAME_UNAIDED = '@min-[30rem]/panel:@max-[51rem]/panel:sr-only'
+const ICONS_IN_LINE_UNAIDED = '@min-[30rem]/panel:@max-[60rem]/panel:sr-only'
 
 /** How much of the better line stands under a mistake: two rows of the table, or three. */
 const BETTER_LINE_PLIES = 12
@@ -290,7 +286,7 @@ function writeMovesWidth(width: number | null): void {
 }
 
 /**
- * Design 1a "Studio": board with its eval bar, transport row (with the Analyse…
+ * Design 1a "Studio": board with its eval bar, transport row (with the Analyse game…
  * trigger) and a short eval curve on the left; the paired move table with everything said
  * about the position on the board stacked under it — the run's multi-PV lines, the live
  * search, Maia — on the right.
@@ -622,7 +618,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const retry = useRetry(placeForRetry)
   const { round, pending: tried, attempt: attemptMove, start: startRetry, stop: stopRetry } = retry
   const retrying = round !== null
-  /** The mistake on the board, and whether the reader is still looking for a better move. */
+  /** The mistake on the board, and whether the reader is still looking for a good move. */
   const mistake = round ? currentMistake(round) : null
   const asking = round !== null && round.at !== null && !isAnswered(round, round.at)
   /**
@@ -1887,7 +1883,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const finishedRuns = useMemo(() => detail?.runs ?? [], [detail])
   // Untouched by ⇧E, on both sides of the screen: which run has looked at this game, how
   // deep it went and when, is what the app has *done* rather than what it found. Hiding it
-  // would tell a reader their analysis had gone missing, and hiding the Analyse… button
+  // would tell a reader their analysis had gone missing, and hiding the Analyse game… button
   // with it would take away the run they are about to ask for to check themselves.
   // `bestRun` drops `maia_only` rows on its own, so a Maia fill never lights the button.
   const best = useMemo(() => bestRun(finishedRuns), [finishedRuns])
@@ -1951,77 +1947,19 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   }, [engineHidden, setStreamEnabled])
 
   /**
-   * Which claim the engine pane shows: the stored run's or the live search's (`MaiaPanel`).
-   *
-   * The search moves it and the reader moves it. Switching the search on lands on Live,
-   * because that is what was just asked for; switching it off lands back on Run, because
-   * the stored lines are what is left to read. Clicking Live starts the search as well
-   * (`showEnginePaneTab`): an idle Live pane had nothing to show but a Start button, so the
-   * click that asks for it was always followed by a second one. The reader may click Run
-   * to look at the stored lines while the search keeps going. Leaving the game line
-   * lands on Live as well while a search is running: the run never looked at where the
-   * board has gone, and the search is the only thing here with an opinion about it.
-   */
-  const [enginePaneTab, setEnginePaneTab] = useState<EnginePaneTab>('run')
-  // Every way of switching the search on or off goes through here — the strip's switch,
-  // the `e` key — so the tab moves in the same gesture rather than in an effect chasing it.
-  const setLiveSearch = useCallback(
-    (on: boolean) => {
-      setStreamEnabled(on)
-      setEnginePaneTab(on ? 'live' : 'run')
-    },
-    [setStreamEnabled],
-  )
-  // Run only shows the stored lines and leaves a running search alone; Live starts one, but
-  // not where the engine is hidden or nothing is on the board — there the idle pane says why.
-  const showEnginePaneTab = useCallback(
-    (tab: EnginePaneTab) => {
-      if (tab === 'live' && !stream.enabled && !engineHidden && boardPosition?.fen) {
-        setLiveSearch(true)
-      } else {
-        setEnginePaneTab(tab)
-      }
-    },
-    [boardPosition, engineHidden, setLiveSearch, stream.enabled],
-  )
-  /**
    * Show or hide the engine during a practice game — the strip's button, Hints and `H`.
    *
-   * Showing it switches the live search on and lands on Live. A practice game is played off
-   * every stored run, so the Run tab has nothing to say about the position on the board and
-   * "show the engine" would otherwise reveal an empty pane. Hiding it switches the search
-   * off again, since a running search is the answer practice is holding back.
+   * Showing it switches the live search on. A practice game is played off every stored run,
+   * so the stored lines have nothing to say about the position on the board and "show the
+   * engine" would otherwise reveal an empty pane. Hiding it switches the search off again,
+   * since a running search is the answer practice is holding back.
    */
   const revealPractice = useCallback(() => {
     if (!practiceGame) return
     const showing = !practiceGame.reveal
     toggleReveal()
-    setLiveSearch(showing && !!boardPosition?.fen && !engineHidden)
-  }, [boardPosition, engineHidden, practiceGame, setLiveSearch, toggleReveal])
-  // Leaving the game line is not a gesture of the search's, so it is caught here as the
-  // render sees `exploring` change, the way React adjusts one state to another — not in
-  // an effect, which would paint the Run tab once before moving off it.
-  const [wasExploring, setWasExploring] = useState(exploring)
-  if (exploring !== wasExploring) {
-    setWasExploring(exploring)
-    if (exploring && stream.enabled) setEnginePaneTab('live')
-  }
-  // The search stopping by a way that is not `setLiveSearch` — ⇧E, the session ending or
-  // failing — lands back on Run the same way: the Live tab it left is an empty box. Only the
-  // stop, so a Live tab the reader chose while no search could start keeps saying why.
-  const [wasStreaming, setWasStreaming] = useState(stream.enabled)
-  if (stream.enabled !== wasStreaming) {
-    setWasStreaming(stream.enabled)
-    if (!stream.enabled) setEnginePaneTab('run')
-  }
-  const search = useMemo(
-    () => ({
-      stream: { ...stream, setEnabled: setLiveSearch },
-      tab: enginePaneTab,
-      onTabChange: showEnginePaneTab,
-    }),
-    [enginePaneTab, setLiveSearch, showEnginePaneTab, stream],
-  )
+    setStreamEnabled(showing && !!boardPosition?.fen && !engineHidden)
+  }, [boardPosition, engineHidden, practiceGame, setStreamEnabled, toggleReveal])
   /**
    * What the last search said, or nothing at all while the engine is hidden. The session is
    * closed above, but a session that has been closed still remembers its final snapshot —
@@ -2301,11 +2239,11 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     if (!detail) return
     keepBranch()
     stopPractice()
-    setLiveSearch(false)
+    setStreamEnabled(false)
     setRoundHints(true)
     startRetry(retryMistakes(detail.moves), readRetryOnly())
     setMobileTab('retry')
-  }, [detail, keepBranch, setLiveSearch, startRetry, stopPractice])
+  }, [detail, keepBranch, setStreamEnabled, startRetry, stopPractice])
   const endRound = useCallback(() => {
     // `R` can end it with the pointer on a line, which then goes without ever being left.
     setPreview(null)
@@ -2369,10 +2307,10 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       setHoverMove(null)
       setPreview(null)
       setBranch({ base: analysis.base, moves: analysis.moves.slice(0, from), cursor: from })
-      setLiveSearch(false)
+      setStreamEnabled(false)
       startPractice(setup, analysis.base, from)
     },
-    [analysis, keepBranch, startPractice, setLiveSearch],
+    [analysis, keepBranch, startPractice, setStreamEnabled],
   )
 
   /**
@@ -2493,7 +2431,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // disabled under: with nothing on the board there is nothing to search.
       toggleEngine:
         boardPosition?.fen && !engineHidden && !concealed && !retrying
-          ? () => setLiveSearch(!stream.enabled)
+          ? () => setStreamEnabled(!stream.enabled)
           : undefined,
       // A note hangs off a game row, so a model game nobody has added has none to write.
       note: canNote ? writePositionNote : undefined,
@@ -2615,6 +2553,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       showHuman={shownHints && humanColumn}
       showEngine={shownHints}
       run={engineRun}
+      analysed={best !== null}
       // Off the game line the column is the run's own line seen from further along it
       // (`alongLine`), or nothing at all where the board has left every line it drew.
       engine={exploring ? (alongLine?.rows ?? []) : lines}
@@ -2633,9 +2572,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       previewLine={previewView.line}
       previewPly={previewView.ply}
       onPlayLine={playLine}
-      // The live search shares the engine pane behind a Run | Live switch; the tab is this
-      // page's state (`enginePaneTab`), the panel only reports a click on it.
-      search={search}
+      // The live search takes the engine pane over from the stored lines while it is on.
+      search={stream}
       analyse={
         readOnly
           ? undefined
@@ -3019,9 +2957,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // than a share of the row: the row above it is the one that should take the slack,
       // because a move table is a list and a curve is a shape — a taller curve is the same
       // handful of turning points drawn bigger.
-      // While annotating on a window under about 1000 pixels tall it gives up what it can to
-      // that table, which the note box has taken rows from; 9.5rem is what the two players'
-      // tallies need.
+      // A low window takes its height from the curve first, or the table is down to two rows:
+      // under about 800 pixels, and under about 1000 while annotating, when the note box has
+      // taken rows from the table too. 9.5rem is what the two players' tallies need.
       //
       // Phone: a compact box, since the rest of the Eval tab goes to `FlaggedMoments`,
       // which is the part of "the story of the game" a finger can actually hit. 10rem so
@@ -3034,7 +2972,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
               'col-span-2 border-t border-edge-strong',
               noteBox
                 ? 'h-[clamp(9.5rem,50dvh-14rem,11.5rem)] xl:h-[clamp(9.5rem,50dvh-14rem,12.75rem)]'
-                : 'h-[11.5rem] xl:h-[12.75rem]',
+                : 'h-[clamp(9.5rem,100dvh-29rem,11.5rem)] xl:h-[clamp(9.5rem,100dvh-29rem,12.75rem)]',
             )
       }
       // A drag along the curve walks the game. Only here: see `EvalGraph`'s own note.
@@ -3347,7 +3285,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     />
   ) : null
 
-  // Mounted only while open, for the same reason as Analyse…: every opening starts from the
+  // Mounted only while open, for the same reason as Analyse game…: every opening starts from the
   // dialog's own defaults, and the opponents are asked for fresh.
   const practiceDialog = practiceOpen ? (
     <PracticeDialog
@@ -3523,7 +3461,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           geometry, and it is why the column reads as a column rather than as three boxes:
 
             row 1  the engine band, spanning both tracks (Maia 25 % / Stockfish 75 %, two
-                   panes divided by a rule; the live search is a tab of the Stockfish pane)
+                   panes divided by a rule; the live search is a switch in the Stockfish pane)
             row 2  the move table | the notes track, the one boundary that draws a line
             row 3  while annotating, the note box, under the moves it is about: there it
                    takes its rows off the table's end, and nothing above it moves
@@ -3532,7 +3470,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           The moves are the only `1fr`: it is the row that should take the slack, because the move
           table is a list and the two panels around it are fixed things. The live search
           used to be a fourth row, a footer under the graph; it is in the engine band now,
-          behind a Run | Live switch, so one position has one list of lines on this screen.
+          behind its Live switch, so one position has one list of lines on this screen.
 
           The track widths are the design's, converted: 340/300/250 *design* pixels over 16
           to `rem`, which the 120 % root renders as 408/360/300 physical pixels. A literal

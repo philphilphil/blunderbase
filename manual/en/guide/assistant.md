@@ -18,7 +18,7 @@ your keys are kept.
 3. **Revoke…** locks that assistant out.
 
 Treat a key like a password: with it, anyone who can reach your Blunderbase can read your games and notes and
-[change some things](#what-can-the-coach-do).
+[change some things](#what-can-the-assistant-do).
 
 ## Connect a client
 
@@ -28,36 +28,26 @@ them before you press **Done** and your new key is already in them.
 An assistant that runs on the web, such as claude.ai or ChatGPT in the browser, can only connect to a server
 it can [reach over the internet](../operate/deploy.md).
 
+### The Claude app
+
+What the page offers depends on the address you have open.
+
+- **Download extension**, in the desktop app and on a home network: open the file, press **Install** in Claude
+  and paste your key. If nothing opens, drag the file onto the **Extensions** page in Claude's settings.
+- **An address to copy**, on a server with an [https address](../operate/deploy.md): add it in Claude as a
+  [custom connector](https://claude.ai/customize/connectors). As the sign-in method choose **API key**, sent
+  as **Authorization: Bearer**, and paste your key. This also works in Claude on the web and on your phone.
+
+With the extension, start Blunderbase before Claude. If its address changes, enter the new one in the
+extension's settings in Claude.
+
 ## In the desktop app
 
-Your assistant can only connect while Blunderbase is open, and only from the same computer. Claude Code and
-Codex work with the commands on the page; assistants on the web do not work. If the connection fails one day,
-check whether the address on the page has changed.
+Your assistant can only connect while Blunderbase is open, and only from the same computer. The Claude app,
+Claude Code and Codex work; assistants on the web do not. If the connection fails one day, check whether the
+address on the page has changed.
 
-The Claude desktop app needs a small helper, which requires [Node.js](https://nodejs.org/). In Claude, open
-**Settings → Developer → Edit Config** and add this, with the port from the **AI / MCP** page and your key:
-
-```json
-{
-  "mcpServers": {
-    "blunderbase-mcp": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "mcp-remote",
-        "http://127.0.0.1:<port>/mcp",
-        "--header",
-        "Authorization:${AUTH_HEADER}"
-      ],
-      "env": { "AUTH_HEADER": "Bearer <your bearer key>" }
-    }
-  }
-}
-```
-
-Then quit Claude and start it again.
-
-## What can the assistant do? { #what-can-the-coach-do }
+## What can the assistant do? { #what-can-the-assistant-do }
 
 Ask it about your games, openings, statistics and notes, for example:
 

@@ -16,6 +16,7 @@ import { useLingui } from '@lingui/react/macro'
 
 import { Checkbox } from '@/components/ui/checkbox'
 import { toggleFilter } from '@/lib/filters'
+import { formatCount } from '@/lib/i18n/number'
 import { FilterPopover } from '@/routes/games/components/FilterPopover'
 
 const DEFAULT_LABELS: Record<string, MessageDescriptor> = {
@@ -44,7 +45,7 @@ export function SpeedPicker<S extends string>({
   /** A figure per speed (the Dashboard's game counts), drawn at the right of its row. */
   counts?: Partial<Record<S, number>>
   /** Which edge the panel hangs from (`FilterPopover`). */
-  align?: 'start' | 'end'
+  align?: 'start' | 'end' | 'row'
 }) {
   const { t, i18n } = useLingui()
   const name = (speed: S): string => {
@@ -84,7 +85,7 @@ export function SpeedPicker<S extends string>({
                 />
                 {count !== undefined ? (
                   <span className="ml-auto font-mono text-label text-dim tabular">
-                    {count.toLocaleString()}
+                    {formatCount(count)}
                   </span>
                 ) : null}
               </div>

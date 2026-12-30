@@ -40,7 +40,7 @@ The curved arrow takes the last move back. What you analysed after it stays in t
 
 **Finish…** records the result, and the game is analysed and counted like any other. Its tree can no
 longer be changed; you find it on the game's page under
-[**⋯ › Correspondence tree**](game.md#the-correspondence-tree). Stop the game's searches yourself, or
+[**⋯ › Correspondence tree**](game.md#the-correspondence-tree). End the game's searches yourself, or
 they carry on.
 
 ## Work on a position
@@ -49,20 +49,18 @@ they carry on.
 
 ![The tree of a game, with three candidate moves and their evaluations](../assets/shots/correspondence-tree.webp)
 
-1. **Own** is what an engine says about the position itself.
-2. **Backed** is what the lines below it lead to if both sides play their best move in your tree. It
-   shows only when it differs: orange if the move turned out worse than it looked, green if better.
-3. **⟳** means the number is out of date: not deep enough, or from a version of the engine you no longer
-   have. **Refresh subtree…** has that branch looked at again, up to 50 positions at a time. What counts as
-   deep enough is set in [Settings › Correspondence](settings.md#correspondence).
-4. [**Expand…**](#tasks-and-expansion) has the engine add moves for you.
+1. **Eval** is what an engine says about the move, from White's side as everywhere.
+2. The number after **↳** is what the lines below lead to if both sides play their best move in your
+   tree. It shows when it differs: orange if the move turned out worse than it looked, green if better.
+   It stands alone where no engine has looked at the move itself.
+3. [**Expand…**](#quick-looks-and-expansion) has the engine add moves for you.
 
-Play a move on the board to add it to the tree, and walk through it with the arrow keys. Right-click a
-move for everything you can do with it. Evaluations are from White's side, as everywhere; **≠** means two
-engines are more than half a pawn apart.
+Play a move on the board to add it to the tree, and walk through it with the arrow keys. **⋯** on a move
+has everything you can do with it. **≠** means two engines are more than half a pawn apart; point at
+it to see what each one says. A yellow depth comes from an older version of the engine.
 
 **Mark** gives a move your own verdict, from `!` to `✕` for excluded. Marks also decide where the
-engines [spend their time](#tasks-and-expansion).
+engines [spend their time](#quick-looks-and-expansion).
 
 **Prune weak…** deletes the moves that are 1.5 pawns or more behind the best alternative, after asking.
 The download icon exports the whole tree as PGN, with your comments, marks and the evaluations.
@@ -79,8 +77,8 @@ Under the board:
 
 ## Put engines to work
 
-There are two ways: a **search** keeps one engine on one position for as long as you like, a **task**
-is a look of a minute or two, for many positions at once.
+There are two ways: a **search** keeps one engine on one position for as long as you like, a **quick
+look** ends by itself after a minute or two and is made for many positions at once.
 
 ### Search a position
 
@@ -96,43 +94,49 @@ A search takes up one of the places your computer has for engines, and imported 
 of them are taken. How many there are is set with
 [**Runs at once**](../operate/runners.md#how-much-at-once). You add engines under
 [Settings › Engines](../operate/engines.md#adding-an-engine); long searches do best with
-[an engine of their own](../operate/engines.md#an-engine-for-correspondence) or on
+[more Threads and Hash](../operate/engines.md#an-engine-for-correspondence) or on
 [another computer](../operate/runners.md#remote-runners).
 
-**Only the marked moves** makes the engine compare just the moves you pick in the dialog; the marks in
-the tree have nothing to do with it. This result is not saved: read it while the search is running.
+With **Only these moves** the engine compares just the moves you pick. This result is not saved: read it
+while the search is running.
 
-### Tasks and expansion
+### Quick looks and expansion
 
-**Queue task…** has an engine look at one position. **Expand…** adds the best moves as new branches and
-queues a task for each; with more **Stages** it goes on from those by itself, even with the browser
-closed. It adds up: three moves wide and three stages deep is up to 39 positions.
+**⋯ › Quick look…** on a move has an engine look at its position. **Expand…** adds the best moves as
+new branches and takes a quick look at each; with more **Levels** it goes on from those by itself, even
+with the browser closed. It adds up: three moves per position and three levels are 39 positions.
 
 Your marks steer an expansion:
 
 - `✕` excluded: skipped, with everything after it.
-- `?` bad: one stage at most.
-- `!` good and `!?` interesting: one stage more, and one move more.
+- `?` bad: one level at most.
+- `!` good and `!?` interesting: one level more, and one move more.
 
-Tasks wait in the same queue as your imported games but go first, the game with the nearest deadline
+**⋯ › Refresh subtree…** on a move has everything from there down that is not deep enough looked at again.
+You say how deep is enough and how long each position may take; it takes up to 50 positions at a time.
+
+Quick looks wait in the same queue as your imported games but go first, the game with the nearest deadline
 before the others. **Clear the queue** under [Analysis](analysis.md#what-is-left-to-analyse) removes
-them too. How deep a task looks is set in [Settings › Correspondence](settings.md#correspondence).
+them too. How deep they go is set in [Settings › Correspondence](settings.md#correspondence).
 
-### Pause, stop and what survives
+### Pause, end and what survives
 
 The results in the tree always stay. The difference is how quickly an engine gets going again:
 
-- **Pause** frees the place but keeps the engine in memory. **Resume** carries on within seconds.
-- **Stop** ends the search and frees the memory too. A new search starts from the beginning.
+- **Pause** frees the place but keeps the engine in memory; its panel says how much that takes.
+  **Resume** carries on within seconds.
+- **End search** is for good: a new search starts from the beginning. If the search was ever paused, the
+  engine leaves the memory at once, otherwise after ten minutes without work.
 - After a restart of Blunderbase, running searches start again by themselves, but have to work their
   way back to the old depth.
 
 ### Running now
 
-Every search and task in all your games, on the list page. Unlike in the tree, evaluations here are
-from the side to move.
+Every search and quick look in all your games, on the list page, each with the move that led to its
+position.
 
-### Pause all
+### Pause searches
 
-**Pause all** pauses every search in every game, and **Resume all** starts them again. Tasks carry on;
-to hold those, pause the analysis queue in the bar at the top.
+**Pause searches**, beside the places for engines above the list, pauses every search in every game, and
+**Resume searches** starts them again. Quick looks carry on; to hold those, pause the analysis queue in the
+bar at the top.

@@ -126,29 +126,30 @@ data: {"jsonrpc":"2.0","id":1,"result":{"serverInfo":{"name":"blunderbase",…
 | HTML | Der Proxy reicht `/mcp` nicht unter diesem Pfad weiter |
 | `401` | Der Schlüssel ist falsch oder widerrufen, oder der Proxy lässt den Header weg (Regel 1) |
 | `403` mit `assistant_disabled` | Der Assistent ist ausgeschaltet |
+| `421` | `BLUNDERBASE_PUBLIC_URL` fehlt; im Log des Servers steht, was du setzen musst |
 | Nichts, es hängt | Der Proxy puffert die Antwort (Regel 2) |
 | `502` oder `504` nach einer Minute | Der Read-Timeout des Proxys ist zu kurz |
 
-Wie du einen Assistenten verbindest, steht unter [Dein KI-Assistent](../guide/coach.md).
+Wie du einen Assistenten verbindest, steht unter [Dein KI-Assistent](../guide/assistant.md).
 
 ## Einstellungen, die hier zählen { #settings-worth-knowing }
 
 Alle Einstellungen stehen unter [Konfiguration](configuration.md). Hinter einem Proxy zählen drei.
 
 **`BLUNDERBASE_PUBLIC_URL`** ist die Adresse von außen, etwa `https://blunderbase.example.com`. Sie kommt
-in die `runner.yaml` für [Runner](runners.md) und in die
-[Linkvorschau](../guide/notes.md#share-a-note). Ohne Docker braucht auch `/mcp` sie, sonst antwortet es
-mit `421 Invalid Host header`.
+in die [Linkvorschau](../guide/notes.md#share-a-note), in die `runner.yaml` für [Runner](runners.md) und in
+die [Erweiterung für Claude](../guide/assistant.md). Ohne Docker braucht auch `/mcp` sie.
 
 **`FORWARDED_ALLOW_IPS`** ist die Adresse deines Proxys, so wie Blunderbase sie sieht. Fehlt sie, sieht
-jeder Besucher wie der Proxy aus, und ein Fremder, der Passwörter rät, sperrt dich mit aus. Die
-Voreinstellung `127.0.0.1` passt nur, wenn Blunderbase ohne Docker auf dem Rechner des Proxys läuft.
-**Nimm nie `*`:** Dann kann jeder seine Adresse fälschen und unbegrenzt raten. Gib eine einzelne Adresse
-an, nicht den ganzen Bereich eines Docker-Netzes: Wer über einen veröffentlichten Port kommt, kann so
-aussehen, als käme er von dort.
+jeder Besucher wie der Proxy aus, und ein Fremder, der Passwörter rät, sperrt dich mit aus. Melde dich
+über den Proxy an und schau ins Log des Servers (`docker logs blunderbase`): Fehlt die Einstellung, steht
+dort, was du setzen musst. **Nimm nie `*` oder den ganzen Bereich eines Docker-Netzes:** Dann kann ein
+Fremder seine Adresse fälschen und unbegrenzt raten.
 
-- **Proxy auf dem Host, Blunderbase in Docker:** Vertrau dem Gateway des Docker-Netzes, und gib dem Netz
-  einen festen Bereich, damit es gleich bleibt. Sicher ist das nur, wenn der Port auf `127.0.0.1` liegt.
+In Docker kann sich diese Adresse ändern, also gib dem Netz einen festen Bereich:
+
+- **Proxy auf dem Host, Blunderbase in Docker:** Vertrau dem Gateway des Netzes. Sicher ist das nur, wenn
+  der Port auf `127.0.0.1` liegt; sonst können auch Fremde von dieser Adresse kommen.
 
     ```yaml
     services:
@@ -184,7 +185,8 @@ aussehen, als käme er von dort.
           FORWARDED_ALLOW_IPS: 10.87.65.10
     ```
 
-Im Log des Servers steht zu jeder Anfrage die Adresse. Ist es die des Besuchers, stimmt die Einstellung.
+Starte Blunderbase neu und melde dich noch einmal an. Im Log steht zu jeder Anfrage die Adresse. Ist es
+deine und nicht die des Proxys, stimmt die Einstellung.
 
 **`BLUNDERBASE_CROSS_ORIGIN_ISOLATION`** ist von Haus aus an und schickt `Cross-Origin-Opener-Policy` und
 `Cross-Origin-Embedder-Policy` mit. Reich beide Header unverändert durch, sonst wird

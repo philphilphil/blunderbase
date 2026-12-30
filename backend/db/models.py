@@ -218,8 +218,12 @@ class Runner(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
-    # Concurrent engine jobs plus stream sessions. The owner's cap, not the runner's claim.
+    # Concurrent engine jobs plus stream sessions, as the owner set it in the app.
     slots: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    # The most the machine itself will take, as its last `hello` said; null for one that
+    # leaves the number to the app. `services.runners.effective_slots` is the lower of the
+    # two. A column like `connected`, because `blunderbase runners list` has no gateway.
+    reported_slots: Mapped[int | None] = mapped_column(Integer)
     version: Mapped[str | None] = mapped_column(String(32))
     connected: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # Whether this runner is a browser tab rather than a process on a machine, as it said
@@ -276,6 +280,7 @@ class ImportJob(Base):
     unfinished: Mapped[list[str] | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
     started_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    # Empty while the job runs, and for good on one a crash or a quit cut off.
     finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     games_seen: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     games_imported: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -296,10 +301,10 @@ class DeletedGame(Base):
     """A game the owner deleted, remembered so that an import cannot quietly bring it back.
 
     Deleting a game deletes the only record of it, and the importer's deduplication is a
-    lookup in `games` (`services.games.identify`) — so without this row the next sync
-    of that source stores it again as a brand-new game. That is not a corner case:
-    `adapters.chesscom` deliberately re-reads the archive month that is still being played
-    on every sync, so a game deleted today comes back on the next one.
+    lookup in `games` (`services.games.identify`) — so without this row the next import
+    that offers it stores it again as a brand-new game. A sync from the beginning offers
+    every game there is, a PGN export all of its own, and even an ordinary Lichess sync the
+    newest game it already had.
 
     Both identities the importer matches on are kept, because the same game arrives by more
     than one route: `source` + `source_id` is what a sync offers, and `dedup_hash` is what
@@ -308,10 +313,10 @@ class DeletedGame(Base):
     left to join to, and nobody can decide anything about a bare hash.
 
     Nothing here is a foreign key and nothing cascades: the row outlives its game on
-    purpose. Forgetting one (`services.games.forget_deletions`) is the undo, and the next
-    import stores the game again like any other new one. A full wipe writes none of these —
-    "reset the imported library" means start over, and a library's worth of tombstones
-    would make the re-import that follows it impossible.
+    purpose. Forgetting one (`services.games.forget_deletions`, "Allow again" on the page)
+    is the undo, and the next import that offers the game stores it like any other new one.
+    A reset of the synced games writes none of these: it is there to have a sync bring them
+    all back.
     """
 
     __tablename__ = "deleted_games"
@@ -365,6 +370,8 @@ class Game(Base):
         UniqueConstraint("source", "source_id", name="uq_games_source_source_id"),
         Index("ix_games_played_at", "played_at"),
         Index("ix_games_dedup_hash", "dedup_hash"),
+        # For the deletes of import jobs, which look here for games that still name the job.
+        Index("ix_games_import_job_id", "import_job_id"),
         Index("ix_games_stat_worst_win_loss", "stat_worst_win_loss"),
     )
 
@@ -612,9 +619,12 @@ class AnalysisRun(Base):
     """One engine pass over one game (or one standalone position). Re-analysis is a new run."""
 
     __tablename__ = "analysis_runs"
+    # AUTOINCREMENT, so an id is never handed out twice: a worker still searching for a game
+    # that was deleted must find no run to write its result to, not the next game's.
     __table_args__ = (
         Index("ix_analysis_runs_game_id", "game_id"),
         Index("ix_analysis_runs_correspondence_search_id", "correspondence_search_id"),
+        {"sqlite_autoincrement": True},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -858,8 +868,8 @@ class Collection(Base):
     `rule` is an optional library filter over *new* imports, a subset of the `/games` query
     vocabulary (`services.collections.RULE_KEYS`): every game an import stores that matches
     it joins the collection as it arrives. A rule never re-runs over old games on its own;
-    that is the explicit "apply to existing", so a game taken out by hand stays out. NULL is
-    no rule, and an empty rule is stored as NULL rather than as a filter that matches all.
+    that is the explicit "apply to existing". NULL is no rule, and an empty rule is stored as
+    NULL rather than as a filter that matches all.
 
     `color` is a key into the app's palette rather than a colour (`services.collections
     .COLORS`), so a theme change recolours every collection with it. `name` is unique
@@ -890,10 +900,16 @@ class Collection(Base):
     )
     rule: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
     # When `rule` took the form it has now: set with the collection and moved by every edit
-    # that really changes the rule. A game whose side is learned after it was imported is
-    # offered to the rules that stood when it arrived, and only those — a rule written
-    # since would be reaching back into the library, which is `apply_rule`'s job alone.
+    # that really changes the rule. A game whose side or opening is learned after it was
+    # imported is offered to the rules that stood when it arrived — a rule written since would
+    # be reaching back into the library, which is `apply_rule`'s job alone.
     rule_set_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
+    # Whether the owner has run the rule, in the form it has now, over the games already there
+    # (`apply_rule`). Then it covers those too: one that did not match only because its side or
+    # its opening was not known yet is offered to it like a game that arrived later.
+    rule_reaches_back: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
 
 
@@ -903,7 +919,8 @@ class GameCollection(Base):
     `added_by` is `manual` for a game the owner put there and `rule` for one the
     collection's rule took in as it was imported (or by an explicit "apply to existing").
     The two are kept apart because they answer different questions later — which games a
-    rule is responsible for — and because a rule never takes back what a hand put in.
+    rule is responsible for — and because a rule never takes back what a hand put in
+    (`services.collections.follow_opening`).
 
     Both keys cascade: deleting a game or a collection takes the membership with it, and
     `services.games.delete_games` deletes these rows first anyway, child-first, for a
@@ -921,6 +938,27 @@ class GameCollection(Base):
     )
     added_by: Mapped[str] = mapped_column(String(16), nullable=False)
     added_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
+
+
+class CollectionRemoval(Base):
+    """One game the owner took out of one collection by hand.
+
+    A rule is asked about the same game again when something it names becomes known late: the
+    owner's side, or the opening of a correspondence game as its moves are entered. Without
+    this row that second answer would bring back what a hand took out. It goes when the owner
+    puts the game back, by hand or by asking for the matching games again.
+
+    Deleted with its game or its collection the way `GameCollection` is.
+    """
+
+    __tablename__ = "collection_removals"
+
+    game_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("games.id", ondelete="CASCADE"), primary_key=True
+    )
+    collection_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("collections.id", ondelete="CASCADE"), primary_key=True
+    )
 
 
 class SavedFilter(Base):
@@ -1172,9 +1210,12 @@ class CorrespondenceSearch(Base):
     """
 
     __tablename__ = "correspondence_searches"
+    # AUTOINCREMENT, as on `analysis_runs`: an engine needs a moment to stop, and what it
+    # writes last must not end the search that was started after its own was deleted.
     __table_args__ = (
         Index("ix_correspondence_searches_node_id", "node_id"),
         Index("ix_correspondence_searches_status", "status"),
+        {"sqlite_autoincrement": True},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -1198,6 +1239,11 @@ class CorrespondenceSearch(Base):
     limit_depth: Mapped[int | None] = mapped_column(Integer)
     limit_nodes: Mapped[int | None] = mapped_column(Integer)
     limit_seconds: Mapped[int | None] = mapped_column(Integer)
+    # The `Threads` and `Hash` (MB) of this search alone, kept because a restart starts its
+    # process again and has to give it the same. NULL is the engine row's own value, read
+    # when the process starts; always NULL on a task and on a runner's engine.
+    threads: Mapped[int | None] = mapped_column(Integer)
+    hash_mb: Mapped[int | None] = mapped_column(Integer)
     # What an expansion still has left to do below this task, carried on the row because
     # nothing else survives the hours between queueing a task and absorbing its answer: how
     # many children to make of the lines it comes back with, and how many stages of that to

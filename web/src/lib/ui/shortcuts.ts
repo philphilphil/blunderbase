@@ -52,7 +52,7 @@ export function isTyping(target: EventTarget | null): boolean {
  * choosing the character.
  *
  * Here rather than in any one composer because five boxes take a note (the game page, the
- * notes page, the live board's moment, the explorer's position notes and the
+ * notes page, the Board's "Save as note…", the explorer's position notes and the
  * correspondence pane with its move comment), and a second spelling of "which Enter" is
  * how two of them end up disagreeing.
  */
@@ -368,7 +368,7 @@ export const BOARD_SHORTCUTS: BoardShortcut[] = [
     action: 'analyse',
     press: ['a', 'A'],
     keys: ['A'],
-    label: msg`Analyse this game…`,
+    label: msg`Analyse game…`,
   },
   // One key both ways: it opens the practice dialog, and while a practice game is on it
   // ends it, so the hand that started one has one thing to press to stop.
@@ -440,6 +440,7 @@ export const BOARD_PAGE_ACTIONS: ReadonlySet<BoardAction> = new Set<BoardAction>
   'toggle-engine',
   'play-best',
   'board-settings',
+  'copy-pgn',
 ])
 
 export const SHORTCUT_GROUPS: ShortcutGroup[] = [

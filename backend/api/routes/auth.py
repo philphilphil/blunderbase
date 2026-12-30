@@ -16,6 +16,7 @@ from backend.api.auth import (
     COOKIE_NAME,
     DESKTOP_TOKEN_HEADER,
     clear_session_cookie,
+    name_untrusted_proxy,
     password_source,
     set_session_cookie,
 )
@@ -149,6 +150,7 @@ def change_password(
 
 def _sign_in(session: SessionDep, request: Request, response: Response) -> None:
     set_session_cookie(response, request, auth_service.create_session(session))
+    name_untrusted_proxy(request)
 
 
 def _require_setup(session: SessionDep) -> None:

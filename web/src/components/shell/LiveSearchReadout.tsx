@@ -14,7 +14,7 @@ export const LONG_SEARCH_MS = 10_000
  * how long the engine has been on this position, and how many nodes it has seen.
  *
  * The page's own readout (depth, nodes, speed) is beside the lines, which on the game page
- * sit behind the engine pane's Live tab and on the live board along the bottom edge — fine
+ * sit in the game's engine pane and on the live board along the bottom edge — fine
  * for reading the lines, and nowhere near where a glance goes while waiting minutes for a
  * search to settle. Time is the figure that readout does not give, and the one that answers
  * "has it been long enough"; nodes is the other half of that answer, since a minute on a
@@ -29,8 +29,8 @@ export const LONG_SEARCH_MS = 10_000
  * for the next one: at depth 40 an `info` line can be half a minute away, and a clock that
  * stands that long reads as a search that has hung.
  *
- * The node count leaves below `lg` the way the queue's word does: the clock alone already
- * says a search is running and for how long.
+ * The node count leaves below `lg`: the clock alone already says a search is running and for
+ * how long, and the pages with a live board have few buttons of their own in the bar.
  */
 export function LiveSearchReadout({ className }: { className?: string }) {
   const reading = useLiveSearchReading()

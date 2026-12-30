@@ -133,7 +133,7 @@ def test_a_token_minted_through_the_api_drains_a_run_and_writes_its_rows(
     config = RunnerConfig.from_mapping(yaml.safe_load(body["config_yaml"]), source="<created>")
     assert config.token == token
     assert config.name == "gpu-box"
-    assert config.slots == 2
+    assert config.slots is None
 
     game_id = seed_game(api)
 

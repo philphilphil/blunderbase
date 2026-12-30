@@ -10,13 +10,14 @@
  * hears it once, on the control.
  *
  * The label is as tall as a `sm` control (h-7) and sits at the top, so it lines up with a
- * segment and with the first line of chips that wrap onto a second.
+ * segment and with the first line of chips that wrap onto a second. Only a pane too narrow
+ * for the two side by side (a 900px window with the rail open) puts the control under it.
  */
 import type { ReactNode } from 'react'
 
 export function FilterField({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start gap-2.5">
+    <div className="flex items-start gap-x-2.5 @max-[18rem]:flex-wrap">
       <span aria-hidden className="flex h-7 w-[4.25rem] flex-none items-center text-label text-dim">
         {label}
       </span>

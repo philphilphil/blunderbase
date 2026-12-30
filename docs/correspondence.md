@@ -90,7 +90,7 @@ correspondence functions, "ICCF" is the rulebook.
 | A shared tree of evaluated positions across projects | Aquarium's CAP tree | step 1: evals are keyed by **position**, so every game's tree reads them |
 | Tablebase verdicts, which ICCF accepts as claims at seven pieces | IDeA, CB, ICCF | step 5, an online probe on small-material nodes, and `SyzygyPath` as an engine option |
 | Repetition and fifty-move draws seen in the tree | IDeA, CB | step 1, on the node; the tree is path-based, so minimax has no cycles to fall into |
-| Stale evaluations marked, a subtree re-evaluated | IDeA | step 3, depth and engine-version age, "refresh subtree" queues tasks |
+| Stale evaluations marked, a subtree re-evaluated | IDeA | step 3, the depth coloured when an older engine version reached it, "refresh subtree" queues tasks below a depth |
 | Conditional moves ("if 20.Nf3 then 20…d5") | ICCF | step 5 |
 | Reflection time per move, the clock | CB, ICCF | a due date typed off the server's page, which sorts the list and the task queue; the ICCF server stays the authority on the clock and nothing here computes one |
 | Opening reference at each node | CB | step 1: the game page's book pane at the node's position, masters and repertoire |
@@ -130,17 +130,24 @@ correspondence functions, "ICCF" is the rulebook.
    and one number the owner can see beats two to add up. A search holding a slot means the
    queue waits, and the worker claims no run while the pool is full (`EnginePool.free`), so
    a waiting run reads as queued rather than running. *Tasks* (IDeA's bounded tasks) are
+   called **quick looks** (German *Kurzanalysen*) wherever a person reads about them:
+   *Aufgabe* is also the chess word for resigning, and "queue task" sounded like
+   administration. The code, the API and this file keep *task*. They are
    `AnalysisRun` rows with a `fen`, and go through the analysis queue and its runners like
-   any other run. Threads and Hash are the engine row's options as everywhere else; the
-   manual says to give correspondence its own engine rows (`Threads` high, `Hash` large)
-   and ideally a runner on a machine of its own.
+   any other run. A search may bring its own `Threads` and `Hash`, kept on its row and laid
+   over the engine row's when its process starts, so one engine entry serves the import pass
+   and a days-long search; the pool keeps them apart, because the options are part of its key.
+   A runner's engine takes neither: `stream_open` carries no options, and its `runner.yaml`
+   decides.
 5. **Several engines at once is the normal case.** A search is one engine on one node in
    one process; Stockfish on the CPU and Leela on the GPU on the same node are two searches
    in two slots, with two live panes. Nothing in the driver is Stockfish-specific — `lc0`
    already drives the analysis board, and the driver already handles its `bestmove a1a1`.
    The one difference is that Leela's `depth` means little and its node count means a lot,
    so the eval history keys on both and the pane shows nodes next to depth.
-6. **Pause keeps the process warm and gives the slot back; stop quits the process.** A
+6. **Pause keeps the process warm and gives the slot back; stop lets it go.** A search that
+   was paused owns its process, which is quit at the stop; any other hands it back to the
+   pool, which quits it after ten idle minutes. On the screen stop is **End search**. A
    paused search costs RAM and no CPU. The page shows what is parked and what it costs; the
    owner decides when that is too much. A restart makes every paused search cold, and the
    row says so.
@@ -219,7 +226,8 @@ row, and the row outlives any node.
 
 A checkpoint only ever moves a row forward: a shallower result never overwrites a deeper
 one, so a thirty-second task landing on a position a three-day search already settled
-changes nothing.
+changes nothing — the engine version on the row included, which names the build that
+reached the depth beside it.
 
 **`correspondence_searches`** — the work.
 
@@ -228,7 +236,8 @@ changes nothing.
 | `node_id`, `engine_id`, `multipv` | |
 | `kind` | `search` (infinite, own pool) or `task` (bounded, the analysis queue) |
 | `run_id` | for a task: the `AnalysisRun` that carries it |
-| `limit_depth`, `limit_nodes`, `limit_seconds` | all NULL is infinite; a task always has a node budget |
+| `limit_depth`, `limit_nodes`, `limit_seconds` | all NULL is infinite; a task always has one: a node budget, or the seconds a refresh was given |
+| `threads`, `hash_mb` | the `Threads` and `Hash` of this search alone; NULL is the engine row's own, as it always is for a task and on a runner |
 | `expand_width`, `expand_stages` | what an expansion still owes below this task: how many children to make of the lines it comes back with, and how many stages to go on for. NULL on a task queued on its own and on every `search`; copied onto each child's task one stage lower, so an expansion unwinds with no state but these two |
 | `root_moves` | restrict the search to these moves (UCI `searchmoves`); NULL is all |
 | `status` | `queued`, `running`, `paused`, `done`, `stopped`, `failed` |
@@ -285,8 +294,16 @@ calls `correspondence.absorb_run` when the run names a search: the eval row is w
 the run's one `MoveEval`, the search is `done`, and if the task was queued by an expansion
 with stages left, the top alternatives become children and get tasks of their own. Failure
 and retry are the run's, as for every run. `expand_node(stages=2, width=3)` is therefore
-one call that ends with up to twelve evaluated positions an hour later, on whatever hosts
-the queue has.
+one call that ends with twelve evaluated positions an hour later, on whatever hosts
+the queue has. The width holds at every stage: a task of an expansion keeps at least as many
+lines as the next stage needs, whatever the setting says, and a position whose stored verdict
+has fewer lines than that is looked at again before its children are made.
+
+`refresh_subtree(below_depth=30, seconds=…)` is a task on every position under a node that
+has not reached the depth, the ones nobody has judged included. The depth is asked there and
+is not a setting, because it only means something next to how long the engine may take. An
+older engine version alone does not queue anything: a new look that ends shallower than the
+stored one would be thrown away.
 
 The read model computes two numbers per node and stores neither:
 
@@ -299,7 +316,8 @@ The read model computes two numbers per node and stores neither:
   its sign on alternate rows; the mover's frame survives only in the colour of the backed
   number, which says whether the mover's move was refuted below.
 
-Both go out, because the gap between them is the point.
+Both go out, because the gap between them is the point. The tree prints them in one **Eval**
+column, `+0.24 ↳ +0.09`, and only where they differ.
 
 Searches: `start_search`, `pause_search`, `resume_search`, `stop_search`, `pause_all`,
 `resume_all`, `checkpoint` (what the worker calls with a snapshot), `recover_at_boot`.
@@ -328,7 +346,8 @@ back and keeps the adapter in a parked dictionary keyed by search id — outside
 its idle reaper never quits it. **Resume** takes a slot without a process
 (`EnginePool.reserve`), lifts the adapter out and goes again; the process's hash makes the
 first snapshots land where the last ones stopped.
-**Stop** quits a parked process or lets a running one drop back into the pool warm — the
+**Stop** quits a parked process, or one that was resumed from a park, and lets any other drop
+back into the pool warm, where the reaper takes it after `IDLE_SECONDS` (ten minutes) — the
 next search of the same engine on a sibling position starts with a table full of relevant
 entries, which is a real win the pool gives for free.
 
@@ -377,11 +396,12 @@ host each search is on.
 | `POST /correspondence/games/{id}/moves` · `DELETE …/moves/last` | play, undo |
 | `POST /correspondence/games/{id}/finish` | result, termination |
 | `POST /correspondence/nodes` · `PATCH /{id}` · `DELETE /{id}` · `POST /{id}/expand` | the tree; expand takes `width`, `stages`, `tasks` |
-| `POST /correspondence/nodes/{id}/refresh` | a task on every stale position below this one; takes `engine_id`, refused with a 409 naming the number when there are more than one refresh may queue |
+| `POST /correspondence/nodes/{id}/refresh` | a task on every position from this one down that has not reached `below_depth`; takes `engine_id`, `below_depth` (30) and `seconds` per task (else the node budget), refused with a 409 naming the number when there are more than one refresh may queue |
 | `POST /correspondence/searches` · `POST /{id}/pause\|resume\|stop` · `GET` | the work, searches and tasks alike; `kind: "task"` on the POST queues a bounded run instead of an infinite search |
 | `POST /correspondence/searches/{id}/cancel` | take a queued task back out of the queue: the run goes, the row says `stopped`. A task already claimed is a 409, and a search has no cancel — **Stop** is what ends one |
 | `POST /correspondence/searches/pause-all` · `resume-all` | the laptop is closing |
 | `GET /correspondence/status` | slots, parked processes, per host |
+| `GET /correspondence/engines/{id}/search-options` | the `Threads` and `Hash` a search on this engine may be given: the engine's own, the last search's, the declared bounds, and this machine's cores |
 
 Events, in the `area.verb` style:
 
@@ -418,13 +438,12 @@ has to be in both or the next save of any settings form wipes it:
 | `correspondence_enabled` | the rail entry and the routes |
 | `correspondence_multipv` | default lines for a search (default 3) |
 | `correspondence_task_nodes` | one task's node budget (default 40,000,000) |
-| `correspondence_task_multipv` | lines a task keeps, and therefore how wide an expansion can be (default 3) |
-| `correspondence_stale_depth` | below what depth a stored verdict is stale, whatever engine wrote it (default 30) |
+| `correspondence_task_multipv` | lines a task keeps, and the width of an expansion that names none (default 3) |
 
 There is no engine setting. `GET /correspondence/status` lists every enabled UCI engine,
 this host's and the runners', with the analysis role's flagged `default` and a
 `search_trouble` sentence on the ones a search cannot run on; every picker — **Search
-with…**, **Queue task…**, **Expand…**, **Refresh subtree…** — draws that one list, greying
+with…**, **Quick look…**, **Expand…**, **Refresh subtree…** — draws that one list, greying
 by mode. Two settings that narrowed it (a search list, a task engine) shipped in 1.2.0 and
 were removed the same day: they were a second place for a choice the dialog makes, and hid
 engines from it.
@@ -433,9 +452,9 @@ engines from it.
 sorted by due date, **Waiting for the opponent**, **Finished** (the last few, each a link
 to its game page). A row carries the opponent, the owner's colour, the event, the move
 number and last move, days left (red under two), the root evaluation, and an engine chip
-per running search with its depth. Titlebar actions: **New game**, **Import PGN**,
-**Pause all** / **Resume all**. A capacity strip under the heading: slots in use, parked
-engines, hosts. Manual: `guide/correspondence`.
+per running search with its depth. Titlebar actions: **New game**, **Import PGN**. A
+capacity strip under the heading: slots in use, paused engines and their memory, hosts, and
+**Pause searches** / **Resume searches** at its right end. Manual: `guide/correspondence`.
 
 **New game** dialog: White and Black, which is you, event, ICCF link, time control as
 text, optional starting FEN, due date. **Import PGN**: a textarea for the PGN the ICCF page
@@ -455,7 +474,7 @@ the thing in the middle. Three columns on a wide screen:
 │  arrows)      │     16.d5  +0.20  d44 S/L ≠  │  3. h4 …           [Pause]   │
 │               │     16.Nb5 ● searching L     │──────────────────────────────│
 │───────────────│   15...Nf6 -0.05  d40 S      │ Leela 0.31     12.4M  +0.18  │
-│ notes         │ 15.Rad1 +0.10 (task queued)  │  1. Rad1 …                   │
+│ notes         │ 15.Rad1 +0.10 ◌              │  1. Rad1 …                   │
 │ this position │ 15.h4  …                     │  2. Nf5 …          [Pause]   │
 │ this game     │                              │                              │
 │ book          │                              │                              │
@@ -473,17 +492,18 @@ the thing in the middle. Three columns on a wide screen:
   which the tree shows one level down and the board shows as arrows, and its place went
   to the notes.
 - **Tree**, the middle column, the widest: the game's moves as the spine, variations
-  nested under them, each node with its move, own eval, backed eval when it differs (and
-  the arrow that says which way), a depth chip and an engine initial per verdict, a `≠`
-  when two engines disagree beyond a threshold, a spinner while a search runs, a queue
+  nested under them, each node with its move, its eval (`↳` and the lines' number behind it
+  when that differs), the depth, coloured when an older engine version reached it, a `≠`
+  that names the engines when two disagree beyond a threshold, a spinner while a search runs, a queue
   mark while a task waits, a note mark (`✎`) when the position has notes, greyed when it
   hangs off a position the game has left. Arrow keys walk it: left and right along the
-  line, up and down across siblings. A node's context menu is the whole verb set: search
-  with…, queue task, expand, promote, comment, delete.
+  line, up and down across siblings. A node's menu is the whole verb set: search with…, quick
+  look, expand, refresh, mark, comment, promote, delete. The `⋯` on the selected row and on the
+  one under the pointer opens it, and so do a right-click, a long press and the menu key.
 - **Engines**, the right column: one pane per engine that is searching or has a verdict on
   the selected node, stacked — the `InfiniteAnalysisPanel` shape each, live while its
   search runs, the stored lines and the eval history sparkline otherwise, its own
-  **Pause** / **Resume** / **Stop**. A **Search with…** button at the top of the column
+  **Pause** / **Resume** / **End search**. A **Search with…** button at the top of the column
   adds an engine to the node. The stack is what "Stockfish and Leela at the same time"
   looks like: both thinking, both visible, both hoverable.
 - **Notes**, under the board, three tabs: *this position* (notes pinned to the node's
@@ -538,7 +558,7 @@ worker against `tests/fake_uci.py`, panes beside their files).
    the engines chapter.
 3. **Tasks and expansion** *(shipped)*. The `AnalysisRun` link, `absorb_run`, `queue_task` with the
    nearest due date first, `expand` with stages and width steered by the marks, the queue
-   marks on the tree, stale verdicts and "refresh subtree"; tasks run on runners for free.
+   marks on the tree and "refresh subtree"; tasks run on runners for free.
 4. **Searches on runners** *(shipped)*. `stream_open` under the worker's own session
    prefix, no preemption, reconnect re-open, warm pause behind `features` in `hello`, the
    runners as hosts on the capacity strip.

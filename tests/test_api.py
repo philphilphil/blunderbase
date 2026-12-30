@@ -25,10 +25,8 @@ from backend.db.enums import (
     Classification,
     Color,
     EngineKind,
-    JobStatus,
     Platform,
     RunStatus,
-    Source,
 )
 from backend.db.migrate import head_revision, upgrade_to_head
 from backend.db.models import (
@@ -36,8 +34,6 @@ from backend.db.models import (
     AnalysisRun,
     Engine,
     Game,
-    GamePosition,
-    ImportJob,
     MoveEval,
     Note,
 )
@@ -47,7 +43,7 @@ from backend.services import app_settings, import_service
 from backend.services import backups as backups_service
 from backend.services import engines as engines_service
 from backend.services import live as live_service
-from tests.conftest import OWNER_PASSWORD, running_app, socket_headers
+from tests.conftest import running_app, socket_headers
 from tests.fake_uci import STOCKFISH_OPTIONS, fake_engine_command
 
 OWNER = "blunderbase"
@@ -412,7 +408,7 @@ def test_deleting_the_analysed_game_takes_its_run_and_its_note(
 
 
 def test_deleting_no_games_is_a_refused_request(api: TestClient) -> None:
-    """An empty selection is a client bug; the wipe is a route of its own."""
+    """An empty selection is a client bug, never "all of them"."""
     response = api.post("/games/delete", json={"game_ids": []})
 
     assert response.status_code == 422
@@ -471,12 +467,6 @@ def test_forgetting_without_ids_clears_the_whole_list(api: TestClient) -> None:
     assert api.get("/library/deleted-games").json()["total"] == 0
 
 
-def test_a_wipe_lists_no_deletions(api: TestClient) -> None:
-    api.post("/games/delete-all", json={"password": OWNER_PASSWORD})
-
-    assert api.get("/library/deleted-games").json()["total"] == 0
-
-
 # --- /games?order ---------------------------------------------------------
 
 
@@ -496,91 +486,6 @@ def test_an_order_the_backend_does_not_have_is_a_typed_refusal(api: TestClient) 
 
     assert response.status_code == 422
     assert error_of(response) == "invalid_request"
-
-
-# --- /games/delete-all ----------------------------------------------------
-
-
-def test_a_wipe_without_the_password_takes_nothing(api: TestClient) -> None:
-    """Being signed in is not consent: the password is asked for again, and refused."""
-    response = api.post("/games/delete-all", json={"password": "not-the-one"})
-
-    assert response.status_code == 401
-    assert error_of(response) == "invalid_password"
-    assert api.get("/games").json()["total"] == 6
-
-
-def test_a_server_wipe_with_no_password_takes_nothing(api: TestClient) -> None:
-    response = api.post("/games/delete-all", json={})
-
-    assert response.status_code == 401
-    assert error_of(response) == "invalid_password"
-    assert api.get("/games").json()["total"] == 6
-
-
-def test_the_owners_password_empties_the_library_and_says_what_it_took(
-    settings: Settings, api: TestClient
-) -> None:
-    position_note = api.post("/notes", json={"text": "the French again", "fen": FRENCH}).json()
-
-    response = api.post("/games/delete-all", json={"password": OWNER_PASSWORD})
-
-    assert response.status_code == 200
-    assert response.json() == {"games": 6, "runs": 1, "notes": 1, "import_jobs": 1}
-    assert api.get("/games").json()["total"] == 0
-    # A note about a position is memory about chess, not about a game that is gone.
-    assert [note["id"] for note in api.get("/notes").json()] == [position_note["id"]]
-    # Configuration is not library.
-    assert len(api.get("/accounts").json()) == 1
-    assert len(api.get("/engines").json()) == 1
-
-    with get_sessionmaker(settings)() as session:
-        assert session.scalars(select(Game)).all() == []
-        assert session.scalars(select(GamePosition)).all() == []
-        assert session.scalars(select(AnalysisRun)).all() == []
-        assert session.scalars(select(MoveEval)).all() == []
-        assert session.scalars(select(ImportJob)).all() == []
-        assert [note.id for note in session.scalars(select(Note))] == [position_note["id"]]
-
-
-def test_a_wipe_takes_the_queued_runs_with_it_but_leaves_a_position_run(
-    settings: Settings, api: TestClient, seeded: dict[str, int]
-) -> None:
-    """A worker must not be left holding work over a game nobody has any more."""
-    with get_sessionmaker(settings)() as session:
-        over_the_game = AnalysisRun(
-            game_id=seeded["game_id"],
-            engine_id=seeded["engine_id"],
-            status=RunStatus.QUEUED,
-        )
-        over_a_fen = AnalysisRun(fen=FRENCH, engine_id=seeded["engine_id"], status=RunStatus.QUEUED)
-        session.add_all([over_the_game, over_a_fen])
-        session.commit()
-        standalone_id = over_a_fen.id
-
-    response = api.post("/games/delete-all", json={"password": OWNER_PASSWORD})
-
-    assert response.status_code == 200
-    assert response.json()["runs"] == 2
-    with get_sessionmaker(settings)() as session:
-        assert [run.id for run in session.scalars(select(AnalysisRun))] == [standalone_id]
-
-
-def test_a_wipe_drops_the_sync_history_so_the_next_sync_starts_over(
-    settings: Settings, api: TestClient
-) -> None:
-    """The cursor lives on the import jobs, so keeping them would import nothing."""
-    with get_sessionmaker(settings)() as session:
-        session.add(
-            ImportJob(source=Source.LICHESS, status=JobStatus.DONE, cursor="1712000000000")
-        )
-        session.commit()
-        assert import_service.latest_cursor(session, "lichess") == "1712000000000"
-
-    assert api.post("/games/delete-all", json={"password": OWNER_PASSWORD}).status_code == 200
-
-    with get_sessionmaker(settings)() as session:
-        assert import_service.latest_cursor(session, "lichess") is None
 
 
 # --- /accounts ------------------------------------------------------------
@@ -2268,6 +2173,30 @@ def test_the_page_steps_along_the_line(api: TestClient) -> None:
     assert back["ply"] == 1
     assert api.post("/live/cursor/9").status_code == 422
     assert api.post("/live/cursor/3").json()["line_cursor"] == 3
+
+
+def test_the_page_goes_to_a_side_line_and_removes_it(api: TestClient) -> None:
+    tree = api.post("/live/setup", json={"text": "1. e4 e6 (1... c5 2. Nf3) 2. d4"}).json()["tree"]
+    ids = {move["san"]: move["id"] for move in tree}
+    state = api.post(f"/live/moves/{ids['Nf3']}").json()
+    assert state["at"] == ids["Nf3"]
+    assert state["moves"] == ["c7c5", "g1f3"]
+
+    cut = api.delete(f"/live/moves/{ids['c5']}", params={"after": True}).json()
+    assert [move["san"] for move in cut["tree"]] == ["e4", "e6", "d4", "c5"]
+    assert api.delete(f"/live/moves/{ids['c5']}").json()["last_move"] == "e2e4"
+    assert api.post(f"/live/moves/{ids['c5']}").status_code == 422
+    refused = api.delete(f"/live/moves/{ids['e6']}")
+    assert refused.status_code == 422
+    assert "cannot be removed" in refused.json()["detail"]
+
+
+def test_the_page_copies_the_board_as_pgn(api: TestClient) -> None:
+    assert api.get("/live/pgn").status_code == 422
+    api.post("/live/setup", json={"text": "1. e4 e6 (1... c5) 2. d4"})
+    copied = api.get("/live/pgn")
+    assert copied.headers["content-type"].startswith("application/x-chess-pgn")
+    assert "1. e4 e6 ( 1... c5 ) 2. d4 *" in copied.text
 
 
 def test_the_page_sets_up_from_a_paste(api: TestClient) -> None:

@@ -47,6 +47,8 @@ class ErrorResponse(BaseModel):
     detail: str
     # Per-field problems, set only when the request itself did not parse.
     fields: list[dict[str, str]] | None = None
+    # The engine that refused an analysis board, where one was asked.
+    engine_id: int | None = None
 
 
 class ApiError(HTTPException):
@@ -167,6 +169,9 @@ MAPPINGS: tuple[tuple[type[Exception], int, str], ...] = (
     (games_service.GameFinishedError, 409, "correspondence_finished"),
     (games_service.IllegalMoveError, 422, "illegal_move"),
     (games_service.GameMutationError, 422, "invalid_request"),
+    # 409: a sync is storing the games the reset would take out. It ends by itself, and the
+    # page has a Stop button for it.
+    (games_service.SyncRunningError, 409, "sync_running"),
     # Collections. A name another collection has in any case is a conflict the form shows
     # against the name field; a rule or a colour the vocabulary does not have is the
     # request being wrong, and so is asking a collection with no rule to apply one.
@@ -214,7 +219,10 @@ def install_error_handlers(app: FastAPI) -> None:
 
 def _typed_handler(status_code: int, name: str) -> Handler:
     async def handle(_request: Request, exc: Exception) -> JSONResponse:
-        response = error_response(status_code, name, str(exc) or name)
+        extra: dict[str, Any] = {}
+        if isinstance(exc, streams_service.StreamUnavailableError):
+            extra["engine_id"] = exc.engine_id
+        response = error_response(status_code, name, str(exc) or name, **extra)
         if isinstance(exc, auth_service.LockedOutError):
             response.headers["Retry-After"] = str(exc.retry_after)
         return response

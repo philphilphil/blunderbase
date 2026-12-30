@@ -29,6 +29,7 @@ import { Switch } from '@/components/ui/switch'
 import { useCollections, useStatsDashboard } from '@/lib/api/queries'
 import { SPEEDS } from '@/lib/api/types'
 import type { StatsDashboardResponse } from '@/lib/api/types'
+import { formatDecimal } from '@/lib/i18n/number'
 
 import { HourCard } from './cards/HourCard'
 import { KindCard } from './cards/KindCard'
@@ -112,7 +113,8 @@ export function StatsPage() {
   /** Where a card's rows lead: the blunders each one counted. */
   const listOf = (facet: Facet) => (key: string) => blundersPath(scoped, { facet, key })
 
-  const average = blundersPer100(total(data?.dimensions.blunders_by_phase))?.toFixed(1)
+  const per100 = blundersPer100(total(data?.dimensions.blunders_by_phase))
+  const average = per100 === null ? undefined : formatDecimal(per100)
   const nothing = data !== undefined && numOr(total(data.dimensions.performance_by_speed), 'games') === 0
 
   function download() {

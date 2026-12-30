@@ -52,22 +52,22 @@ Read when a game is stored, so a game already in the library is left as it is ei
 model game from the reference books and a correspondence game are never hidden by it:
 neither is a game of theirs to be reviewed before the engine speaks.
 
-**Correspondence** — `correspondence_enabled`, `correspondence_multipv`, and the three the
-bounded half of the mode is configured with, `correspondence_task_nodes`,
-`correspondence_task_multipv` and `correspondence_stale_depth`. Whether the mode exists at
-all for this owner (off by default, because most owners never play correspondence and
-should never see the rail entry), how many lines a search over one node keeps, what one
-*task* costs and how many lines it keeps, and below what depth a stored verdict counts as
-stale. Ordinary members of `SETTINGS`: six numbers with a range, read where they are used
-— the first by the rail and the router, the next as the defaults a new game and a new
-search are created with, and the two task numbers as the budget copied onto a task's run
-when it is queued, so changing one never moves a game already being played or a task
-already waiting. The one exception to "read where it is used" is the stale depth, read on
-every tree payload, because staleness is a reading of the eval table rather than something
-written into it. There is deliberately no cap on searches of their own: a search holds one
-of the machine's engine slots (`analysis_concurrency`) like a pass or a board does. There
-used to be a `correspondence_slots` beside it, and it went because a search is visible
-wherever the slots are counted, so one number the owner can see beats two to add up.
+**Correspondence** — `correspondence_enabled`, `correspondence_multipv`, and the two the
+bounded half of the mode is configured with, `correspondence_task_nodes` and
+`correspondence_task_multipv`. Whether the mode exists at all for this owner (off by
+default, because most owners never play correspondence and should never see the rail
+entry), how many lines a search over one node keeps, and what one *task* costs and how many
+lines it keeps. Ordinary members of `SETTINGS`: four numbers with a range, read where they
+are used — the first by the rail and the router, the next as the default a new search is
+created with, and the two task numbers as the budget copied onto a task's run when it is
+queued, so changing one never moves a task already waiting. There is deliberately no cap on
+searches of their own: a search holds one of the machine's engine slots
+(`analysis_concurrency`) like a pass or a board does. There used to be a
+`correspondence_slots` beside it, and it went because a search is visible wherever the
+slots are counted, so one number the owner can see beats two to add up. A
+`correspondence_stale_depth` went too: how deep is deep enough is asked by the one thing
+that acts on it, a refresh (`correspondence.refresh_subtree`), and a row an older version
+stored for it is never read.
 
 There is deliberately no engine setting for the mode: every enabled UCI engine is offered
 wherever an engine is chosen, and the analysis role's engine is the one preselected.
@@ -192,9 +192,10 @@ from backend.config import (
     default_analysis_concurrency,
     get_settings,
 )
-from backend.db.enums import EngineRole, Speed, speed_rank
+from backend.db.enums import EngineRole, Platform, Speed, speed_rank
 from backend.db.models import AppSetting
 from backend.db.types import utcnow
+from backend.services import events as events_service
 
 # --- the keys -------------------------------------------------------------
 
@@ -248,10 +249,6 @@ ANALYSIS_CONCURRENCY = "analysis_concurrency"
 # and `analysis_multipv` are a pass's: read when the task is queued and copied onto its run.
 CORRESPONDENCE_TASK_NODES = "correspondence_task_nodes"
 CORRESPONDENCE_TASK_MULTIPV = "correspondence_task_multipv"
-# Below what depth a stored verdict counts as stale, whatever engine wrote it. The other
-# half of "stale" is the engine's version, which is a comparison rather than a number and
-# so has no setting.
-CORRESPONDENCE_STALE_DEPTH = "correspondence_stale_depth"
 # The two role assignments, each a nullable engine id. Not in `SETTINGS` for the same
 # reason `MAIA_ELOS` is not: those are single numbers with a range and a clamp, and an
 # engine id has neither — the nearest sensible engine to one that is gone is no engine.
@@ -361,9 +358,6 @@ CORRESPONDENCE_TASK_NODES_DEFAULT = 40_000_000
 # these lines into children, and the question a correspondence player is asking is which of
 # three or four moves survives.
 CORRESPONDENCE_TASK_MULTIPV_DEFAULT = 3
-# Depth 30 is where a verdict stops moving for most positions a task is asked about, so a
-# row under it is one worth asking again rather than one to trust.
-CORRESPONDENCE_STALE_DEPTH_DEFAULT = 30
 
 # A budget of no nodes at all is not a cheaper pass, it is no pass; there is deliberately
 # no ceiling, because how long the owner is willing to wait is theirs to decide.
@@ -384,12 +378,6 @@ MAX_CORRESPONDENCE_MULTIPV = 5
 # One process is the least a queue can drain with; sixty-four is more engine processes
 # than any single machine this runs on has cores for, so a bigger number is a typo.
 MAX_ANALYSIS_CONCURRENCY = 64
-# A verdict is stale below this depth. One is "nothing is ever stale by depth"; a hundred
-# is deeper than any engine reaches on a position somebody is waiting for, which is
-# "everything is always stale" — both are states an owner may want, and neither is a number
-# to refuse.
-MIN_CORRESPONDENCE_STALE_DEPTH = 1
-MAX_CORRESPONDENCE_STALE_DEPTH = 100
 # How many Maia levels one deployment may carry. Every level is a full extra policy query
 # per ply of every run, so this is a budget as much as a UI limit; five columns is also
 # about as many as the game panel can put side by side and still be read.
@@ -538,13 +526,6 @@ SETTINGS: tuple[Setting, ...] = (
         default=CORRESPONDENCE_TASK_MULTIPV_DEFAULT,
         low=MIN_MULTIPV,
         high=MAX_CORRESPONDENCE_MULTIPV,
-        whole=True,
-    ),
-    Setting(
-        key=CORRESPONDENCE_STALE_DEPTH,
-        default=CORRESPONDENCE_STALE_DEPTH_DEFAULT,
-        low=MIN_CORRESPONDENCE_STALE_DEPTH,
-        high=MAX_CORRESPONDENCE_STALE_DEPTH,
         whole=True,
     ),
 )
@@ -1131,21 +1112,11 @@ def get_correspondence_task_nodes(session: Session) -> int:
 
 
 def get_correspondence_task_multipv(session: Session) -> int:
-    """How many lines one correspondence task keeps — and therefore how wide an expansion
-    can be, since expansion turns the first moves of those lines into children."""
+    """How many lines one correspondence task keeps, and how wide an expansion is that names
+    no width of its own: expansion turns the first moves of those lines into children. A
+    task that a wider expansion queues keeps more (`correspondence.queue_task`)."""
     value = stored(session, CORRESPONDENCE_TASK_MULTIPV)
     return CORRESPONDENCE_TASK_MULTIPV_DEFAULT if value is None else int(value)
-
-
-def get_correspondence_stale_depth(session: Session) -> int:
-    """Below what depth a stored verdict is stale, whatever engine wrote it.
-
-    Read where it is used rather than copied anywhere: staleness is a *reading* of the eval
-    table, so moving this number changes what the tree marks the moment it is saved, which
-    is the whole point of a threshold.
-    """
-    value = stored(session, CORRESPONDENCE_STALE_DEPTH)
-    return CORRESPONDENCE_STALE_DEPTH_DEFAULT if value is None else int(value)
 
 
 def get_thresholds(session: Session) -> tuple[float, float, float]:
@@ -1310,9 +1281,22 @@ def get_disabled_sync_sources(session: Session) -> list[str]:
 
 
 def set_disabled_sync_sources(session: Session, sources: list[str]) -> None:
+    """Leave these platforms out of Sync all, the automatic sync and the live import.
+
+    The first two read the list when they next run. The live import holds a stream open, so
+    Lichess joining or leaving the list is announced for it to act on now. `sync` in the
+    frame tells an open page that the box moved and not the sign-in.
+    """
+    # Imported here because `lichess_connection` reads its token through this module.
+    from backend.services.lichess_connection import EVENT_CONNECTION
+
+    lichess = str(Platform.LICHESS)
+    was_out = lichess in get_disabled_sync_sources(session)
     row = session.get(AppSetting, "disabled_sync_sources")
     if row is None:
         session.add(AppSetting(key="disabled_sync_sources", value=sorted(set(sources))))
     else:
         row.value = sorted(set(sources))
     session.commit()
+    if (lichess in sources) != was_out:
+        events_service.emit({"event": EVENT_CONNECTION, "sync": lichess not in sources})

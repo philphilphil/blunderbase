@@ -11,16 +11,31 @@ import type { ErrorKind } from '@/lib/api/types'
 export interface ErrorKindWords {
   key: ErrorKind
   label: MessageDescriptor
-  /** The quiet clause that says what the name covers. */
+  /**
+   * The quiet clause that says what the name covers. A blunder has one kind and a loss comes
+   * before a chance, so the last two begin with "no piece lost": no two clauses fit one move.
+   */
   sub: MessageDescriptor
 }
 
 /** In the backend's order, from the plainest error to the subtlest. */
 export const ERROR_KINDS: readonly ErrorKindWords[] = [
-  { key: 'hung', label: msg`Hung piece`, sub: msg`gone at once, or mate in one` },
-  { key: 'tactic', label: msg`Ran into a tactic`, sub: msg`lost a few moves later` },
-  { key: 'missed', label: msg`Missed chance`, sub: msg`a win of material, or most of a lead` },
-  { key: 'positional', label: msg`Positional`, sub: msg`nothing lost, just worse` },
+  {
+    key: 'hung',
+    label: msg`Hung piece`,
+    sub: msg`a piece gone at once, or mate in one allowed`,
+  },
+  {
+    key: 'tactic',
+    label: msg`Ran into a tactic`,
+    sub: msg`a piece lost a few moves later, or a longer mate allowed`,
+  },
+  {
+    key: 'missed',
+    label: msg`Missed chance`,
+    sub: msg`no piece lost, but a piece, a mate or a clear lead let slip`,
+  },
+  { key: 'positional', label: msg`Positional`, sub: msg`no piece lost, just worse` },
 ]
 
 /**

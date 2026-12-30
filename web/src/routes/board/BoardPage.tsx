@@ -16,8 +16,10 @@ import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useStreamSession } from '@/lib/analysis'
 import {
+  goToLiveMove,
   playLiveLine,
   playLiveMove,
+  removeLiveMoves,
   resetLive,
   selectLivePosition,
   stepLiveLine,
@@ -30,13 +32,14 @@ import { useLinePreview, type HoveredLine } from '@/lib/board/useLinePreview'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { useEvents, useLiveUpdates } from '@/lib/events/EventsProvider'
 import { useFeatures } from '@/lib/features'
+import { PGN_BUTTON_ID } from '@/routes/game/components/PgnButton'
 import { useBoardKeys } from '@/routes/game/useBoardKeys'
 import { cn } from '@/lib/utils'
 
 import { CoachComment } from './CoachComment'
 import { LineCard } from './LineCard'
 import { PromotionChooser, type PromotionPiece } from './PromotionChooser'
-import { SaveMoment } from './SaveMoment'
+import { SaveAsNote } from './SaveAsNote'
 import { SessionMeta } from './SessionMeta'
 import { SetUpBoard } from './SetUpBoard'
 import {
@@ -143,6 +146,11 @@ export function BoardPage() {
     ...landed,
   })
   const step = useMutation({ mutationFn: stepLiveLine, ...landed })
+  const jump = useMutation({ mutationFn: goToLiveMove, ...landed })
+  const removal = useMutation({
+    mutationFn: ({ id, after }: { id: number; after: boolean }) => removeLiveMoves(id, after),
+    ...landed,
+  })
   const move = useMutation({
     mutationFn: playLiveMove,
     ...landed,
@@ -173,7 +181,13 @@ export function BoardPage() {
     mutationFn: ({ ucis, stand }: { ucis: string[]; stand: number }) => playLiveLine(ucis, stand),
     ...landed,
   })
-  const busy = move.isPending || step.isPending || control.isPending || line.isPending
+  const busy =
+    move.isPending ||
+    step.isPending ||
+    jump.isPending ||
+    removal.isPending ||
+    control.isPending ||
+    line.isPending
 
   /*
    * The hovered engine line, drawn on the board the way the game page draws it: one state
@@ -271,8 +285,8 @@ export function BoardPage() {
     boardApi.current?.set({ fen })
   }, [fen, setPromotion])
 
-  // The board always has a position — the initial one while nobody has set anything up —
-  // so the engine always has something to search.
+  // The board always has a position, the initial one while nobody has set anything up, so
+  // the engine has something to search unless the game on the board is over.
   const gamePly = state?.game_id ? (state.ply ?? null) : null
   const stream = useStreamSession({
     surface: 'live',
@@ -286,7 +300,7 @@ export function BoardPage() {
    * hook, so a key means on this board what it means on that one: the arrows and Home / End
    * walk the line, ⇧ takes five moves, F flips, E starts and stops the engine, Space plays
    * its move, S opens the board settings. The keys that need a stored game behind them
-   * (flagged moves, notes, Analyse…, practice, the graphs) are left unbound and fall
+   * (flagged moves, notes, Analyse game…, practice, the graphs) are left unbound and fall
    * through. Off while a promotion is being chosen; a step while the last one is still on
    * its way is dropped, which is also what keeps a held key from queueing a burst.
    */
@@ -297,6 +311,19 @@ export function BoardPage() {
       go(target)
     },
     [busy, cursor, lineLength, go],
+  )
+  // The same rule as a step's: a click while a write is on its way is dropped. Kept in a ref,
+  // so that a write starting and landing does not hand every row of moves a new callback.
+  const occupied = useRef(busy)
+  useEffect(() => {
+    occupied.current = busy
+  })
+  const { mutate: standAfter } = jump
+  const goToMove = useCallback(
+    (id: number) => {
+      if (!occupied.current) standAfter(id)
+    },
+    [standAfter],
   )
   const best = stream.snapshot?.lines[0]?.pv
   useBoardKeys(
@@ -310,6 +337,8 @@ export function BoardPage() {
       // line's first move. Unbound while there is no line, so Space stays the browser's.
       playBest: best && best.length > 0 ? () => playLine(best, 0) : undefined,
       boardSettings: () => document.getElementById(BOARD_SETTINGS_ID)?.click(),
+      // Presses the button, which says whether it worked (`PGN_BUTTON_ID`).
+      copyPgn: () => document.getElementById(PGN_BUTTON_ID)?.click(),
     },
     !promotion,
   )
@@ -323,10 +352,11 @@ export function BoardPage() {
       />
 
       {/*
-        The heading wraps below `lg`: "Save this moment" and the flip control are the two
+        The heading wraps below `lg`: "Save as note" and the flip control are the two
         things a phone still needs from this row, and squeezing them onto the same line as
         the description leaves none of the three legible. A tablet or a narrow window with
-        the rail open runs out of room the same way, so it wraps there too.
+        the rail open runs out of room the same way, so it wraps there too. Below `md` it is
+        also what the two forms in it hang from (`SetUpBoard`, `SaveAsNote`).
 
         The page's title is the bar's ("Board"), so this row is the board's status line
         rather than a second heading: what is on it and, with the assistant on, whether the
@@ -334,7 +364,7 @@ export function BoardPage() {
         is a secondary face; none is the one primary, because the board itself is what the
         screen is for and every button here is a side door into it.
       */}
-      <header className="flex flex-none items-end gap-3 px-5 pt-4.5 pb-3 max-lg:flex-wrap max-lg:gap-y-2 max-md:px-3">
+      <header className="flex flex-none items-end gap-3 px-5 pt-4.5 pb-3 max-lg:flex-wrap max-lg:gap-y-2 max-md:relative max-md:px-3">
         <div className="flex min-w-0 flex-col gap-[0.1875rem]">
           {assistant && onAir(state) ? (
             <span className="inline-flex items-center gap-1.5 text-label font-medium text-ink">
@@ -351,7 +381,7 @@ export function BoardPage() {
               size="sm"
               variant="secondary"
               disabled={control.isPending || !state?.position_index}
-              title={state?.position_index ? t`The coach's previous position` : t`Already on the coach's first position`}
+              title={state?.position_index ? t`The assistant's previous position` : t`Already on the assistant's first position`}
               onClick={() => control.mutate((state?.position_index ?? 0) - 1)}
             >
               <ChevronLeft aria-hidden />
@@ -364,7 +394,7 @@ export function BoardPage() {
               size="sm"
               variant="secondary"
               disabled={control.isPending || lastPosition}
-              title={lastPosition ? t`Already on the coach's last position` : t`The coach's next position`}
+              title={lastPosition ? t`Already on the assistant's last position` : t`The assistant's next position`}
               onClick={() => control.mutate((state?.position_index ?? 0) + 1)}
             >
               <Trans>Next</Trans>
@@ -383,7 +413,10 @@ export function BoardPage() {
           <RotateCcw aria-hidden />
           <Trans>Reset</Trans>
         </Button>
-        <SaveMoment active={active} />
+        <SaveAsNote
+          active={active}
+          moves={state?.game_id ? null : notate(state?.movetext ?? '')}
+        />
         <Button
           size="sm"
           variant="secondary"
@@ -482,7 +515,7 @@ export function BoardPage() {
         </div>
 
         {/*
-          The rail beside the board, top to bottom: the line (what has been played and the
+          The rail beside the board, top to bottom: the moves (what has been played and the
           steps along it), the engine, then whatever else reads the position — a side panel
           goes straight under the engine and takes `useBoardFen()` (or `fen` here) as its
           position — and last the assistant's cards, which are there only while it is on.
@@ -494,7 +527,13 @@ export function BoardPage() {
           {assistant && state?.text ? (
             <CoachComment text={state.text} updatedAt={state.updated_at} />
           ) : null}
-          <LineCard state={state} pending={busy} onGo={go} />
+          <LineCard
+            state={state}
+            pending={busy}
+            onStep={go}
+            onGoTo={goToMove}
+            onRemove={(id, after) => removal.mutate({ id, after })}
+          />
           <InfiniteAnalysisPanel
             stream={stream}
             fen={fen}
