@@ -34,8 +34,9 @@ blunderbase db restore /safe/place/blunderbase-2026-09-01.db --force
 ```
 
 **`--force` replaces the current library.** The backup is checked and brought up to date before anything
-is replaced. The library you had stays beside the new one as `blunderbase-before-restore.db` until the
-next restore, so the disk needs room for both.
+is replaced. The library you had stays beside the new one as `blunderbase-before-restore.db`. The next
+restore replaces that file only at the very end, so there must be room for all three. You can delete it
+before that.
 
 Backup and restore each print a SHA-256, and the two must match. Start Blunderbase and check the number
 of games in the library.
@@ -45,20 +46,22 @@ of games in the library.
 Back up, and copy the file out of the volume:
 
 ```bash
-docker exec blunderbase blunderbase db backup /data/blunderbase-backup.db
-docker cp blunderbase:/data/blunderbase-backup.db ./blunderbase-backup.db
+docker exec blunderbase blunderbase db backup /data/backup.db --force
+docker cp blunderbase:/data/backup.db ./backup.db
 ```
 
 Restore, in the folder with your `docker-compose.yml`:
 
 ```bash
 docker compose stop blunderbase
-docker compose run --rm -T blunderbase db restore - --force < blunderbase-backup.db
+docker compose run --rm -T blunderbase db restore - --force < backup.db
 docker compose up -d blunderbase
 ```
 
-The library you had stays in the volume. PowerShell has no `<`: there, put the second command in
-`cmd /c "…"`.
+PowerShell has no `<`: there, put the second command in `cmd /c "…"`.
+
+The library you had stays in the volume. To go back to it, write `/data/blunderbase-before-restore.db`
+instead of `-` in the second command, and leave out `< backup.db`.
 
 ## What is not in either
 

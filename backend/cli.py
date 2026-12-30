@@ -4,8 +4,10 @@ import argparse
 import asyncio
 import getpass
 import os
+import signal
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -676,6 +678,20 @@ def command_set_password(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+@contextmanager
+def _terminate_like_an_exit() -> Iterator[None]:
+    """Let SIGTERM unwind the stack, which deletes the unfinished copy of a library.
+
+    By default it ends the process on the spot, and `docker stop` sends it: the hidden copy,
+    as large as the library, would stay in the volume.
+    """
+    previous = signal.signal(signal.SIGTERM, lambda *_: sys.exit(128 + signal.SIGTERM))
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
 def command_db(args: argparse.Namespace, settings: Settings) -> int:
     if args.db_command == "backup":
         try:
@@ -698,11 +714,12 @@ def command_db(args: argparse.Namespace, settings: Settings) -> int:
         # still holds the database open, and the restore would take it for a running server.
         reset_engines()
         try:
-            restored = backups_service.restore_database(
-                sys.stdin.buffer if args.input == "-" else Path(args.input),
-                settings.database_path,
-                overwrite=args.force,
-            )
+            with _terminate_like_an_exit():
+                restored = backups_service.restore_database(
+                    sys.stdin.buffer if args.input == "-" else Path(args.input),
+                    settings.database_path,
+                    overwrite=args.force,
+                )
         except backups_service.BackupError as exc:
             print(f"db restore: {exc}")
             return 1
@@ -714,6 +731,11 @@ def command_db(args: argparse.Namespace, settings: Settings) -> int:
             print(f"upgraded to schema {head_revision()}")
         if restored.kept is not None:
             print(f"the library it replaced: {restored.kept}")
+        if not restored.known_stopped:
+            print(
+                "that library is damaged, so there was no telling whether Blunderbase was running. "
+                "If it is, restart it now."
+            )
         return 0
     if args.db_command == "upgrade":
         upgrade_to_head(settings)

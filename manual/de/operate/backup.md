@@ -34,8 +34,9 @@ blunderbase db restore /safe/place/blunderbase-2026-09-01.db --force
 ```
 
 **`--force` ersetzt die jetzige Bibliothek.** Die Sicherung wird geprüft und auf den aktuellen Stand
-gebracht, bevor etwas ersetzt wird. Deine bisherige Bibliothek bleibt bis zum nächsten Wiederherstellen
-als `blunderbase-before-restore.db` daneben liegen; der Platz muss also für beide reichen.
+gebracht, bevor etwas ersetzt wird. Deine bisherige Bibliothek bleibt als `blunderbase-before-restore.db`
+daneben liegen. Das nächste Wiederherstellen ersetzt diese Datei erst ganz am Ende, der Platz muss dann
+also für alle drei reichen. Du kannst sie vorher löschen.
 
 Beim Sichern und beim Wiederherstellen wird je ein SHA-256 ausgegeben, und beide müssen gleich sein.
 Starte Blunderbase und prüf, ob die Zahl der Partien in der Bibliothek stimmt.
@@ -45,20 +46,22 @@ Starte Blunderbase und prüf, ob die Zahl der Partien in der Bibliothek stimmt.
 Sichern und die Datei aus dem Volume holen:
 
 ```bash
-docker exec blunderbase blunderbase db backup /data/blunderbase-backup.db
-docker cp blunderbase:/data/blunderbase-backup.db ./blunderbase-backup.db
+docker exec blunderbase blunderbase db backup /data/backup.db --force
+docker cp blunderbase:/data/backup.db ./backup.db
 ```
 
 Wiederherstellen, im Ordner mit deiner `docker-compose.yml`:
 
 ```bash
 docker compose stop blunderbase
-docker compose run --rm -T blunderbase db restore - --force < blunderbase-backup.db
+docker compose run --rm -T blunderbase db restore - --force < backup.db
 docker compose up -d blunderbase
 ```
 
-Deine bisherige Bibliothek bleibt im Volume. PowerShell kennt kein `<`: Setz den zweiten Befehl dort in
-`cmd /c "…"`.
+PowerShell kennt kein `<`: Setz den zweiten Befehl dort in `cmd /c "…"`.
+
+Deine bisherige Bibliothek bleibt im Volume. Um zu ihr zurückzukehren, schreib im zweiten Befehl
+`/data/blunderbase-before-restore.db` statt `-` und lass `< backup.db` weg.
 
 ## Was in beidem nicht steckt { #what-is-not-in-either }
 

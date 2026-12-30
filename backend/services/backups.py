@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
+import secrets
 import shutil
 import sqlite3
 import tempfile
@@ -41,6 +43,9 @@ class RestoredDatabase(DatabaseCopy):
 
     kept: Path | None
     """The library that was replaced, or None when there was none."""
+
+    known_stopped: bool
+    """False when the library was too damaged to tell whether a server had it open."""
 
 
 def estimate_database_bytes(source: Path) -> int:
@@ -90,21 +95,22 @@ def restore_database(
 
     Everything that can fail happens on a copy beside the library, the upgrade to this
     version's schema included, so a refused restore leaves the library as it was. The swap
-    is two renames at the end, and needs no room of its own.
+    is a few renames at the end, and needs no room of its own.
     """
     path = _source(source) if isinstance(source, Path) else None
     destination = _destination(path, destination, overwrite=overwrite)
     kept = destination.with_name(f"{destination.stem}-before-restore{destination.suffix}")
+    known_stopped = True
     try:
         if destination.exists():
             # Asked again before the swap; here it saves copying a large backup for nothing.
             _require_room(destination.parent)
             _refuse_while_running(destination)
-        with (
-            path.open("rb") if path is not None else nullcontext(source) as stream,
-            _temporary_beside(destination) as temporary,
-        ):
-            digest = _copy(stream, temporary)
+        with _temporary_beside(destination) as temporary:
+            # Closed again before the swap: undoing a restore reads the very file the swap
+            # replaces, and Windows does not replace an open file.
+            with path.open("rb") if path is not None else nullcontext(source) as stream:
+                digest = _copy(stream, temporary)
             _require_room(destination.parent)
             size = temporary.stat().st_size
             revision = verify_database(temporary)
@@ -116,22 +122,24 @@ def restore_database(
             _upgrade(temporary)
             replaces = destination.exists()
             if replaces:
-                _refuse_while_running(destination)
-                _move(destination, kept)
-            try:
+                known_stopped = _refuse_while_running(destination)
+                _swap(temporary, destination, kept)
+            else:
                 _move(temporary, destination)
-            except OSError:
-                if replaces:
-                    _move(kept, destination)
-                raise
     except (OSError, sqlite3.Error) as exc:
-        raise BackupError(str(exc)) from exc
+        if not _disk_full(exc):
+            raise BackupError(str(exc)) from exc
+        message = f"not enough room in {destination.parent}"
+        if kept.exists() and kept != path:
+            message += f". You can delete {kept.name}, the library an earlier restore replaced"
+        raise BackupError(message) from exc
     return RestoredDatabase(
         path=destination,
         bytes=size,
         sha256=digest,
         schema_revision=revision,
         kept=kept if replaces else None,
+        known_stopped=known_stopped,
     )
 
 
@@ -193,7 +201,18 @@ def _temporary_beside(destination: Path) -> Iterator[Path]:
 def _require_room(folder: Path) -> None:
     """Name a full disk: SQLite reports it as a backup it cannot read or a file it cannot open."""
     if shutil.disk_usage(folder).free < MIN_FREE_BYTES:
-        raise BackupError(f"not enough room in {folder}")
+        raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+
+
+def _disk_full(exc: BaseException) -> bool:
+    return (isinstance(exc, OSError) and exc.errno == errno.ENOSPC) or (
+        isinstance(exc, sqlite3.Error) and _sqlite_code(exc) & 0xFF == sqlite3.SQLITE_FULL
+    )
+
+
+def _sqlite_code(exc: sqlite3.Error) -> int:
+    """The extended result code; its low byte is the primary one."""
+    return getattr(exc, "sqlite_errorcode", None) or 0
 
 
 def _copy(stream: BinaryIO, path: Path) -> str:
@@ -220,10 +239,12 @@ def _upgrade(path: Path) -> None:
         # A migration can fail in any way at all, and each means the same here. SQLAlchemy
         # adds the whole statement to SQLite's own message, which is the part worth reading.
         reason = getattr(exc, "orig", None) or exc
+        if _disk_full(reason):
+            raise reason from exc
         raise BackupError(f"could not upgrade the backup: {reason}") from exc
 
 
-def _refuse_while_running(path: Path) -> None:
+def _refuse_while_running(path: Path) -> bool:
     """Raise when another process has the database open; otherwise fold its WAL into it.
 
     A server that keeps running goes on writing to the file it opened, which after the swap
@@ -231,9 +252,14 @@ def _refuse_while_running(path: Path) -> None:
     Every connection in WAL mode holds a shared lock for as long as it is open, idle or not,
     so the exclusive one is only to be had when there is none.
 
-    A damaged database cannot be asked and passes: that is when people restore. SQLite
-    folds the WAL into it all the same, on closing.
+    A damaged database cannot be asked and passes, with False: that is when people restore.
+    One that this user may not open is refused, because the server may run as another user.
     """
+    if path.stat().st_size == 0:
+        # SQLite takes an empty file for a new database, and deletes the WAL beside it.
+        return False
+    if not os.access(path, os.R_OK | os.W_OK):
+        raise _unopenable(path, "permission denied")
     try:
         with closing(sqlite3.connect(path, timeout=2, isolation_level=None)) as connection:
             connection.execute("PRAGMA locking_mode=EXCLUSIVE")
@@ -242,12 +268,66 @@ def _refuse_while_running(path: Path) -> None:
             # After a crash the last commits are only in the WAL, and the kept copy is one file.
             connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     except sqlite3.DatabaseError as exc:
-        # The low byte is the primary code; the rest says which kind of it.
-        code = (getattr(exc, "sqlite_errorcode", None) or 0) & 0xFF
-        if code in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+        code = _sqlite_code(exc)
+        if code & 0xFF in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
             raise BackupError("Blunderbase is running. Stop it first.") from exc
-        if code not in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB):
+        if _disk_full(exc):
             raise
+        # The last two are what a damaged header gives: a format too new to write, or to read.
+        # The extended kinds of READONLY are about the files beside it, not about damage.
+        if code & 0xFF not in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB) and code not in (
+            sqlite3.SQLITE_READONLY,
+            sqlite3.SQLITE_ERROR,
+        ):
+            raise _unopenable(path, str(exc)) from exc
+        return False
+    return True
+
+
+def _unopenable(library: Path, reason: str) -> BackupError:
+    """Say that it is the current library that is in the way, and not the backup."""
+    return BackupError(
+        f"cannot open the current library {library} ({reason}). "
+        "Stop Blunderbase, move that file away, with its -wal if there is one, and restore again."
+    )
+
+
+def _swap(new: Path, library: Path, kept: Path) -> None:
+    """Put `new` in the library's place, and the library in the place of `kept`.
+
+    Being killed halfway must cost nothing. The library is linked, not moved, because the next
+    start would create a new one at an empty path. The old one waits under a name no other
+    restore uses, so repeating the command cannot replace the only copy, and `kept` goes last:
+    it can be the very backup being restored.
+    """
+    aside = kept.with_name(f"{kept.stem}-{secrets.token_hex(4)}{kept.suffix}")
+    library_wal, aside_wal, kept_wal = (
+        Path(f"{path}-wal") for path in (library, aside, kept)
+    )
+    try:
+        try:
+            os.link(library, aside)
+        except OSError:
+            # Not every filesystem has hard links; there the path is empty for a moment.
+            os.replace(library, aside)
+        if library_wal.exists():
+            # Only a damaged database still has one here, and its last commits are in it.
+            os.replace(library_wal, aside_wal)
+        _move(new, library)
+        _move(aside, kept)
+        if aside_wal.exists():
+            os.replace(aside_wal, kept_wal)
+    except BaseException:
+        # Ctrl-C too. Before the last rename everything goes back, after it there is only the
+        # WAL left to bring along.
+        undo = aside.exists()
+        if undo:
+            os.replace(aside, library)
+            # Renaming one link of a file onto another does nothing.
+            aside.unlink(missing_ok=True)
+        if aside_wal.exists():
+            os.replace(aside_wal, library_wal if undo else kept_wal)
+        raise
 
 
 def _move(path: Path, target: Path) -> None:

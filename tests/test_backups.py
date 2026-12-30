@@ -3,12 +3,16 @@ from __future__ import annotations
 import errno
 import io
 import os
+import signal
 import sqlite3
 import subprocess
 import sys
+import time
+from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
+from typing import BinaryIO
 
 import pytest
 from alembic import command
@@ -89,6 +93,7 @@ def assert_untouched(settings: Settings, kept: Path) -> None:
     assert notes_in(settings.database_path) == ["in the backup", "written since"]
     assert not kept.exists()
     assert not list(settings.database_path.parent.glob(".*.tmp*"))
+    assert not list(settings.database_path.parent.glob("*before-restore*"))
 
 
 def test_cli_backup_and_restore_round_trip_the_complete_database(
@@ -225,6 +230,30 @@ def test_restoring_the_kept_library_undoes_a_restore(
     assert notes_in(kept) == ["in the backup"]
 
 
+def test_the_backup_is_closed_before_the_swap_replaces_it(
+    settings: Settings, backup: Path, kept: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Undoing a restore replaces the file it read, which Windows refuses while it is open."""
+    restore_database(backup, settings.database_path, overwrite=True)
+    streams: list[BinaryIO] = []
+    copy, swap = backups_service._copy, backups_service._swap
+
+    def spy_copy(stream: BinaryIO, path: Path) -> str:
+        streams.append(stream)
+        return copy(stream, path)
+
+    def spy_swap(new: Path, library: Path, target: Path) -> None:
+        assert [stream.closed for stream in streams] == [True]
+        swap(new, library, target)
+
+    monkeypatch.setattr(backups_service, "_copy", spy_copy)
+    monkeypatch.setattr(backups_service, "_swap", spy_swap)
+
+    restore_database(kept, settings.database_path, overwrite=True)
+
+    assert notes_in(settings.database_path) == ["in the backup", "written since"]
+
+
 def test_restore_refuses_while_the_library_is_open(
     settings: Settings, backup: Path, kept: Path
 ) -> None:
@@ -273,11 +302,95 @@ def test_a_damaged_library_can_be_replaced_and_is_kept_too(
     with settings.database_path.open("r+b") as library:
         library.write(b"damaged" * 20)
 
-    restore_database(backup, settings.database_path, overwrite=True)
+    restored = restore_database(backup, settings.database_path, overwrite=True)
 
     # Whatever can still be saved from it is in the one file, the WAL included.
     assert b"seconds before the crash" in kept.read_bytes()
     assert notes_in(settings.database_path) == ["in the backup"]
+    assert not restored.known_stopped
+
+
+@pytest.mark.parametrize("size", [0, 50, 5000, 40000])
+def test_the_wal_of_a_library_that_was_cut_off_is_kept_beside_it(
+    settings: Settings, backup: Path, kept: Path, size: int
+) -> None:
+    crash_after_a_note(settings)
+    os.truncate(settings.database_path, size)
+
+    restore_database(backup, settings.database_path, overwrite=True)
+
+    assert kept.stat().st_size == size
+    assert b"seconds before the crash" in Path(f"{kept}-wal").read_bytes()
+    assert not Path(f"{settings.database_path}-wal").exists()
+    assert notes_in(settings.database_path) == ["in the backup"]
+
+
+def test_a_swap_that_fails_puts_the_wal_of_a_damaged_library_back(
+    settings: Settings, backup: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    crash_after_a_note(settings)
+    os.truncate(settings.database_path, 5000)
+    replace = os.replace
+
+    def fail(source: Path, target: Path) -> None:
+        if Path(source).suffix == ".tmp":
+            raise OSError("the file is in use")
+        replace(source, target)
+
+    monkeypatch.setattr(backups_service.os, "replace", fail)
+
+    with pytest.raises(BackupError, match="in use"):
+        restore_database(backup, settings.database_path, overwrite=True)
+
+    assert settings.database_path.stat().st_size == 5000
+    wal = Path(f"{settings.database_path}-wal")
+    assert b"seconds before the crash" in wal.read_bytes()
+    assert not list(wal.parent.glob("*before-restore*"))
+
+
+@pytest.mark.parametrize("offset", [18, 47])
+def test_a_library_whose_format_byte_is_damaged_can_be_replaced(
+    settings: Settings, backup: Path, kept: Path, offset: int
+) -> None:
+    """SQLite takes these for a newer format, and calls it read-only or unsupported."""
+    with settings.database_path.open("r+b") as library:
+        library.seek(offset)
+        library.write(b"\xee")
+
+    restore_database(backup, settings.database_path, overwrite=True)
+
+    assert notes_in(settings.database_path) == ["in the backup"]
+    assert b"written since" in kept.read_bytes()
+
+
+def test_the_command_says_when_it_could_not_look_for_a_running_server(
+    settings: Settings, backup: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["db", "restore", str(backup), "--force"]) == 0
+    assert "no telling" not in capsys.readouterr().out
+    with settings.database_path.open("r+b") as library:
+        library.write(b"damaged" * 20)
+
+    assert main(["db", "restore", str(backup), "--force"]) == 0
+
+    assert "no telling whether Blunderbase was running" in capsys.readouterr().out
+
+
+@pytest.mark.skipif(
+    not hasattr(os, "geteuid") or os.geteuid() == 0, reason="needs a user that modes apply to"
+)
+@pytest.mark.parametrize("mode", [0o000, 0o444])
+def test_a_library_this_user_may_not_open_is_named_as_the_obstacle(
+    settings: Settings, backup: Path, kept: Path, mode: int
+) -> None:
+    settings.database_path.chmod(mode)
+
+    with pytest.raises(BackupError, match="cannot open the current library") as refused:
+        restore_database(backup, settings.database_path, overwrite=True)
+
+    assert f"{settings.database_path} (permission denied)" in str(refused.value)
+    settings.database_path.chmod(0o600)
+    assert_untouched(settings, kept)
 
 
 def test_restore_refuses_a_backup_from_a_newer_version(
@@ -358,7 +471,7 @@ def test_restore_without_room_leaves_the_library_alone(
                 raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
             return super().read(4096)
 
-    with pytest.raises(BackupError, match="No space left"):
+    with pytest.raises(BackupError, match="^not enough room in"):
         restore_database(Full(backup.read_bytes()), settings.database_path, overwrite=True)
 
     assert_untouched(settings, kept)
@@ -380,8 +493,49 @@ def test_a_backup_that_only_just_fits_is_not_called_invalid(
     assert_untouched(settings, kept)
 
 
-def test_a_swap_that_fails_halfway_puts_the_library_back(
+def test_a_disk_that_fills_during_the_upgrade_is_called_that_too(
     settings: Settings, backup: Path, kept: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fill(copy: Settings) -> None:
+        with closing(sqlite3.connect(copy.database_path)) as connection:
+            connection.execute("PRAGMA max_page_count = 1")
+            connection.execute("CREATE TABLE more AS SELECT zeroblob(1000000)")
+
+    monkeypatch.setattr(backups_service, "upgrade_to_head", fill)
+
+    with pytest.raises(BackupError, match="^not enough room in"):
+        restore_database(backup, settings.database_path, overwrite=True)
+
+    assert_untouched(settings, kept)
+
+
+def test_without_room_the_kept_library_is_named_unless_it_is_the_backup(
+    settings: Settings, backup: Path, kept: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    restore_database(backup, settings.database_path, overwrite=True)
+    monkeypatch.setattr(
+        backups_service.shutil, "disk_usage", lambda _folder: SimpleNamespace(free=0)
+    )
+
+    with pytest.raises(BackupError, match=f"You can delete {kept.name}"):
+        restore_database(backup, settings.database_path, overwrite=True)
+    with pytest.raises(BackupError, match="not enough room in") as refused:
+        restore_database(kept, settings.database_path, overwrite=True)
+
+    assert "delete" not in str(refused.value)
+
+
+def without_hard_links(_source: Path, _target: Path) -> None:
+    raise OSError(errno.ENOTSUP, os.strerror(errno.ENOTSUP))
+
+
+@pytest.mark.parametrize("hard_links", [True, False])
+def test_a_swap_that_fails_halfway_puts_the_library_back(
+    settings: Settings,
+    backup: Path,
+    kept: Path,
+    hard_links: bool,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     replace = os.replace
 
@@ -391,9 +545,100 @@ def test_a_swap_that_fails_halfway_puts_the_library_back(
         replace(source, target)
 
     monkeypatch.setattr(backups_service.os, "replace", fail)
+    if not hard_links:
+        monkeypatch.setattr(backups_service.os, "link", without_hard_links)
 
     with pytest.raises(BackupError, match="in use"):
         restore_database(backup, settings.database_path, overwrite=True)
+
+    assert_untouched(settings, kept)
+
+
+@pytest.mark.parametrize("hard_links", [True, False])
+@pytest.mark.parametrize("step", [1, 2])
+def test_ctrl_c_during_the_swap_puts_the_library_back(
+    settings: Settings,
+    backup: Path,
+    kept: Path,
+    step: int,
+    hard_links: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    done: list[str] = []
+
+    def interrupted(name: str) -> Callable[[Path, Path], None]:
+        real = getattr(os, name)
+
+        def call(source: Path, target: Path) -> None:
+            real(source, target)
+            done.append(name)
+            if len(done) == step:
+                raise KeyboardInterrupt
+
+        return call
+
+    monkeypatch.setattr(backups_service.os, "replace", interrupted("replace"))
+    monkeypatch.setattr(
+        backups_service.os, "link", interrupted("link") if hard_links else without_hard_links
+    )
+
+    with pytest.raises(KeyboardInterrupt):
+        restore_database(backup, settings.database_path, overwrite=True)
+
+    assert_untouched(settings, kept)
+
+
+@pytest.mark.parametrize("hard_links", [True, False])
+@pytest.mark.parametrize("step", [1, 2])
+def test_a_restore_killed_in_the_swap_and_repeated_loses_no_library(
+    settings: Settings, backup: Path, kept: Path, step: int, hard_links: bool
+) -> None:
+    script = (
+        "import os, signal, sys\n"
+        "from backend.cli import main\n"
+        "step, hard_links, backup = int(sys.argv[1]), sys.argv[2] == 'True', sys.argv[3]\n"
+        "done = []\n"
+        "def killed(real):\n"
+        "    def call(source, target):\n"
+        "        real(source, target)\n"
+        "        done.append(real)\n"
+        "        if len(done) == step:\n"
+        "            os.kill(os.getpid(), signal.SIGKILL)\n"
+        "    return call\n"
+        "def unsupported(source, target):\n"
+        "    raise OSError('no hard links')\n"
+        "os.replace = killed(os.replace)\n"
+        "os.link = killed(os.link) if hard_links else unsupported\n"
+        "main(['db', 'restore', backup, '--force'])\n"
+    )
+    killed = subprocess.run(
+        [sys.executable, "-c", script, str(step), str(hard_links), str(backup)]
+    )
+    assert killed.returncode == -signal.SIGKILL
+    # Without it the next start would create an empty library there.
+    assert settings.database_path.exists() or not hard_links
+
+    # What the container does at every start, and then what anybody would do.
+    assert main(["db", "upgrade"]) == 0
+    assert main(["db", "restore", str(backup), "--force"]) == 0
+
+    assert notes_in(settings.database_path) == ["in the backup"]
+    visible = settings.database_path.parent.glob("blunderbase*.db")
+    assert ["in the backup", "written since"] in [notes_in(path) for path in visible]
+
+
+def test_a_terminated_restore_leaves_no_hidden_copy(
+    settings: Settings, backup: Path, kept: Path
+) -> None:
+    script = "from backend.cli import main; main(['db', 'restore', '-', '--force'])"
+    folder = settings.database_path.parent
+    with subprocess.Popen([sys.executable, "-c", script], stdin=subprocess.PIPE) as process:
+        deadline = time.monotonic() + 60
+        while not list(folder.glob(".*.tmp")) and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert list(folder.glob(".*.tmp"))
+        process.terminate()
+        assert process.wait(timeout=60) == 128 + signal.SIGTERM
 
     assert_untouched(settings, kept)
 

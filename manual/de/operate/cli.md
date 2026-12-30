@@ -9,7 +9,7 @@ Unter Docker stell allem hier unten `docker exec -it blunderbase` voran:
 docker exec -it blunderbase blunderbase engines list
 ```
 
-Nur für `db restore` muss Blunderbase gestoppt sein, deshalb läuft es
+Nur für `db restore` muss Blunderbase gestoppt sein, deshalb läuft dieser Befehl
 [in einem eigenen Container](backup.md#with-docker).
 
 Beide lesen dieselbe [Konfiguration](configuration.md) wie der Server, `BLUNDERBASE_DB_PATH`
