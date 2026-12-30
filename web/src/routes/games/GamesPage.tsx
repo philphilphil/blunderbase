@@ -533,15 +533,27 @@ export function GamesPage() {
         actions={
           <>
             {shownCollection ? (
-              <Button size="sm" variant="secondary" onClick={() => setEditingCollection(true)}>
+              // Two buttons with their words leave no room for the collection's name in a
+              // narrow bar, so there both are their icons. On a phone the page's buttons
+              // have a row of their own (`AppShell`), and the words are back.
+              <Button
+                size="sm"
+                variant="secondary"
+                title={t`Edit collection…`}
+                onClick={() => setEditingCollection(true)}
+              >
                 <Pencil aria-hidden />
-                <Trans>Edit collection…</Trans>
+                <span className="md:max-xl:sr-only">
+                  <Trans>Edit collection…</Trans>
+                </span>
               </Button>
             ) : null}
             <Button asChild size="sm" variant="secondary">
-              <Link to="/library/import">
+              <Link to="/library/import" title={shownCollection ? t`Import games` : undefined}>
                 <Download aria-hidden />
-                <Trans>Import games</Trans>
+                <span className={shownCollection ? 'md:max-xl:sr-only' : undefined}>
+                  <Trans>Import games</Trans>
+                </span>
               </Link>
             </Button>
           </>

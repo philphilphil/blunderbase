@@ -9,11 +9,11 @@
  *
  * The rule is the library's own filter vocabulary, as native fields rather than the
  * filter bar's popovers: it is a form someone fills in once, not a cut they flick
- * between. What it does is said right under it, because it is the part people get wrong —
- * a rule only looks at games as they arrive, so the games already in the library are a
- * separate question, answered by the "Also add the N games you already have" box with the
- * count in front of it. And taking a game out by hand sticks, since nothing re-runs the
- * rule behind the owner's back.
+ * between. A rule only looks at games as they arrive, but most people expect it to take the
+ * games they already have too. So the "Also add the N games you already have" box, with the
+ * count in front of it, is ticked for every rule that is new or was changed here, and
+ * unticking it is how a season's collection starts from now. A save that only renames leaves
+ * it unticked: nobody asked for games then.
  *
  * Delete lives here rather than on the card because it is rare and final, and it asks
  * first, saying the part that reassures: the games stay.
@@ -67,6 +67,7 @@ import { cn } from '@/lib/utils'
 
 import { FILTER_OPTIONS, SPEED_WORDS } from '../filters'
 import { SOURCE_LABELS } from '../format'
+import { ClockInput } from './ClockInput'
 
 /** The backend's `collections.name` column is 40 characters wide. */
 export const COLLECTION_NAME_MAX = 40
@@ -88,8 +89,6 @@ export interface CollectionDialogProps {
   initialRule?: CollectionRule | null
   /** Games to put in by hand as it is made — "New collection from these N". */
   gameIds?: readonly number[]
-  /** Open with "Also add the N games you already have that match" ticked. */
-  addExistingByDefault?: boolean
   onClose: () => void
   /** The collection as the server answered, after a create or a save. */
   onSaved?: (collection: Collection) => void
@@ -150,7 +149,6 @@ export function CollectionDialog({
   collection,
   initialRule,
   gameIds,
-  addExistingByDefault = false,
   onClose,
   onSaved,
   onDeleted,
@@ -168,7 +166,8 @@ export function CollectionDialog({
   const [pinned, setPinned] = useState(collection?.pinned ?? false)
   const [ruleOn, setRuleOn] = useState(!isRuleEmpty(startRule))
   const [draft, setDraft] = useState<RuleDraft>(() => draftOf(startRule))
-  const [addExisting, setAddExisting] = useState(addExistingByDefault)
+  /** What the owner made of the "Also add" box; null until they touch it. */
+  const [addExistingChoice, setAddExistingChoice] = useState<boolean | null>(null)
   const [nameError, setNameError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -217,6 +216,8 @@ export function CollectionDialog({
     () => JSON.stringify(isRuleEmpty(startRule) ? null : ruleOf(draftOf(startRule))),
     [startRule],
   )
+  const ruleChanged = JSON.stringify(rule) !== startRuleKey
+  const addExisting = addExistingChoice ?? (!editing || ruleChanged)
 
   function patchDraft(next: Partial<RuleDraft>) {
     setDraft((current) => ({ ...current, ...next }))
@@ -250,9 +251,8 @@ export function CollectionDialog({
     setNameError(null)
     setError(null)
     // Whatever the count says, or whether it has arrived: a save pressed while the dialog
-    // is still counting must not quietly drop a ticked box (and "Make a collection" opens
-    // with it ticked before any count is on screen). The server adds what matches, which
-    // may be nothing.
+    // is still counting must not quietly drop a ticked box (a new rule has it ticked before
+    // any count is on screen). The server adds what matches, which may be nothing.
     const withExisting = rule !== null && addExisting
     try {
       let saved: Collection
@@ -264,7 +264,7 @@ export function CollectionDialog({
             color,
             description: description.trim() || null,
             pinned,
-            ...(JSON.stringify(rule) === startRuleKey ? {} : { rule }),
+            ...(ruleChanged ? { rule } : {}),
           },
         })
         if (withExisting) saved = (await applyRule.mutateAsync(collection.id)).collection
@@ -301,7 +301,7 @@ export function CollectionDialog({
   const collectionName = collection?.name ?? ''
   const title = editing ? t`Edit ${collectionName}` : t`New collection`
   const subtitle = editing ? (
-    <Trans>A collection is a set of games. Changing its rule moves none of them.</Trans>
+    <Trans>A collection is a set of games. Changing its rule takes none of them out.</Trans>
   ) : handIn ? (
     <Plural value={handIn} one="With the game you picked." other="With the # games you picked." />
   ) : initialRule && !isRuleEmpty(initialRule) ? (
@@ -445,7 +445,7 @@ export function CollectionDialog({
               ) : (
                 <Checkbox
                   checked={addExisting}
-                  onCheckedChange={(next) => setAddExisting(next)}
+                  onCheckedChange={(next) => setAddExistingChoice(next)}
                   className="self-start text-label text-soft"
                   label={
                     editing ? (
@@ -466,12 +466,12 @@ export function CollectionDialog({
               )
             ) : null}
           </div>
-          <span className="text-label leading-snug text-dim">
-            <Trans>
-              A rule only looks at games as they arrive (sync, the live stream, PGN). Taking a
-              game out by hand sticks.
-            </Trans>
-          </span>
+          {/* Only with the box it is about, and true whether that is ticked or not. */}
+          {rule !== null && matchCount ? (
+            <span className="text-label leading-snug text-dim">
+              <Trans>Without it, only new games join.</Trans>
+            </span>
+          ) : null}
         </div>
 
         {error ? (
@@ -571,14 +571,13 @@ function RuleFields({
       </Field>
 
       <Field id={`${ids}-clock`} label={<Trans>Time control</Trans>}>
-        <Input
+        <ClockInput
           id={`${ids}-clock`}
           value={draft.time_control}
           maxLength={RULE_CLOCK_MAX}
-          onChange={(event) => onPatch({ time_control: event.target.value })}
-          placeholder="2700+45"
-          title={t`Seconds, then the increment: 2700+45 is 45 minutes plus 45 seconds a move`}
-          className="font-mono"
+          onCommit={(clock) => onPatch({ time_control: clock })}
+          placeholder="45+45"
+          title={t`Minutes, then the increment: 45+45 is 45 minutes plus 45 seconds a move`}
         />
       </Field>
 

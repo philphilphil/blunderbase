@@ -313,7 +313,7 @@ def parse_game(payload: dict[str, Any]) -> ParsedGame:
 
     white, black = player(payload, "white"), player(payload, "black")
     time_control = payload.get("time_control")
-    initial_clock, increment = read_time_control(time_control)
+    initial_clock, increment = pgn_import.read_time_control(_text(time_control))
     result = parsed.result
     if result is Result.UNKNOWN:
         result = read_result(payload) or Result.UNKNOWN
@@ -410,17 +410,6 @@ def request_headers(user_agent: str | None = None) -> dict[str, str]:
 def player(payload: dict[str, Any], side: str) -> dict[str, Any]:
     value = payload.get(side)
     return value if isinstance(value, dict) else {}
-
-
-def read_time_control(value: Any) -> tuple[int | None, int | None]:
-    """`300`, `300+5`, and daily's `1/259200`, which is a pace and not a clock to store."""
-    text = _text(value)
-    if not text or "/" in text:
-        return None, None
-    base, _, bonus = text.partition("+")
-    if not base.isdigit():
-        return None, None
-    return int(base), int(bonus) if bonus.isdigit() else 0
 
 
 def read_result(payload: dict[str, Any]) -> Result | None:

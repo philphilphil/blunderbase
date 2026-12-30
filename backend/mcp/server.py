@@ -238,10 +238,10 @@ def _register_convenience(server: MCPServer, coach: Coach) -> None:
         """The owner's newest games as compact cards: result, colour, opponent and
         rating, opening, the eval curve as [ply, win%] pairs, and the worst moments with
         their classifications. `platform` is lichess, chesscom, fics, pgn, manual or otb;
-        `time_control` is either a speed (blitz) or a literal clock (300+3); `rated` keeps
-        to rated (true) or casual (false) games; `collection` (a name or id from
-        list_collections) keeps to the owner's games in that collection — search_games
-        lists every game in it."""
+        `time_control` is either a speed (blitz) or a literal clock with its base in seconds
+        (300+3 is five minutes plus three seconds a move); `rated` keeps to rated (true) or
+        casual (false) games; `collection` (a name or id from list_collections) keeps to the
+        owner's games in that collection — search_games lists every game in it."""
         count = args.capped(amount, DEFAULT_GAMES, MAX_GAMES)
         speeds, literal = args.time_control(time_control)
         filters = GameFilters(
@@ -1216,10 +1216,9 @@ def _register_collections(server: MCPServer, coach: Coach) -> None:
     @guarded
     def remove_from_collection(collection: str | int, game_ids: list[int]) -> TextContent:
         """Take games out of one of the owner's collections, by its name (any case) or id.
-        The games themselves stay in the library. Taking one out sticks: a collection's
-        rule only looks at games as they are imported, so the next sync does not put it
-        back. `removed` is how many were in it; answers with the collection as it now
-        reads."""
+        The games themselves stay in the library. Taking one out sticks: the
+        collection's rule does not put it back, not at the next sync either. `removed` is how
+        many were in it; answers with the collection as it now reads."""
         ref = args.collection(collection)
         wanted = args.game_ids(game_ids, MAX_COLLECTION_GAMES)
         with coach.session() as session:

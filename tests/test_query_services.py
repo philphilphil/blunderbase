@@ -267,6 +267,89 @@ def test_an_order_reversed_is_the_same_order_backwards(library: Library) -> None
     assert [game.id for game in descending] == [game.id for game in reversed(ascending)]
 
 
+CLOCKS: dict[str, tuple[str | None, int | None, int | None, Speed | None]] = {
+    "bullet": ("60+1", 60, 1, Speed.BULLET),
+    "lichess ten": ("600+0", 600, None, Speed.RAPID),
+    "chesscom ten": ("600", 600, 0, Speed.RAPID),
+    # Shorter on the clock than ten minutes, longer to play.
+    "five and ten": ("300+10", 300, 10, Speed.RAPID),
+    "classical": ("1800+10", 1800, 10, Speed.CLASSICAL),
+    "daily": ("1/86400", None, None, Speed.CORRESPONDENCE),
+    "every third day": ("1/259200", None, None, Speed.CORRESPONDENCE),
+    # A daily game out of a PGN file, which never says that it is one.
+    "daily from a file": ("1/172800", None, None, None),
+    "iccf": ("10 moves / 50 days", None, None, Speed.CORRESPONDENCE),
+    "tournament": ("40/9000:1800", None, None, None),
+    "no clock": (None, None, None, None),
+}
+
+
+@pytest.fixture()
+def clocks(session: Session) -> Session:
+    """One game per way a source writes its clock, named after it."""
+    for source_id, (time_control, initial, increment, speed) in CLOCKS.items():
+        session.add(
+            Game(
+                source=Source.PGN,
+                source_id=source_id,
+                dedup_hash=source_id,
+                white_name=OWNER,
+                black_name="opponent",
+                result=Result.DRAW,
+                pgn="*",
+                ply_count=0,
+                time_control=time_control,
+                initial_clock=initial,
+                increment=increment,
+                speed=speed,
+            )
+        )
+    session.commit()
+    return session
+
+
+def test_the_time_column_sorts_by_how_long_a_game_takes(clocks: Session) -> None:
+    def ordered(direction: str) -> list[str | None]:
+        found = games_service.search_games(
+            clocks, GameFilters(), order="time_control", direction=direction
+        )
+        return [game.source_id for game in found]
+
+    longest = [
+        "iccf",
+        "every third day",
+        "daily from a file",
+        "daily",
+        "classical",
+        "five and ten",
+    ]
+    tens = ["chesscom ten", "lichess ten"]
+    # No clock to go by: at the end whichever way the column points.
+    clockless = ["no clock", "tournament"]
+    assert ordered("asc") == ["bullet", *tens, *reversed(longest), *clockless]
+    assert ordered("desc") == [*longest, *tens, "bullet", *clockless]
+
+
+@pytest.mark.parametrize(
+    ("asked", "found"),
+    [
+        ("600+0", {"lichess ten", "chesscom ten"}),
+        ("600", {"lichess ten", "chesscom ten"}),
+        ("300+10", {"five and ten"}),
+        ("300", set()),
+        # Not a clock, so the text is all there is to compare.
+        ("1/86400", {"daily"}),
+        ("40/9000:1800", {"tournament"}),
+        ("9" * 30, set()),
+    ],
+)
+def test_a_clock_is_found_however_its_source_spells_it(
+    clocks: Session, asked: str, found: set[str]
+) -> None:
+    games = games_service.search_games(clocks, GameFilters(time_control=asked))
+    assert {game.source_id for game in games} == found
+
+
 def test_an_unknown_order_is_a_refusal_rather_than_the_default(library: Library) -> None:
     with pytest.raises(ValueError, match="unknown order"):
         games_service.search_games(library.session, GameFilters(), order="favourite")

@@ -210,6 +210,10 @@ describe('CollectionsPage', () => {
     expect(row.getByText('5½ / 8')).toBeInTheDocument()
     expect(row.getByText('1724')).toBeInTheDocument()
     expect(row.getByText('Lichess 45+45 League, this season')).toBeInTheDocument()
+    // Under its own heading the rule is only its parts, and none is a dash.
+    expect(row.getByText('Lichess')).toBeInTheDocument()
+    expect(row.queryByText(/adds new imports/)).not.toBeInTheDocument()
+    expect(screen.queryByText('No rule · added by hand')).not.toBeInTheDocument()
     // The row is the link as the card is, and its actions are icons with names.
     expect(screen.getByRole('link', { name: '45-45 League' })).toHaveAttribute(
       'href',

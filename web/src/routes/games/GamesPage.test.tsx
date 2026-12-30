@@ -1,7 +1,15 @@
 import { QueryClient } from '@tanstack/react-query'
-import { fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import {
+  createMemoryRouter,
+  MemoryRouter,
+  Route,
+  RouterProvider,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Providers } from '@/app/Providers'
@@ -791,6 +799,64 @@ describe('GamesPage — collections', () => {
     await userEvent.click(within(titlebar).getByRole('button', { name: 'Edit collection…' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByLabelText('Name')).toHaveValue('45-45 League')
+  })
+
+  it('finds the clock typed the way the list writes it', async () => {
+    stubCollections()
+    draw()
+    await loaded()
+    await userEvent.click(screen.getByRole('button', { name: /^Time control/ }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Time control' }), '10+5')
+
+    expect(
+      await screen.findByRole('button', { name: /^Time control: 10\+5/ }),
+    ).toBeInTheDocument()
+    expect(lastGamesQuery().get('time_control')).toBe('600+5')
+  })
+
+  /** The library under the router the app has, with a clock typed and not yet handed on. */
+  async function typeClock() {
+    stubCollections()
+    const router = createMemoryRouter(
+      [
+        { path: '/games', element: <GamesPage /> },
+        { path: '/collections', element: <span>elsewhere</span> },
+      ],
+      { initialEntries: ['/games'] },
+    )
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <Providers client={client}>
+        <RouterProvider router={router} />
+      </Providers>,
+    )
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: /^Time control/ }))
+    const field = screen.getByRole('textbox', { name: 'Time control' })
+    fireEvent.change(field, { target: { value: '3+2' } })
+    return { router, field }
+  }
+
+  it('keeps a typed clock when the same press goes on to a speed', async () => {
+    const { router, field } = await typeClock()
+    // One act: the click lands before the page has read the address the blur wrote.
+    act(() => {
+      fireEvent.blur(field)
+      fireEvent.click(screen.getByRole('button', { name: 'Blitz' }))
+    })
+
+    await waitFor(() =>
+      expect(new URLSearchParams(router.state.location.search).get('speed')).toBe('blitz'),
+    )
+    expect(new URLSearchParams(router.state.location.search).get('time_control')).toBe('180+2')
+    expect(field).toHaveValue('3+2')
+  })
+
+  it('leaves the next page’s address alone when a clock was still being typed', async () => {
+    const { router } = await typeClock()
+    await act(() => router.navigate('/collections'))
+    expect(screen.getByText('elsewhere')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('')
   })
 
   it('offers no Edit collection… while the list is anything but one collection', async () => {

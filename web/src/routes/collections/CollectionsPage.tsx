@@ -468,24 +468,28 @@ function CollectionCard({
 }
 
 /**
- * Collection · games · score · results · last played · actions, then the average opponent,
- * blunders and the rule at `xl`, where there is room for them without squeezing the name.
+ * Collection · games · score · results · actions, and each further column only from the width
+ * at which it leaves the name its room beside the rail: last played at `lg`, the average
+ * opponent and the blunders at `xl`, the rule at 1440 px. There the name keeps 8rem, since
+ * the rule's column would otherwise fill to its 12rem before the name got anything.
  * One template for the header and every row, which is what keeps them aligned (the notes'
- * `LIST_COLUMNS` does the same). Below `md` there is no table to align: a row wraps into
+ * `LIST_COLUMNS` does the same). Below 960 px there is no table to align: a row wraps into
  * the name and a line of what matters under it.
  */
 const COLUMNS =
-  'md:grid md:items-center md:gap-x-3 ' +
-  'md:grid-cols-[minmax(0,1fr)_4rem_6rem_7.5rem_5rem_3.5rem] ' +
-  'xl:grid-cols-[minmax(0,1fr)_4rem_6rem_7.5rem_5.5rem_5.5rem_minmax(0,12rem)_5rem_3.5rem]'
+  'min-[60rem]:grid min-[60rem]:items-center min-[60rem]:gap-x-3 ' +
+  'min-[60rem]:grid-cols-[minmax(0,1fr)_4rem_6rem_7.5rem_3.5rem] ' +
+  'lg:grid-cols-[minmax(0,1fr)_4rem_6rem_7.5rem_5rem_3.5rem] ' +
+  'xl:grid-cols-[minmax(0,1fr)_4rem_6rem_7.5rem_5.5rem_5.5rem_5rem_3.5rem] ' +
+  'min-[90rem]:grid-cols-[minmax(8rem,1fr)_4rem_6rem_7.5rem_5.5rem_5.5rem_minmax(0,12rem)_5rem_3.5rem]'
 
 const HEAD = COLUMN_HEAD
 
-/** The column names, once over the rows. Nothing to align below `md`, so nothing drawn. */
+/** The column names, once over the rows. Nothing to align below 960 px, so nothing drawn. */
 function TableHeader() {
   return (
     <div
-      className={cn(COLUMNS, 'border-b border-line px-3 py-1.5 max-md:hidden')}
+      className={cn(COLUMNS, 'border-b border-line px-3 py-1.5 max-[60rem]:hidden')}
       aria-hidden
     >
       <span className={HEAD}>
@@ -506,10 +510,10 @@ function TableHeader() {
       <span className={cn(HEAD, 'max-xl:hidden')}>
         <Trans>Blunders / game</Trans>
       </span>
-      <span className={cn(HEAD, 'max-xl:hidden')}>
+      <span className={cn(HEAD, 'max-[90rem]:hidden')}>
         <Trans>Rule</Trans>
       </span>
-      <span className={HEAD}>
+      <span className={cn(HEAD, 'max-lg:hidden')}>
         <Trans>Last played</Trans>
       </span>
       <span />
@@ -537,24 +541,25 @@ function CollectionRow({
           ROW,
         )}
       >
-        <span className="flex min-w-0 items-center gap-2 max-md:basis-full">
+        <span className="flex min-w-0 items-center gap-2 max-[60rem]:basis-full">
           <CollectionSwatch color={collection.color} className="size-2 flex-none" />
-          <NameLink collection={collection} className="flex-none font-medium text-ink" />
+          <NameLink collection={collection} className="min-w-0 truncate font-medium text-ink" />
           {collection.description ? (
-            <span className="min-w-0 truncate text-dim">{collection.description}</span>
+            // Only what the name leaves: the name is not cut to make room for this.
+            <span className="min-w-0 flex-1 truncate text-dim">{collection.description}</span>
           ) : null}
         </span>
-        <span className="font-mono text-label tabular text-dim md:text-right">
+        <span className="font-mono text-label tabular text-dim min-[60rem]:text-right">
           {formatCount(collection.game_count)}
         </span>
         <Score figures={figures} />
         <Results figures={figures} />
         <span className="font-mono tabular text-body max-xl:hidden">{figures.opponent}</span>
         <span className="font-mono tabular text-body max-xl:hidden">{figures.blunders}</span>
-        <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-label text-dim max-xl:hidden">
-          <RuleLine collection={collection} />
+        <span className="flex min-w-0 items-center overflow-hidden text-label text-dim max-[90rem]:hidden">
+          {isRuleEmpty(collection.rule) ? DASH : <RuleChips rule={collection.rule} />}
         </span>
-        <span className="font-mono text-label tabular text-dim-2 max-md:ml-auto">
+        <span className="font-mono text-label tabular text-dim-2 max-[60rem]:ml-auto min-[60rem]:max-lg:hidden">
           {figures.lastPlayed ?? DASH}
         </span>
         <span className="flex items-center justify-end gap-0.5">
