@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -8,13 +8,14 @@ from sqlalchemy import func, select
 
 from backend.cli import main
 from backend.config import Settings
-from backend.db.enums import EngineKind, EngineRole, Platform, RunStatus
+from backend.db.enums import EngineKind, EngineRole, Platform, RunStatus, Source
 from backend.db.models import (
     Account,
     AnalysisRun,
     Credential,
     Engine,
     Game,
+    ImportJob,
     MoveEval,
     Note,
     Runner,
@@ -105,6 +106,18 @@ def test_demo_database_copies_chess_facts_but_no_personal_data(
         assert owner_rating != source_rating
         # One game spans the minimum sixty days: the oldest slot, at eight in the morning.
         assert game.played_at == datetime(2026, 6, 30, 8, tzinfo=UTC)
+        # The syncs read the games on the last day, in seconds; they did not run for the span.
+        jobs = session.scalars(select(ImportJob).order_by(ImportJob.id)).all()
+        assert [(job.source, job.games_seen) for job in jobs] == [
+            (Source.LICHESS, 0),
+            (Source.CHESSCOM, 1),
+        ]
+        started = datetime(2026, 8, 29, 8, 30, tzinfo=UTC)
+        assert {job.started_at for job in jobs} == {started}
+        assert [job.finished_at - started for job in jobs] == [
+            timedelta(0),
+            timedelta(seconds=0.1),
+        ]
         assert session.scalar(select(func.count(AnalysisRun.id))) == 1
         assert session.scalar(select(func.count(MoveEval.id))) == 1
         assert session.scalar(select(func.count(Note.id))) == 9

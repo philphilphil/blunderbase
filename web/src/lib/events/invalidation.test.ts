@@ -346,6 +346,14 @@ describe('invalidationsFor — lichess connection', () => {
     const keys = invalidationsFor({ event: 'lichess.connection', stream: 'live' })
     expect(names(keys)).toEqual(names([queryKeys.lichess()]))
   })
+
+  it.each([true, false])('refreshes the tick in every window on sync: %s, not the books', (sync) => {
+    // The status line reads the tick first, so a second Import page left with the old one
+    // would call the live import off while games arrive.
+    expect(names(invalidationsFor({ event: 'lichess.connection', sync }))).toEqual(
+      names([queryKeys.lichess(), queryKeys.syncSchedule()]),
+    )
+  })
 })
 
 describe('invalidationsFor — collections', () => {

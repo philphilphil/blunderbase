@@ -147,6 +147,34 @@ describe('ImportPage', () => {
     expect(within(row).getByText('1.9s')).toBeInTheDocument()
   })
 
+  it('claims no duration for a sync that was cut off, and dates it by its start', async () => {
+    const started = new Date(Date.now() - 3 * 3600_000).toISOString()
+    stubFetch({
+      '/api/import/jobs': {
+        jobs: [
+          {
+            ...JOB,
+            status: 'failed',
+            created_at: started,
+            started_at: started,
+            finished_at: null,
+            message: 'Import interrupted by a restart.',
+          },
+        ],
+        total: 1,
+        limit: 25,
+        offset: 0,
+      },
+      '/api/stats/profile': PROFILE,
+      '/api/games': { games: [], total: 15, limit: 1, offset: 0 },
+    })
+    renderPage(<ImportPage />)
+
+    const row = (await screen.findByText('Import interrupted by a restart.')).closest('tr')!
+    expect(within(row).getByText('—')).toBeInTheDocument()
+    expect(screen.getByText(/^synced 3h ago$/)).toBeInTheDocument()
+  })
+
   it('pages the sync history rather than growing it forever', async () => {
     const rows = (from: number) =>
       Array.from({ length: 25 }, (_, index) => ({ ...JOB, id: from + index }))
@@ -219,6 +247,35 @@ describe('ImportPage', () => {
     expect(postedTo('/api/import/lichess')[0]).toMatchObject({ username: 'phib', max_games: 20 })
     expect(postedTo('/api/import/chesscom')).toHaveLength(0)
     expect(postedTo('/api/import/fics')).toHaveLength(0)
+  })
+
+  it('offers "Include in sync" on connected accounts alone, and names live import on Lichess', async () => {
+    stubFetch({
+      '/api/import/jobs': { jobs: [], total: 0, limit: 25, offset: 0 },
+      '/api/stats/profile': {
+        ...PROFILE,
+        accounts: [
+          ...PROFILE.accounts,
+          { id: 2, platform: 'chesscom', username: 'phib', is_owner: true, games: 3 },
+        ],
+      },
+      '/api/games': { games: [], total: 18, limit: 1, offset: 0 },
+      '/api/import/schedule': { minutes: null, disabled_sources: ['fics'] },
+    })
+    const { container } = renderPage(<ImportPage />)
+
+    // FICS is left out but has no account, so there is nothing to include or leave out.
+    await waitFor(() =>
+      expect(screen.getAllByRole('checkbox', { name: 'Include in sync' })).toHaveLength(2),
+    )
+    const boxOf = (source: string) =>
+      within(container.querySelector<HTMLElement>(`[data-source="${source}"]`)!).queryByRole(
+        'checkbox',
+        { name: 'Include in sync' },
+      )
+    expect(boxOf('lichess')).toHaveAttribute('title', expect.stringContaining('live import'))
+    expect(boxOf('chesscom')).toHaveAttribute('title', expect.not.stringContaining('live import'))
+    expect(boxOf('fics')).toBeNull()
   })
 
   it('says why Sync all cannot be pressed when nothing is connected', async () => {

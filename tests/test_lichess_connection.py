@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
+import time
 from collections.abc import AsyncIterator, Callable, Iterator
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -25,10 +26,14 @@ from backend.api.app import create_app
 from backend.api.events import EventBroker
 from backend.config import Settings
 from backend.db.enums import Platform
+from backend.db.migrate import upgrade_to_head
 from backend.db.models import Account
+from backend.db.session import get_sessionmaker
 from backend.services import app_settings as app_settings_service
+from backend.services import events as events_service
 from backend.services import lichess_connection as connection_service
 from backend.services.lichess_connection import LiveTarget
+from backend.workers import lichess_live
 from backend.workers.lichess_live import LichessLive
 from tests.conftest import running_app
 
@@ -313,6 +318,104 @@ async def test_a_refused_token_is_not_asked_again(
         assert calls == 1
     finally:
         await worker.stop()
+
+
+async def test_leaving_lichess_out_of_sync_stops_and_restarts_the_stream_at_once(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    upgrade_to_head(settings)
+    with get_sessionmaker(settings)() as session:
+        session.add(Account(platform=Platform.LICHESS, username="phib", is_owner=True))
+        session.commit()
+        app_settings_service.set_lichess_connection(session, TOKEN, "phib")
+
+    def leave_out(sources: list[str]) -> None:
+        with get_sessionmaker(settings)() as session:
+            app_settings_service.set_disabled_sync_sources(session, sources)
+
+    synced: list[str] = []
+    monkeypatch.setattr(LichessLive, "_sync", lambda self, username, ids: synced.extend(ids))
+    games: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+
+    async def stream(
+        token: str, *, on_open: Callable[[], None]
+    ) -> AsyncIterator[dict[str, Any]]:
+        on_open()
+        while True:
+            yield await games.get()
+
+    worker = LichessLive(
+        settings=settings, broker=EventBroker(), stream=stream, settle_seconds=0.01
+    )
+    await worker.start()
+    try:
+        await eventually(lambda: connection_service.stream_state() == "live")
+
+        # Well inside both the minute between checks and the pause after a closed stream.
+        await asyncio.to_thread(leave_out, ["lichess"])
+        await eventually(lambda: connection_service.stream_state() == "off")
+        games.put_nowait(finish("a"))
+        await asyncio.sleep(0.1)
+        assert synced == []
+
+        await asyncio.to_thread(leave_out, [])
+        await eventually(lambda: connection_service.stream_state() == "live")
+        await eventually(lambda: synced == ["a"])
+    finally:
+        await worker.stop()
+
+
+async def test_settings_that_cannot_be_read_are_waited_out_and_not_taken_for_a_change(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pause = 0.2
+    monkeypatch.setattr(lichess_live, "MIN_BACKOFF_SECONDS", pause)
+    busy = False
+    asked: list[float] = []
+
+    def target(self: LichessLive) -> LiveTarget:
+        asked.append(time.monotonic())
+        if busy:
+            raise RuntimeError("the connection pool is full")
+        return LiveTarget(token=TOKEN, username="phib")
+
+    monkeypatch.setattr(LichessLive, "_target", target)
+    worker = LichessLive(settings=settings, broker=EventBroker(), stream=scripted([]))
+    # Busy from the start: the loop's own look fails, with no stream open yet.
+    busy = True
+    await worker.start()
+    try:
+        await eventually(lambda: len(asked) == 1)
+        busy = False
+        await eventually(lambda: connection_service.stream_state() == "live")
+
+        # And busy under an open stream, where it is the check beside it that fails.
+        busy = True
+        events_service.emit({"event": connection_service.EVENT_CONNECTION})
+        await eventually(lambda: connection_service.stream_state() == "connecting")
+        failed = len(asked)
+        await eventually(lambda: len(asked) > failed)
+        assert asked[failed] - asked[failed - 1] >= pause * 0.9
+        busy = False
+        await eventually(lambda: connection_service.stream_state() == "live")
+        assert worker.running
+    finally:
+        await worker.stop()
+
+
+def test_only_lichess_leaving_or_joining_the_sync_is_announced(session: Session) -> None:
+    heard: list[dict[str, Any]] = []
+    unsubscribe = events_service.subscribe(heard.append)
+    try:
+        app_settings_service.set_disabled_sync_sources(session, ["fics"])
+        assert heard == []
+        app_settings_service.set_disabled_sync_sources(session, ["fics", "lichess"])
+        app_settings_service.set_disabled_sync_sources(session, ["lichess"])
+        assert heard == [{"event": connection_service.EVENT_CONNECTION, "sync": False}]
+        app_settings_service.set_disabled_sync_sources(session, [])
+        assert heard[1:] == [{"event": connection_service.EVENT_CONNECTION, "sync": True}]
+    finally:
+        unsubscribe()
 
 
 async def test_nothing_is_followed_without_a_target(

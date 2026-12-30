@@ -92,6 +92,22 @@ describe('the Lichess connection line', () => {
     expect(await screen.findByText('Sync phib once to import new games live.')).toBeInTheDocument()
   })
 
+  it('says it is off once Lichess is left out of sync, whatever the stream last said', async () => {
+    stub({ connected: true, username: 'phib', synced: true, stream: 'live' }, ['lichess'])
+    draw()
+
+    const line = await screen.findByText('Live import is off while Lichess is left out of sync.')
+    expect(line).toHaveAttribute('data-stream', 'off')
+  })
+
+  it('asks for the first sync before anything else, even with Lichess left out', async () => {
+    // Without an account the box has no tick to put back, so naming it would be a dead end.
+    stub({ connected: true, username: 'phib', synced: false, stream: 'off' }, ['lichess'])
+    draw()
+
+    expect(await screen.findByText('Sync phib once to import new games live.')).toBeInTheDocument()
+  })
+
   it('offers a reconnect for a token pasted before the button existed', async () => {
     stub({ connected: true, username: null })
     draw()

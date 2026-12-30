@@ -147,10 +147,13 @@ export function invalidationsFor(event: AnyEvent): QueryKey[] {
     // A sign-in or a sign-out changes what the reference books can answer, so their root
     // goes too. The live import reporting that it reconnected changes the status line and
     // nothing else, and a flaky network would otherwise re-ask Lichess for every open book.
+    // Lichess ticked in or out of syncing leaves the sign-in alone as well, but moves the
+    // box's tick, which the status line is read from: another window has to hear of it.
     case 'lichess.connection':
-      return 'stream' in event && event.stream
-        ? [queryKeys.lichess()]
-        : [queryKeys.lichess(), queryKeys.reference()]
+      if ('stream' in event && event.stream) return [queryKeys.lichess()]
+      if ('sync' in event && event.sync !== undefined)
+        return [queryKeys.lichess(), queryKeys.syncSchedule()]
+      return [queryKeys.lichess(), queryKeys.reference()]
 
     // A collection made, renamed or deleted, or games put in or taken out. The counts and
     // the Collections screen's score lines are `['collections']`; every games row

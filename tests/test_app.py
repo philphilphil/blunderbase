@@ -61,7 +61,8 @@ def test_startup_recovers_interrupted_imports_and_keeps_their_games(settings: Se
     with running_app(create_app(settings)) as client:
         recovered = client.get(f"/api/import/jobs/{job_id}").json()
         assert recovered["status"] == "failed"
-        assert recovered["finished_at"] is not None
+        # When it stopped is unknown, and the time of this start is not the answer.
+        assert recovered["finished_at"] is None
         assert "interrupted" in recovered["message"].lower()
         assert recovered["games_imported"] == 1
         with get_sessionmaker(settings)() as session:

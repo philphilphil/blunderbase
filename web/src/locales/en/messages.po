@@ -8119,10 +8119,6 @@ msgid "Include in sync"
 msgstr "Include in sync"
 
 #: src/routes/import/AccountCard.tsx
-msgid "Include this source in automatic sync and Sync all. You can still sync it manually."
-msgstr "Include this source in automatic sync and Sync all. You can still sync it manually."
-
-#: src/routes/import/AccountCard.tsx
 msgid "Username"
 msgstr "Username"
 
@@ -10070,3 +10066,16 @@ msgstr "the request failed"
 #: src/routes/stats/kit/states.tsx
 msgid "Nothing here for this window yet."
 msgstr "Nothing here for this window yet."
+
+#: src/routes/import/AccountCard.tsx
+msgid "Include Lichess in Sync all, automatic sync and live import. Sync in this box works either way."
+msgstr "Include Lichess in Sync all, automatic sync and live import. Sync in this box works either way."
+
+#: src/routes/import/AccountCard.tsx
+msgid "Include this account in Sync all and automatic sync. Sync in this box works either way."
+msgstr "Include this account in Sync all and automatic sync. Sync in this box works either way."
+
+#. A duration in hours and minutes, e.g. "3h 7m"
+#: src/routes/import/format.ts
+msgid "{hours}h {mins}m"
+msgstr "{hours}h {mins}m"
