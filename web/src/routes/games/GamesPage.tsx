@@ -533,9 +533,19 @@ export function GamesPage() {
         actions={
           <>
             {shownCollection ? (
-              <Button size="sm" variant="secondary" onClick={() => setEditingCollection(true)}>
+              // Two buttons with their words leave no room for the collection's name in a
+              // narrow bar, so there this one is its pencil. On a phone the page's buttons
+              // have a row of their own (`AppShell`), and the words are back.
+              <Button
+                size="sm"
+                variant="secondary"
+                title={t`Edit collection…`}
+                onClick={() => setEditingCollection(true)}
+              >
                 <Pencil aria-hidden />
-                <Trans>Edit collection…</Trans>
+                <span className="md:max-xl:sr-only">
+                  <Trans>Edit collection…</Trans>
+                </span>
               </Button>
             ) : null}
             <Button asChild size="sm" variant="secondary">
