@@ -160,7 +160,10 @@ describe('KindCard', () => {
     draw(<KindCard query={answer(kinds(5))} />)
     expect(rows()).toHaveLength(4)
     expect(row('Hung piece')).toHaveTextContent('Hung piece0.55')
-    expect(row('Hung piece').title).toContain('25% of blunders · Blunders: 5 · mistakes: 4')
+    // What the name covers, the share and the counts.
+    expect(row('Hung piece').title).toContain(
+      'a piece gone at once, or mate in one allowed · 25% of blunders · Blunders: 5 · mistakes: 4',
+    )
     expect(row('Hung piece').title).toContain('win chance lost each time: 41.3%')
     // The bar is the share, so the four together are the whole average.
     expect(row('Hung piece').querySelector('[style]')).toHaveStyle({ width: '25%' })

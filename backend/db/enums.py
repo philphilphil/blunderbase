@@ -152,13 +152,13 @@ class ErrorKind(StrEnum):
     lines and kept in the game's stat fold.
     """
 
-    # Material gone at once, or a mate in one allowed.
+    # A piece gone at once, or a mate in one allowed.
     HUNG = "hung"
-    # Material, or a mate, lost a few moves later.
+    # A piece lost a few moves later, or a longer mate allowed.
     TACTIC = "tactic"
-    # A win of material, a mate or most of a winning lead not taken.
+    # No piece lost, but a piece, a mate or a winning lead let slip.
     MISSED = "missed"
-    # Nothing lost, only a worse position.
+    # No piece lost, only a worse position.
     POSITIONAL = "positional"
 
 

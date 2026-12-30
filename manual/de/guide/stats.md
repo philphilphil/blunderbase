@@ -46,10 +46,11 @@ nächsten groben Patzer der Liste. Eine Zeile unter **Nach Bedenkzeit** öffnet 
 | **Chance verpasst** | du hättest eine Figur gewinnen oder Matt erzwingen können, oder du hast einen klaren Vorteil hergegeben |
 | **Positionell** | nichts davon: Die Stellung ist einfach schlechter geworden |
 
-Ein verlorener Bauer oder eine verlorene Qualität gilt nicht als eingestellte Figur und landet meist unter
-**Positionell**. Die Art wird aus den gespeicherten Engine-Varianten gelesen und kann falsch sein, wenn eine
-Variante zu früh endet. Zu manchen Zügen, etwa dem letzten einer Partie, gibt es gar keine; dann ergeben
-die Arten zusammen weniger als deinen Schnitt.
+Hat ein Zug eine Figur gekostet und zugleich einen Gewinn verpasst, zählt der Verlust. Ein verlorener Bauer
+oder eine verlorene Qualität gilt nicht als eingestellte Figur und landet meist unter **Positionell**. Die
+Art wird aus den gespeicherten Engine-Varianten gelesen und kann falsch sein, wenn eine Variante zu früh
+endet. Zu manchen Zügen, etwa dem letzten einer Partie, gibt es gar keine; dann ergeben die Arten zusammen
+weniger als deinen Schnitt.
 
 ## Als CSV exportieren { #export-as-csv }
 

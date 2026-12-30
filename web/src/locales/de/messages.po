@@ -1846,32 +1846,32 @@ msgid "Hung piece"
 msgstr "Figur eingestellt"
 
 #: src/lib/chess/errorKinds.ts
-msgid "gone at once, or mate in one"
-msgstr "sofort weg oder matt in eins"
+msgid "a piece gone at once, or mate in one allowed"
+msgstr "eine Figur sofort weg oder Matt in eins zugelassen"
 
 #: src/lib/chess/errorKinds.ts
 msgid "Ran into a tactic"
 msgstr "In eine Taktik gelaufen"
 
 #: src/lib/chess/errorKinds.ts
-msgid "lost a few moves later"
-msgstr "ein paar Züge später verloren"
+msgid "a piece lost a few moves later, or a longer mate allowed"
+msgstr "eine Figur ein paar Züge später verloren oder ein längeres Matt zugelassen"
 
 #: src/lib/chess/errorKinds.ts
 msgid "Missed chance"
 msgstr "Chance verpasst"
 
 #: src/lib/chess/errorKinds.ts
-msgid "a win of material, or most of a lead"
-msgstr "Materialgewinn oder großer Vorteil"
+msgid "no piece lost, but a piece, a mate or a clear lead let slip"
+msgstr "keine Figur verloren, aber Figurengewinn oder Matt verpasst oder klaren Vorteil hergegeben"
 
 #: src/lib/chess/errorKinds.ts
 msgid "Positional"
 msgstr "Positionell"
 
 #: src/lib/chess/errorKinds.ts
-msgid "nothing lost, just worse"
-msgstr "nichts verloren, nur schlechter"
+msgid "no piece lost, just worse"
+msgstr "keine Figur verloren, nur schlechter"
 
 #: src/lib/chess/moment.ts
 #: src/routes/explorer/components/MoveTreeTable.tsx

@@ -45,9 +45,10 @@ the list. A row in **By speed** opens your [games](games.md) at that speed.
 | **Missed chance** | you could have won a piece or forced mate, or let a clear lead slip |
 | **Positional** | none of these: the position just got worse |
 
-Losing only a pawn or the exchange is not a hung piece and usually ends up under **Positional**. The kind
-is read from the stored engine lines, so it can be wrong when a line stops too early. For some moves,
-such as the last of a game, there is no line at all, and the kinds then add up to less than your average.
+If a move lost a piece and also missed a win, the loss counts. Losing only a pawn or the exchange is not a
+hung piece and usually ends up under **Positional**. The kind is read from the stored engine lines, so it
+can be wrong when a line stops too early. For some moves, such as the last of a game, there is no line at
+all, and the kinds then add up to less than your average.
 
 ## Export as CSV
 

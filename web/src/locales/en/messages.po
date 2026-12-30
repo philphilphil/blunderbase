@@ -1846,32 +1846,32 @@ msgid "Hung piece"
 msgstr "Hung piece"
 
 #: src/lib/chess/errorKinds.ts
-msgid "gone at once, or mate in one"
-msgstr "gone at once, or mate in one"
+msgid "a piece gone at once, or mate in one allowed"
+msgstr "a piece gone at once, or mate in one allowed"
 
 #: src/lib/chess/errorKinds.ts
 msgid "Ran into a tactic"
 msgstr "Ran into a tactic"
 
 #: src/lib/chess/errorKinds.ts
-msgid "lost a few moves later"
-msgstr "lost a few moves later"
+msgid "a piece lost a few moves later, or a longer mate allowed"
+msgstr "a piece lost a few moves later, or a longer mate allowed"
 
 #: src/lib/chess/errorKinds.ts
 msgid "Missed chance"
 msgstr "Missed chance"
 
 #: src/lib/chess/errorKinds.ts
-msgid "a win of material, or most of a lead"
-msgstr "a win of material, or most of a lead"
+msgid "no piece lost, but a piece, a mate or a clear lead let slip"
+msgstr "no piece lost, but a piece, a mate or a clear lead let slip"
 
 #: src/lib/chess/errorKinds.ts
 msgid "Positional"
 msgstr "Positional"
 
 #: src/lib/chess/errorKinds.ts
-msgid "nothing lost, just worse"
-msgstr "nothing lost, just worse"
+msgid "no piece lost, just worse"
+msgstr "no piece lost, just worse"
 
 #: src/lib/chess/moment.ts
 #: src/routes/explorer/components/MoveTreeTable.tsx
