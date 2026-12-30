@@ -355,7 +355,8 @@ export function BoardPage() {
         The heading wraps below `lg`: "Save as note" and the flip control are the two
         things a phone still needs from this row, and squeezing them onto the same line as
         the description leaves none of the three legible. A tablet or a narrow window with
-        the rail open runs out of room the same way, so it wraps there too.
+        the rail open runs out of room the same way, so it wraps there too. Below `md` it is
+        also what the two forms in it hang from (`SetUpBoard`, `SaveAsNote`).
 
         The page's title is the bar's ("Board"), so this row is the board's status line
         rather than a second heading: what is on it and, with the assistant on, whether the
@@ -363,7 +364,7 @@ export function BoardPage() {
         is a secondary face; none is the one primary, because the board itself is what the
         screen is for and every button here is a side door into it.
       */}
-      <header className="flex flex-none items-end gap-3 px-5 pt-4.5 pb-3 max-lg:flex-wrap max-lg:gap-y-2 max-md:px-3">
+      <header className="flex flex-none items-end gap-3 px-5 pt-4.5 pb-3 max-lg:flex-wrap max-lg:gap-y-2 max-md:relative max-md:px-3">
         <div className="flex min-w-0 flex-col gap-[0.1875rem]">
           {assistant && onAir(state) ? (
             <span className="inline-flex items-center gap-1.5 text-label font-medium text-ink">
@@ -412,7 +413,10 @@ export function BoardPage() {
           <RotateCcw aria-hidden />
           <Trans>Reset</Trans>
         </Button>
-        <SaveAsNote active={active} moves={state?.game_id ? null : (state?.movetext ?? '')} />
+        <SaveAsNote
+          active={active}
+          moves={state?.game_id ? null : notate(state?.movetext ?? '')}
+        />
         <Button
           size="sm"
           variant="secondary"

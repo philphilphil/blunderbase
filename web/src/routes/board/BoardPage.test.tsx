@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Providers } from '@/app/Providers'
 import type { LiveState, RunnersStatus } from '@/lib/api/types'
+import { NOTATION_KEY, resetNotationPrefs } from '@/lib/chess/notationPrefs'
 import { EventsProvider } from '@/lib/events/EventsProvider'
 
 import { BoardPage } from './BoardPage'
@@ -657,6 +658,21 @@ describe('the side lines', () => {
     await user.keyboard('c')
     expect(await screen.findByText('PGN copied')).toBeInTheDocument()
     expect(await navigator.clipboard.readText()).toContain(pgn)
+  })
+
+  it('fills a note with the moves in the notation they are listed in', async () => {
+    localStorage.setItem(NOTATION_KEY, JSON.stringify({ style: 'figurines' }))
+    resetNotationPrefs()
+    try {
+      stubFetch({ '/api/live': { ...TWO_LINES, line_cursor: 3, movetext: '1. e4 c5 2. Nf3', at: 4 } })
+      renderPage(<BoardPage />)
+      expect(await screen.findByTestId('side-line')).toHaveTextContent('2. ♞f3')
+      await userEvent.click(screen.getByRole('button', { name: 'Save as note…' }))
+      expect(screen.getByLabelText('Note about this position')).toHaveValue('1. e4 c5 2. ♞f3\n')
+    } finally {
+      localStorage.removeItem(NOTATION_KEY)
+      resetNotationPrefs()
+    }
   })
 
   it('has nothing to copy on an empty board', async () => {

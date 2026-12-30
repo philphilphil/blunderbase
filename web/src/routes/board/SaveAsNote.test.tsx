@@ -115,7 +115,20 @@ describe('SaveAsNote', () => {
 
     play('1. e4 e6 2. d4')
     await user.click(button())
-    expect(box()).toHaveValue('1. e4 e6\nhalf a thought')
+    // The note will be about the position after d4, so its moves lead there.
+    expect(box()).toHaveValue('1. e4 e6 2. d4\nhalf a thought')
+  })
+
+  it('leaves the moves alone once they were changed', async () => {
+    const user = userEvent.setup()
+    const play = draw('1. e4')
+    await user.click(button())
+    await user.clear(box())
+    await user.type(box(), 'only words{Escape}')
+
+    play('1. e4 e6')
+    await user.click(button())
+    expect(box()).toHaveValue('only words')
   })
 
   it('is disabled while nothing is on the board', () => {
