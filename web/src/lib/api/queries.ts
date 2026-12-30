@@ -2426,6 +2426,9 @@ export function useCorrespondenceStatus(
  *
  * Not retried: the server may have to start the binary to answer, and one that does not start
  * is the search's failure to report, not something to ask three times while a dialog waits.
+ *
+ * Nor kept once the dialog is gone: the engine may be edited before the next one opens, here or
+ * in another window, and the search would then run on other numbers than the dialog showed.
  */
 export function useCorrespondenceSearchOptions(engineId: number | null) {
   return useQuery({
@@ -2433,6 +2436,7 @@ export function useCorrespondenceSearchOptions(engineId: number | null) {
     queryFn: () => api.getCorrespondenceSearchOptions(engineId as number),
     enabled: engineId !== null,
     retry: false,
+    gcTime: 0,
   })
 }
 

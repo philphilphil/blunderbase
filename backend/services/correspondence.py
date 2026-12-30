@@ -1003,7 +1003,9 @@ def search_options(session: Session, engine_id: int) -> dict[str, Any]:
     Each with the engine's own value, what the last search on this engine was given (None
     where that one took the engine's own) and the bounds the binary declares; None for an
     option it does not have, which is both of them on a runner's engine. `cores` is this
-    machine's, because threads past it only slow each other down.
+    machine's, because threads past it only slow each other down. A search that failed does
+    not count as the last one: more memory than the machine has is a way to fail, and the
+    dialog would open on that number again.
 
     Asked by the dialog about the engine picked in it, and not a part of `status`: an engine
     that has never been probed is started once to answer, and `status` is read by every page.
@@ -1017,6 +1019,7 @@ def search_options(session: Session, engine_id: int) -> dict[str, Any]:
         .where(
             CorrespondenceSearch.engine_id == engine.id,
             CorrespondenceSearch.kind == SearchKind.SEARCH,
+            CorrespondenceSearch.status != SearchStatus.FAILED,
         )
         .order_by(CorrespondenceSearch.id.desc())
         .limit(1)

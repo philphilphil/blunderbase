@@ -1319,6 +1319,15 @@ def test_the_search_options_open_on_the_last_search_of_that_engine(session: Sess
     options = correspondence_service.search_options(session, engine.id)
     assert (options["threads"]["last"], options["hash_mb"]["last"]) == (6, 512)
 
+    # One that failed is not offered again: its numbers may be what it failed on.
+    failed = correspondence_service.start_search(
+        session, node_id=root, engine_id=engine.id, threads=8, hash_mb=1024
+    )
+    session.get(CorrespondenceSearch, failed["id"]).status = SearchStatus.FAILED
+    session.commit()
+    options = correspondence_service.search_options(session, engine.id)
+    assert (options["threads"]["last"], options["hash_mb"]["last"]) == (6, 512)
+
     # And one that went back to the engine's own is the last one now.
     correspondence_service.start_search(session, node_id=root, engine_id=engine.id)
     options = correspondence_service.search_options(session, engine.id)

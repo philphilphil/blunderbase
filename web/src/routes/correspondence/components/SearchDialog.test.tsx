@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { createQueryClient } from '@/app/queryClient'
 import { getCorrespondenceSearchOptions } from '@/lib/api/endpoints'
 import { I18nProvider } from '@/lib/i18n/I18nProvider'
 import type {
@@ -104,9 +105,13 @@ function choice(name: string | RegExp): HTMLElement {
   return screen.getByRole('radio', { name })
 }
 
-function draw(engines: CorrespondenceSearchEngine[] = ENGINES, onStart = vi.fn()) {
+function draw(
+  engines: CorrespondenceSearchEngine[] = ENGINES,
+  onStart = vi.fn(),
+  client = new QueryClient(),
+) {
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <I18nProvider>
         <SearchDialog
           node={ROOT}
@@ -138,6 +143,22 @@ describe('SearchDialog', () => {
     await start()
     // The hash is the engine's own, so the search goes on following the engine.
     expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ threads: 6, hash_mb: null }))
+  })
+
+  it('asks again each time it opens: the engine may have been edited in between', async () => {
+    const client = createQueryClient()
+    draw(ENGINES, vi.fn(), client)
+    expect(await screen.findByDisplayValue('64')).toBeInTheDocument()
+    cleanup()
+    vi.mocked(getCorrespondenceSearchOptions).mockResolvedValue({
+      ...OPTIONS[1],
+      hash_mb: { own: 2048, last: null, min: 1, max: 4096 },
+    })
+    // Let go of a moment after the dialog is, and long before the next one is opened.
+    await waitFor(() => expect(client.getQueryCache().getAll()).toHaveLength(0))
+    draw(ENGINES, vi.fn(), client)
+    expect(screen.getByRole('button', { name: /Start searching/ })).toBeDisabled()
+    expect(await screen.findByDisplayValue('2048')).toBeInTheDocument()
   })
 
   it('sends what is typed, and an emptied box as the engine’s own', async () => {
