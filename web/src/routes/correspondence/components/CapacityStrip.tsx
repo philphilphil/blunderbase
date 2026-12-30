@@ -7,10 +7,10 @@
  * engine slots — **Runs at once** on Settings › Engines, shared with the passes and the boards —
  * and the count here is the searches holding one, because that is what this page is about
  * and what the queue behind them is waiting for. A fourth number, apart from them: how many
- * **tasks** are out. Each is a run in the ordinary analysis queue that holds a slot for a
- * minute or two and may be working on another machine, so they are counted beside the
- * searches rather than with them, and a deployment with no free slot and forty tasks
- * running is not the same picture as one with neither. Parked processes are not
+ * **quick looks** (tasks, in the code) are out. Each is a run in the ordinary analysis queue
+ * that holds a slot for a minute or two and may be working on another machine, so they are
+ * counted beside the searches rather than with them, and a deployment with no free slot and
+ * forty of them running is not the same picture as one with neither. Parked processes are not
  * capped (`docs/correspondence.md`, Settled) — the strip is what makes that safe, by
  * saying what they cost so the owner can decide when it is too much.
  *
@@ -23,16 +23,17 @@
  * which counts rows: a restart makes every paused search cold, and a strip that read the
  * rows would go on charging the owner for memory no process is holding.
  *
- * At its right end stands the page's `action`, Pause all: the button that frees the slots,
+ * At its right end stands the page's `action`, Pause searches: the button that frees the slots,
  * beside the count of them. Where a phone has no room for both, it goes under the figures.
  */
-import { t as global } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
 
 import { StatusDot } from '@/components/badges/StatusDot'
 import { Readout } from '@/components/ui/badge'
 import type { CorrespondenceStatus } from '@/lib/api/types'
+
+import { formatMemory } from '../searches'
 
 /** MB across the parked processes, or null when none of them names a Hash. */
 export function parkedMegabytes(status: CorrespondenceStatus): number | null {
@@ -41,21 +42,6 @@ export function parkedMegabytes(status: CorrespondenceStatus): number | null {
     .filter((mb) => mb > 0)
   if (held.length === 0) return null
   return held.reduce((total, mb) => total + mb, 0)
-}
-
-/**
- * `8 GB` over a gigabyte, `512 MB` under it — the unit the number is readable in.
- *
- * The global `t` rather than the hook's, because this is a helper with no React in it and
- * it is exported and tested as one; the unit is still a word a person reads, so it comes
- * out of the catalog.
- */
-export function formatMemory(mb: number): string {
-  if (mb >= 1024) {
-    const gb = (mb / 1024).toFixed(mb % 1024 === 0 ? 0 : 1)
-    return global`${gb} GB`
-  }
-  return global`${mb} MB`
 }
 
 /**
@@ -140,14 +126,21 @@ function Figures({ status }: { status: CorrespondenceStatus }) {
       {parked > 0 ? (
         <span>
           <Dot tone="warm" />{' '}
-          <b className="font-medium text-body">
-            <Plural value={parked} one="# engine parked" other="# engines parked" />
-          </b>
-          {memory === null ? null : (
-            <>
-              {', '}
+          {memory === null ? (
+            <Trans>
+              <b className="font-medium text-body">
+                <Plural value={parked} one="# paused engine" other="# paused engines" />
+              </b>{' '}
+              still in memory
+            </Trans>
+          ) : (
+            <Trans>
+              <b className="font-medium text-body">
+                <Plural value={parked} one="# paused engine" other="# paused engines" />
+              </b>{' '}
+              <Plural value={parked} one="keeps" other="keep" />{' '}
               <Figure>{formatMemory(memory)}</Figure>
-            </>
+            </Trans>
           )}
         </span>
       ) : null}
@@ -164,7 +157,7 @@ function Figures({ status }: { status: CorrespondenceStatus }) {
         <span data-testid="correspondence-tasks">
           <Dot tone={tasksRunning > 0 ? 'live' : 'queued'} />{' '}
           <b className="font-medium text-body">
-            <Plural value={tasks} one="# task" other="# tasks" />
+            <Plural value={tasks} one="# quick look" other="# quick looks" />
           </b>{' '}
           {tasksRunning > 0 && tasksQueued > 0
             ? t`in the analysis queue, ${tasksRunning} being worked on`

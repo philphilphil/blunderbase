@@ -7,7 +7,7 @@
  * reached and the slot is free again. So the listener is mounted by the shell rather than by
  * the correspondence pages, and it is silent unless the mode is on.
  *
- * **Only the ends nobody asked for.** `stopped` is the owner pressing Stop and needs no
+ * **Only the ends nobody asked for.** `stopped` is the owner ending it and needs no
  * announcement, and `queued`, `running` and `paused` are transitions they caused. What is
  * left is `done` and `failed` — and, of those, a *task* finishing is left out too: one
  * expansion is a dozen tasks answering within minutes of each other, and a dozen toasts

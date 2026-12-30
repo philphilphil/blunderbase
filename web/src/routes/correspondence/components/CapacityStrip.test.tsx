@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { I18nProvider } from '@/lib/i18n/I18nProvider'
 import type { CorrespondenceStatus } from '@/lib/api/types'
 
-import { CapacityStrip, formatMemory, parkedMegabytes } from './CapacityStrip'
+import { CapacityStrip, parkedMegabytes } from './CapacityStrip'
 
 function status(patch: Partial<CorrespondenceStatus> = {}): CorrespondenceStatus {
   return {
@@ -38,18 +38,32 @@ describe('the capacity strip', () => {
         ],
       }),
     )
-    const strip = screen.getByTestId('correspondence-capacity')
-    expect(strip).toHaveTextContent('1 engine parked')
-    expect(strip).toHaveTextContent('8 GB')
+    expect(screen.getByTestId('correspondence-capacity')).toHaveTextContent(
+      '1 paused engine keeps 8 GB',
+    )
   })
 
-  it('says nothing is parked when every paused search is cold', () => {
+  it('counts several, and names no figure where no Hash is set', () => {
+    const parked = [1, 2].map((id) => ({
+      search_id: id,
+      node_id: id,
+      engine_id: id,
+      engine_name: 'Leela',
+      hash_mb: null,
+    }))
+    draw(status({ paused: 2, parked }))
+    expect(screen.getByTestId('correspondence-capacity')).toHaveTextContent(
+      '2 paused engines still in memory',
+    )
+  })
+
+  it('says nothing about memory when every paused search is cold', () => {
     // What a restart leaves behind: three paused rows and no process anywhere. Counting
     // the rows would charge the owner for memory nothing is holding, and the strip is the
-    // one place they decide that parked has become too much.
+    // one place they decide that it has become too much.
     draw(status({ paused: 3, parked: [] }))
     const strip = screen.getByTestId('correspondence-capacity')
-    expect(strip).not.toHaveTextContent(/parked/)
+    expect(strip).not.toHaveTextContent(/paused/)
     // Nor is it an empty installation: three searches are waiting to be resumed.
     expect(strip).not.toHaveTextContent(/Nothing is searching/)
   })
@@ -60,7 +74,7 @@ describe('the capacity strip', () => {
     draw(status({ tasks: { queued: 11, running: 1 } }))
     const strip = screen.getByTestId('correspondence-capacity')
     expect(strip).toHaveTextContent('0 of 2')
-    expect(screen.getByTestId('correspondence-tasks')).toHaveTextContent('12 tasks')
+    expect(screen.getByTestId('correspondence-tasks')).toHaveTextContent('12 quick looks')
     expect(strip).not.toHaveTextContent(/Nothing is searching/)
   })
 
@@ -81,8 +95,5 @@ describe('the capacity strip', () => {
         }),
       ),
     ).toBe(4096)
-    expect(parkedMegabytes(status())).toBeNull()
-    expect(formatMemory(512)).toBe('512 MB')
-    expect(formatMemory(1536)).toBe('1.5 GB')
-  })
+    expect(parkedMegabytes(status())).toBeNull()  })
 })

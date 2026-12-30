@@ -130,6 +130,9 @@ correspondence functions, "ICCF" is the rulebook.
    and one number the owner can see beats two to add up. A search holding a slot means the
    queue waits, and the worker claims no run while the pool is full (`EnginePool.free`), so
    a waiting run reads as queued rather than running. *Tasks* (IDeA's bounded tasks) are
+   called **quick looks** (German *Kurzanalysen*) wherever a person reads about them:
+   *Aufgabe* is also the chess word for resigning, and "queue task" sounded like
+   administration. The code, the API and this file keep *task*. They are
    `AnalysisRun` rows with a `fen`, and go through the analysis queue and its runners like
    any other run. A search may bring its own `Threads` and `Hash`, kept on its row and laid
    over the engine row's when its process starts, so one engine entry serves the import pass
@@ -142,7 +145,9 @@ correspondence functions, "ICCF" is the rulebook.
    already drives the analysis board, and the driver already handles its `bestmove a1a1`.
    The one difference is that Leela's `depth` means little and its node count means a lot,
    so the eval history keys on both and the pane shows nodes next to depth.
-6. **Pause keeps the process warm and gives the slot back; stop quits the process.** A
+6. **Pause keeps the process warm and gives the slot back; stop lets it go.** A search that
+   was paused owns its process, which is quit at the stop; any other hands it back to the
+   pool, which quits it after ten idle minutes. On the screen stop is **End search**. A
    paused search costs RAM and no CPU. The page shows what is parked and what it costs; the
    owner decides when that is too much. A restart makes every paused search cold, and the
    row says so.
@@ -341,7 +346,8 @@ back and keeps the adapter in a parked dictionary keyed by search id — outside
 its idle reaper never quits it. **Resume** takes a slot without a process
 (`EnginePool.reserve`), lifts the adapter out and goes again; the process's hash makes the
 first snapshots land where the last ones stopped.
-**Stop** quits a parked process or lets a running one drop back into the pool warm — the
+**Stop** quits a parked process, or one that was resumed from a park, and lets any other drop
+back into the pool warm, where the reaper takes it after `IDLE_SECONDS` (ten minutes) — the
 next search of the same engine on a sibling position starts with a table full of relevant
 entries, which is a real win the pool gives for free.
 
@@ -437,7 +443,7 @@ has to be in both or the next save of any settings form wipes it:
 There is no engine setting. `GET /correspondence/status` lists every enabled UCI engine,
 this host's and the runners', with the analysis role's flagged `default` and a
 `search_trouble` sentence on the ones a search cannot run on; every picker — **Search
-with…**, **Queue task…**, **Expand…**, **Refresh subtree…** — draws that one list, greying
+with…**, **Quick look…**, **Expand…**, **Refresh subtree…** — draws that one list, greying
 by mode. Two settings that narrowed it (a search list, a task engine) shipped in 1.2.0 and
 were removed the same day: they were a second place for a choice the dialog makes, and hid
 engines from it.
@@ -447,8 +453,8 @@ sorted by due date, **Waiting for the opponent**, **Finished** (the last few, ea
 to its game page). A row carries the opponent, the owner's colour, the event, the move
 number and last move, days left (red under two), the root evaluation, and an engine chip
 per running search with its depth. Titlebar actions: **New game**, **Import PGN**. A
-capacity strip under the heading: slots in use, parked engines, hosts, and **Pause all** /
-**Resume all** at its right end. Manual: `guide/correspondence`.
+capacity strip under the heading: slots in use, paused engines and their memory, hosts, and
+**Pause searches** / **Resume searches** at its right end. Manual: `guide/correspondence`.
 
 **New game** dialog: White and Black, which is you, event, ICCF link, time control as
 text, optional starting FEN, due date. **Import PGN**: a textarea for the PGN the ICCF page
@@ -468,7 +474,7 @@ the thing in the middle. Three columns on a wide screen:
 │  arrows)      │     16.d5  +0.20  d44 S/L ≠  │  3. h4 …           [Pause]   │
 │               │     16.Nb5 ● searching L     │──────────────────────────────│
 │───────────────│   15...Nf6 -0.05  d40 S      │ Leela 0.31     12.4M  +0.18  │
-│ notes         │ 15.Rad1 +0.10 (task queued)  │  1. Rad1 …                   │
+│ notes         │ 15.Rad1 +0.10 ◌              │  1. Rad1 …                   │
 │ this position │ 15.h4  …                     │  2. Nf5 …          [Pause]   │
 │ this game     │                              │                              │
 │ book          │                              │                              │
@@ -492,11 +498,11 @@ the thing in the middle. Three columns on a wide screen:
   mark while a task waits, a note mark (`✎`) when the position has notes, greyed when it
   hangs off a position the game has left. Arrow keys walk it: left and right along the
   line, up and down across siblings. A node's context menu is the whole verb set: search
-  with…, queue task, expand, promote, comment, delete.
+  with…, quick look, expand, promote, comment, delete.
 - **Engines**, the right column: one pane per engine that is searching or has a verdict on
   the selected node, stacked — the `InfiniteAnalysisPanel` shape each, live while its
   search runs, the stored lines and the eval history sparkline otherwise, its own
-  **Pause** / **Resume** / **Stop**. A **Search with…** button at the top of the column
+  **Pause** / **Resume** / **End search**. A **Search with…** button at the top of the column
   adds an engine to the node. The stack is what "Stockfish and Leela at the same time"
   looks like: both thinking, both visible, both hoverable.
 - **Notes**, under the board, three tabs: *this position* (notes pinned to the node's

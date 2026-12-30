@@ -6,12 +6,13 @@
  * can carry four searches, and the question this section answers is "what is my hardware
  * doing", not "what are my games doing" — the tables above already answer that one.
  *
- * The parked ones are here too, greyed and marked, because a parked process is still
- * spending memory. Leaving them out would make the section disagree with the capacity strip
- * three lines above it. So are the **tasks**, marked as tasks: they are the other half of
- * what the hardware is doing, and a dozen of them out on a runner is exactly the thing this
- * section exists to show. A task carries its budget rather than a depth — nothing streams
- * pictures out of the analysis queue — and the host it names is where its engine lives.
+ * The paused ones are here too, greyed, saying how much memory they still keep. Leaving them
+ * out would make the section disagree with the capacity strip three lines above it. So are
+ * the **quick looks** (`task` in the code and the API), marked as such: they are the other
+ * half of what the hardware is doing, and a dozen of them out on a runner is exactly the
+ * thing this section exists to show. One carries its budget rather than a depth — nothing
+ * streams pictures out of the analysis queue — and the host it names is where its engine
+ * lives.
  *
  * Each card carries the game, the move, the engine's own number and both of its counters —
  * depth and nodes — because for Leela the second is the one that means anything. The number is
@@ -21,7 +22,8 @@
  *
  * A card that opens its game is a clickable row in card form: it lifts to `raised` under
  * the pointer like every row does. Its state is the status dot's grammar — green (pulsing)
- * while an engine works, amber parked, grey waiting — and "task" is a borderless tint.
+ * while an engine works, amber paused with its memory, grey waiting — and "quick look" is a
+ * borderless tint.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Link } from 'react-router-dom'
@@ -29,13 +31,25 @@ import { Link } from 'react-router-dom'
 import { StatusDot } from '@/components/badges/StatusDot'
 import { Badge } from '@/components/ui/badge'
 
-import type { CorrespondenceGameSummary, CorrespondenceSearch } from '@/lib/api/types'
+import type {
+  CorrespondenceGameSummary,
+  CorrespondenceSearch,
+  CorrespondenceStatus,
+} from '@/lib/api/types'
 import { formatNodes, formatScore } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { cn } from '@/lib/utils'
 
 import { opponentOf, rowAsWhite } from '../format'
-import { formatSpan, isLive, isTask, isWarm, runningSeconds } from '../searches'
+import {
+  formatSpan,
+  heldMegabytes,
+  isLive,
+  isTask,
+  isWarm,
+  pausedWords,
+  runningSeconds,
+} from '../searches'
 
 /** The game a search belongs to, by id, so a card can name it and link to it. */
 export function gamesById(
@@ -48,12 +62,15 @@ function Card({
   search,
   game,
   host,
+  memory,
   now,
 }: {
   search: CorrespondenceSearch
   game: CorrespondenceGameSummary | undefined
   /** Where this one is being worked: a runner's name, or null for this machine. */
   host: string | null
+  /** What its process holds while it is paused, in MB, or null when nobody set a Hash. */
+  memory: number | null
   now: number
 }) {
   const { t } = useLingui()
@@ -91,8 +108,11 @@ function Card({
           {search.engine_name ?? t`Engine`}
         </span>
         {task ? (
-          <Badge className="flex-none" title={t`A bounded look through the analysis queue`}>
-            <Trans>task</Trans>
+          <Badge
+            className="flex-none"
+            title={t`A short look with a fixed limit, in the analysis queue`}
+          >
+            <Trans>quick look</Trans>
           </Badge>
         ) : null}
       </span>
@@ -113,10 +133,8 @@ function Card({
           <Trans>waiting in the analysis queue</Trans>
         ) : live ? (
           <Trans>searching</Trans>
-        ) : warm ? (
-          <Trans>parked, warm</Trans>
         ) : search.status === 'paused' ? (
-          <Trans>paused, cold</Trans>
+          pausedWords(search, memory)
         ) : (
           <Trans>waiting for a slot</Trans>
         )}
@@ -140,11 +158,14 @@ function Card({
 export function RunningNow({
   searches,
   games,
+  status,
   hosts,
   now,
 }: {
   searches: readonly CorrespondenceSearch[]
   games: readonly CorrespondenceGameSummary[]
+  /** Where the memory of a paused search is read from. */
+  status: CorrespondenceStatus | undefined
   /** Engine id → the runner it lives on, absent or null for this machine. */
   hosts?: ReadonlyMap<number, string | null>
   /** Now, in milliseconds — the page owns the clock so one tick redraws the whole section. */
@@ -169,6 +190,7 @@ export function RunningNow({
           search={search}
           game={search.game_id === null ? undefined : byId.get(search.game_id ?? -1)}
           host={(search.engine_id === null ? null : hosts?.get(search.engine_id ?? -1)) ?? null}
+          memory={heldMegabytes(search, status)}
           now={now}
         />
       ))}

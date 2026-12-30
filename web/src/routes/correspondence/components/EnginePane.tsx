@@ -4,12 +4,18 @@
  * The `InfiniteAnalysisPanel` shape, with the differences a correspondence search forces.
  * A live board's panel is a session that ends when you click away; this is a process that
  * may have been on this position since Tuesday, so the pane carries its own **Pause**,
- * **Resume** and **Stop**, says how long it has been going, and — because a Leela search's
- * depth means little and its node count means a lot (`docs/correspondence.md`, decision 5)
- * — prints depth *and* nodes side by side rather than choosing one.
+ * **Resume** and **End search**, says how long it has been going, and — because a Leela
+ * search's depth means little and its node count means a lot (`docs/correspondence.md`,
+ * decision 5) — prints depth *and* nodes side by side rather than choosing one.
+ *
+ * **Pause and End search say what they do with the memory**, because that is all that
+ * differs: the results stay either way. The buttons carry their words where the pane has
+ * room and are icons where it has not, and the hover names the megabytes a pause keeps. A
+ * search waiting for a slot has no Resume: it goes on by itself, and a button that could
+ * never be pressed only asked why.
  *
  * **Live or stored, never both.** While a search is running the lines are its last snapshot;
- * parked, ended or never started, they are the row the checkpoints wrote. Those are two
+ * paused, ended or never started, they are the row the checkpoints wrote. Those are two
  * different claims — "what it is finding" against "what it had concluded" — and mixing them
  * would show a depth-51 header over depth-38 lines the moment a page was reloaded
  * mid-search. The pane says which one it is drawing.
@@ -18,11 +24,12 @@
  * and a stored row both arrive from the side to move's point of view, and every number on
  * these screens is printed as White's.
  *
- * **A task is drawn as this engine's verdict like any other**, which is the point of it:
- * the tree does not keep two kinds of number. What differs is the header — a task says it
- * is a task, because it may be running on another machine and it cannot be paused — and the
- * controls, where Cancel replaces Pause/Resume/Stop and is offered only while the task is
- * still waiting its turn.
+ * **A quick look is drawn as this engine's verdict like any other**, which is the point of
+ * it: the tree does not keep two kinds of number. (The code and the API say `task`, after
+ * Aquarium's IDeA; in German that word is also the chess word for resigning, so no screen
+ * does.) What differs is the header — it says that it is one, because it may be running on
+ * another machine and it cannot be paused — and the controls, where Cancel replaces the
+ * three and is offered only while it is still waiting its turn.
  *
  * The footer is the eval history — the trajectory that tells a correspondence player
  * whether a number is settled — as a sparkline with one line of words under it. A number
@@ -50,11 +57,13 @@ import { cn } from '@/lib/utils'
 
 import { rowAsWhite } from '../format'
 import {
+  formatMemory,
   formatSpan,
   isLive,
   isTask,
   isWarm,
   limitParts,
+  pausedWords,
   readHistory,
   runningSeconds,
   sparkline,
@@ -66,6 +75,8 @@ export interface EnginePaneProps {
   node: CorrespondenceTreeNode
   /** Now, in milliseconds — passed in so the pane has no clock of its own to leak. */
   now: number
+  /** What this search's process keeps while it is paused, in MB, or null when unknown. */
+  memory?: number | null
   /** Which line the preview stands on, so the pointed-at row can be marked. */
   previewLine?: string | null
   onHover: (line: HoveredLine | null) => void
@@ -79,7 +90,7 @@ export interface EnginePaneProps {
   busy?: boolean
 }
 
-/** The status dot and the word beside it: green live, amber parked, quiet otherwise. */
+/** The status dot and the word beside it: green live, amber paused in memory, quiet otherwise. */
 function statusOf(search: CorrespondenceSearch | null) {
   if (!search) return { tone: 'idle' as const }
   // A search on a runner whose link is down: the row says running or queued, and nothing
@@ -101,6 +112,7 @@ export function EnginePane({
   pane,
   node,
   now,
+  memory = null,
   previewLine,
   onHover,
   onPause,
@@ -145,12 +157,13 @@ export function EnginePane({
   const reading = readHistory(history)
   const elapsed = search ? runningSeconds(search, now) : null
   const limits = search ? limitParts(search) : null
+  const kept = memory === null ? null : formatMemory(memory)
 
   return (
     <section
       data-testid={`engine-pane-${pane.engineId ?? pane.key}`}
       data-live={live ? 'true' : undefined}
-      className="flex min-h-0 flex-col border-b border-edge-strong last:border-b-0"
+      className="@container flex min-h-0 flex-col border-b border-edge-strong last:border-b-0"
     >
       {/* Two rows, not one: the name and the figures both matter, and on a pane this
           narrow a single row squeezed the name — the one thing that tells two panes on
@@ -201,34 +214,50 @@ export function EnginePane({
             <div className="ml-auto flex flex-none items-center gap-0.5">
               <PaneButton
                 label={t`Cancel`}
-                // A task an engine has already claimed finishes: there is no cancelled state
+                // One an engine has already claimed finishes: there is no cancelled state
                 // for a run in flight, and the server says so rather than half-doing it.
                 disabled={busy || live || !onCancel}
-                why={live ? t`An engine has already taken this task; it runs to its end` : undefined}
+                hint={
+                  live
+                    ? t`An engine is already on this quick look; it runs to its end`
+                    : t`Cancel quick look`
+                }
                 onClick={() => onCancel?.(search.id)}
                 icon={<X aria-hidden />}
               />
             </div>
           ) : search ? (
             <div className="ml-auto flex flex-none items-center gap-0.5">
-              {search.status === 'paused' || search.status === 'queued' ? (
+              {search.status === 'paused' ? (
                 <PaneButton
                   label={t`Resume`}
-                  disabled={busy || search.status === 'queued'}
-                  why={search.status === 'queued' ? t`It is waiting for a slot already` : undefined}
+                  hint={t`Resume`}
+                  disabled={busy}
                   onClick={() => onResume(search.id)}
                   icon={<Play aria-hidden />}
                 />
-              ) : (
+              ) : search.status === 'running' ? (
                 <PaneButton
                   label={t`Pause`}
+                  hint={
+                    kept
+                      ? t`Pause: frees the slot, keeps ${kept} of memory so it can go on at once`
+                      : t`Pause: frees the slot, keeps the engine in memory so it can go on at once`
+                  }
                   disabled={busy}
                   onClick={() => onPause(search.id)}
                   icon={<Pause aria-hidden />}
                 />
-              )}
+              ) : null}
               <PaneButton
-                label={t`Stop`}
+                label={t`End search`}
+                // A search on chosen moves only never writes to the tree, so "the results
+                // stay" would be a lie about the one kind of search it can cost something.
+                hint={
+                  search.root_moves?.length
+                    ? t`End search: the engine is let go, and what it found is not saved`
+                    : t`End search: the results stay, the engine is let go`
+                }
                 disabled={busy}
                 onClick={() => onStop(search.id)}
                 icon={<StopIcon aria-hidden />}
@@ -241,9 +270,13 @@ export function EnginePane({
           {task ? (
             <span
               className={cn('whitespace-nowrap', live ? 'text-good' : 'text-dim')}
-              title={t`A bounded look through the analysis queue, which may be running on another machine`}
+              title={t`A short look with a fixed limit, in the analysis queue`}
             >
-              {live ? <Trans>task running</Trans> : <Trans>task waiting in the queue</Trans>}
+              {live ? (
+                <Trans>quick look · running</Trans>
+              ) : (
+                <Trans>quick look · waiting in the queue</Trans>
+              )}
             </span>
           ) : tone === 'away' ? (
             <span
@@ -260,23 +293,23 @@ export function EnginePane({
                 t`searching · ${formatSpan(elapsed)}`
               )}
             </span>
-          ) : tone === 'warm' ? (
-            <span className="whitespace-nowrap text-mistake" title={t`The process is parked with its hash intact — resuming costs seconds`}>
-              <Trans>parked, warm</Trans>
-            </span>
-          ) : tone === 'cold' ? (
-            <span className="whitespace-nowrap text-dim">
-              <Trans>paused, cold</Trans>
+          ) : search && (tone === 'warm' || tone === 'cold') ? (
+            <span className={cn('whitespace-nowrap', tone === 'warm' ? 'text-mistake' : 'text-dim')}>
+              {pausedWords(search, memory)}
             </span>
           ) : tone === 'queued' ? (
             <span className="whitespace-nowrap text-dim">
               <Trans>waiting for a slot</Trans>
             </span>
           ) : stopped ? (
-            // Nothing running, nothing stored, and a task that ended badly: the pane exists
+            // Nothing running, nothing stored, and work that ended badly: the pane exists
             // only to carry the reason under this header, so it must not say "stored".
             <span className="whitespace-nowrap text-blunder">
-              <Trans>task stopped</Trans>
+              {pane.ended && isTask(pane.ended) ? (
+                <Trans>quick look · stopped</Trans>
+              ) : (
+                <Trans>search · stopped</Trans>
+              )}
             </span>
           ) : (
             <span className="whitespace-nowrap text-dim">
@@ -395,7 +428,7 @@ export function EnginePane({
               seconds={limits.seconds}
             />
           ) : search ? (
-            <Trans>No limit — this runs until you stop it.</Trans>
+            <Trans>No limit — this runs until you end it.</Trans>
           ) : (
             <Trans>No history yet: an entry lands as the depth or the node count moves.</Trans>
           )}
@@ -453,34 +486,37 @@ function LimitWords({
 }
 
 /**
- * An icon tool in the pane's head: the pane strip's ghost square (`PANE_TOOL`), named twice
- * (`aria-label` and `title`). Disabled, its title says why rather than repeating the name.
+ * A tool in the pane's head, in the Pin's shape: a ghost button with its word beside the
+ * icon, which gives way on a narrow pane so that the engine's name does not. The word stays
+ * for a screen reader. The hover says what a press does, or why it cannot be pressed.
  */
 function PaneButton({
   label,
+  hint,
   icon,
   onClick,
   disabled,
-  why,
 }: {
   label: string
+  hint: string
   icon: ReactNode
   onClick: () => void
   disabled?: boolean
-  /** Why it cannot be pressed now, shown on hover while disabled. */
-  why?: string
 }) {
   return (
     <Button
       type="button"
       variant="ghost"
-      size="icon-xs"
-      aria-label={label}
-      title={disabled && why ? why : label}
+      size="xs"
+      title={hint}
       disabled={disabled}
       onClick={onClick}
+      className="h-5 flex-none px-1.5 text-meta"
     >
       {icon}
+      {/* The German words are a good third longer and need the wider pane; one width for both
+          would take the English ones away on the 1600 px screen they fit on. */}
+      <span className="@max-[21rem]:sr-only [html:lang(de)_&]:@max-[25rem]:sr-only">{label}</span>
     </Button>
   )
 }

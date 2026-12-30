@@ -11,15 +11,16 @@
  * sends the list already sorted (`format.ts`'s `sections`), so the page decides which
  * heading a row falls under and nothing else.
  *
- * Under the heading is the capacity strip — slots in use, parked engines and their memory,
+ * Under the heading is the capacity strip — slots in use, paused engines and their memory,
  * hosts — and between **Waiting for the opponent** and **Finished** is **Running now**:
  * every engine on every game, one card each. Those two are about the machine rather than
  * about a game, which is why they are not columns in the tables.
  *
- * **Pause all** / **Resume all** stand at the end of that strip, beside the slots they free
- * and take back: one gesture for the whole install, for a laptop that is closing or has been
- * opened again. The button that shows is the one that would do something — with nothing
- * running there is nothing to pause. In the titlebar they stood a few pixels from the
+ * **Pause searches** / **Resume searches** stand at the end of that strip, beside the slots
+ * they free and take back: one gesture for the whole install, for a laptop that is closing or
+ * has been opened again. Not "all", which it was: the quick looks go on. The button that shows
+ * is the one that would do something — with nothing running there is nothing to pause. In the
+ * titlebar they stood a few pixels from the
  * analysis queue's own Pause, which stops other work, and left no room for the page's title.
  *
  * **Import PGN…** and **New game…** in the titlebar open their dialogs; New game is the
@@ -27,7 +28,7 @@
  *
  * The two tables' rows are the app's clickable rows (`ui/row.ts`), their heads column
  * heads, and what an engine is doing is a borderless tint with the status dot's grammar
- * (green alive, amber parked, grey waiting): a boxed chip had read as a button.
+ * (green alive, amber paused, grey waiting): a boxed chip had read as a button.
  */
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { FileText, Pause, Play, Plus, RefreshCw } from 'lucide-react'
@@ -62,7 +63,7 @@ import { cn } from '@/lib/utils'
 import { CapacityStrip } from './components/CapacityStrip'
 import { ImportPgnDialog, NewGameDialog } from './components/NewGameDialog'
 import { RunningNow } from './components/RunningNow'
-import { isInfinite, isLive, isTask, isWarm } from './searches'
+import { heldMegabytes, isInfinite, isLive, isTask, pausedWords } from './searches'
 import { useSearchClock } from './useSearchClock'
 import {
   duePhrase,
@@ -120,15 +121,16 @@ function Due({ game }: { game: CorrespondenceGameSummary }) {
  *
  * Depth for a Stockfish, nodes for a Leela: the chip prints whichever the snapshot has and
  * both when it has both, because a Leela chip reading "d22" would say nothing at all. A
- * parked engine keeps its chip and turns amber — it is still holding memory, and the row
- * would otherwise look idle.
+ * paused engine keeps its chip and turns amber — it may still hold memory, which the hover
+ * says, and the row would otherwise look idle.
  *
- * A task wears the tree's queue mark before the engine's name and carries no counter: it
+ * A quick look (`task`) wears the tree's queue mark before the engine's name and carries no counter: it
  * streams nothing while it waits its turn in the analysis queue, and a chip that showed a
  * depth for one would be showing somebody else's.
  */
 function EngineChips({ game }: { game: CorrespondenceGameSummary }) {
   const { t } = useLingui()
+  const { data: status } = useCorrespondenceStatus()
   const searches = game.searches ?? []
   if (searches.length === 0) return null
   return (
@@ -150,10 +152,10 @@ function EngineChips({ game }: { game: CorrespondenceGameSummary }) {
             title={
               task
                 ? live
-                  ? t`a task is being worked on`
-                  : t`a task is waiting in the analysis queue`
-                : isWarm(search)
-                  ? t`parked, warm`
+                  ? t`quick look · running`
+                  : t`quick look · waiting in the queue`
+                : search.status === 'paused'
+                  ? pausedWords(search, heldMegabytes(search, status))
                   : undefined
             }
             className={cn(
@@ -335,12 +337,12 @@ export function CorrespondencePage() {
 
   const cut = sections(games.data?.games ?? [])
   const rows = searches.data?.searches ?? []
-  // What Pause all would move, and what Resume all would bring back. Tasks are left out of
-  // both counts: they hold no slot and cannot be paused, so a queue full of them must not
-  // light up a Pause all that would move nothing.
+  // What Pause searches would move, and what Resume searches would bring back. Quick looks
+  // are left out of both counts: they hold no slot and cannot be paused, so a queue full of
+  // them must not light up a Pause that would move nothing.
   const pool = rows.filter(isInfinite)
   const active = pool.filter((search) => search.status !== 'paused').length
-  const parked = pool.filter((search) => search.status === 'paused').length
+  const paused = pool.filter((search) => search.status === 'paused').length
 
   return (
     <PageBody>
@@ -364,17 +366,17 @@ export function CorrespondencePage() {
       <CapacityStrip
         status={status.data}
         action={
-          parked > 0 && active === 0 ? (
+          paused > 0 && active === 0 ? (
             <Button
               type="button"
               size="sm"
               variant="secondary"
               disabled={resumeAll.isPending}
-              title={t`Every parked search takes its slot back and goes on where it stopped`}
+              title={t`Every paused search goes on as soon as there is a slot for it`}
               onClick={() => resumeAll.mutate()}
             >
               <Play aria-hidden />
-              <Trans>Resume all</Trans>
+              <Trans>Resume searches</Trans>
             </Button>
           ) : (
             <Button
@@ -385,12 +387,12 @@ export function CorrespondencePage() {
               title={
                 active === 0
                   ? t`Nothing is searching, so there is nothing to pause`
-                  : t`Every search gives its slot back and keeps its process`
+                  : t`Every search frees its slot but keeps its memory. Quick looks go on.`
               }
               onClick={() => pauseAll.mutate()}
             >
               <Pause aria-hidden />
-              <Trans>Pause all</Trans>
+              <Trans>Pause searches</Trans>
             </Button>
           )
         }
@@ -456,7 +458,13 @@ export function CorrespondencePage() {
             detail={t`every engine on every game`}
             end={<span className="font-mono text-label text-dim">{rows.length}</span>}
           >
-            <RunningNow searches={rows} games={games.data.games} hosts={hosts} now={now} />
+            <RunningNow
+              searches={rows}
+              games={games.data.games}
+              status={status.data}
+              hosts={hosts}
+              now={now}
+            />
           </Section>
 
           <Section className="flex-none" title={<Trans>Finished</Trans>} detail={t`in the library now`}>

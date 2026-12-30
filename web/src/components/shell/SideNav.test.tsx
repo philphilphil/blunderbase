@@ -761,11 +761,11 @@ describe('the correspondence entry', () => {
 
   it('counts the warm processes, and not the cold paused rows', () => {
     // A restart leaves every paused search cold: the rows are still paused and no process
-    // exists, so `parked, warm` — a claim about this machine's memory — has to read the
+    // exists, so `still in memory` — a claim about this machine's memory — has to read the
     // parked list rather than the count of paused rows.
     const base = { slots: 2, in_use: 1, queued: 0, paused: 3, hosts: [], engines: [] }
     withStatus({ ...base, parked: [] })
-    expect(screen.getByText('1/2').parentElement).not.toHaveAttribute('title', expect.stringContaining('parked'))
+    expect(screen.getByText('1/2').parentElement).not.toHaveAttribute('title', expect.stringContaining('in memory'))
     cleanup()
 
     withStatus({
@@ -774,7 +774,7 @@ describe('the correspondence entry', () => {
     })
     expect(screen.getByText('1/2').parentElement).toHaveAttribute(
       'title',
-      expect.stringContaining('parked, warm: 1'),
+      expect.stringContaining('paused, still in memory: 1'),
     )
   })
 })

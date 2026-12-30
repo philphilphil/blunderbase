@@ -210,7 +210,7 @@ beforeEach(() => {
       const path = String(input)
       const method = init?.method ?? 'GET'
       if (method !== 'GET') {
-        // Pause all and Resume all are bodyless posts; everything else carries JSON.
+        // Pause searches and Resume searches are bodyless posts; everything else carries JSON.
         posted.push({ path, body: init?.body ? JSON.parse(String(init.body)) : null })
         if (path.includes('/correspondence/searches')) return json({ searches: [] })
         return json({ game: game({ game_id: 42 }), tree: null, searches: [] }, 201)
@@ -262,22 +262,25 @@ describe('the correspondence list', () => {
     draw()
     const strip = await screen.findByTestId('correspondence-capacity')
     await waitFor(() => expect(strip).toHaveTextContent('1 of 2'))
-    expect(strip).toHaveTextContent('1 engine parked')
-    // 8192 MB is read as GB, because nobody thinks about a parked hash in megabytes.
-    expect(strip).toHaveTextContent('8 GB')
+    // 8192 MB is read as GB, because nobody thinks about a hash in megabytes.
+    expect(strip).toHaveTextContent('1 paused engine keeps 8 GB')
     expect(strip).toHaveTextContent('studio')
     // The local host is the sentence, not a row: repeating it would say the same thing twice.
     expect(strip).not.toHaveTextContent('this host')
   })
 
-  it('lists every engine on every game under Running now, parked ones marked', async () => {
+  it('lists every engine on every game under Running now, paused ones with their memory', async () => {
     draw()
     const running = await screen.findByTestId('correspondence-running')
     const live = within(running).getByTestId('running-search-7')
     expect(live).toHaveTextContent('Stockfish 17')
     expect(live).toHaveTextContent('depth 51')
     expect(live).toHaveTextContent('+0.34')
-    expect(within(running).getByTestId('running-search-8')).toHaveTextContent('parked, warm')
+    await waitFor(() =>
+      expect(within(running).getByTestId('running-search-8')).toHaveTextContent(
+        'paused · keeps 8 GB',
+      ),
+    )
   })
 
   it('prints a running search as White’s and names the position it is on', async () => {
@@ -304,9 +307,9 @@ describe('the correspondence list', () => {
     expect(screen.getByTestId('running-search-33')).toHaveTextContent('starting position+0.20')
   })
 
-  it('offers Pause all while anything is running, and asks the server for it', async () => {
+  it('offers Pause searches while anything is running, and asks the server for it', async () => {
     draw()
-    const pause = await screen.findByRole('button', { name: /Pause all/ })
+    const pause = await screen.findByRole('button', { name: 'Pause searches' })
     // Enabled only once the search list has landed — with nothing running there is nothing
     // to pause, and the button says so by staying off.
     await waitFor(() => expect(pause).toBeEnabled())
@@ -315,14 +318,14 @@ describe('the correspondence list', () => {
     expect(posted[0].path).toContain('/correspondence/searches/pause-all')
   })
 
-  it('names the dialogs its bar opens, and says what Pause all does', async () => {
+  it('names the dialogs its bar opens, and says what Pause searches does', async () => {
     draw()
     // "…" on a command that opens a dialog: the bar says which of its buttons ask first.
     expect(await screen.findByRole('button', { name: 'New game…' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Import PGN…' })).toBeEnabled()
-    const pause = screen.getByRole('button', { name: /Pause all/ })
+    const pause = screen.getByRole('button', { name: 'Pause searches' })
     await waitFor(() => expect(pause).toBeEnabled())
-    expect(pause).toHaveAttribute('title', expect.stringMatching(/gives its slot back/))
+    expect(pause).toHaveAttribute('title', expect.stringMatching(/Quick looks go on/))
     // Beside the slots it frees, not in the bar with the analysis queue's own Pause.
     expect(screen.getByTestId('titlebar')).not.toContainElement(pause)
     expect(screen.getByTestId('correspondence-capacity').parentElement).toContainElement(pause)
@@ -339,7 +342,7 @@ describe('the correspondence list', () => {
   it('counts the tasks in the strip, apart from the slots they do not hold', async () => {
     draw()
     const tasks = await screen.findByTestId('correspondence-tasks')
-    expect(tasks).toHaveTextContent('6 tasks')
+    expect(tasks).toHaveTextContent('6 quick looks')
     expect(tasks).toHaveTextContent('1 being worked on')
   })
 
@@ -347,7 +350,7 @@ describe('the correspondence list', () => {
     draw()
     const running = await screen.findByTestId('correspondence-running')
     const card = within(running).getByTestId('running-search-21')
-    expect(card).toHaveTextContent('task')
+    expect(card).toHaveTextContent('quick look')
     expect(card).toHaveTextContent('being worked on')
     // A task sends no snapshots, so what it can say about its size is the budget it was
     // queued with — and the host is where its engine is, which is a runner here.

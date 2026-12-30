@@ -80,12 +80,12 @@ There while [Correspondence](correspondence.md) is switched on under [Features](
 
 - **Lines per search**: how many lines a [search](correspondence.md#search-a-position) keeps, unless you
   say otherwise when you start it.
-- **Nodes per task**: how long a [task](correspondence.md#tasks-and-expansion) takes. The default of 40
-  million is a minute or two.
-- **Lines per task**: also how many moves **Expand…** adds to a position, unless you type another number
-  there.
+- **Nodes per quick look**: how long a [quick look](correspondence.md#quick-looks-and-expansion) takes. The
+  default of 40 million is a minute or two for Stockfish and far longer for Leela.
+- **Lines per quick look**: also how many moves **Expand…** adds to a position, unless you type another
+  number there.
 
-You choose the engine each time you start a search or a task, not here.
+You choose the engine each time you start a search or a quick look, not here.
 
 ## AI / MCP
 

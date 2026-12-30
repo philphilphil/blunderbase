@@ -335,9 +335,9 @@ function Row({
       ) : null}
       {parked ? (
         <span
-          aria-label={t`parked`}
+          aria-label={t`paused`}
           className="inline-block size-2 rounded-full border-[0.09375rem] border-mistake align-[-0.0625rem]"
-          title={t`An engine is parked here, warm — resuming costs seconds`}
+          title={t`An engine is paused here and still in memory, so it can go on at once`}
         />
       ) : null}
       {queued || outstanding ? (
@@ -346,10 +346,10 @@ function Row({
           className="text-meta text-soft"
           title={
             task?.status === 'queued'
-              ? t`A task is waiting in the analysis queue`
+              ? t`A quick look is waiting in the analysis queue`
               : queued
                 ? t`waiting for a slot`
-                : t`Tasks are still out on the positions under this move`
+                : t`The quick looks at the positions under this move are not all done yet`
           }
         >
           ◌
@@ -666,22 +666,22 @@ export function TreePane({
               menuNode.mark === 'excluded'
                 ? t`An excluded move is never given engine time`
                 : menuNode.task
-                  ? t`A task is already on this position`
-                  : t`One bounded look at this position, through the analysis queue`
+                  ? t`This position is already getting a quick look`
+                  : t`A short look at this position, with a fixed limit, in the analysis queue`
             }
             onClick={() => {
               onQueueTask?.(menuNode)
               setMenu(null)
             }}
           >
-            <Trans>Queue task…</Trans>
+            <Trans>Quick look…</Trans>
           </MenuItem>
           <MenuItem
             disabled={!onExpand || menuNode.mark === 'excluded'}
             title={
               menuNode.mark === 'excluded'
                 ? t`An excluded move is never expanded`
-                : t`Make the best moves here into children and put a task under each`
+                : t`Add the best moves here as branches, with a quick look at each`
             }
             onClick={() => {
               onExpand?.(menuNode)
@@ -703,13 +703,13 @@ export function TreePane({
           {menuNode.task && menuNode.task.status === 'queued' ? (
             <MenuItem
               disabled={!onCancelTask}
-              title={t`Take this waiting task back out of the queue`}
+              title={t`Take it back out of the analysis queue`}
               onClick={() => {
                 onCancelTask?.(menuNode.task?.search_id as number)
                 setMenu(null)
               }}
             >
-              <Trans>Cancel task</Trans>
+              <Trans>Cancel quick look</Trans>
             </MenuItem>
           ) : null}
           <hr className="my-1 border-0 border-t border-line" />

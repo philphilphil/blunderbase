@@ -352,7 +352,7 @@ describe('the tree pane and the tasks under it', () => {
     draw({ tree: tasked(), onQueueTask })
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('tree-node-10') })
     expect(
-      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Queue task…' }),
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Quick look…' }),
     ).toBeDisabled()
 
     await userEvent.keyboard('{Escape}')
@@ -360,7 +360,7 @@ describe('the tree pane and the tasks under it', () => {
     draw({ tree: node({ id: 1, uci: null, san: null, children: [plain] }), onQueueTask })
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('tree-node-4') })
     await userEvent.click(
-      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Queue task…' }),
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Quick look…' }),
     )
     expect(onQueueTask).toHaveBeenCalledWith(expect.objectContaining({ id: 4 }))
   })
@@ -374,7 +374,7 @@ describe('the tree pane and the tasks under it', () => {
     })
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('tree-node-5') })
     const menu = screen.getByTestId('tree-menu')
-    expect(within(menu).getByRole('menuitem', { name: 'Queue task…' })).toBeDisabled()
+    expect(within(menu).getByRole('menuitem', { name: 'Quick look…' })).toBeDisabled()
     expect(within(menu).getByRole('menuitem', { name: 'Expand…' })).toBeDisabled()
   })
 
@@ -383,13 +383,13 @@ describe('the tree pane and the tasks under it', () => {
     draw({ tree: tasked(), onExpand: vi.fn(), onRefresh: vi.fn(), onCancelTask })
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('tree-node-11') })
     expect(
-      within(screen.getByTestId('tree-menu')).queryByRole('menuitem', { name: 'Cancel task' }),
+      within(screen.getByTestId('tree-menu')).queryByRole('menuitem', { name: 'Cancel quick look' }),
     ).not.toBeInTheDocument()
 
     await userEvent.keyboard('{Escape}')
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('tree-node-12') })
     await userEvent.click(
-      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Cancel task' }),
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Cancel quick look' }),
     )
     expect(onCancelTask).toHaveBeenCalledWith(31)
   })

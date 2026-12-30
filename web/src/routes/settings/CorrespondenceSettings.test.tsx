@@ -105,10 +105,10 @@ describe('Settings → Correspondence', () => {
 
   it('sends the task numbers as they were typed, and an empty box as the default', async () => {
     draw()
-    const nodes = await screen.findByLabelText('Nodes per task')
+    const nodes = await screen.findByLabelText('Nodes per quick look')
     await userEvent.clear(nodes)
     await userEvent.type(nodes, '80000000')
-    await userEvent.clear(screen.getByLabelText('Lines per task'))
+    await userEvent.clear(screen.getByLabelText('Lines per quick look'))
     await userEvent.click(screen.getByRole('button', { name: /Save/ }))
 
     await waitFor(() => expect(sent).not.toBeNull())

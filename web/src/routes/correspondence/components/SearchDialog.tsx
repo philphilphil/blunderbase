@@ -5,7 +5,7 @@
  * pick the engine, press the button, and the slot is back in an hour. An engine left on one
  * position for a day buys three or four plies; the same day spent on the positions at the
  * end of its line and on the opponent's other tries moves the tree far more, which is what
- * tasks are for. **Nothing** is still offered — some positions really are still moving at
+ * quick looks are for. **Nothing** is still offered — some positions really are still moving at
  * depth 50 — but it is a choice, not what happens by default. Switching the kind resets the
  * value to that kind's sensible default (depth 45, an hour), so two clicks still do.
  *
@@ -293,7 +293,7 @@ export function SearchDialog({
           hint={
             limit === 'none' ? (
               <Trans>
-                Runs until you pause or stop it. Worth it only where the number is still
+                Runs until you pause or end it. Worth it only where the number is still
                 moving between depths; the tree gains more from the time than the root does.
               </Trans>
             ) : (

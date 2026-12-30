@@ -113,9 +113,10 @@ describe('the expand dialog', () => {
 
   it('can put the moves in the tree and calculate nothing, and then asks for no engine', async () => {
     const props = draw()
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Queue tasks' }))
+    expect(screen.getByText(/It takes every quick look/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Take a quick look at each' }))
     // The engine picker goes with its hint, whatever role the picker itself carries.
-    expect(screen.queryByText(/Every task of this expansion runs on it/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/It takes every quick look/)).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Expand' }))
     expect(props.onExpand).toHaveBeenCalledWith({
       width: null,
@@ -137,7 +138,7 @@ describe('the expand dialog', () => {
     draw()
     await userEvent.type(screen.getByLabelText('Moves per position'), '5')
     await userEvent.click(screen.getByRole('radio', { name: '3' }))
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Queue tasks' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Take a quick look at each' }))
     expect(screen.getByText('3 positions.')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: '1' })).toBeChecked()
     expect(screen.getByRole('radio', { name: '3' })).toBeDisabled()
@@ -145,13 +146,13 @@ describe('the expand dialog', () => {
 
   it('says that a position with fewer lines than asked for is looked at again first', async () => {
     draw()
-    expect(screen.queryByText(/one task is queued on the move itself/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/gets a quick look first/)).not.toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Moves per position'), '5')
     expect(screen.getByText(/Fewer moves than that are known here/)).toBeInTheDocument()
   })
 
   it('warns that a position no engine has judged expands only when its task answers', () => {
     draw({ node: node({ evals: [] }) })
-    expect(screen.getByText(/one task is queued on the move itself/)).toBeInTheDocument()
+    expect(screen.getByText(/gets a quick look first/)).toBeInTheDocument()
   })
 })

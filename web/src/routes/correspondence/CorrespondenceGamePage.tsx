@@ -624,6 +624,7 @@ function CorrespondenceGameView() {
       />
       <EnginesPane
         node={node}
+        status={status.data}
         previewLine={preview.line}
         onHover={setHover}
         onPause={(id) => pauseSearch.mutate(id)}

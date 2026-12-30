@@ -209,7 +209,7 @@ const PAGES: PageRoute[] = [
   },
   {
     label: msg`Correspondence settings`,
-    hint: msg`what searches and tasks start from`,
+    hint: msg`what searches and quick looks start from`,
     icon: SettingsIcon,
     to: '/settings/correspondence',
   },

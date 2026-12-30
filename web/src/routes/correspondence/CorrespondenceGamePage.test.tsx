@@ -428,14 +428,14 @@ describe('the correspondence game view: tasks and expansion', () => {
       target: await screen.findByTestId('tree-node-2'),
     })
     await userEvent.click(
-      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Queue task…' }),
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Quick look…' }),
     )
     // The engine picker is the one-of-N `Segmented`: the engine it opened on is the checked radio.
     expect(screen.getByRole('radio', { name: 'Stockfish 17' })).toHaveAttribute(
       'aria-checked',
       'true',
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Queue task' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Start quick look' }))
 
     await waitFor(() => expect(posted).toHaveLength(1))
     expect(posted[0].path).toContain('/correspondence/searches')
@@ -452,9 +452,9 @@ describe('the correspondence game view: tasks and expansion', () => {
       target: await screen.findByTestId('tree-node-2'),
     })
     await userEvent.click(
-      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Queue task…' }),
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Quick look…' }),
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Queue task' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Start quick look' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('no engine holds the analysis role')
   })
@@ -467,9 +467,9 @@ describe('the correspondence game view: tasks and expansion', () => {
       target: await screen.findByTestId('tree-node-2'),
     })
     await userEvent.click(
-      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Queue task…' }),
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Quick look…' }),
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Queue task' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Start quick look' }))
     await screen.findByRole('alert')
     await userEvent.keyboard('{Escape}')
 
@@ -530,7 +530,7 @@ describe('the correspondence game view: tasks and expansion', () => {
     }
     draw()
     await userEvent.click(await screen.findByTestId('tree-node-2'))
-    expect(await screen.findByText('task waiting in the queue')).toBeInTheDocument()
+    expect(await screen.findByText('quick look · waiting in the queue')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     await waitFor(() => expect(posted).toHaveLength(1))

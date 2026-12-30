@@ -1437,7 +1437,7 @@ def test_resume_all_says_why_a_search_stays_paused(session: Session) -> None:
     """The bulk path is the one with nobody to raise at, so the reason goes on the row.
 
     Resuming one search raises and the sentence reaches the owner in the dialog; **Resume
-    all** would otherwise leave one pane sitting at *paused, cold* with nothing on it —
+    searches** would otherwise leave one pane sitting at *paused* with nothing on it —
     which is exactly the state the manual promises says so.
     """
     seen: list[dict[str, Any]] = []

@@ -835,7 +835,8 @@ def delete_node(session: Session, node_id: int) -> None:
         row.kind is not SearchKind.TASK or row.status is not SearchStatus.QUEUED for row in live
     ):
         raise NodeBusyError(
-            "a search is still running or parked inside that subtree; stop it first"
+            "an engine is still at work or paused inside that subtree; end its search or let "
+            "its quick look finish first"
         )
     for row in live:
         cancel_task(session, row.id)
@@ -971,7 +972,7 @@ def start_search(
     if live is not None:
         raise SearchBusyError(
             f"{engine.label!r} is already on that position ({live.status}); "
-            f"pause or stop that search before starting another"
+            f"end or cancel that before starting another search"
         )
     _check_costs(session, engine, threads=threads, hash_mb=hash_mb)
 
@@ -1147,8 +1148,8 @@ def resume_all(session: Session) -> dict[str, Any]:
     A search whose engine has been switched off or taken away since it was paused stays
     paused — and says why. Resuming one search raises, and the sentence lands in the
     dialog; a bulk resume has nobody to raise at, so the reason goes on the row and the row
-    is announced like any other transition. Without that, a pane would sit at *paused,
-    cold* with nothing on it to explain why the button the owner just pressed did nothing
+    is announced like any other transition. Without that, a pane would sit at *paused*
+    with nothing on it to explain why the button the owner just pressed did nothing
     to it.
     """
     rows = _live_searches(session, (SearchStatus.PAUSED,))
@@ -1372,8 +1373,8 @@ def task_engine(session: Session, engine_id: int | None = None) -> Engine:
         chosen = engines_service.engine_for_role(session, EngineRole.ANALYSIS)
         if chosen is None:
             raise CorrespondenceError(
-                "no engine was named for this task, and no engine holds the analysis role to "
-                "fall back on; pick one in the dialog or assign the role on Analysis → Engines"
+                "no engine was named for this quick look, and no engine holds the analysis role "
+                "to fall back on; pick one in the dialog or assign the role on Analysis → Engines"
             )
         return chosen
     engine = session.get(Engine, int(wanted))
@@ -1383,7 +1384,7 @@ def task_engine(session: Session, engine_id: int | None = None) -> Engine:
         raise CorrespondenceError(f"{engine.label!r} is switched off")
     if engine.kind is not EngineKind.UCI:
         raise CorrespondenceError(
-            f"{engine.label!r} is a human-move model, and a task needs a UCI engine"
+            f"{engine.label!r} is a human-move model, and a quick look needs a UCI engine"
         )
     return engine
 
@@ -1434,7 +1435,7 @@ def queue_task(
     if live is not None:
         raise SearchBusyError(
             f"{engine.label!r} is already on that position ({live.status}); "
-            f"cancel that first if you want another look"
+            f"end or cancel that first if you want another look"
         )
 
     limit_seconds = _limit(seconds, "seconds")
@@ -1543,7 +1544,7 @@ def expand_node(
     if not lines and not tasks:
         raise CorrespondenceError(
             "no engine has looked at that position yet, so there are no lines to expand; "
-            "queue a task on it first"
+            "take a quick look at it first"
         )
     board = _board_at(game, node, _nodes(session, node.game_id))
     if tasks and not _wide_enough(board, lines, wide):
@@ -1595,14 +1596,14 @@ def cancel_task(session: Session, search_id: int) -> dict[str, Any]:
     """
     row = _search(session, search_id)
     if row.kind is not SearchKind.TASK:
-        raise CorrespondenceError("that is a search rather than a task; stop it instead")
+        raise CorrespondenceError("that is a search rather than a quick look; end it instead")
     if row.status in TERMINAL_SEARCH_STATES:
         return _search_payload(row, _names_for(session, [row]))
 
     run = session.get(AnalysisRun, row.run_id) if row.run_id else None
     if run is not None and run.status is not RunStatus.QUEUED:
         raise TaskRunningError(
-            f"that task is already {run.status} on an engine; it will finish on its own"
+            f"that quick look is already {run.status} on an engine; it will finish on its own"
         )
     if run is not None:
         session.delete(run)
@@ -1641,7 +1642,7 @@ def release_tasks(
         row.warm = False
         row.run_id = None
         row.finished_at = moment
-        row.error = reason or "the analysis queue was cleared before this task ran"
+        row.error = reason or "the analysis queue was cleared before this quick look ran"
     session.commit()
     announced = [_announce_search(session, row) for row in rows]
     for game_id in _games_of(session, rows):
@@ -2956,7 +2957,7 @@ def _refuse_task(row: CorrespondenceSearch, verb: str) -> None:
     """Say no to a verb that only an infinite search has. Tasks belong to the queue."""
     if row.kind is SearchKind.TASK:
         raise CorrespondenceError(
-            f"that is a task rather than a search and cannot be {verb}; cancel it instead"
+            f"that is a quick look rather than a search and cannot be {verb}; cancel it instead"
         )
 
 

@@ -70,13 +70,13 @@ next search on that engine opens with yours.
 
 - Each search takes one of the machine's [**Runs at once**](runners.md#how-much-at-once) for as long as
   it runs. With all of them busy, imported games wait.
-- A paused search keeps its memory; stopping it frees the memory. After a restart of Blunderbase the
-  hash is gone, but [the tree is not](../guide/correspondence.md#pause-stop-and-what-survives).
+- A paused search keeps its memory until you [end it](../guide/correspondence.md#pause-end-and-what-survives).
+  After a restart of Blunderbase the hash is gone, but the tree is not.
 - Two searches on one graphics card slow each other down and may not fit its memory. One CPU engine
   and one GPU engine side by side work well.
 
 If you have a second machine, let a [remote runner](runners.md#remote-runners) do the searches and
-[tasks](../guide/correspondence.md#tasks-and-expansion). Threads and Hash then come from its
+[quick looks](../guide/correspondence.md#quick-looks-and-expansion). Threads and Hash then come from its
 `runner.yaml`.
 
 ## The engine in your browser

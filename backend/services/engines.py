@@ -466,7 +466,7 @@ def delete_engine(session: Session, engine_id: int, *, unqueue: bool = True) -> 
         from backend.services import correspondence as correspondence_service
 
         correspondence_service.release_tasks(
-            session, tasks, reason="the engine this task was queued on was deleted"
+            session, tasks, reason="the engine for this quick look was deleted"
         )
     return True, unqueued
 

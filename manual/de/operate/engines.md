@@ -72,13 +72,14 @@ die Werte der Engine, und die nächste Suche mit ihr schlägt deine wieder vor.
 
 - Jede Suche belegt einen der Plätze von [**Gleichzeitig laufend**](runners.md#how-much-at-once), solange
   sie läuft. Sind alle belegt, warten importierte Partien.
-- Eine pausierte Suche behält ihren Speicher, erst Stoppen gibt ihn frei. Nach einem Neustart von
-  Blunderbase ist der Hash weg, [der Baum aber nicht](../guide/correspondence.md#pause-stop-and-what-survives).
+- Eine pausierte Suche behält ihren Speicher, bis du sie
+  [beendest](../guide/correspondence.md#pause-end-and-what-survives). Nach einem Neustart von Blunderbase
+  ist der Hash weg, der Baum aber nicht.
 - Zwei Suchen auf einer Grafikkarte bremsen sich gegenseitig und passen vielleicht nicht in ihren
   Speicher. Eine CPU-Engine und eine GPU-Engine nebeneinander laufen gut.
 
 Hast du einen zweiten Rechner, lass einen [externen Runner](runners.md#remote-runners) die Suchen und
-[Aufgaben](../guide/correspondence.md#tasks-and-expansion) übernehmen. Threads und Hash stehen dann in
+[Kurzanalysen](../guide/correspondence.md#quick-looks-and-expansion) übernehmen. Threads und Hash stehen dann in
 seiner `runner.yaml`.
 
 ## Die Engine im Browser { #the-engine-in-your-browser }

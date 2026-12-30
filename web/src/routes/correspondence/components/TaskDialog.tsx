@@ -1,6 +1,7 @@
 /**
- * **Queue task…** and **Refresh subtree…** — one bounded look, or one on every shallow
- * position under a move.
+ * **Quick look…** and **Refresh subtree…** — one bounded look, or one on every shallow
+ * position under a move. "Quick look" is the screen's word for what the code and the API call
+ * a task.
  *
  * A dialog rather than a bare menu verb, because the engine is worth choosing: a task is
  * ordinary queue work and may run on a runner's engine, which a search cannot, and the
@@ -86,11 +87,11 @@ export function TaskDialog({
   return (
     <Frame
       labelledBy="correspondence-task-title"
-      title={verb === 'task' ? <Trans>Queue task…</Trans> : <Trans>Refresh subtree…</Trans>}
+      title={verb === 'task' ? <Trans>Quick look…</Trans> : <Trans>Refresh subtree…</Trans>}
       description={
         verb === 'task'
-          ? t`One bounded look at ${where}, through the analysis queue. It holds a slot for a minute or two and runs wherever the queue has room.`
-          : t`A task on every position from ${where} down that is not deep enough yet, those without an evaluation included.`
+          ? t`A short look at ${where}, with a fixed limit. It waits its turn in the analysis queue and ends by itself.`
+          : t`A new look at every position from ${where} down that is not deep enough yet, those without an evaluation included.`
       }
       onClose={onClose}
     >
@@ -132,8 +133,8 @@ export function TaskDialog({
           <p className="text-meta leading-[1.5] text-dim-2">
             {verb === 'task' ? (
               <Trans>
-                Any engine that is switched on, on this machine or on a runner. The budget and
-                the line count are the ones under Settings › Correspondence.
+                Any engine that is switched on, on this machine or on a runner. The limit and
+                the number of lines are set under Settings › Correspondence.
               </Trans>
             ) : (
               <Trans>Any engine that is switched on, on this machine or on a runner.</Trans>
@@ -152,10 +153,10 @@ export function TaskDialog({
           <Button
             type="submit"
             disabled={pending || engineId === null}
-            title={engineId === null ? t`Pick the engine the task runs on` : undefined}
+            title={engineId === null ? t`Pick an engine` : undefined}
           >
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-            {verb === 'task' ? <Trans>Queue task</Trans> : <Trans>Refresh</Trans>}
+            {verb === 'task' ? <Trans>Start quick look</Trans> : <Trans>Refresh</Trans>}
           </Button>
         </div>
       </form>

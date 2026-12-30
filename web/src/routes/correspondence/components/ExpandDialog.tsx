@@ -2,15 +2,15 @@
  * **Expand…** — the verb that fills an evening of engine time in one press.
  *
  * Three answers, and the third is the one that surprises people: *moves per position* (the
- * API's `width`), *levels* (its `stages`), and **Queue tasks** off, which means put the
- * moves in the tree and calculate nothing. The sum is printed under them, level by level,
+ * API's `width`), *levels* (its `stages`), and **Take a quick look at each** off (the API's
+ * `tasks`), which means put the moves in the tree and calculate nothing. The sum is printed under them, level by level,
  * because the two multiply — three and three is 3 + 9 + 27 positions, an evening of one
  * engine — and nobody does that in their head while deciding. The server keeps to it: a
  * task keeps as many lines as its next level needs, and a position with fewer than that
  * stored is looked at again first.
  *
  * The moves per position are left blank by default rather than filled in: blank is the
- * deployment's **Lines per task**, the same rule every other correspondence number follows,
+ * deployment's **Lines per quick look**, the same rule every other correspondence number follows,
  * and a box that pre-filled the current default would quietly freeze it the first time the
  * setting moved.
  *
@@ -20,7 +20,7 @@
  * correspondence is usually the runner.
  *
  * What the marks under the node do to both numbers is the manual's business
- * (`guide/correspondence`, *Tasks and expansion*) and the server's; the dialog says the one
+ * (`guide/correspondence`, *Quick looks and expansion*) and the server's; the dialog says the one
  * sentence that stops it being a surprise and does not restate the table.
  */
 import { plural } from '@lingui/core/macro'
@@ -168,7 +168,7 @@ export function ExpandDialog({
           <Checkbox
             checked={tasks}
             onCheckedChange={setTasks}
-            label={<Trans>Queue tasks</Trans>}
+            label={<Trans>Take a quick look at each</Trans>}
             aria-describedby="correspondence-expand-tasks-hint"
             className="self-start"
           />
@@ -188,8 +188,8 @@ export function ExpandDialog({
             <EnginePicker engines={engines} mode="task" value={engineId} onChange={setEngineId} />
             <p className="text-meta leading-[1.5] text-dim-2">
               <Trans>
-                Every task of this expansion runs on it, the later levels too. A runner's
-                engine is allowed: a task is ordinary queue work.
+                It takes every quick look of this expansion, on the later levels too. An engine
+                on a runner works as well.
               </Trans>
             </p>
           </div>
@@ -199,13 +199,13 @@ export function ExpandDialog({
           <p className="text-meta leading-[1.55] text-dim-2">
             {node.evals.length === 0 ? (
               <Trans>
-                No engine has looked at this position yet, so one task is queued on the move
-                itself and the branches appear when it answers.
+                No engine has looked at this position yet, so it gets a quick look first. The
+                branches appear when that is done.
               </Trans>
             ) : (
               <Trans>
-                Fewer moves than that are known here, so one task is queued on the move itself
-                and the branches appear when it answers.
+                Fewer moves than that are known here, so this position gets a quick look first.
+                The branches appear when that is done.
               </Trans>
             )}
           </p>
@@ -223,7 +223,7 @@ export function ExpandDialog({
           <Button
             type="submit"
             disabled={pending || !ready}
-            title={ready ? undefined : t`Pick the engine the tasks run on, or untick Queue tasks`}
+            title={ready ? undefined : t`Pick an engine, or untick Take a quick look at each`}
           >
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
             <Trans>Expand</Trans>

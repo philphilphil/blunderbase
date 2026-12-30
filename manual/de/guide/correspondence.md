@@ -43,7 +43,7 @@ Der gebogene Pfeil nimmt den letzten Zug zurück. Was du dahinter analysiert has
 **Beenden …** hält das Ergebnis fest; danach wird die Partie analysiert und zählt wie jede andere. Ihren
 Baum kannst du nicht mehr ändern; du findest ihn auf der Seite der Partie unter
 [**⋯ › Fernschachbaum**](game.md#the-correspondence-tree). Die Suchen in dieser Partie musst du selbst
-stoppen, sonst laufen sie weiter.
+beenden, sonst laufen sie weiter.
 
 ## An einer Stellung arbeiten { #work-on-a-position }
 
@@ -55,7 +55,7 @@ stoppen, sonst laufen sie weiter.
 2. Die Zahl hinter **↳** ist, worauf die Varianten darunter hinauslaufen, wenn beide Seiten den besten
    Zug aus deinem Baum spielen. Sie steht nur da, wenn sie abweicht: orange, wenn der Zug schlechter ist,
    als er aussah, grün, wenn er besser ist.
-3. [**Erweitern …**](#tasks-and-expansion) lässt die Engine Züge für dich ergänzen.
+3. [**Erweitern …**](#quick-looks-and-expansion) lässt die Engine Züge für dich ergänzen.
 
 Spiel einen Zug auf dem Brett, und er steht im Baum; mit den Pfeiltasten gehst du hindurch. Was du mit
 einem Zug alles machen kannst, zeigt ein Rechtsklick darauf. **≠** heißt, dass zwei Engines mehr als einen
@@ -63,7 +63,7 @@ halben Bauern auseinanderliegen; zeig darauf, und du siehst, was jede sagt. Eine
 einer älteren Version der Engine.
 
 Mit **Zeichen** gibst du einem Zug dein eigenes Urteil, von `!` bis `✕` für ausgeschlossen. Danach
-richtet sich auch, [womit sich die Engines beschäftigen](#tasks-and-expansion).
+richtet sich auch, [womit sich die Engines beschäftigen](#quick-looks-and-expansion).
 
 **Schwache kürzen …** löscht nach einer Rückfrage alle Züge, die anderthalb Bauern oder mehr hinter der
 besten Alternative liegen. Das Download-Symbol exportiert den ganzen Baum als PGN, mit
@@ -82,7 +82,7 @@ Unter dem Brett:
 ## Engines rechnen lassen { #put-engines-to-work }
 
 Dafür gibt es zwei Wege: Eine **Suche** setzt eine Engine auf eine Stellung, so lange du willst. Eine
-**Aufgabe** ist ein Blick von ein, zwei Minuten, dafür auf viele Stellungen.
+**Kurzanalyse** endet nach ein, zwei Minuten von selbst und ist für viele Stellungen auf einmal gedacht.
 
 ### Eine Stellung rechnen lassen { #search-a-position }
 
@@ -105,11 +105,11 @@ warten importierte Partien. Wie viele es sind, stellst du mit
 Mit **Nur diese Züge** vergleicht die Engine nur die Züge, die du auswählst. Dieses Ergebnis wird nicht
 gespeichert: Lies es ab, solange die Suche läuft.
 
-### Aufgaben und Erweitern { #tasks-and-expansion }
+### Kurzanalysen und Erweitern { #quick-looks-and-expansion }
 
-**Aufgabe einreihen …** lässt eine Engine eine Stellung ansehen. **Erweitern …** legt die besten Züge
-als neue Äste an und reiht für jeden eine Aufgabe ein; mit mehr **Ebenen** geht es von dort von selbst
-weiter, auch bei geschlossenem Browser. Das summiert sich: Drei Züge pro Stellung und drei Ebenen sind
+**Kurzanalyse …** im Rechtsklick-Menü lässt eine Engine eine Stellung ansehen. **Erweitern …** legt die
+besten Züge als neue Äste an und startet für jeden eine Kurzanalyse; mit mehr **Ebenen** geht es von dort
+von selbst weiter, auch bei geschlossenem Browser. Das summiert sich: Drei Züge pro Stellung und drei Ebenen sind
 39 Stellungen.
 
 Deine Zeichen steuern das Erweitern:
@@ -122,29 +122,30 @@ Deine Zeichen steuern das Erweitern:
 nicht tief genug ist. Du sagst, was tief genug ist und wie lange jede Stellung dauern darf; auf einmal
 gehen bis zu 50 Stellungen.
 
-Aufgaben warten in derselben Warteschlange wie deine importierten Partien, kommen aber vor ihnen dran,
+Kurzanalysen warten in derselben Warteschlange wie deine importierten Partien, kommen aber vor ihnen dran,
 die Partie mit der nächsten Frist zuerst. **Warteschlange leeren** unter
-[Analyse](analysis.md#what-is-left-to-analyse) entfernt auch sie. Wie tief eine Aufgabe schaut,
+[Analyse](analysis.md#what-is-left-to-analyse) entfernt auch sie. Wie tief sie rechnen,
 legst du unter [Einstellungen › Fernschach](settings.md#correspondence) fest.
 
-### Pausieren, stoppen und was überlebt { #pause-stop-and-what-survives }
+### Pausieren, beenden und was überlebt { #pause-end-and-what-survives }
 
 Die Ergebnisse im Baum bleiben in jedem Fall. Der Unterschied ist, wie schnell eine Engine wieder in Gang
 kommt:
 
-- **Pausieren** gibt den Platz frei, die Engine bleibt aber im Speicher. **Fortsetzen** macht nach
-  Sekunden weiter.
-- **Stoppen** beendet die Suche und gibt auch den Speicher frei. Eine neue Suche fängt von vorn an.
+- **Pausieren** gibt den Platz frei, die Engine bleibt aber im Speicher; wie viel sie dort belegt, steht
+  in ihrem Feld. **Fortsetzen** macht nach Sekunden weiter.
+- **Suche beenden** ist endgültig: Eine neue Suche fängt von vorn an. War die Suche schon einmal pausiert,
+  verlässt die Engine den Speicher sofort, sonst nach zehn Minuten ohne Arbeit.
 - Nach einem Neustart von Blunderbase starten laufende Suchen von selbst wieder, müssen sich aber
   erst auf die alte Tiefe zurückarbeiten.
 
 ### Läuft gerade { #running-now }
 
-Alle Suchen und Aufgaben in allen Partien, auf der Seite mit der Liste, jeweils mit dem Zug, der
+Alle Suchen und Kurzanalysen in allen Partien, auf der Seite mit der Liste, jeweils mit dem Zug, der
 zu ihrer Stellung geführt hat.
 
-### Alle pausieren { #pause-all }
+### Suchen pausieren { #pause-searches }
 
-**Alle pausieren** steht über der Liste neben den Engine-Plätzen und hält jede Suche in jeder Partie an,
-**Alle fortsetzen** startet sie wieder. Aufgaben laufen weiter; um sie anzuhalten, pausierst du die
+**Suchen pausieren** steht über der Liste neben den Engine-Plätzen und hält jede Suche in jeder Partie an,
+**Suchen fortsetzen** startet sie wieder. Kurzanalysen laufen weiter; um sie anzuhalten, pausierst du die
 Analyse-Warteschlange in der oberen Leiste.
