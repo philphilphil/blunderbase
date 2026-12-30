@@ -9,10 +9,12 @@ from typing import Any, Protocol
 from sqlalchemy import (
     ColumnElement,
     Delete,
+    Integer,
     Select,
     UnaryExpression,
     and_,
     case,
+    cast,
     delete,
     exists,
     func,
@@ -201,6 +203,29 @@ def _outcome_column() -> ColumnElement[Any]:
     )
 
 
+# Longer than any clock, in seconds: where the correspondence games start in `_duration_column`.
+_CORRESPONDENCE_FLOOR = 1_000_000_000
+
+
+def _duration_column() -> ColumnElement[Any]:
+    """About how long a game takes, in seconds: the estimate the importer reads speeds from.
+
+    The stored text cannot be sorted by ("1800+10" comes before "60+1"). A correspondence
+    game is longer than any game with a clock: Chess.com's "1/86400" by its seconds per move,
+    then the ones that name no such pace. A game with no clock is NULL and so sinks.
+    """
+    from backend.adapters.pgn_import import ESTIMATED_MOVES
+
+    per_move = case(
+        (Game.time_control.like("1/%"), cast(func.substr(Game.time_control, 3), Integer)),
+        else_=_CORRESPONDENCE_FLOOR,
+    )
+    return case(
+        (Game.speed == Speed.CORRESPONDENCE, _CORRESPONDENCE_FLOOR + per_move),
+        else_=Game.initial_clock + ESTIMATED_MOVES * func.coalesce(Game.increment, 0),
+    )
+
+
 # The orders `/games` will return, keyed the way the table's columns are named.
 #
 # Every one of them sorts on the value the cell shows rather than on a near neighbour of
@@ -223,7 +248,7 @@ GAME_ORDERS: dict[str, Callable[[], ColumnElement[Any]]] = {
     "black_rating": lambda: Game.black_rating,
     "opening": lambda: func.lower(func.coalesce(Game.opening_name, Game.eco)),
     "result": _outcome_column,
-    "time_control": lambda: func.coalesce(Game.time_control, Game.speed),
+    "time_control": _duration_column,
     "ply_count": lambda: Game.ply_count,
     "worst": lambda: Game.card["worst_moments"][0]["win_loss"].as_float(),
     "source": lambda: Game.source,

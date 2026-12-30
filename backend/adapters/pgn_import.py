@@ -46,6 +46,9 @@ SPEED_BOUNDS: tuple[tuple[int, Speed], ...] = (
     (1499, Speed.RAPID),
 )
 
+# How many moves that estimate allows for: the base time, plus the increment this often.
+ESTIMATED_MOVES = 40
+
 CLOCK_PATTERN = re.compile(r"^(\d+)\+(\d+)$")
 LICHESS_ID = re.compile(r"lichess\.org/(\w{8})")
 CHESSCOM_ID = re.compile(r"chess\.com/game/(?:live|daily)/(\d+)")
@@ -366,7 +369,7 @@ def _speed(event: str | None, initial: int | None, increment: int | None) -> Spe
             return speed
     if initial is None:
         return None
-    estimate = initial + 40 * (increment or 0)
+    estimate = initial + ESTIMATED_MOVES * (increment or 0)
     for bound, speed in SPEED_BOUNDS:
         if estimate <= bound:
             return speed
