@@ -56,6 +56,6 @@ erreicht. Auch im exportierten PGN hört sie dort auf.
 Beides steckt oben im Menü **PGN** und betrifft die Farbe, die du gerade siehst. **Als PGN exportieren**
 speichert eine Datei, die auch andere Schachprogramme öffnen.
 
-**Aus PGN importieren…** ersetzt das Repertoire dieser Farbe samt Kommentaren und lässt sich nicht rückgängig
+**Aus PGN importieren …** ersetzt das Repertoire dieser Farbe samt Kommentaren und lässt sich nicht rückgängig
 machen. Exportier vorher das alte, der Dialog bietet es dir an. Die Datei darf mehrere Partien enthalten;
 sie werden zu einem Baum zusammengeführt, müssen aber alle in der normalen Grundstellung beginnen.
