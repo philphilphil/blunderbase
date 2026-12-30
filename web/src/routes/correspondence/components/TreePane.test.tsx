@@ -342,6 +342,16 @@ describe('the tree pane', () => {
     more(2).focus()
     rerender(pane(3))
     expect(more(3)).toHaveFocus()
+    // The start position has no row and no `⋯`: none keeps the focus, and the next move gets it.
+    rerender(pane(1))
+    expect(document.body).toHaveFocus()
+    rerender(pane(2))
+    expect(more(2)).toHaveFocus()
+  })
+
+  it('keeps a resting finger from selecting the row, where there is a menu to rest for', () => {
+    draw()
+    expect(screen.getByTestId('tree-node-4')).toHaveClass('pointer-coarse:select-none')
   })
 
   it('opens the menu on a long press', () => {

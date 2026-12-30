@@ -310,6 +310,9 @@ function Row({
         selected ? 'bg-selected text-bright ring-1 ring-accent-teal/55 ring-inset' : ROW,
         (mark === 'excluded' || weak) && 'opacity-60',
         behind && 'opacity-55',
+        // A finger resting on a row asks for the menu, and must not select the text or bring up
+        // iOS' callout with it.
+        menu && 'pointer-coarse:select-none [-webkit-touch-callout:none]',
       )}
     >
       <span className="col-start-1 row-start-1 flex min-w-0 items-baseline gap-1" style={{ paddingLeft: indent(level) }}>
@@ -660,10 +663,22 @@ export function TreePane({
 
   // The arrow keys walk the tree wherever the focus is. When it is on a row's `⋯` it goes along,
   // so that Enter opens the menu of the move that is selected now and not of the one left behind.
+  // The start position has no row: the focus is dropped there and picked up at the next move.
+  const dropped = useRef(false)
   useLayoutEffect(() => {
     const held = document.activeElement
-    if (!host.current?.contains(held) || !held?.matches('[data-tree-more]')) return
-    host.current.querySelector<HTMLElement>('[data-selected] [data-tree-more]')?.focus()
+    const onMore =
+      held instanceof HTMLElement &&
+      host.current?.contains(held) &&
+      held.matches('[data-tree-more]')
+    if (!onMore && !(dropped.current && held === document.body)) {
+      dropped.current = false
+      return
+    }
+    const more = host.current?.querySelector<HTMLElement>('[data-selected] [data-tree-more]')
+    dropped.current = !more
+    if (more) more.focus()
+    else if (onMore) held.blur()
   }, [selectedId])
 
   if (!tree) {
