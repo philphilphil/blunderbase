@@ -136,7 +136,7 @@ def add_games(session: SessionDep, collection_id: int, body: CollectionGames) ->
 def remove_games(session: SessionDep, collection_id: int, body: CollectionGames) -> Any:
     """A POST for the reason `/games/delete` is one: the ids travel in the body.
 
-    Taking a game out sticks — a rule only looks at games as they are imported.
+    Taking a game out sticks: only `apply-rule` lets the collection's rule bring it back.
     """
     removed = collections_service.remove_games(session, collection_id, body.game_ids)
     collection = collections_service.get_collection(session, collection_id)

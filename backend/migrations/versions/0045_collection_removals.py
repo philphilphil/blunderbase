@@ -5,8 +5,13 @@ after the import. `collection_removals` is what keeps that second answer from br
 game the owner took out.
 
 It starts empty: a removal made before this was written down nowhere, and a game that merely
-never matched looks the same. Those games are safe all the same unless their opening leaves
-the rule and comes back, because only a change of answer moves a game.
+never matched looks the same. So a correspondence game still under way that was taken out
+before this joins again at its next move, if a rule that names its opening covers it.
+
+`rule_reaches_back` says that the owner has run a rule over the games already there, so it
+covers those as well as the ones that arrived after it. For a rule run before this, its
+members tell: only that puts a game in by rule, after the rule took its form, that had been
+imported before.
 
 Revision ID: 0045_collection_removals
 Revises: 0044_saved_filters
@@ -34,7 +39,25 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["collection_id"], ["collections.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("game_id", "collection_id"),
     )
+    with op.batch_alter_table("collections", schema=None) as batch_op:
+        batch_op.add_column(
+            sa.Column("rule_reaches_back", sa.Boolean(), nullable=False, server_default=sa.false())
+        )
+    op.execute(
+        """
+        UPDATE collections SET rule_reaches_back = 1
+        WHERE rule IS NOT NULL AND EXISTS (
+            SELECT 1 FROM game_collections AS member JOIN games ON games.id = member.game_id
+            WHERE member.collection_id = collections.id
+              AND member.added_by = 'rule'
+              AND member.added_at >= collections.rule_set_at
+              AND games.imported_at < collections.rule_set_at
+        )
+        """
+    )
 
 
 def downgrade() -> None:
+    with op.batch_alter_table("collections", schema=None) as batch_op:
+        batch_op.drop_column("rule_reaches_back")
     op.drop_table("collection_removals")

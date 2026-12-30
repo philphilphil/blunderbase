@@ -891,9 +891,15 @@ class Collection(Base):
     rule: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
     # When `rule` took the form it has now: set with the collection and moved by every edit
     # that really changes the rule. A game whose side or opening is learned after it was
-    # imported is offered to the rules that stood when it arrived, and only those — a rule
-    # written since would be reaching back into the library, which is `apply_rule`'s job alone.
+    # imported is offered to the rules that stood when it arrived — a rule written since would
+    # be reaching back into the library, which is `apply_rule`'s job alone.
     rule_set_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
+    # Whether the owner has run the rule, in the form it has now, over the games already there
+    # (`apply_rule`). Then it covers those too: one that did not match only because its side or
+    # its opening was not known yet is offered to it like a game that arrived later.
+    rule_reaches_back: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
 
 

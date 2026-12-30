@@ -44,9 +44,9 @@ use **⋯ › Collections…** [on its page](game.md#collections).
 
 ## When a rule runs
 
-Once per game, when it is imported. Only a correspondence game is looked at again when a move changes its
-opening. If you change a rule, the box under it adds the older games that match, and none is taken out.
-A rule only takes your own games; add model games by hand.
+Once per game, when it is imported or entered. A correspondence game is checked again when a move changes
+its opening, and can then join or leave. If you change a rule, the box under it adds the older games that
+match; the change itself takes none out. A rule only takes your own games; add model games by hand.
 
 ## Take games out
 

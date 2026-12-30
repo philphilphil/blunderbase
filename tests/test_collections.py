@@ -768,6 +768,21 @@ def test_learning_a_side_does_not_bring_back_a_game_taken_out_by_hand(
     assert _members(session, as_white.id) == {}
 
 
+def test_a_rule_run_over_the_library_takes_a_game_whose_side_is_learned_later(
+    session: Session, owner: Account
+) -> None:
+    (game_id,) = _sync(session, _game("otbname1", white="otbname"))
+    _age(session, game_id, 60)
+    as_white = collections_service.create_collection(
+        session, name="As white", rule={"color": "white"}, apply_to_existing=True
+    )
+    assert _members(session, as_white.id) == {}
+
+    accounts_service.register_account(session, Platform.LICHESS, "otbname")
+
+    assert _members(session, as_white.id) == {game_id: "rule"}
+
+
 # --- a correspondence game, whose opening comes a move at a time ---------------------------
 
 CARO_KANN = ("e2e4", "c7c6", "d2d4", "d7d5")
@@ -862,7 +877,7 @@ def test_a_game_taken_out_by_hand_stays_out_while_its_moves_go_on(session: Sessi
     assert _members(session, caro.id) == {game_id: "rule"}
 
 
-def test_an_opening_rule_written_later_does_not_reach_a_game_under_way(
+def test_an_opening_rule_for_new_games_only_does_not_reach_a_game_under_way(
     session: Session,
 ) -> None:
     game_id = _correspondence_game(session)
@@ -872,11 +887,79 @@ def test_an_opening_rule_written_later_does_not_reach_a_game_under_way(
     _play(session, game_id, *CARO_KANN)
     assert _members(session, caro.id) == {}
 
-    # What the owner asked for by hand stays as it is, too: this rule does not manage the game.
+    # Until the owner asks for the games already there; from then on it follows this one.
     assert collections_service.apply_rule(session, caro.id) == 1
     for _ in range(3):
         correspondence_service.undo_move(session, game_id)
+    assert _members(session, caro.id) == {}
+
+
+def test_a_rule_made_with_the_games_already_there_follows_one_under_way(
+    session: Session,
+) -> None:
+    game_id = _correspondence_game(session)
+    _play(session, game_id, "e2e4")
+    _age(session, game_id, 60)
+    # Its opening is not a Caro-Kann yet, so nothing matches as the rule is made.
+    caro = collections_service.create_collection(
+        session, name="Caro-Kann", rule={"eco": "B1"}, apply_to_existing=True
+    )
+    # Taken in on the spot, by an opening the game only passes through.
+    kings_pawn = collections_service.create_collection(
+        session, name="King's pawn", rule={"eco": "B00"}, apply_to_existing=True
+    )
+    assert _members(session, caro.id) == {}
+    assert _members(session, kings_pawn.id) == {game_id: "rule"}
+
+    _play(session, game_id, *CARO_KANN[1:])
+
     assert _members(session, caro.id) == {game_id: "rule"}
+    assert _members(session, kings_pawn.id) == {}
+
+
+def test_running_an_unmatched_rule_is_enough_for_it_to_follow_a_game_under_way(
+    session: Session,
+) -> None:
+    game_id = _correspondence_game(session)
+    _age(session, game_id, 60)
+    prep = collections_service.create_collection(session, name="Prep", rule={"eco": "C6"})
+    assert collections_service.apply_rule(session, prep.id) == 0
+    # A new form of the rule starts over: nobody has asked for this one's older games.
+    collections_service.update_collection(session, prep.id, rule={"eco": "B1"})
+    _play(session, game_id, *CARO_KANN)
+    assert _members(session, prep.id) == {}
+    correspondence_service.undo_move(session, game_id)
+    correspondence_service.undo_move(session, game_id)
+    correspondence_service.undo_move(session, game_id)
+
+    assert collections_service.apply_rule(session, prep.id) == 0
+    _play(session, game_id, *CARO_KANN[1:])
+    assert _members(session, prep.id) == {game_id: "rule"}
+
+
+def test_a_game_an_earlier_version_passed_over_joins_at_its_next_move(session: Session) -> None:
+    caro = collections_service.create_collection(session, name="Caro-Kann", rule={"eco": "B1"})
+    game_id = _correspondence_game(session)
+    _play(session, game_id, "e2e4", "c7c6")
+    # As the version before left it: a Caro-Kann by now, and in nothing.
+    session.execute(delete(GameCollection))
+    session.commit()
+
+    _play(session, game_id, "d2d4")
+
+    assert _members(session, caro.id) == {game_id: "rule"}
+
+
+def test_changing_a_rule_takes_no_game_out_at_its_next_move(session: Session) -> None:
+    opening = collections_service.create_collection(session, name="Prep", rule={"eco": "B00"})
+    game_id = _correspondence_game(session)
+    _play(session, game_id, "e2e4")
+    collections_service.update_collection(session, opening.id, rule={"eco": "C6"})
+    collections_service.apply_rule(session, opening.id)
+
+    _play(session, game_id, "c7c6")
+
+    assert _members(session, opening.id) == {game_id: "rule"}
 
 
 def test_a_removal_goes_with_its_game_and_with_its_collection(
@@ -1144,6 +1227,42 @@ def test_the_upgrade_that_records_removals_keeps_every_membership(settings: Sett
         assert _members(session, league.id) == {game_id: "manual" for game_id in ids}
         assert collections_service.remove_games(session, league.id, ids[:1]) == 1
         assert session.scalars(select(CollectionRemoval.game_id)).all() == ids[:1]
+
+
+def test_the_upgrade_reads_from_the_members_which_rules_were_run_over_the_library(
+    settings: Settings,
+) -> None:
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    with get_sessionmaker(settings)() as session:
+        session.add(Account(platform=Platform.LICHESS, username=OWNER, is_owner=True))
+        session.commit()
+        (old,) = _sync(session, _game("league01"))
+        _age(session, old, 60)
+        for name in ("Run", "Changed since"):
+            collections_service.create_collection(
+                session, name=name, rule=LEAGUE_RULE, apply_to_existing=True
+            )
+        changed = collections_service.resolve_collection(session, "Changed since")
+        collections_service.update_collection(session, changed.id, rule={"rated": True})
+        # Has a member by rule as well, but one it saw arrive.
+        collections_service.create_collection(session, name="New games only", rule=LEAGUE_RULE)
+        _sync(session, _game("league02"))
+        collections_service.create_collection(session, name="By hand", game_ids=[old])
+    command.downgrade(config, "0044_saved_filters")
+    command.upgrade(config, "head")
+
+    with get_sessionmaker(settings)() as session:
+        reaching = {
+            row.name: row.rule_reaches_back
+            for row in collections_service.list_collections(session)
+        }
+    assert reaching == {
+        "Run": True,
+        "Changed since": False,
+        "New games only": False,
+        "By hand": False,
+    }
 
 
 def test_a_rule_set_before_the_stamp_existed_is_dated_by_its_collection(

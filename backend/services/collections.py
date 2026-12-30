@@ -15,8 +15,9 @@ that every game an import stores is matched against as it arrives (`assign_on_im
 Two things a rule can name are not always known when a game arrives, and the rule answers
 again when they are: the owner's side (`accounts.reconcile_games`) and the opening of a
 correspondence game, which is entered a move at a time (`follow_opening`). Only the rules
-that stood when the game arrived are asked (`Collection.rule_set_at`), and never about a game
-the owner took out by hand (`CollectionRemoval`): that one stays out.
+that cover the game are asked: those that stood when it arrived (`Collection.rule_set_at`) and
+those the owner has run over the library since (`Collection.rule_reaches_back`). And never
+about a game the owner took out by hand (`CollectionRemoval`): that one stays out.
 
 Every write here commits and then announces itself on the service event hub as
 `collections.changed`, which is what refreshes the Collections screen's cards and the chips
@@ -177,6 +178,8 @@ class _Rule:
     names_opening: bool
     # When the rule took the form it has now (`Collection.rule_set_at`).
     set_at: datetime
+    # Whether the owner has run this form of it over the library (`rule_reaches_back`).
+    reaches_back: bool
     conditions: tuple[ColumnElement[bool], ...]
 
 
@@ -213,12 +216,17 @@ class RuleBook:
         # behind, and the next `current` reads again rather than keeping what it missed.
         version = _rules_version
         rows = session.execute(
-            select(Collection.id, Collection.rule, Collection.rule_set_at)
+            select(
+                Collection.id,
+                Collection.rule,
+                Collection.rule_set_at,
+                Collection.rule_reaches_back,
+            )
             .where(Collection.rule.is_not(None))
             .order_by(Collection.id)
         ).all()
         rules: list[_Rule] = []
-        for collection_id, rule, set_at in rows:
+        for collection_id, rule, set_at, reaches_back in rows:
             if not rule:
                 continue
             # A stored rule this version cannot read is skipped and logged rather than
@@ -236,6 +244,7 @@ class RuleBook:
                     names_colour=bool(rule.get("color")),
                     names_opening=bool(rule.get("eco")),
                     set_at=set_at,
+                    reaches_back=reaches_back,
                     conditions=conditions,
                 )
             )
@@ -393,6 +402,7 @@ def create_collection(
         description=_valid_description(description),
         pinned=bool(pinned),
         rule=stored_rule,
+        rule_reaches_back=apply_to_existing and stored_rule is not None,
     )
     session.add(collection)
     _flush_name(session, collection.name)
@@ -425,9 +435,9 @@ def update_collection(
 
     Changing a rule changes nothing about the games already in the collection: a rule is
     about imports still to come, and "apply to existing" is its own action. A rule that
-    really changed restamps `rule_set_at`, so a game imported before the new form existed
-    is not taken in by it later either, when its side is learned; saving the same rule
-    again is no change and keeps the stamp.
+    really changed restamps `rule_set_at` and forgets that its old form was run over the
+    library, so a game imported before the new form existed is not taken in by it later
+    either, when its side is learned; saving the same rule again is no change and keeps both.
 
     No game moves, so the announcement says so (`membership=False`) and nothing scoped to
     the collection has to be computed again.
@@ -446,6 +456,7 @@ def update_collection(
         if stored_rule != collection.rule:
             collection.rule = stored_rule
             collection.rule_set_at = utcnow()
+            collection.rule_reaches_back = False
     _flush_name(session, collection.name)
     session.commit()
     _rules_changed()
@@ -526,7 +537,9 @@ def apply_rule(session: Session, collection_id: int) -> int:
     """Run the collection's rule once over the library as it is; how many games joined.
 
     The explicit catch-up for a rule written after the games it describes had arrived. It
-    brings back a game a hand took out, which is what asking for it means.
+    brings back a game a hand took out, which is what asking for it means. From here on the
+    rule covers the games already there like the ones it saw arrive, so a correspondence game
+    under way joins and leaves with its opening whether or not it matched today.
     """
     collection = get_collection(session, collection_id)
     if not collection.rule:
@@ -534,7 +547,11 @@ def apply_rule(session: Session, collection_id: int) -> int:
     matches = _rule_matches(session, collection.rule)
     added = _insert_members(session, collection.id, matches, ADDED_RULE)
     _forget_removals(session, collection.id, matches)
+    newly_reaching = not collection.rule_reaches_back
+    collection.rule_reaches_back = True
     session.commit()
+    if newly_reaching:
+        _rules_changed()
     if added:
         notify_changed(collection.id, membership=True)
     return added
@@ -562,9 +579,9 @@ def assign_on_import(
     `colour_rules_only` and `as_imported` are for a game the import could not answer for
     in full (`accounts.reconcile_games`). `colour_rules_only`: its side was unknown, so only
     a rule that names a colour has not had its say. `as_imported`: a rule takes it only if
-    that rule already stood, in the form it has now, when the game was imported, and no hand
-    has taken it out since — this is the import's answer given late, not a rule reaching back
-    to games already in the library, which only `apply_rule` does.
+    that rule already stood, in the form it has now, when the game was imported, or was run
+    over the library since, and no hand has taken it out — this is the import's or
+    `apply_rule`'s answer given late, not a rule reaching back on its own.
     """
     ids = _unique(game_ids)
     if not ids:
@@ -583,7 +600,7 @@ def opening_rules_met(session: Session, game_id: int) -> frozenset[int]:
     """The collections whose rule names an opening and takes this game as it stands now.
 
     What `follow_opening` compares with, so it is asked before the game's moves change. Only
-    rules that stood when the game arrived, and no collection a hand took it out of.
+    rules that cover the game, and no collection a hand took it out of.
     """
     naming = [rule for rule in RuleBook().current(session) if rule.names_opening]
     matched = _matched_by_rule(session, naming, [game_id], as_imported=True)
@@ -595,17 +612,19 @@ def follow_opening(session: Session, game_id: int, met_before: frozenset[int]) -
 
     A correspondence game is stored before its first move, when no rule that names an opening
     can take it, and every opening it passes through is provisional: each Ruy Lopez is a C20
-    and a C40 on its way to C60. So a game joins when a rule comes to match it and leaves
-    again when that rule stops matching, unless a hand put it in; when the game ends it is
-    where an import of the finished game would have put it.
+    and a C40 on its way to C60. So a game joins when a rule matches it and leaves again when
+    that rule stops matching, unless a hand put it in; when the game ends it is where an
+    import of the finished game would have put it.
 
-    Only a change of answer moves anything. Uncommitted and unannounced, like
+    Joining asks only how the rule answers now, so a game an earlier version passed over is
+    taken in at its next move. Leaving takes a change of answer: a game may also be here from
+    a former rule, and changing a rule takes none out. Uncommitted and unannounced, like
     `assign_on_import`; answers the collections whose games changed.
     """
     met = opening_rules_met(session, game_id)
     touched = [
         collection_id
-        for collection_id in sorted(met - met_before)
+        for collection_id in sorted(met)
         if _insert_members(session, collection_id, [game_id], ADDED_RULE)
     ]
     for collection_id in sorted(met_before - met):
@@ -654,7 +673,8 @@ def _rule_matches_column(rule: _Rule, *, as_imported: bool) -> ColumnElement[boo
         *rule.conditions,
     ]
     if as_imported:
-        conditions.append(Game.imported_at >= rule.set_at)
+        if not rule.reaches_back:
+            conditions.append(Game.imported_at >= rule.set_at)
         conditions.append(
             ~exists().where(
                 CollectionRemoval.game_id == Game.id,

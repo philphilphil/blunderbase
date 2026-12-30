@@ -288,10 +288,10 @@ def reconcile_games(session: Session, account: Account | None = None) -> Reconci
     # whose side was unknown then if the rule names a colour — nor at all for a game that
     # was somebody else's. Those are asked now, in the same commit, the way the import
     # would have asked had it known; every other rule already had its say and keeps it, and
-    # a game a hand took out of a collection stays out. And only the rules that stood,
-    # as they are now, when each game was imported (`as_imported`): a rule written since
-    # never saw the game arrive, and taking it in here would be reaching back into the
-    # library, which only the explicit `apply_rule` does.
+    # a game a hand took out of a collection stays out. And only the rules that cover each
+    # game (`as_imported`): those that stood, as they are now, when it was imported, and
+    # those the owner has run over the library since. Any other rule would be reaching back
+    # into the library here, which only the explicit `apply_rule` does.
     rules = collections_service.RuleBook()
     joined = collections_service.assign_on_import(
         session,

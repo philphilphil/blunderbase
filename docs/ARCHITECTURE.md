@@ -387,9 +387,10 @@ and asked in one query per game, a column per rule. The import announces
 stream or per single game, never per game of a stream), and `accounts.reconcile_games` asks
 the rules again about games whose side it has just learned, as `correspondence.play_move` and
 `undo_move` do for a game whose moves have just changed its opening (`follow_opening`: a game
-joins when a rule comes to match and leaves when it stops) — only the rules that stood, in
-their current form, when the game was imported (`Collection.rule_set_at`), so a rule
-written later never reaches an old game that way. A game taken out by hand is written down
+joins when a rule matches and leaves when it stops) — only the rules that cover the game:
+those that stood, in their current form, when it was imported (`Collection.rule_set_at`), and
+those the owner has run over the library (`Collection.rule_reaches_back`), so a rule written
+later never reaches an old game on its own. A game taken out by hand is written down
 (`collection_removals`), so neither of the two brings it back. The frame carries `membership`: whether
 games moved. Only a membership change drops Stats answers, and only the ones whose key names
 a collection (`stats.forget_collection_payloads`; every other key keeps serving, because a
