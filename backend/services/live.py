@@ -412,6 +412,27 @@ def remove_moves(move_id: int, *, after: bool = False) -> dict[str, Any]:
     return _published(payload)
 
 
+def forget_games(game_ids: Sequence[int]) -> None:
+    """Let go of games that have just been deleted, on the board and in the queue.
+
+    The moves and the headers stay: the board then follows its line the way it follows a
+    pasted PGN, and a note taken from it keeps the position. Still naming the game it would
+    refuse that note, and SQLite hands the highest id out again, so after the next import the
+    board would claim to follow a game that was never on it.
+    """
+    gone = set(game_ids)
+    with _LOCK:
+        for state in _POSITIONS:
+            if state.game_id in gone:
+                state.game_id = None
+        if _STATE.game_id not in gone:
+            return
+        _STATE.game_id = None
+        _touch()
+        payload = _payload()
+    _published(payload)
+
+
 def pgn() -> str:
     """Everything on the board as a PGN: the main line, the side lines and, where the board
     follows a game or a pasted PGN, what that says about itself."""

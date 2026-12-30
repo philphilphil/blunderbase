@@ -14,10 +14,12 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.db.enums import Platform, Source
+from backend.db.enums import Platform, Result, Source
 from backend.db.models import Account, Game
 from backend.services import events as events_service
+from backend.services import games as games_service
 from backend.services import live
+from backend.services import notes as notes_service
 from backend.services.import_service import run_import
 
 OWNER = "blunderbase"
@@ -622,3 +624,64 @@ def test_the_board_says_who_moved_it_last(session: Session, game: Game) -> None:
     assert live.make_move(game.moves_uci[0])["driver"] == live.ASSISTANT
     assert live.set_up(FRENCH)["driver"] == live.OWNER
     assert live.clear()["driver"] is None
+
+
+# --- a game that is deleted while the board shows it -------------------------------
+
+
+def test_the_board_lets_go_of_a_deleted_game_and_keeps_its_moves(
+    session: Session, game: Game, published: list[dict[str, Any]]
+) -> None:
+    """Still following it, the board would refuse a note about its position, and take the next
+    imported game for this one: SQLite hands the highest id out again."""
+    newest = session.scalars(select(Game).order_by(Game.id.desc())).first()
+    assert newest is not None
+    newest_id = newest.id
+    live.show_positions(
+        session,
+        [{"game_id": newest_id, "ply": 2}, {"game_id": newest_id}, {"game_id": game.id}],
+    )
+    live.make_move("a2a4", by=live.OWNER)
+    before = live.get_state()
+    published.clear()
+
+    games_service.delete_games(session, [newest_id])
+
+    state = live.get_state()
+    assert state["game_id"] is None
+    kept = ("fen", "ply", "moves", "tree", "driver")
+    assert [state[key] for key in kept] == [before[key] for key in kept]
+    assert [event["game_id"] for event in published if event["event"] == "live.updated"] == [None]
+
+    fresh = Game(
+        source=Source.PGN,
+        dedup_hash="new",
+        pgn="",
+        white_name="a",
+        black_name="b",
+        result=Result.UNKNOWN,
+    )
+    session.add(fresh)
+    session.commit()
+    assert fresh.id == newest_id
+    note = notes_service.save_note(session, "still worth a word", from_live=True)
+    assert (note.game_id, note.line_id) == (None, None)
+    assert note.position_id is not None
+
+    # The board queued behind it let go as well, and the one of a game that stayed did not.
+    assert live.select_position(1)["game_id"] is None
+    assert live.select_position(2)["game_id"] == game.id
+
+
+def test_deleting_another_game_leaves_the_board_alone(
+    session: Session, game: Game, published: list[dict[str, Any]]
+) -> None:
+    other = session.scalars(select(Game.id).where(Game.id != game.id)).first()
+    live.show_game(session, game.id, ply=2)
+    before = live.get_state()
+    published.clear()
+
+    games_service.delete_games(session, [other])
+
+    assert live.get_state() == before
+    assert [event for event in published if event["event"] == "live.updated"] == []

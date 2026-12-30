@@ -310,6 +310,7 @@ class _Removal:
 
     deleted: Deleted = field(default_factory=Deleted)
     memberships: int = 0
+    game_ids: list[int] = field(default_factory=list)
     # One `correspondence.search` frame per engine that was searching these games.
     searches: list[dict[str, Any]] = field(default_factory=list)
 
@@ -475,13 +476,16 @@ def _remove_games(
         )
         _deleted(session, delete(GamePosition).where(GamePosition.game_id.in_(present)))
         deleted.games += _deleted(session, delete(Game).where(Game.id.in_(present)))
+        removal.game_ids += present
 
 
 def _finish_removal(session: Session, removal: _Removal) -> None:
     """Commit a delete and tell whoever was still working with the games it took."""
     from backend.services import collections as collections_service
+    from backend.services import live as live_service
 
     session.commit()
+    live_service.forget_games(removal.game_ids)
     # Games left collections: their cached summaries would still score them, and other
     # open screens would keep the old counts.
     if removal.memberships:
