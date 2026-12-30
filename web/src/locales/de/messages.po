@@ -9276,7 +9276,7 @@ msgstr "Spielen – damit steht der Zug im Repertoire"
 
 #: src/routes/repertoire/LinesTree.tsx
 msgid "Filter lines…"
-msgstr "Varianten filtern…"
+msgstr "Varianten filtern …"
 
 #: src/routes/repertoire/LinesTree.tsx
 msgid "Filter lines by a move or a word from a comment"
@@ -9369,7 +9369,7 @@ msgstr "Als PGN exportieren"
 
 #: src/routes/repertoire/PgnTransfer.tsx
 msgid "Import from PGN…"
-msgstr "Aus PGN importieren…"
+msgstr "Aus PGN importieren …"
 
 #: src/routes/repertoire/PgnTransfer.tsx
 msgid "Replace your white repertoire?"
