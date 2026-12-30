@@ -722,6 +722,9 @@ async def test_the_reference_tools_are_registered_and_describe_themselves(
         assert tools[name].description and len(tools[name].description) > 40
     # The coach has to be told these are not the owner's own games.
     assert "opening_explorer" in tools["reference_explorer"].description
+    # The way to find an added game again has to be an argument search_games takes.
+    assert "`whose`" in tools["import_reference_game"].description
+    assert "whose" in tools["search_games"].input_schema["properties"]
     assert set(tools["get_reference_game"].input_schema.get("required", ())) == {
         "source",
         "game_id",

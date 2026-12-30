@@ -661,8 +661,9 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
         get_reference_game takes. It becomes a library game they did not play: the
         analysis pass is queued, get_game reads it with engine numbers once done, notes
         can be pinned to it — but it counts in no statistic and is not in opening_explorer,
-        and search_games leaves it out unless `include_reference` is set. Asking twice
-        opens the same game. Answers with the library game and whether it was new."""
+        and search_games finds it only with `whose` "others" or "all", or in a collection
+        it is in. Asking twice opens the same game. Answers with the library game and
+        whether it was new."""
         with coach.session() as session:
             outcome = reference_service.import_game(
                 session, source=str(source or "").strip().casefold(), game_id=str(game_id)

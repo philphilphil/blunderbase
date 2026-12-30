@@ -8584,10 +8584,6 @@ msgstr "Fehlschläge ausblenden"
 msgid "Show failures"
 msgstr "Fehlschläge anzeigen"
 
-#: src/routes/import/SyncHistory.tsx
-msgid "{first}–{last} of {total}"
-msgstr "{first}–{last} von {total}"
-
 #. A duration in hours and minutes, e.g. "3h 7m"
 #: src/routes/import/format.ts
 msgid "{hours}h {mins}m"
@@ -10090,3 +10086,12 @@ msgstr "die Anfrage ist fehlgeschlagen"
 #: src/routes/stats/kit/states.tsx
 msgid "Nothing here for this window yet."
 msgstr "Für diesen Zeitraum gibt es hier noch nichts."
+
+#: src/routes/import/SyncHistory.tsx
+msgctxt "games in a sync"
+msgid "Failed"
+msgstr "Fehler"
+
+#: src/routes/import/SyncHistory.tsx
+msgid "{first}–{last} of {runs}"
+msgstr "{first}–{last} von {runs}"

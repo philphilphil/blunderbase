@@ -8584,10 +8584,6 @@ msgstr "Hide failures"
 msgid "Show failures"
 msgstr "Show failures"
 
-#: src/routes/import/SyncHistory.tsx
-msgid "{first}–{last} of {total}"
-msgstr "{first}–{last} of {total}"
-
 #. A duration in hours and minutes, e.g. "3h 7m"
 #: src/routes/import/format.ts
 msgid "{hours}h {mins}m"
@@ -10090,3 +10086,12 @@ msgstr "the request failed"
 #: src/routes/stats/kit/states.tsx
 msgid "Nothing here for this window yet."
 msgstr "Nothing here for this window yet."
+
+#: src/routes/import/SyncHistory.tsx
+msgctxt "games in a sync"
+msgid "Failed"
+msgstr "Failed"
+
+#: src/routes/import/SyncHistory.tsx
+msgid "{first}–{last} of {runs}"
+msgstr "{first}–{last} of {runs}"

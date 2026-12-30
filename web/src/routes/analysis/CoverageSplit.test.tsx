@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { AnalysisCoverage } from '@/lib/api/types'
 
@@ -85,5 +85,26 @@ describe('CoverageSplit', () => {
     expect(screen.getByText('0 games')).toBeInTheDocument()
     expect(screen.getAllByText('0.0%')).toHaveLength(2)
     expect(segments()).toEqual([])
+  })
+
+  it('writes a count and the share beside it with the same signs in a German browser', () => {
+    // The tests' own default is en-US (`setup.node.ts`); this is what a German one does.
+    const german = vi
+      .spyOn(Number.prototype, 'toLocaleString')
+      .mockImplementation(function (
+        this: number,
+        locales?: Intl.LocalesArgument,
+        options?: Intl.NumberFormatOptions,
+      ) {
+        return new Intl.NumberFormat(locales ?? 'de-DE', options).format(Number(this))
+      })
+    try {
+      render(<CoverageSplit coverage={coverage({ total: 7714, no_pass: 6879, analysed: 835 })} />)
+
+      expect(screen.getByText('6.879')).toBeInTheDocument()
+      expect(screen.getByText('89,2%')).toBeInTheDocument()
+    } finally {
+      german.mockRestore()
+    }
   })
 })

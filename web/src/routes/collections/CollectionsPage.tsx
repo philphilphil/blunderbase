@@ -53,7 +53,7 @@ import { useRowContextMenu } from '@/lib/desktop/nativeMenu'
 import { useDateFormat } from '@/lib/i18n/dateFormat'
 import { cn } from '@/lib/utils'
 import { CollectionDialog } from '@/routes/games/components/CollectionDialog'
-import { formatCount, formatGameDate, formatPoints } from '@/routes/games/format'
+import { formatCount, formatDecimal, formatGameDate, formatPoints } from '@/routes/games/format'
 import { Bar, ErrorBlock } from '@/routes/stats/kit/states'
 
 import { setCollectionView, useCollectionView, type CollectionView } from './viewMode'
@@ -265,7 +265,7 @@ function useFigures(collection: CollectionDetail): Figures {
     blunders:
       summary.blunders_per_100_moves === null || summary.blunders_per_100_moves === undefined
         ? DASH
-        : summary.blunders_per_100_moves.toFixed(1),
+        : formatDecimal(summary.blunders_per_100_moves),
     lastPlayed: last,
   }
 }

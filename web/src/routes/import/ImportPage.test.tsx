@@ -170,9 +170,46 @@ describe('ImportPage', () => {
     })
     renderPage(<ImportPage />)
 
-    const row = (await screen.findByText('Import interrupted by a restart.')).closest('tr')!
+    // The reason has a line of its own under the row, across the table and in full.
+    const reason = (await screen.findByText('Import interrupted by a restart.')).closest('td')!
+    expect(reason.colSpan).toBe(8)
+    const row = reason.closest('tr')!.previousElementSibling as HTMLElement
+    expect(within(row).getByText('Failed')).toBeInTheDocument()
     expect(within(row).getByText('—')).toBeInTheDocument()
     expect(screen.getByText(/^synced 3h ago$/)).toBeInTheDocument()
+    // One entry in two rows: the pointer on either lights both.
+    const lit = 'group-hover/sync:bg-raised'
+    expect(reason.closest('tbody')).toHaveClass('group/sync')
+    expect(row).toHaveClass(lit)
+    expect(reason.closest('tr')).toHaveClass(lit)
+  })
+
+  it('gives the path of an imported file a line of its own, and groups the counts', async () => {
+    const path = '/data/imports/games of a whole decade, exported from the old laptop.pgn'
+    stubFetch({
+      '/api/import/jobs': {
+        jobs: [
+          { ...JOB, source: 'pgn', games_seen: 12345, games_imported: 12000, message: path },
+          { ...JOB, id: 2 },
+        ],
+        total: 2,
+        limit: 25,
+        offset: 0,
+      },
+      '/api/stats/profile': PROFILE,
+      '/api/games': { games: [], total: 15, limit: 1, offset: 0 },
+    })
+    renderPage(<ImportPage />)
+
+    const cell = (await screen.findByText(path)).closest('td')!
+    expect(cell.colSpan).toBe(8)
+    const row = cell.closest('tr')!.previousElementSibling as HTMLElement
+    expect(within(row).getByText('Done')).toBeInTheDocument()
+    expect(within(row).getByText('12,345')).toBeInTheDocument()
+    expect(within(row).getByText('12,000')).toBeInTheDocument()
+    // An account's name stays beside the state.
+    const synced = screen.getByText('phib', { selector: 'td span' }).closest('tr')!
+    expect(within(synced).getByText('Done')).toBeInTheDocument()
   })
 
   it('pages the sync history rather than growing it forever', async () => {

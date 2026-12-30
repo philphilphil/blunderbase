@@ -24,6 +24,7 @@ import type {
   CorrespondenceTreeNode,
   EngineResponse,
 } from '@/lib/api/types'
+import { formatDecimal } from '@/routes/games/format'
 
 import { scoreRank, sortSiblings } from './tree'
 
@@ -135,7 +136,7 @@ export function isWarm(search: CorrespondenceSearch): boolean {
  */
 export function formatMemory(mb: number): string {
   if (mb >= 1024) {
-    const gb = (mb / 1024).toFixed(mb % 1024 === 0 ? 0 : 1)
+    const gb = formatDecimal(mb / 1024, mb % 1024 === 0 ? 0 : 1)
     return t`${gb} GB`
   }
   return t`${mb} MB`
