@@ -971,7 +971,7 @@ def test_a_removal_goes_with_its_game_and_with_its_collection(
     assert removals() == {(second, club_id), (third, prep_id)}
     collections_service.delete_collection(session, prep_id)
     assert removals() == {(second, club_id)}
-    games_service.reset_synced_games(session)
+    games_service.delete_games(session, [second, third])
     assert removals() == set()
 
 
