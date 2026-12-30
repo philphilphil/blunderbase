@@ -133,10 +133,11 @@ const VISIBLE_ROWS = 15
 const ROWS_HEIGHT = `${VISIBLE_ROWS * ROW_HEIGHT_REM + (VISIBLE_ROWS - 1) * ROW_GAP_REM}rem`
 
 /**
- * Seven of the nine columns are fixed widths — 27.5rem with their gaps and padding, which
- * the 530px pane of a 1440 screen just holds — and the numbers are what the screen exists
- * to compare, so a table narrower than that (a phone, the 370px pane of a 1280 screen)
- * scrolls sideways inside itself rather than dropping one. The minimum is on the header
+ * Seven of the nine columns are fixed widths — 27.5rem with their gaps and padding — and
+ * the numbers are what the screen exists to compare, so the board beside the table gives way
+ * until they all fit (`lib/ui/boardColumns.ts`). Where even that is not enough (a phone, a
+ * window under about 1200px) the table scrolls sideways inside itself rather than dropping
+ * one. The minimum is on the header
  * and on the rows so the two stay in step, and the horizontal scroll is on the element
  * wrapping both, so the header travels with the rows.
  */
@@ -176,7 +177,7 @@ export function MoveTreeTable({
   const mainLine = tree?.main_line?.[0]?.uci
   const { i18n, t } = useLingui()
   const notate = useNotation()
-  // At 1280 the pane is narrower than the table: the Games table's fade says there is more.
+  // Where the pane is narrower than the table, the Games table's fade says there is more.
   const { ref: frame, onScroll, moreRight } = useMoreRight<HTMLDivElement>(moves.length)
 
   return (

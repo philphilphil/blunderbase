@@ -44,7 +44,7 @@ export function SpeedPicker<S extends string>({
   /** A figure per speed (the Dashboard's game counts), drawn at the right of its row. */
   counts?: Partial<Record<S, number>>
   /** Which edge the panel hangs from (`FilterPopover`). */
-  align?: 'start' | 'end'
+  align?: 'start' | 'end' | 'row'
 }) {
   const { t, i18n } = useLingui()
   const name = (speed: S): string => {

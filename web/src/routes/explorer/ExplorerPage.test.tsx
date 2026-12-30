@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Providers } from '@/app/Providers'
 import type { ExplorerResponse, PositionOccurrence } from '@/lib/api/types'
 import { dayStart, localDay } from '@/lib/days'
+import { BOARD_COLUMN } from '@/lib/ui/boardColumns'
 
 import { ExplorerPage } from './ExplorerPage'
 
@@ -279,6 +280,20 @@ function stubSources(
 }
 
 describe('ExplorerPage sources', () => {
+  it('lets the board give way until the move table has its own minimum width', async () => {
+    stubSources()
+    renderPage()
+
+    const table = await screen.findByRole('table', { name: 'Continuations' })
+    const pane = table.closest('[data-shot="explorer-moves"]')
+    // The pane asks for exactly what the table's rows need before they scroll sideways.
+    expect(pane).toHaveClass('basis-[27.5rem]')
+    expect(within(table).getAllByRole('row')[0]).toHaveClass('min-w-[27.5rem]')
+    expect(pane?.previousElementSibling).toHaveClass(BOARD_COLUMN, { exact: true })
+
+    vi.unstubAllGlobals()
+  })
+
   it('reads the owner’s own games and asks no outside database by default', async () => {
     const seen = stubSources()
     renderPage()

@@ -556,7 +556,7 @@ export function RepertoirePage() {
               }}
               filter={lens.filter}
               narrowed={lens.narrowed}
-              filters={<OwnFilters {...lens.controls} align="start" />}
+              filters={<OwnFilters {...lens.controls} />}
               fork={fork !== null}
               onFork={() => (fork ? setLine(fork) : undefined)}
             />
