@@ -3239,7 +3239,7 @@ msgstr "Grobe Patzer / Partie"
 
 #: src/routes/collections/CollectionsPage.tsx
 msgid "Last played {lastPlayed}"
-msgstr "Zuletzt gespielt am {lastPlayed}"
+msgstr "Zuletzt am {lastPlayed}"
 
 #: src/routes/collections/CollectionsPage.tsx
 msgid "Nothing played yet"
@@ -4392,7 +4392,7 @@ msgstr "Eigen"
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "Backed"
-msgstr "Zurückgerechnet"
+msgstr "Baumwert"
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "This game has no tree yet."
@@ -5877,12 +5877,12 @@ msgstr "Anteil"
 
 #: src/routes/explorer/components/MoveTreeTable.tsx
 msgid "Score%"
-msgstr "Punkte %"
+msgstr "Pkt%"
 
 #: src/routes/explorer/components/MoveTreeTable.tsx
 #: src/routes/game/components/BookPanel.tsx
 msgid "Avg drop"
-msgstr "Ø verschenkt"
+msgstr "Ø Verl."
 
 #. Column heading, short for “blunders”.
 #: src/routes/explorer/components/MoveTreeTable.tsx
@@ -7507,8 +7507,8 @@ msgid "Search games"
 msgstr "Partien durchsuchen"
 
 #: src/routes/games/GamesPage.tsx
-msgid "Filter games: opponent, ECO, PGN…"
-msgstr "Partien filtern: Gegner, ECO, PGN …"
+msgid "Filter games: opponent, opening, ECO…"
+msgstr "Partien filtern: Gegner, Eröffnung, ECO …"
 
 #: src/routes/games/GamesPage.tsx
 msgid "Made {name}"
@@ -7866,8 +7866,8 @@ msgid "ECO code"
 msgstr "ECO-Code"
 
 #: src/routes/games/components/FilterBar.tsx
-msgid "A prefix matches the whole family — <0>C6</0> is every Caro-Kann from C60 to C69."
-msgstr "Ein Präfix trifft die ganze Familie – <0>C6</0> ist jede Caro-Kann von C60 bis C69."
+msgid "A prefix matches the whole family — <0>C6</0> is every Ruy Lopez from C60 to C69."
+msgstr "Ein Präfix trifft die ganze Familie – <0>C6</0> ist jede Spanische Partie von C60 bis C69."
 
 #: src/routes/games/components/FilterBar.tsx
 msgid "Exact clock"

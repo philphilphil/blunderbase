@@ -117,9 +117,10 @@ function style(width: number | 'flex') {
  * the fixed columns' 27.5rem (442px of columns, six `gap-2`s and the `px-3` padding, at the
  * app's 120% root size) plus two more gaps and 8rem apiece ≈ 44.5rem. Measured on the
  * table (`@container` on its root), not on the window, because the pane's width depends on
- * the rail and the board as well.
+ * the rail and the board as well. The padding is for the heading before them, which may be
+ * a letter wider than its column of single digits.
  */
-const OPTIONAL = 'hidden @min-[44.5rem]:block'
+const OPTIONAL = 'hidden pl-1.5 @min-[44.5rem]:block'
 
 /**
  * How tall the rows are and how many of them are on screen at once, in the one place the

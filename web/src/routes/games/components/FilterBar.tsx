@@ -75,7 +75,7 @@ export function FilterBar({ filters, onChange, trailing, clear }: FilterBarProps
   return (
     // `max-md:relative` is what a `FilterPopover` anchors its panel to on a phone; see the
     // comment there. The pickers already wrap, which is all a narrow bar needs of them.
-    <div className="flex flex-wrap items-center gap-2 max-md:relative">
+    <div data-shot="games-filters" className="flex flex-wrap items-center gap-2 max-md:relative">
       {/* In front of the pickers rather than among them, because it is not a filter that
           narrows one cut of the library: it decides which library — the owner's own games
           (the default, and the only ones any statistic counts), the games added from the
@@ -506,7 +506,7 @@ function GroupPanel({
           <span className="text-label text-dim">
             <Trans>
               A prefix matches the whole family — <span className="font-mono">C6</span> is every
-              Caro-Kann from C60 to C69.
+              Ruy Lopez from C60 to C69.
             </Trans>
           </span>
         </>

@@ -567,7 +567,7 @@ export function GamesPage() {
             <DebouncedInput
               id={SEARCH_ID}
               aria-label={t`Search games`}
-              placeholder={t`Filter games: opponent, ECO, PGN…`}
+              placeholder={t`Filter games: opponent, opening, ECO…`}
               value={filters.text ?? ''}
               onCommit={(value) => setFilters({ ...filters, text: value || undefined })}
               // `/` puts the cursor here, so Esc takes it back out — the rows' arrow keys

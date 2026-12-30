@@ -405,12 +405,14 @@ function CollectionCard({
   collection: CollectionDetail
   onEdit: () => void
 }) {
+  const { t } = useLingui()
   const figures = useFigures(collection)
   const count = collection.game_count
   const lastPlayed = figures.lastPlayed
   const onContextMenu = useCollectionMenu(collection, onEdit)
   return (
     <li
+      data-shot="collection-card"
       onContextMenu={onContextMenu}
       className="relative flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-panel p-3.5 transition-colors hover:border-edge-hover">
       <div className="flex items-center gap-2">
@@ -440,12 +442,18 @@ function CollectionCard({
         </Figure>
       </dl>
 
-      <div className="flex min-h-6 min-w-0 flex-wrap items-center gap-1.5 text-label text-dim">
+      <div
+        data-shot="collection-rule"
+        className="flex min-h-6 min-w-0 flex-wrap items-center gap-1.5 text-label text-dim"
+      >
         <RuleLine collection={collection} />
       </div>
 
       <div className="mt-auto flex items-center gap-1.5 border-t border-hairline pt-2.5">
-        <span className="min-w-0 truncate text-label text-dim-2">
+        <span
+          title={lastPlayed ? t`Last played ${lastPlayed}` : undefined}
+          className="min-w-0 truncate text-label text-dim-2"
+        >
           {lastPlayed ? (
             <Trans>Last played {lastPlayed}</Trans>
           ) : (

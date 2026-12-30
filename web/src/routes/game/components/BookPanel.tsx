@@ -86,17 +86,18 @@ export interface BookPanelProps {
  * table). The notes track runs from under 15rem to well over 30, and one fixed set of widths
  * had left the score bar a stub and the opening a few letters wide in all but the widest.
  * So the bar takes what the fixed columns leave, up to a length that still reads; below
- * 20rem the Opening column steps aside (the name is over the table anyway), and below 15rem
- * Avg drop does too, leaving the three that say how often and how well.
+ * 20.75rem the Opening column steps aside (the name is over the table anyway), and below
+ * 15.75rem Avg drop does too, leaving the three that say how often and how well. Games is as
+ * wide as its heading, which is longer in German than any count under it.
  */
 const GRID = cn(
   'grid items-center gap-2',
-  'grid-cols-[3.625rem_2.25rem_minmax(3rem,7rem)_3.25rem_minmax(0,1fr)]',
-  '@max-[20rem]:grid-cols-[3.625rem_2.25rem_minmax(3rem,1fr)_3.25rem]',
-  '@max-[15rem]:grid-cols-[3.625rem_2.25rem_minmax(3rem,1fr)]',
+  'grid-cols-[3.625rem_3rem_minmax(3rem,7rem)_3.25rem_minmax(0,1fr)]',
+  '@max-[20.75rem]:grid-cols-[3.625rem_3rem_minmax(3rem,1fr)_3.25rem]',
+  '@max-[15.75rem]:grid-cols-[3.625rem_3rem_minmax(3rem,1fr)]',
 )
-const OPENING = '@max-[20rem]:hidden'
-const DROP = '@max-[15rem]:hidden'
+const OPENING = '@max-[20.75rem]:hidden'
+const DROP = '@max-[15.75rem]:hidden'
 
 /** A move row's own metrics, so the two tables either side of the divider stay in step. */
 const ROW = cn(GRID, 'h-[1.625rem] rounded-md px-1.5 font-mono text-data')
@@ -128,7 +129,7 @@ export function BookPanel({ moves, ply, onPlay, onPreview, className }: BookPane
         role="row"
         className={cn(
           GRID,
-          'h-5 border-b border-hairline px-1.5 text-meta tracking-[.06em] text-dim uppercase',
+          'h-5 border-b border-hairline px-1.5 text-meta tracking-[.06em] whitespace-nowrap text-dim uppercase',
         )}
       >
         <span>
