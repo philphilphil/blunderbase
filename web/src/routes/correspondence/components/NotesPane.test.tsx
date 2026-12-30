@@ -58,6 +58,15 @@ describe('NotesPane', () => {
     expect(await screen.findByText('1 arrow')).toBeInTheDocument()
   })
 
+  it('names the add button also where only its plus is drawn', () => {
+    stored = []
+    draw()
+
+    const add = screen.getByRole('button', { name: 'Add note' })
+    expect(add).toHaveAttribute('title', 'Add note')
+    expect(screen.getByText('Add note').className).toMatch(/^@max-\[\w+\]:sr-only$/)
+  })
+
   it('lets a note with a drawing be emptied, and no other', async () => {
     stored = [DRAWN, { ...DRAWN, id: 2, text: 'words only', shapes: [] }]
     const user = userEvent.setup()
