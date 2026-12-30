@@ -909,7 +909,11 @@ streamable-HTTP transport at `/mcp` (behind the bearer guard) inside the API app
 coach connected there drives the board the browser is watching. It is MCP's only
 transport: there is no stdio server and no standalone HTTP process, because each would be
 its own process with its own board and no viewers, and a second door to keep in step with
-the key check and the assistant switch.
+the key check and the assistant switch. The Claude desktop app starts local servers over stdio
+and nothing else, so it gets a relay and not a server: `services/claude_extension.py` packs
+`backend/data/claude_extension/`, a dependency-free Node script that posts each message to
+`/mcp`, into an `.mcpb` file with this server's address and no key. The script lives on in
+Claude, where no update reaches it, so `/mcp` has to keep working with the copies out there.
 
 **Binding.** `settings.host` defaults to `127.0.0.1`, and `blunderbase serve` binds what
 it says. It is no longer what keeps the database private — see below.

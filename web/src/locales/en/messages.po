@@ -2801,24 +2801,24 @@ msgid "connecting"
 msgstr "connecting"
 
 #: src/routes/board/BoardPage.tsx
-msgid "The coach's previous position"
-msgstr "The coach's previous position"
+msgid "The assistant's previous position"
+msgstr "The assistant's previous position"
 
 #: src/routes/board/BoardPage.tsx
-msgid "Already on the coach's first position"
-msgstr "Already on the coach's first position"
+msgid "Already on the assistant's first position"
+msgstr "Already on the assistant's first position"
 
 #: src/routes/board/BoardPage.tsx
 msgid "Prev"
 msgstr "Prev"
 
 #: src/routes/board/BoardPage.tsx
-msgid "Already on the coach's last position"
-msgstr "Already on the coach's last position"
+msgid "Already on the assistant's last position"
+msgstr "Already on the assistant's last position"
 
 #: src/routes/board/BoardPage.tsx
-msgid "The coach's next position"
-msgstr "The coach's next position"
+msgid "The assistant's next position"
+msgstr "The assistant's next position"
 
 #: src/routes/board/BoardPage.tsx
 msgid "Back to the starting position"
@@ -2890,8 +2890,9 @@ msgid "The followed game could not be read — {followedError}"
 msgstr "The followed game could not be read — {followedError}"
 
 #: src/routes/board/CoachComment.tsx
-msgid "Coach"
-msgstr "Coach"
+#: src/routes/notes/filters.ts
+msgid "Assistant"
+msgstr "Assistant"
 
 #: src/routes/board/CoachComment.tsx
 #: src/routes/notes/components/NoteItem.tsx
@@ -2899,8 +2900,8 @@ msgid "via MCP"
 msgstr "via MCP"
 
 #: src/routes/board/CoachComment.tsx
-msgid "Nothing said yet. Whatever your assistant writes with <0>annotate</0> appears here as it types it."
-msgstr "Nothing said yet. Whatever your assistant writes with <0>annotate</0> appears here as it types it."
+msgid "Nothing yet. What your assistant writes about the position appears here."
+msgstr "Nothing yet. What your assistant writes about the position appears here."
 
 #: src/routes/board/LineCard.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
@@ -8572,6 +8573,30 @@ msgstr "{mins}m {secs}s"
 msgid "{secs}s"
 msgstr "{secs}s"
 
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "Claude app"
+msgstr "Claude app"
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "Copy address"
+msgstr "Copy address"
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "In Claude, add a custom connector with this address, choose API key, sent as “Authorization: Bearer”, and paste your key. Claude must be able to reach the address from the internet."
+msgstr "In Claude, add a custom connector with this address, choose API key, sent as “Authorization: Bearer”, and paste your key. Claude must be able to reach the address from the internet."
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "If it cannot, use the extension: open the file, press Install in Claude and paste your key."
+msgstr "If it cannot, use the extension: open the file, press Install in Claude and paste your key."
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "Open the file, press Install in Claude and paste your key. It works while this computer can reach Blunderbase."
+msgstr "Open the file, press Install in Claude and paste your key. It works while this computer can reach Blunderbase."
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "Download extension"
+msgstr "Download extension"
+
 #: src/routes/mcp/CopyButton.tsx
 msgid "Copy"
 msgstr "Copy"
@@ -8642,12 +8667,12 @@ msgid "streamable HTTP at /mcp"
 msgstr "streamable HTTP at /mcp"
 
 #: src/routes/mcp/McpPage.tsx
-msgid "These carry the key you just minted; copy them before you press Done."
-msgstr "These carry the key you just minted; copy them before you press Done."
+msgid "The commands below carry the key you just minted; copy them before you press Done."
+msgstr "The commands below carry the key you just minted; copy them before you press Done."
 
 #: src/routes/mcp/McpPage.tsx
-msgid "Mint a key above and these fill in with it; until then the secret is a placeholder to replace."
-msgstr "Mint a key above and these fill in with it; until then the secret is a placeholder to replace."
+msgid "Mint a key above and the commands below fill in with it; until then the secret is a placeholder to replace."
+msgstr "Mint a key above and the commands below fill in with it; until then the secret is a placeholder to replace."
 
 #: src/routes/mcp/McpPage.tsx
 msgid "Every client reads this database over the same URL your browser is on."
@@ -8987,10 +9012,6 @@ msgstr "Drawn"
 #: src/routes/notes/filters.ts
 msgid "In the app"
 msgstr "In the app"
-
-#: src/routes/notes/filters.ts
-msgid "Assistant"
-msgstr "Assistant"
 
 #: src/routes/notes/filters.ts
 msgid "games won"

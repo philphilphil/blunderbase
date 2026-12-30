@@ -129,7 +129,7 @@ data: {"jsonrpc":"2.0","id":1,"result":{"serverInfo":{"name":"blunderbase",…
 | Nothing, it hangs | The proxy buffers the answer (rule 2) |
 | `502` or `504` after a minute | The proxy's read timeout is too short |
 
-[Your AI assistant](../guide/coach.md) shows how to connect one.
+[Your AI assistant](../guide/assistant.md) shows how to connect one.
 
 ## Settings worth knowing
 

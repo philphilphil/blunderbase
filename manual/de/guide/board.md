@@ -44,10 +44,9 @@ Ergebnis und nächstem Zug und deine vorbereiteten Züge, wenn das [Repertoire](
 
 ## Mit dem KI-Assistenten { #with-the-ai-assistant }
 
-Hast du [deinen Assistenten verbunden](coach.md), teilt ihr euch dieses Brett. Er sieht, was du spielst, und
+Hast du [deinen Assistenten verbunden](assistant.md), teilt ihr euch dieses Brett. Er sieht, was du spielst, und
 kann selbst eine Partie oder Stellung auflegen, ziehen und Pfeile zeichnen. Solange er das tut, steht dort
 **läuft**.
 
-Was er dir schreibt, erscheint unter **Trainer**. Das ist immer dein eigener Assistent, Blunderbase selbst
-schreibt dort nichts. Legt er eine deiner Partien auf, kannst du sie unter **Partie nachspielen** durchgehen,
-ohne das Brett zu verändern.
+Was er dir schreibt, erscheint unter **Assistent**. Legt er eine deiner Partien auf, kannst du sie unter
+**Partie nachspielen** durchgehen, ohne das Brett zu verändern.

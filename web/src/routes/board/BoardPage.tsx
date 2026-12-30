@@ -380,7 +380,7 @@ export function BoardPage() {
               size="sm"
               variant="secondary"
               disabled={control.isPending || !state?.position_index}
-              title={state?.position_index ? t`The coach's previous position` : t`Already on the coach's first position`}
+              title={state?.position_index ? t`The assistant's previous position` : t`Already on the assistant's first position`}
               onClick={() => control.mutate((state?.position_index ?? 0) - 1)}
             >
               <ChevronLeft aria-hidden />
@@ -393,7 +393,7 @@ export function BoardPage() {
               size="sm"
               variant="secondary"
               disabled={control.isPending || lastPosition}
-              title={lastPosition ? t`Already on the coach's last position` : t`The coach's next position`}
+              title={lastPosition ? t`Already on the assistant's last position` : t`The assistant's next position`}
               onClick={() => control.mutate((state?.position_index ?? 0) + 1)}
             >
               <Trans>Next</Trans>

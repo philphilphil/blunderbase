@@ -41,9 +41,8 @@ and the next move, and your prepared moves if the [repertoire](repertoire.md) is
 
 ## With the AI assistant
 
-Once you have [connected your assistant](coach.md), you share this Board. It sees what you play, and it can put
+Once you have [connected your assistant](assistant.md), you share this Board. It sees what you play, and it can put
 up a game or a position, play moves and draw arrows. While it does, you see **on air**.
 
-What it writes to you appears under **Coach**. That is always your own assistant; Blunderbase itself says
-nothing there. If it puts up one of your games, you can step through it under **Game replay** without changing
-the Board.
+What it writes to you appears under **Assistant**. If it puts up one of your games, you can step through it
+under **Game replay** without changing the Board.

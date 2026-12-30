@@ -891,6 +891,13 @@ export const createMcpKey = (body: McpKeyCreate) =>
 
 export const deleteMcpKey = (id: number) => http.delete<void>(`/mcp-keys/${id}`)
 
+/**
+ * The extension for the Claude app, with this server's address in it and no key. A POST, so
+ * that the backend can take the address from the browser's `Origin`.
+ */
+export const downloadClaudeExtension = () =>
+  requestDownload('/claude-extension', { body: {}, fallbackName: 'blunderbase.mcpb' })
+
 // --- streams --------------------------------------------------------------
 
 export const listStreams = () => http.get<StreamResponse[]>('/streams')

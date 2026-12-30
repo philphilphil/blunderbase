@@ -46,7 +46,7 @@ Your library is in this file. If the app does not start, look into `desktop.log`
 | macOS | `~/Library/Application Support/app.blunderbase.desktop/blunderbase.db` |
 | Windows | `%APPDATA%\app.blunderbase.desktop\blunderbase.db` |
 
-An AI assistant can connect [only from the same computer](../guide/coach.md#in-the-desktop-app), while
+An AI assistant can connect [only from the same computer](../guide/assistant.md#in-the-desktop-app), while
 the app is open.
 
 ### Updates
@@ -96,7 +96,7 @@ With a key you create under **Settings › AI / MCP**, one for each client. Your
 there. **A key is shown only once**; Blunderbase stores just a hash of it. Revoking one affects only that
 client, and switching the AI assistant off blocks them all.
 
-[Your AI assistant](../guide/coach.md) shows how to connect a client.
+[Your AI assistant](../guide/assistant.md) shows how to connect a client.
 
 ## Upgrading
 

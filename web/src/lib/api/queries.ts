@@ -1737,6 +1737,10 @@ export function useDeleteMcpKey(options?: UseMutationOptions<void, Error, number
   })
 }
 
+export function useDownloadClaudeExtension(options?: UseMutationOptions<Download, Error, void>) {
+  return useMutation({ mutationFn: () => api.downloadClaudeExtension(), ...options })
+}
+
 // --- search ---------------------------------------------------------------
 
 /** Under this the backend answers four empty groups, so there is nothing to ask for. */

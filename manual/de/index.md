@@ -4,7 +4,7 @@ Blunderbase ist eine Schachdatenbank für deine eigenen Partien. Sie importiert 
 jede, sobald sie ankommt. Wenn du magst, zeigt Maia dazu, was ein Mensch deiner Spielstärke gezogen hätte.
 Alles liegt in einer einzigen Datei, die dir gehört.
 
-Eine KI steckt nicht darin, aber du kannst [den Assistenten verbinden, den du schon benutzt](guide/coach.md).
+Eine KI steckt nicht darin, aber du kannst [den Assistenten verbinden, den du schon benutzt](guide/assistant.md).
 
 ## Anleitung { #guide }
 
@@ -35,7 +35,7 @@ Seite** im Hilfemenü (`?`) gleich das passende Kapitel.
 - [Bibliothek](guide/library.md): importieren, exportieren, sichern
 - [Analyse](guide/analysis.md): was die Engines mit deinen Partien machen
 - [Einstellungen](guide/settings.md): Sprache, Funktionen, Tastenkürzel
-- [KI-Assistent](guide/coach.md): deinen eigenen verbinden
+- [KI-Assistent](guide/assistant.md): deinen eigenen verbinden
 
 ## Betrieb { #operate }
 

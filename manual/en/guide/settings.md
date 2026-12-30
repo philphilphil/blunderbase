@@ -23,7 +23,7 @@ puts the month first even on a German computer. If that is wrong for you, pick a
 ![The four features, each with its switch](../assets/shots/settings-features.webp)
 
 1. **Correspondence**: for [games you are still playing](correspondence.md), with days for each move.
-2. **AI assistant**: lets [an assistant you already use](coach.md), such as Claude, read your games and
+2. **AI assistant**: lets [an assistant you already use](assistant.md), such as Claude, read your games and
    show things on the [Board](board.md#with-the-ai-assistant).
 3. **Repertoire**: [the openings you mean to play](repertoire.md), as White and as Black.
 4. **Note sharing**: adds a link icon to [your notes](notes.md#share-a-note). Opening the link takes your
@@ -90,7 +90,7 @@ You choose the engine each time you start a search or a task, not here.
 ## AI / MCP
 
 The keys and commands that connect your assistant, there while **AI assistant** is switched on under
-[Features](#features). [Your AI assistant](coach.md) goes through it.
+[Features](#features). [Your AI assistant](assistant.md) goes through it.
 
 ## Set where you use it
 

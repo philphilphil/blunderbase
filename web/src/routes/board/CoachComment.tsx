@@ -6,7 +6,8 @@ import { relative } from '@/lib/mcp/status'
 import { cn } from '@/lib/utils'
 
 /**
- * The sentence or two the coach put under the board.
+ * The sentence or two the owner's assistant put under the board. The card is named after the
+ * assistant because that is who speaks here: Blunderbase has no coach and never writes in it.
  *
  * `annotate(text=…)` replaces it and `annotate(text="")` clears it, so this card is
  * either the current comment or an explicit note that there is none — never a stale one.
@@ -27,7 +28,7 @@ export function CoachComment({
     <section className={cn('flex flex-col rounded-xl border border-line bg-panel', className)}>
       <div className="flex items-center gap-2 border-b border-hairline px-3.5 py-2.5">
         <span className="text-data font-semibold text-ink">
-          <Trans>Coach</Trans>
+          <Trans>Assistant</Trans>
         </span>
         <span className="inline-flex items-center gap-1.5 text-label text-soft">
           <StatusDot tone="healthy" />
@@ -45,9 +46,7 @@ export function CoachComment({
         ) : (
           <p className="text-data leading-[1.5] text-dim">
             <Trans>
-              Nothing said yet. Whatever your assistant writes with{' '}
-              <span className="font-mono text-soft-2">annotate</span> appears here as it types
-              it.
+              Nothing yet. What your assistant writes about the position appears here.
             </Trans>
           </p>
         )}

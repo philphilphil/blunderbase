@@ -87,9 +87,7 @@ def _option(value: str) -> tuple[str, str]:
 
 def build_parser(settings: Settings | None = None) -> argparse.ArgumentParser:
     settings = settings or get_settings()
-    parser = argparse.ArgumentParser(
-        prog="blunderbase", description="A personal chess database with an AI coach"
-    )
+    parser = argparse.ArgumentParser(prog="blunderbase", description="A personal chess database")
     # Handled while parsing, so it answers before the required subcommand is missed.
     parser.add_argument("--version", action="version", version=f"blunderbase {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
