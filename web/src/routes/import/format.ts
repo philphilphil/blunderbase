@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro'
 
 import type { ImportJob } from '@/lib/api/types'
 import { writeDateTime, type DateFormat } from '@/lib/i18n/dateFormat'
-import { formatDecimal } from '@/routes/games/format'
+import { formatDecimal } from '@/lib/i18n/number'
 
 /**
  * `26.08.2026 09:31` — an absolute stamp, because a sync history is read as a log; the date

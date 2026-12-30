@@ -3255,7 +3255,7 @@ msgstr "Gegner im Schnitt"
 
 #: src/routes/collections/CollectionsPage.tsx
 msgid "Blunders / 100 moves"
-msgstr "Patzer / 100 Züge"
+msgstr "Grobe Patzer / 100 Züge"
 
 #: src/routes/collections/CollectionsPage.tsx
 msgid "Last played {lastPlayed}"
@@ -3408,7 +3408,7 @@ msgstr "PGN exportieren"
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "Put one engine on this position for as long as you let it"
-msgstr "Eine Engine auf diese Stellung setzen, so lange du sie lässt"
+msgstr "Eine Engine auf diese Stellung setzen, solange du sie lässt"
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 #: src/routes/correspondence/components/SearchDialog.tsx
@@ -3859,7 +3859,7 @@ msgstr "Noch hat keine Engine diese Stellung angesehen."
 
 #: src/routes/correspondence/components/EnginesPane.tsx
 msgid "Search with… puts one on it for as long as you let it. Several engines can work on the same position at once, each in a pane of its own."
-msgstr "„Suchen mit…“ setzt eine darauf, so lange du sie lässt. Mehrere Engines können gleichzeitig an derselben Stellung arbeiten, jede in einem eigenen Feld."
+msgstr "„Suchen mit …“ setzt eine darauf, solange du sie lässt. Mehrere Engines können gleichzeitig an derselben Stellung arbeiten, jede in einem eigenen Feld."
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
 #: src/routes/correspondence/components/SearchDialog.tsx
@@ -4265,7 +4265,7 @@ msgstr "Gerade sitzt keine Engine auf einer Fernschach-Stellung."
 
 #: src/routes/correspondence/components/SearchDialog.tsx
 msgid "One engine on {where}, for as long as you let it. It keeps its slot until it finishes or you pause it."
-msgstr "Eine Engine auf {where}, so lange du sie lässt. Sie behält ihren Platz, bis sie fertig ist oder du sie pausierst."
+msgstr "Eine Engine auf {where}, solange du sie lässt. Sie behält ihren Platz, bis sie fertig ist oder du sie pausierst."
 
 #: src/routes/correspondence/components/SearchDialog.tsx
 msgid "None of these can run a search here: one is needed on this machine that can drive a board. Each greyed engine says why under the pointer."
@@ -4341,7 +4341,7 @@ msgstr "Alles unter Tiefe <0/> neu rechnen, je <1/> Minuten"
 
 #: src/routes/correspondence/components/TaskDialog.tsx
 msgid "Any engine that is switched on, on this machine or on a runner. The limit and the number of lines are set under Settings › Correspondence."
-msgstr "Jede eingeschaltete Engine, auf diesem Rechner oder auf einem Runner. Das Limit und die Zahl der Linien stellst du unter Einstellungen › Fernschach ein."
+msgstr "Jede eingeschaltete Engine, auf diesem Rechner oder auf einem Runner. Das Limit und die Zahl der Varianten stellst du unter Einstellungen › Fernschach ein."
 
 #: src/routes/correspondence/components/TaskDialog.tsx
 msgid "Any engine that is switched on, on this machine or on a runner."
@@ -4373,11 +4373,11 @@ msgstr "Mehr zu diesem Zug"
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "Unfold the lines under this move"
-msgstr "Die Linien unter diesem Zug ausklappen"
+msgstr "Die Varianten unter diesem Zug ausklappen"
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "Fold the lines under this move away"
-msgstr "Die Linien unter diesem Zug einklappen"
+msgstr "Die Varianten unter diesem Zug einklappen"
 
 #. placeholder {0}: fold.hidden
 #: src/routes/correspondence/components/TreePane.tsx
@@ -4525,6 +4525,10 @@ msgstr "Schlecht"
 #: src/routes/correspondence/format.ts
 msgid "Excluded"
 msgstr "Ausgeschlossen"
+
+#: src/routes/correspondence/searches.ts
+msgid "This engine is already on this position. End its search or cancel its quick look first."
+msgstr "Diese Engine rechnet schon an dieser Stellung. Beende zuerst ihre Suche oder brich ihre Kurzanalyse ab."
 
 #: src/routes/correspondence/searches.ts
 msgid "{gb} GB"
@@ -5531,7 +5535,7 @@ msgstr "Schon der Standardwert der Engine"
 
 #: src/routes/engines/RolesForm.tsx
 msgid "Goes over every imported game, and is what Analyse game opens on."
-msgstr "Geht jede importierte Partie durch, und mit ihr öffnet „Partie analysieren“."
+msgstr "Geht jede importierte Partie durch und ist in „Partie analysieren“ vorausgewählt."
 
 #: src/routes/engines/RolesForm.tsx
 msgid "Says what a player at your level would have played."
@@ -6360,6 +6364,22 @@ msgstr "Die Engine wurde bei dieser Partie beim Import zurückgehalten, damit du
 #: src/routes/games/components/TableFooter.tsx
 msgid "Show the engine"
 msgstr "Engine zeigen"
+
+#: src/routes/game/components/EvalBar.tsx
+msgid "{evaluation} · White {percent}%"
+msgstr "{evaluation} · Weiß {percent} %"
+
+#: src/routes/game/components/EvalBar.tsx
+msgid "waiting for the engine"
+msgstr "wartet auf die Engine"
+
+#: src/routes/game/components/EvalBar.tsx
+msgid "not analysed"
+msgstr "nicht analysiert"
+
+#: src/routes/game/components/EvalBar.tsx
+msgid "Evaluation: {label}"
+msgstr "Bewertung: {label}"
 
 #: src/routes/game/components/EvalGraph.tsx
 msgid "Graph"
@@ -8479,8 +8499,8 @@ msgid "PGN imports, correspondence games, model games and position notes stay."
 msgstr "PGN-Importe, Fernschachpartien, Musterpartien und Stellungsnotizen bleiben."
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
-msgid "The next sync of each account brings its games back and analyses them again."
-msgstr "Die nächste Synchronisierung jedes Kontos holt dessen Partien zurück und analysiert sie neu."
+msgid "The next sync of each account brings its games back and analyses them again. In a collection you will find only those its rule matches, including any you took out."
+msgstr "Die nächste Synchronisierung jedes Kontos holt seine Partien zurück und analysiert sie neu. In einer Sammlung findest du nur die wieder, auf die ihre Regel passt, auch solche, die du herausgenommen hattest."
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
 msgid "Your password"
@@ -9669,7 +9689,7 @@ msgstr "Stufen geändert? <0>Fehlende Stufen nachtragen</0> unter Analyse."
 
 #: src/routes/settings/CorrespondenceSettings.tsx
 msgid "Lines per search"
-msgstr "Linien pro Suche"
+msgstr "Varianten pro Suche"
 
 #: src/routes/settings/CorrespondenceSettings.tsx
 msgid "Default 3"
@@ -9685,7 +9705,7 @@ msgstr "Voreinstellung 40.000.000"
 
 #: src/routes/settings/CorrespondenceSettings.tsx
 msgid "Lines per quick look"
-msgstr "Linien pro Kurzanalyse"
+msgstr "Varianten pro Kurzanalyse"
 
 #: src/routes/settings/CorrespondenceSettings.tsx
 msgid "Defaults for a new search"
@@ -9709,7 +9729,7 @@ msgstr "Wie viele Engine-Prozesse diese Maschine gleichzeitig laufen lässt – 
 
 #: src/routes/settings/CorrespondenceSettings.tsx
 msgid "Which engine searches is chosen on the position: Search with… offers every engine that is switched on, with the one holding the analysis role suggested."
-msgstr "Welche Engine sucht, wird an der Stellung entschieden: Suchen mit … bietet jede eingeschaltete Engine an und schlägt die mit der Rolle Analyse vor."
+msgstr "Welche Engine sucht, wird an der Stellung entschieden: „Suchen mit …“ bietet jede eingeschaltete Engine an und schlägt die mit der Rolle Analyse vor."
 
 #: src/routes/settings/CorrespondenceSettings.tsx
 msgid "Quick looks"
@@ -9717,11 +9737,11 @@ msgstr "Kurzanalysen"
 
 #: src/routes/settings/CorrespondenceSettings.tsx
 msgid "A quick look searches one position up to a fixed limit, through the ordinary analysis queue. Expand… queues one for every move it adds. You choose the engine each time, with the analysis role’s suggested."
-msgstr "Eine Kurzanalyse durchsucht eine Stellung bis zu einem festen Limit, über die gewöhnliche Analyse-Warteschlange. Erweitern … reiht für jeden neuen Zug eine ein. Die Engine wählst du jedes Mal, vorgeschlagen ist die mit der Rolle Analyse."
+msgstr "Eine Kurzanalyse durchsucht eine Stellung bis zu einem festen Limit, über die gewöhnliche Analyse-Warteschlange. „Erweitern …“ reiht für jeden neuen Zug eine ein. Die Engine wählst du jedes Mal, vorgeschlagen ist die mit der Rolle Analyse."
 
 #: src/routes/settings/CorrespondenceSettings.tsx
 msgid "Forty million nodes is a minute or two for Stockfish and far longer for Leela. The line count is also how many moves per position Expand… adds, unless you type another number there."
-msgstr "Vierzig Millionen Knoten sind für Stockfish ein bis zwei Minuten, für Leela weit mehr. Die Zahl der Linien ist zugleich die Zahl der Züge pro Stellung, die Erweitern … hinzufügt, wenn du dort keine andere eingibst."
+msgstr "Vierzig Millionen Knoten sind für Stockfish ein bis zwei Minuten, für Leela weit mehr. Die Zahl der Varianten ist zugleich die Zahl der Züge pro Stellung, die „Erweitern …“ hinzufügt, wenn du dort keine andere eingibst."
 
 #: src/routes/settings/FeaturesSettings.tsx
 msgid "The settings could not be read."
@@ -9950,7 +9970,7 @@ msgstr "Nach Bedenkzeit"
 
 #: src/routes/stats/cards/SpeedCard.tsx
 msgid "blunders per 100 moves"
-msgstr "Patzer pro 100 Züge"
+msgstr "grobe Patzer pro 100 Züge"
 
 #: src/routes/stats/cards/SpeedCard.tsx
 msgid "No games in this window."

@@ -33,6 +33,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useSyncSchedule, useUpdateSyncSchedule, useStartImport } from '@/lib/api/queries'
 import type { AccountSummary, ImportJob, Source } from '@/lib/api/types'
+import { formatCount } from '@/lib/i18n/number'
 import { relative } from '@/lib/mcp/status'
 import { cn } from '@/lib/utils'
 
@@ -131,7 +132,7 @@ export function AccountCard({
             box says less than the reason there is no number. */}
         {account ? (
           <Readout num className="text-label text-body">
-            {account.games?.toLocaleString() ?? '—'}
+            {account.games == null ? '—' : formatCount(account.games)}
             <span className="ml-1 font-sans text-dim">
               <Trans>games</Trans>
             </span>

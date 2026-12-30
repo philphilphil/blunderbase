@@ -74,6 +74,7 @@ import type { CorrespondenceTreeNode, Result } from '@/lib/api/types'
 import { useLinePreview, type HoveredLine } from '@/lib/board/useLinePreview'
 import { useLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
 import { whiteWinPercent } from '@/lib/chess/evaluation'
+import { useNotation } from '@/lib/chess/notationPrefs'
 import { toast } from '@/lib/toast'
 import { useIsMobile } from '@/lib/ui/media'
 import { isTyping } from '@/lib/ui/shortcuts'
@@ -92,7 +93,7 @@ import { TaskDialog } from './components/TaskDialog'
 import { TreePane } from './components/TreePane'
 import { neighbours, opponentOf } from './format'
 import { destsFor, uciFor } from './moves'
-import { countPruned, prunableNodes } from './searches'
+import { countPruned, prunableNodes, searchRefusal } from './searches'
 import {
   countEvaluated,
   countNodes,
@@ -149,6 +150,7 @@ export function CorrespondenceGamePage() {
 
 function CorrespondenceGameView() {
   const { t } = useLingui()
+  const notate = useNotation()
   const params = useParams<{ id: string }>()
   const gameId = Number(params.id)
   const detail = useCorrespondenceGame(Number.isFinite(gameId) ? gameId : null)
@@ -495,7 +497,7 @@ function CorrespondenceGameView() {
           <FlipVertical2 aria-hidden />
         </Button>
         <span className="ml-2 font-mono text-meta text-dim">
-          {preview.caption ?? (node.uci ? `${node.san} · ${t`ply ${node.ply}`}` : t`start`)}
+          {preview.caption ?? (node.uci ? `${notate(node.san ?? node.uci)} · ${t`ply ${node.ply}`}` : t`start`)}
         </span>
         {/* The board's own verdict on the position, where the caption is: a mate or a draw
             by rule is a fact about the node, and the notes pane below is about the owner's
@@ -607,7 +609,7 @@ function CorrespondenceGameView() {
     <div data-shot="correspondence-search" className="flex min-h-0 flex-col bg-surface">
       <PaneTitle
         title={<Trans>Engines</Trans>}
-        detail={node.san ? `· ${node.san}` : undefined}
+        detail={node.san ? `· ${notate(node.san)}` : undefined}
         end={
           <Button
             type="button"
@@ -804,7 +806,7 @@ function CorrespondenceGameView() {
             settings.data?.correspondence_multipv ?? SETTING_DEFAULTS.correspondence_multipv
           }
           pending={startSearch.isPending}
-          error={startSearch.error?.message ?? null}
+          error={searchRefusal(startSearch.error)}
           onStart={(body) => startSearch.mutate(body)}
           onClose={() => setDialog(null)}
         />
@@ -815,11 +817,7 @@ function CorrespondenceGameView() {
           verb={dialog}
           engines={status.data?.engines ?? []}
           pending={dialog === 'task' ? startSearch.isPending : refresh.isPending}
-          error={
-            dialog === 'task'
-              ? (startSearch.error?.message ?? null)
-              : (refresh.error?.message ?? null)
-          }
+          error={searchRefusal(dialog === 'task' ? startSearch.error : refresh.error)}
           onQueue={(engineId, { depth, minutes }) =>
             dialog === 'task'
               ? startSearch.mutate({ node_id: searchNode.id, kind: 'task', engine_id: engineId })
@@ -840,7 +838,7 @@ function CorrespondenceGameView() {
             SETTING_DEFAULTS.correspondence_task_multipv
           }
           pending={expand.isPending}
-          error={expand.error?.message ?? null}
+          error={searchRefusal(expand.error)}
           onExpand={(body) => expand.mutate({ id: searchNode.id, body })}
           onClose={() => setDialog(null)}
         />
@@ -883,6 +881,7 @@ function PruneDialog({
   onClose: () => void
 }) {
   const { t } = useLingui()
+  const notate = useNotation()
   const total = countPruned(nodes)
   return (
     <Frame
@@ -896,7 +895,7 @@ function PruneDialog({
         {nodes.map((node) => (
           <li key={node.id}>
             <Badge size="md" className="font-mono text-soft">
-              {node.san ?? node.uci}
+              {notate(node.san ?? node.uci ?? '')}
             </Badge>
           </li>
         ))}

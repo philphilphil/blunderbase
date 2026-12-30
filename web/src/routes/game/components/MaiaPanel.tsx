@@ -1047,6 +1047,7 @@ function EngineRow({
   onPlayLine?: (ucis: string[], index: number) => void
 }) {
   const plyLabel = usePlyLabel()
+  const notate = useNotation()
   const verdict = line.played && isFlagged(line.classification) ? glyphStyle(line.classification) : null
   // A row whose PV never replayed has no line to preview and no ply to point at — the
   // appended "played" row of a position the engine could not walk. It reports nothing
@@ -1073,7 +1074,7 @@ function EngineRow({
         }
         if (!onHoverLine) onHoverMove?.(null)
       }}
-      title={line.text || plyLabel(ply)}
+      title={line.text ? notate(line.text) : plyLabel(ply)}
       className={cn(
         'flex items-baseline gap-1.5 rounded-md px-1 py-[0.1875rem]',
         verdict ? null : 'hover:bg-raised',

@@ -7,7 +7,7 @@ import { type ComponentType, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useClearQueue, useMaiaFill, useQueueStatus, useStartBackfill } from '@/lib/api/queries'
 import type { AnalysisCoverage } from '@/lib/api/types'
-import { formatCount } from '@/routes/games/format'
+import { formatCount } from '@/lib/i18n/number'
 
 import { estimateLabel } from './estimate'
 

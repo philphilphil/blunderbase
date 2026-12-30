@@ -23,6 +23,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 
 import type { StatsResponse } from '@/lib/api/types'
 import { ERROR_KINDS } from '@/lib/chess/errorKinds'
+import { formatDecimal } from '@/lib/i18n/number'
 
 import {
   Async,
@@ -70,13 +71,14 @@ export function KindCard({
     // translator sees as the placeholder.
     const blunders = formatCount(count)
     const mistakes = formatCount(numOr(bucket, 'mistake'))
-    const loss = num(bucket, 'avg_win_loss')?.toFixed(1)
+    const lost = num(bucket, 'avg_win_loss')
+    const loss = lost === null ? undefined : formatDecimal(lost)
     const share = width.toFixed(0)
-    const previous = was?.toFixed(1)
+    const previous = was === null ? undefined : formatDecimal(was)
     return {
       key,
       label: i18n._(label),
-      value: rate.toFixed(1),
+      value: formatDecimal(rate),
       width,
       faint,
       to: count > 0 ? rowHref?.(key) : undefined,

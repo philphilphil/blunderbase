@@ -1,6 +1,7 @@
 import { createContext, useContext, useId, useMemo, type ComponentProps, type ReactNode } from 'react'
 import { ResponsiveContainer, Tooltip } from 'recharts'
 
+import { formatCount } from '@/lib/i18n/number'
 import { cn } from '@/lib/utils'
 
 /**
@@ -134,7 +135,7 @@ export function ChartTooltipContent({
                 {formatter
                   ? formatter(item.value, key, item)
                   : typeof item.value === 'number'
-                    ? item.value.toLocaleString()
+                    ? formatCount(item.value)
                     : String(item.value ?? '')}
               </span>
             </div>

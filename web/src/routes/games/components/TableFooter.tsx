@@ -50,9 +50,9 @@ import { CollectionChecklist, type ChecklistGame } from '@/components/collection
 import { Button } from '@/components/ui/button'
 import { PickerSelect } from '@/components/ui/native-select'
 import { Pager } from '@/components/ui/pager'
+import { formatCount } from '@/lib/i18n/number'
 import { cn } from '@/lib/utils'
 
-import { formatCount } from '../format'
 import { pageRange, PAGE_SIZE_OPTIONS, type PageSizeChoice } from '../paging'
 
 /**

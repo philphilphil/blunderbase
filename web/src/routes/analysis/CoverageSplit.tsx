@@ -2,8 +2,8 @@ import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 
+import { formatCount, formatDecimal } from '@/lib/i18n/number'
 import { cn } from '@/lib/utils'
-import { formatCount, formatDecimal } from '@/routes/games/format'
 import type { AnalysisCoverage } from '@/lib/api/types'
 
 /**

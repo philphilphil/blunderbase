@@ -1,6 +1,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
+import { formatCount } from '@/lib/i18n/number'
 import { cn } from '@/lib/utils'
 
 import { Button } from './button'
@@ -48,7 +49,7 @@ export function Pager({
         <ChevronLeft aria-hidden />
       </Button>
       <span className="font-mono text-data text-body tabular">
-        {page.toLocaleString()} / {Math.max(pages, 1).toLocaleString()}
+        {formatCount(page)} / {formatCount(Math.max(pages, 1))}
       </span>
       <Button
         variant="secondary"

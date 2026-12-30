@@ -285,8 +285,8 @@ export function BoardPage() {
     boardApi.current?.set({ fen })
   }, [fen, setPromotion])
 
-  // The board always has a position — the initial one while nobody has set anything up —
-  // so the engine always has something to search.
+  // The board always has a position, the initial one while nobody has set anything up, so
+  // the engine has something to search unless the game on the board is over.
   const gamePly = state?.game_id ? (state.ply ?? null) : null
   const stream = useStreamSession({
     surface: 'live',

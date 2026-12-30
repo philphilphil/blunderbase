@@ -13,6 +13,7 @@ import { glyphFor, type Glyph, type RunShape } from '@/lib/chess/classification'
 import { MINUS } from '@/lib/chess/evaluation'
 import { formatClock } from '@/lib/chess/timeControl'
 import { writeDate, type DateFormat } from '@/lib/i18n/dateFormat'
+import { formatCount } from '@/lib/i18n/number'
 
 /**
  * A game's date in figures, in the reader's date format (`lib/i18n/dateFormat`): `08.10.2026`,
@@ -168,19 +169,6 @@ export const OUTCOME_LABELS: Record<Outcome, MessageDescriptor> = {
   win: msg`Win`,
   loss: msg`Loss`,
   draw: msg`Draw`,
-}
-
-/** `1,284`, or `1.284` in a German browser — every count in the design is grouped. */
-export function formatCount(value: number): string {
-  return value.toLocaleString()
-}
-
-/** `89.2`, or `89,2` in a German browser — always this many decimals, signed as the counts are. */
-export function formatDecimal(value: number, digits = 1): string {
-  return value.toLocaleString(undefined, {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  })
 }
 
 /**

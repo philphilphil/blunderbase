@@ -76,6 +76,7 @@ import { COLUMN_HEAD, ROW } from '@/components/ui/row'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { ExplorerMove, ExplorerResponse, NoteShape } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
+import { formatDecimal } from '@/lib/i18n/number'
 import { FADE_RIGHT, useMoreRight } from '@/lib/ui/useMoreRight'
 import { cn } from '@/lib/utils'
 
@@ -306,7 +307,7 @@ export function MoveTreeTable({
                   <ScoreBar split={split} className="w-full" />
                 </span>
                 <span style={style(50)} className={cn('text-right', scoreTone(move.score))}>
-                  {percent === null ? '—' : percent.toFixed(1)}
+                  {percent === null ? '—' : formatDecimal(percent)}
                 </span>
                 <span
                   style={style(62)}

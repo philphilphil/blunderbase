@@ -18,6 +18,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart'
+import { formatDecimal } from '@/lib/i18n/number'
 import { rem, scaleMargin, scalePx } from '@/lib/ui/scale'
 
 import { Async, LoadingChart, StatCard, type StatsQuery } from '../kit/states'
@@ -95,7 +96,7 @@ export function HourCard({ query }: { query: StatsQuery }) {
                 return t`${hour} UTC · games analysed: ${analysed}`
               }}
               content={
-                <ChartTooltipContent formatter={(value) => Number(value ?? 0).toFixed(1)} />
+                <ChartTooltipContent formatter={(value) => formatDecimal(Number(value ?? 0))} />
               }
             />
             <Bar

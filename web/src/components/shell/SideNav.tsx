@@ -84,6 +84,7 @@ import { collectionColorClasses } from '@/lib/collections'
 import { dragRegion, useOverlayTitlebar } from '@/lib/desktop/titlebar'
 import { useEvents } from '@/lib/events/EventsProvider'
 import { useFeatures, type Features } from '@/lib/features'
+import { formatCount } from '@/lib/i18n/number'
 import { pinnedCollectionHref, useLibraryPlace } from '@/lib/libraryPlace'
 import { SITE_URL } from '@/lib/links'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
@@ -673,7 +674,7 @@ function SavedFilterRow({
         lit={lit}
         marker="dot"
         markerClass="bg-accent-teal"
-        trailing={count.data === undefined ? '' : count.data.total.toLocaleString()}
+        trailing={count.data === undefined ? '' : formatCount(count.data.total)}
         // The count gives its place to the forget button while the row is pointed at.
         trailingClass="group-hover/saved:invisible group-focus-within/saved:invisible"
       >
@@ -772,7 +773,7 @@ function PinnedCollections({
           lit={collection.id === current}
           marker="swatch"
           markerClass={collectionColorClasses(collection.color).fill}
-          trailing={collection.game_count.toLocaleString()}
+          trailing={formatCount(collection.game_count)}
         >
           {collection.name}
         </DotRow>
@@ -1001,7 +1002,7 @@ function NavSections({ features }: { features: Features }) {
         entry(
           item,
           item.to === '/games' && total !== undefined
-            ? total.toLocaleString()
+            ? formatCount(total)
             : item.to === '/board' && liveActive
               ? t`on air`
               : undefined,

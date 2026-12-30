@@ -23,6 +23,7 @@ import { TextLink } from '@/components/ui/text-link'
 import { useGameCards } from '@/lib/api/queries'
 import type { GameCard as GameCardRow, WorstMoment } from '@/lib/api/types'
 import { formatWinLoss } from '@/lib/chess/evaluation'
+import { formatCount } from '@/lib/i18n/number'
 import { useEngineHidden } from '@/lib/ui/engineVisibility'
 import { cn } from '@/lib/utils'
 
@@ -157,7 +158,7 @@ export function RecentGamesList() {
   const engineHidden = useEngineHidden()
   const query = useGameCards({ limit: LIST })
   const games = query.data?.games ?? []
-  const total = query.data?.total.toLocaleString()
+  const total = query.data ? formatCount(query.data.total) : undefined
 
   return (
     <section className="flex flex-none flex-col gap-2">

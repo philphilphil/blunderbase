@@ -32,6 +32,7 @@ import { useCollections, useSaveFilter } from '@/lib/api/queries'
 import type { Collection, Color, StoredFilter, StoredFilterCreate, Whose } from '@/lib/api/types'
 import { collectionPath, ruleFromFilters } from '@/lib/collections'
 import { presetOf, presetStart } from '@/lib/days'
+import { formatCount } from '@/lib/i18n/number'
 
 import {
   clearGroup,
@@ -47,7 +48,7 @@ import {
   type FilterGroup,
   type LibraryFilters,
 } from '../filters'
-import { formatCount, OUTCOME_LABELS, SOURCE_LABELS } from '../format'
+import { OUTCOME_LABELS, SOURCE_LABELS } from '../format'
 import { MAX_LABEL_LENGTH, suggestLabel } from '../savedFilters'
 import { useCollectionNames } from '../useCollectionNames'
 import { ClockInput } from './ClockInput'

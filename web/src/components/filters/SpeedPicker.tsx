@@ -16,6 +16,7 @@ import { useLingui } from '@lingui/react/macro'
 
 import { Checkbox } from '@/components/ui/checkbox'
 import { toggleFilter } from '@/lib/filters'
+import { formatCount } from '@/lib/i18n/number'
 import { FilterPopover } from '@/routes/games/components/FilterPopover'
 
 const DEFAULT_LABELS: Record<string, MessageDescriptor> = {
@@ -84,7 +85,7 @@ export function SpeedPicker<S extends string>({
                 />
                 {count !== undefined ? (
                   <span className="ml-auto font-mono text-label text-dim tabular">
-                    {count.toLocaleString()}
+                    {formatCount(count)}
                   </span>
                 ) : null}
               </div>

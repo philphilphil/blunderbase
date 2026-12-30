@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { ApiError } from '@/lib/api/client'
 import type {
   CorrespondenceEval,
   CorrespondenceSearch,
@@ -18,6 +19,7 @@ import {
   pausedWords,
   prunableNodes,
   readHistory,
+  searchRefusal,
   sparkline,
   taskCounts,
   taskProgress,
@@ -65,6 +67,23 @@ function search(patch: Partial<CorrespondenceSearch> = {}): CorrespondenceSearch
 function stored(patch: Partial<CorrespondenceEval> = {}): CorrespondenceEval {
   return { engine_id: 1, engine_name: 'Stockfish 17', cp: 20, depth: 40, ...patch }
 }
+
+describe('searchRefusal', () => {
+  it('says which commands make room where the engine is on the position already', () => {
+    const busy = new ApiError(409, {
+      error: 'correspondence_search_busy',
+      detail: "'Stockfish' is already on that position (queued); end or cancel that first",
+    })
+    expect(searchRefusal(busy)).toBe(
+      'This engine is already on this position. End its search or cancel its quick look first.',
+    )
+  })
+
+  it('passes any other refusal on, and is null without one', () => {
+    expect(searchRefusal(new Error('no engine'))).toBe('no engine')
+    expect(searchRefusal(null)).toBeNull()
+  })
+})
 
 describe('enginePanes', () => {
   it('folds a search and that engine’s stored row into one pane', () => {

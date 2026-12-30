@@ -17,6 +17,7 @@ import { useStats } from '@/lib/api/queries'
 import { useProfile } from '@/lib/api/queries'
 import type { GameFilters, StatsBucket } from '@/lib/api/types'
 import { useDateFormat, writeDate, writeDayMonth } from '@/lib/i18n/dateFormat'
+import { formatDecimal } from '@/lib/i18n/number'
 import { cn } from '@/lib/utils'
 
 import {
@@ -109,14 +110,14 @@ export function TrendsCard({ className }: { className?: string }) {
   const metrics: Metric[] = [
     {
       label: t`Blunders per 100 moves`,
-      value: per100 === null ? '—' : per100.toFixed(1),
+      value: per100 === null ? '—' : formatDecimal(per100),
       delta: num(speedDelta?.total, 'blunders_per_100_moves'),
       lowerIsBetter: true,
       digits: 1,
     },
     {
       label: t`Win % given away`,
-      value: winLoss === null ? '—' : winLoss.toFixed(1),
+      value: winLoss === null ? '—' : formatDecimal(winLoss),
       delta: num(phaseDelta?.total, 'avg_win_loss'),
       lowerIsBetter: true,
       digits: 1,

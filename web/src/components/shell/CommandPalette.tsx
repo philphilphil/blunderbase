@@ -57,6 +57,7 @@ import type { RuntimeCapabilities } from '@/lib/api/types'
 import { collectionPath } from '@/lib/collections'
 import { useFeatures, type Features } from '@/lib/features'
 import { useDateFormat, type DateFormat } from '@/lib/i18n/dateFormat'
+import { formatCount } from '@/lib/i18n/number'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { cn } from '@/lib/utils'
 import { paramsFromFilters } from '@/routes/games/filters'
@@ -324,7 +325,7 @@ function pageItems(
       group: 'Pages',
       label: collection.name,
       hint: collectionLabel,
-      trailing: collection.game_count.toLocaleString(),
+      trailing: formatCount(collection.game_count),
       icon: Signpost,
       swatch: collection.color,
       to: collectionPath(collection.id),

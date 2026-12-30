@@ -27,6 +27,7 @@ import {
   presetStart,
   type DayPreset,
 } from '@/lib/days'
+import { formatDecimal } from '@/lib/i18n/number'
 
 /** What the source control can be on. `mine` is the owner's own games — the default. */
 export type ExplorerSource = 'mine' | ReferenceSource
@@ -191,8 +192,8 @@ export function formatCsv(values: readonly (string | number)[]): string {
  */
 export function formatCount(games: number): string {
   if (!Number.isFinite(games) || games < 0) return '—'
-  if (games >= 1_000_000) return `${(Math.floor(games / 100_000) / 10).toFixed(1)}M`
-  if (games >= 10_000) return `${(Math.floor(games / 100) / 10).toFixed(1)}k`
+  if (games >= 1_000_000) return `${formatDecimal(Math.floor(games / 100_000) / 10)}M`
+  if (games >= 10_000) return `${formatDecimal(Math.floor(games / 100) / 10)}k`
   return String(Math.round(games))
 }
 

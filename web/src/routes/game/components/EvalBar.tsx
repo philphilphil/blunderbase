@@ -1,3 +1,4 @@
+import { useLingui } from '@lingui/react/macro'
 import { useRef } from 'react'
 
 import { formatScore, type Score } from '@/lib/chess/evaluation'
@@ -43,6 +44,7 @@ export function EvalBar({
   orientation = 'white',
   className,
 }: EvalBarProps) {
+  const { t } = useLingui()
   const live = win !== null && Number.isFinite(win)
   // A render cache, not state: it never decides what to draw on its own, it only survives
   // the frames between one answer and the next, and writing it must not schedule a render.
@@ -51,11 +53,14 @@ export function EvalBar({
   const waiting = !live && pending && held.current !== null
   const known = live || waiting
   const white = live ? clamp(win) : waiting ? clamp(held.current!) : 50
+  // Named locals: the identifier is what a translator sees as the placeholder.
+  const evaluation = formatScore(score)
+  const percent = white.toFixed(0)
   const label = live
-    ? `${formatScore(score)} · White ${white.toFixed(0)}%`
+    ? t`${evaluation} · White ${percent}%`
     : waiting
-      ? 'waiting for the engine'
-      : 'not analysed'
+      ? t`waiting for the engine`
+      : t`not analysed`
   // Playing Black, Black's fill starts at the bottom and White's comes down from the top.
   const flipped = orientation === 'black'
 
@@ -66,7 +71,7 @@ export function EvalBar({
         className,
       )}
       title={label}
-      aria-label={`Evaluation: ${label}`}
+      aria-label={t`Evaluation: ${label}`}
       role="img"
     >
       <div

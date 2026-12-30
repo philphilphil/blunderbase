@@ -594,7 +594,7 @@ export function GamesPage() {
               onKeyDown={(event) => {
                 if (event.key === 'Escape') event.currentTarget.blur()
               }}
-              wrapperClassName="w-[18rem] max-md:w-auto max-md:min-w-0 max-md:flex-1"
+              wrapperClassName="w-[18rem] max-md:w-auto max-md:min-w-[11rem] max-md:flex-1"
             />
           }
         />

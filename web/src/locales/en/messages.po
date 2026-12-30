@@ -4527,6 +4527,10 @@ msgid "Excluded"
 msgstr "Excluded"
 
 #: src/routes/correspondence/searches.ts
+msgid "This engine is already on this position. End its search or cancel its quick look first."
+msgstr "This engine is already on this position. End its search or cancel its quick look first."
+
+#: src/routes/correspondence/searches.ts
 msgid "{gb} GB"
 msgstr "{gb} GB"
 
@@ -6360,6 +6364,22 @@ msgstr "The engine was held back on this game when it was imported, so you could
 #: src/routes/games/components/TableFooter.tsx
 msgid "Show the engine"
 msgstr "Show the engine"
+
+#: src/routes/game/components/EvalBar.tsx
+msgid "{evaluation} · White {percent}%"
+msgstr "{evaluation} · White {percent}%"
+
+#: src/routes/game/components/EvalBar.tsx
+msgid "waiting for the engine"
+msgstr "waiting for the engine"
+
+#: src/routes/game/components/EvalBar.tsx
+msgid "not analysed"
+msgstr "not analysed"
+
+#: src/routes/game/components/EvalBar.tsx
+msgid "Evaluation: {label}"
+msgstr "Evaluation: {label}"
 
 #: src/routes/game/components/EvalGraph.tsx
 msgid "Graph"
@@ -8479,8 +8499,8 @@ msgid "PGN imports, correspondence games, model games and position notes stay."
 msgstr "PGN imports, correspondence games, model games and position notes stay."
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
-msgid "The next sync of each account brings its games back and analyses them again."
-msgstr "The next sync of each account brings its games back and analyses them again."
+msgid "The next sync of each account brings its games back and analyses them again. In a collection you will find only those its rule matches, including any you took out."
+msgstr "The next sync of each account brings its games back and analyses them again. In a collection you will find only those its rule matches, including any you took out."
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
 msgid "Your password"

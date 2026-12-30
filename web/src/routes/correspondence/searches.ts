@@ -16,6 +16,7 @@
  */
 import { t } from '@lingui/core/macro'
 
+import { ApiError } from '@/lib/api/client'
 import type {
   CorrespondenceEval,
   CorrespondenceSearch,
@@ -24,7 +25,7 @@ import type {
   CorrespondenceTreeNode,
   EngineResponse,
 } from '@/lib/api/types'
-import { formatDecimal } from '@/routes/games/format'
+import { formatDecimal } from '@/lib/i18n/number'
 
 import { scoreRank, sortSiblings } from './tree'
 
@@ -55,6 +56,20 @@ export function isTask(search: CorrespondenceSearch): boolean {
 /** The other half of the same cut, spelled out so no caller has to write the negation. */
 export function isInfinite(search: CorrespondenceSearch): boolean {
   return search.kind !== 'task'
+}
+
+/**
+ * Why a search or a quick look was not started, in the reader's words, or null.
+ *
+ * One engine may be on a position once, and the server says so in its own English. That is
+ * the refusal a person meets in the ordinary course of things (a quick look is already in the
+ * queue), so it is said with the names of the two commands that make room.
+ */
+export function searchRefusal(error: Error | null): string | null {
+  if (error instanceof ApiError && error.error === 'correspondence_search_busy') {
+    return t`This engine is already on this position. End its search or cancel its quick look first.`
+  }
+  return error?.message ?? null
 }
 
 /** Queued and running tasks, counted apart from the searches — they hold no slot. */

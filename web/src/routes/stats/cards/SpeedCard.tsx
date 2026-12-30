@@ -15,6 +15,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { Link } from 'react-router-dom'
 
 import { COLUMN_HEAD, ROW } from '@/components/ui/row'
+import { formatDecimal } from '@/lib/i18n/number'
 import { cn } from '@/lib/utils'
 import { SPEED_LABELS } from '@/routes/games/format'
 
@@ -136,8 +137,12 @@ export function SpeedCard({
                       )}
                     </span>
                   </td>
-                  <td className="pl-2 text-ink">{row.score === null ? '—' : row.score.toFixed(1)}</td>
-                  <td className="pl-2 text-ink">{row.blundersPer100?.toFixed(1) ?? '—'}</td>
+                  <td className="pl-2 text-ink">
+                    {row.score === null ? '—' : formatDecimal(row.score)}
+                  </td>
+                  <td className="pl-2 text-ink">
+                    {row.blundersPer100 === null ? '—' : formatDecimal(row.blundersPer100)}
+                  </td>
                 </tr>
               )
             })}

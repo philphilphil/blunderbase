@@ -19,9 +19,9 @@ import {
 } from '@/components/ui/table'
 import type { ImportJob, JobStatus } from '@/lib/api/types'
 import { useDateFormat } from '@/lib/i18n/dateFormat'
+import { formatCount } from '@/lib/i18n/number'
 import { cn } from '@/lib/utils'
 
-import { formatCount } from '@/routes/games/format'
 import { pageRange } from '@/routes/games/paging'
 
 import { duration, stamp } from './format'

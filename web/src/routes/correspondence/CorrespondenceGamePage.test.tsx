@@ -10,6 +10,7 @@ import type {
   CorrespondenceGameSummary,
   CorrespondenceTreeNode,
 } from '@/lib/api/types'
+import { NOTATION_KEY, resetNotationPrefs, setNotationPrefs } from '@/lib/chess/notationPrefs'
 import { toast } from '@/lib/toast'
 
 import { CorrespondenceGamePage } from './CorrespondenceGamePage'
@@ -255,6 +256,19 @@ describe('the correspondence game view', () => {
     ).toBeInTheDocument()
   })
 
+  it('names the move the board is on in the reader’s notation, as the tree does', async () => {
+    setNotationPrefs({ style: 'figurines' })
+    try {
+      draw()
+      await userEvent.click(await screen.findByTestId('tree-node-4'))
+      expect(screen.getByText('♞f3 · ply 1')).toBeInTheDocument()
+      expect(screen.getByText('· ♞f3')).toBeInTheDocument()
+    } finally {
+      resetNotationPrefs()
+      window.localStorage.removeItem(NOTATION_KEY)
+    }
+  })
+
   it('plays the candidate the tree is standing on', async () => {
     draw()
     await userEvent.click(await screen.findByTestId('tree-node-3'))
@@ -308,6 +322,19 @@ describe('the correspondence game view', () => {
     await waitFor(() => expect(posted).toHaveLength(1))
     expect(posted[0].path).toContain('/correspondence/games/7/finish')
     expect(posted[0].body).toEqual({ result: '1-0', termination: 'Resignation' })
+  })
+
+  it.each([
+    [/Opponent played/],
+    [/Finish…/],
+  ])('takes the focus into the dialog behind %s and gives it back on Escape', async (name) => {
+    draw()
+    const opener = await screen.findByRole('button', { name })
+    await userEvent.click(opener)
+    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement)
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(opener).toHaveFocus()
   })
 
   it('writes the deadline back as an instant when the box is changed', async () => {
