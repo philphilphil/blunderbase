@@ -918,7 +918,7 @@ function Folded({ to, pathname, search }: { to: string; pathname: string; search
 
   if (!body) return null
   return (
-    <div className="ml-3 flex flex-col border-l border-hairline pl-1">{body}</div>
+    <div data-shot="rail-fold" className="ml-3 flex flex-col border-l border-hairline pl-1">{body}</div>
   )
 }
 
@@ -1206,7 +1206,7 @@ function SearchField({ onOpen }: { onOpen?: () => void }) {
       <span className="min-w-0 flex-1 truncate">
         <Trans>Search everything</Trans>
       </span>
-      <span aria-hidden className="font-mono text-meta text-dim-2">
+      <span data-shot="palette-key" aria-hidden className="font-mono text-meta text-dim-2">
         ⌘K
       </span>
     </button>

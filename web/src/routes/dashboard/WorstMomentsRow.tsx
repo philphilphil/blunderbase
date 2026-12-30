@@ -94,6 +94,7 @@ function MomentCard({ moment }: { moment: MomentResponse }) {
 
   return (
     <Link
+      data-shot="worst-moment"
       // `?ply=` is a half-move count, and the moment's ply is the number of half-moves
       // before the blunder — so this is exactly the position on the card, with the move
       // that ruined it still to come.

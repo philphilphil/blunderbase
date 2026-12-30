@@ -363,10 +363,10 @@ function Heading() {
       <span>
         <Trans>Move</Trans>
       </span>
-      <span className="text-right">
+      <span data-shot="tree-own" className="text-right">
         <Trans>Own</Trans>
       </span>
-      <span className="text-right">
+      <span data-shot="tree-backed" className="text-right">
         <Trans>Backed</Trans>
       </span>
       <span className="text-right">

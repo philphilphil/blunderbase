@@ -127,8 +127,9 @@ Full reasoning in `docs/ARCHITECTURE.md`. The short version:
 - **Anything a person can see or configure updates the manual in the same change.** A
   screen, a setting, a keyboard shortcut, a CLI flag, a yaml key, an environment variable:
   if the change alters what someone sees or how they run it, `manual/` moves with it.
-  The Guide mirrors the app's rail one to one: one chapter per rail entry, in the rail's
-  order, and a chapter's H2s follow that screen's sections in the order they appear on it.
+  The Guide mirrors the app's rail: one chapter per rail entry, under the sidebar headings in
+  `mkdocs.yml`. A chapter's headings follow that screen's sections in the order they appear on
+  it; a long chapter groups them under a few H2s by what a person wants to do.
   Every page is written in both languages, as German rather than as translated English,
   with the same headings in the same order and every German heading pinned to the English
   slug (`{ #slug }`) so anchors work in both. `docs/` says how the code is built and never

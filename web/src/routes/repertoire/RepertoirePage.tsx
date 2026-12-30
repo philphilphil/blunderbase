@@ -479,7 +479,7 @@ export function RepertoirePage() {
           width, because a table of five short columns stretched over a wide window is a
           move at one edge and its numbers at the other.
         */}
-        <div className="flex min-w-0 max-w-[52rem] flex-1 flex-col gap-3.5 overflow-y-auto max-md:max-w-none max-md:flex-none max-md:overflow-visible">
+        <div data-shot="repertoire-lines" className="flex min-w-0 max-w-[52rem] flex-1 flex-col gap-3.5 overflow-y-auto max-md:max-w-none max-md:flex-none max-md:overflow-visible">
           <div className="flex flex-none items-center gap-2.5">
             <span className="whitespace-nowrap text-data font-semibold text-ink">
               {color === 'white' ? (
@@ -725,7 +725,7 @@ function NodeEditor({
   }
 
   return (
-    <div className="flex flex-none flex-col gap-[0.4375rem] rounded-[0.5625rem] border border-line bg-panel p-[0.8125rem]">
+    <div data-shot="repertoire-comment" className="flex flex-none flex-col gap-[0.4375rem] rounded-[0.5625rem] border border-line bg-panel p-[0.8125rem]">
       <div className="flex items-center gap-2">
         <span className="text-data font-semibold text-ink">
           {/* "Comment", never "note": Notes is another screen with its own entries, and

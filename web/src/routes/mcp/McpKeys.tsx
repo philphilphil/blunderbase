@@ -134,7 +134,7 @@ export function McpKeys({
   const mintedName = minted?.key.name
 
   return (
-    <section className="flex flex-col rounded-xl border border-line bg-panel">
+    <section data-shot="mcp-keys" className="flex flex-col rounded-xl border border-line bg-panel">
       <div className="flex items-center gap-2.5 border-b border-hairline px-3.5 py-3">
         <KeyRound className="size-3.5 text-faint" aria-hidden />
         <h2 className="text-data font-semibold text-ink">

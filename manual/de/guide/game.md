@@ -17,31 +17,67 @@
 Die `Leertaste` spielt den besten Zug der Engine, `↵` bringt dich zurück in die Partie.
 [Alle Tastenkürzel](settings.md#every-keyboard-shortcut)
 
-## Was die Markierungen bedeuten { #what-the-badges-mean }
+## Die Partie lesen { #read-the-game }
+
+![Die rechte Hälfte der Partieansicht: oben Maia und die Engine, darunter die Züge neben den Notizen, unten das Diagramm](../assets/shots/game-panels.webp){ width=676 }
+
+1. [Was ein Mensch ziehen würde](#what-a-human-would-play).
+2. [Die Varianten der Engine](#engine-lines-and-the-preview), gespeichert oder live.
+3. Die Züge. Ein Klick springt dorthin.
+4. Deine [Notizen](#write-a-note) und das [Buch](#the-book).
+5. Der [Bewertungsverlauf](#read-the-evaluation-graph) und die
+   [Bedenkzeit je Zug](#see-how-long-each-move-took).
+
+### Was die Markierungen bedeuten { #what-the-badges-mean }
+
+![Die Zugliste mit einer angehefteten Variante unter Zug 11 und der besseren Variante der Engine unter dem groben Patzer in Zug 19](../assets/shots/game-moves.webp){ width=435 }
+
+1. **Zeit** oder **Eval** neben jedem Zug. **PGN kopieren** (`C`), das Symbol daneben, kopiert die Partie
+   samt Notizen, Symbolen und angehefteten Varianten. Ohne sie geht es mit
+   **⋯ › PGN ohne Notizen kopieren**.
+2. Eine Variante, die du [angeheftet](#try-a-move-of-your-own) hast.
+3. Was die Engine gespielt hätte, unter dem Fehler, den du gerade ansiehst.
 
 `??` ist ein grober Patzer, `?` ein Fehler, `?!` eine Ungenauigkeit. Wann ein Zug was bekommt, steht
 unter [Analyse](analysis.md#what-did-a-move-cost). Ein [Symbol](#symbols), das du selbst setzt,
 ersetzt die Markierung.
 
-**PGN kopieren** (`C`) über den Zügen kopiert die Partie samt Notizen, Symbolen und angehefteten
-Varianten. Ohne sie geht es mit **⋯ › PGN ohne Notizen kopieren**.
+### Der Bewertungsverlauf { #read-the-evaluation-graph }
 
-## Der Bewertungsverlauf { #read-the-evaluation-graph }
+![Der Bewertungsverlauf, mit einem Pfeil auf den Haken bei „nur meine“](../assets/shots/game-graph.webp){ width=676 }
 
 Ein Klick auf die Kurve springt zu diesem Zug. **nur meine** blendet die Fehler deines Gegners aus.
 
-## Die Bedenkzeit je Zug { #see-how-long-each-move-took }
+### Die Bedenkzeit je Zug { #see-how-long-each-move-took }
+
+![Eine Säule für jeden Zug, die von Weiß nach oben, die von Schwarz nach unten](../assets/shots/game-move-time.webp){ width=676 }
 
 **Bedenkzeit** (`T`) zeigt, wie lange ihr jeweils überlegt habt, wenn die Partie mit Uhr gespielt
 wurde. Die feine Linie ist das Inkrement: Eine Säule darunter hat Zeit gewonnen.
 
-## Engine-Varianten und die Vorschau { #engine-lines-and-the-preview }
+### Das Buch { #the-book }
 
-Zeig auf eine Variante, um sie auf dem Brett zu sehen. Wie sie dort aussieht, stellst du beim
-Auge ein. Die Varianten stammen aus der gespeicherten Analyse; wie viele sie behält, steht unter
-[Einstellungen › Analyse](settings.md#how-much-work-does-a-pass-do).
+![Der Reiter Buch mit den Zügen, die von hier aus gespielt wurden, und einem Pfeil auf die Auswahl der Partien](../assets/shots/game-book.webp){ width=502 }
 
-## Genauer hinsehen lassen { #ask-for-a-deeper-look }
+**Buch** (`B`) zeigt, wie Partien von hier aus weitergingen. Beim Pfeil wählst du, welche: deine eigenen,
+die der Meister oder die auf Lichess. Für die letzten beiden musst du
+[mit Lichess verbunden](explorer.md#connect-lichess) sein.
+
+## Die Engine fragen { #ask-the-engine }
+
+### Engine-Varianten und die Vorschau { #engine-lines-and-the-preview }
+
+![Die Varianten der Engine, daneben die Züge von Maia](../assets/shots/game-engine.webp){ width=676 }
+
+1. **Analyse** zeigt die Varianten aus der gespeicherten Analyse; wie viele sie behält, steht unter
+   [Einstellungen › Analyse](settings.md#how-much-work-does-a-pass-do). **Live** lässt eine Engine
+   [jetzt gleich rechnen](#run-the-live-engine).
+2. Zeig auf eine Variante, um sie auf dem Brett zu sehen. Wie sie dort aussieht, stellst du hier ein.
+3. [Genauer hinsehen lassen](#ask-for-a-deeper-look).
+
+### Genauer hinsehen lassen { #ask-for-a-deeper-look }
+
+![Der Dialog Analysieren mit Engine, Zahl der Varianten, Tiefe und den Zügen, um die es geht](../assets/shots/game-analyse.webp){ width=652 }
 
 **Analysieren …** (`A`) schickt eine Engine noch einmal über die Partie, so tief du willst: über
 einen Zug, den Rest oder alles. Das neue Ergebnis ersetzt für diese Züge das alte, und deine Analyse
@@ -51,31 +87,7 @@ Zur Wahl steht jede Suchengine, die unter
 [Einstellungen › Engines](../operate/engines.md#adding-an-engine) eingerichtet ist. Vorgeschlagen wird
 die mit der [Rolle Analyse](../operate/engines.md#the-two-roles).
 
-## Einen eigenen Zug ausprobieren { #try-a-move-of-your-own }
-
-Spiel ihn einfach auf dem Brett oder tipp ihn nach `M` ein; `Esc` führt zurück zur Partie. **Diese Variante anheften**
-speichert sie mit der Partie. Mit einem Rechtsklick auf einen ihrer Züge kürzt oder entfernst
-du sie.
-
-## Die eigenen Fehler verbessern { #retry-your-mistakes }
-
-**Fehler verbessern** (`R`) bringt dich zu jedem deiner Fehler zurück, und du suchst etwas
-Besseres. Jeder gute Zug zählt, nicht nur der Lieblingszug der Engine: Er darf nur weniger
-verschenken als eine Ungenauigkeit.
-
-- **Grobe Patzer** oben lässt die kleineren Fehler weg.
-- **Tipp** kreist die Figur ein, die ziehen soll, **Lösung zeigen** verrät den Zug.
-- Mit **Notizen** hältst du nebenbei fest, warum es schiefging.
-
-Das Ergebnis wird nicht gespeichert.
-
-## Von einer Stellung aus üben { #practise-from-a-position }
-
-Mit **Üben …** (`P`) spielst du die Stellung gegen eine Engine aus oder gegen
-[Maia](../operate/engines.md#maia), die menschliche Fehler macht. Die Spielstärke wählst du. Solange du
-spielst, ist die Bewertung verborgen; `H` zeigt sie. Willst du die Züge behalten, hefte die Variante an.
-
-## Die Engine live rechnen lassen { #run-the-live-engine }
+### Die Engine live rechnen lassen { #run-the-live-engine }
 
 **Live** (`E`) lässt eine Engine die Stellung vor dir rechnen, bis du noch einmal `E` drückst.
 Gespeichert wird nichts.
@@ -85,23 +97,58 @@ Klick auf ihren Namen eine andere wählst. Eingerichtet werden Engines unter
 [Einstellungen › Engines](../operate/engines.md#adding-an-engine). Hast du noch keine, kann Stockfish
 auch [in deinem Browser](../operate/engines.md#the-engine-in-your-browser) laufen.
 
-## Was ein Mensch ziehen würde { #what-a-human-would-play }
+### Was ein Mensch ziehen würde { #what-a-human-would-play }
 
 Maia zeigt, welche Züge Spieler einer bestimmten Wertung hier wählen würden, und wie oft. Die Wertung
 wechselst du im Titel des Felds; welche es gibt, legst du unter
 [Einstellungen › Analyse](settings.md#what-is-maia-asked) fest. Maia muss dafür
 [installiert](../operate/engines.md#maia) sein.
 
-## Eine Partie ohne Engine lesen { #read-a-game-without-the-engine }
+### Eine Partie ohne Engine lesen { #read-a-game-without-the-engine }
 
 **Engine ausblenden** (`⇧E`) versteckt alle Bewertungen, damit du dir erst selbst ein Bild machst.
 Neue Partien können auch [gleich so ankommen](settings.md#hide-the-engine-on-new-games).
 
+## Ausprobieren und üben { #try-and-practise }
+
+### Einen eigenen Zug ausprobieren { #try-a-move-of-your-own }
+
+Spiel ihn einfach auf dem Brett oder tipp ihn nach `M` ein; `Esc` führt zurück zur Partie. **Diese Variante anheften**
+speichert sie mit der Partie. Mit einem Rechtsklick auf einen ihrer Züge kürzt oder entfernst
+du sie.
+
+### Die eigenen Fehler verbessern { #retry-your-mistakes }
+
+![Eine Runde „Fehler verbessern“, die nach einem besseren Zug als 19.Sd5 fragt](../assets/shots/game-retry.webp){ width=676 }
+
+1. **Grobe Patzer** lässt die kleineren Fehler weg.
+2. Mit **Notizen** hältst du nebenbei fest, warum es schiefging.
+3. **Tipp** kreist die Figur ein, die ziehen soll, **Lösung zeigen** verrät den Zug.
+
+**Fehler verbessern** (`R`) bringt dich zu jedem deiner Fehler zurück, und du suchst etwas
+Besseres. Jeder gute Zug zählt, nicht nur der Lieblingszug der Engine: Er darf nur weniger
+verschenken als eine Ungenauigkeit. Das Ergebnis wird nicht gespeichert.
+
+### Von einer Stellung aus üben { #practise-from-a-position }
+
+![Der Dialog zum Üben mit deiner Farbe, dem Gegner und seiner Stufe](../assets/shots/game-practise.webp){ width=652 }
+
+Mit **Üben …** (`P`) spielst du die Stellung gegen eine Engine aus oder gegen
+[Maia](../operate/engines.md#maia), die menschliche Fehler macht. Die Spielstärke wählst du. Solange du
+spielst, ist die Bewertung verborgen; `H` zeigt sie. Willst du die Züge behalten, hefte die Variante an.
+
 ## Eine Notiz schreiben { #write-a-note }
 
-**Kommentieren** (`N`) öffnet ein Textfeld für den Zug auf dem Brett. Die Notiz siehst du in jeder
-Partie wieder, die diese Stellung erreicht, und alle zusammen unter [Notizen](notes.md). Wie du eine
-weitergibst, steht unter [Eine Notiz teilen](notes.md#share-a-note).
+![Das Notizfeld unter den Zügen, daneben der Reiter Notizen](../assets/shots/game-note.webp)
+
+1. [Symbole](#symbols) für den Zug.
+2. Der Text. Du siehst ihn in jeder Partie wieder, die diese Stellung erreicht, und unter
+   [Notizen](notes.md).
+3. Tags, über die du die Notiz später findest.
+4. Alle Notizen in dieser Partie.
+
+**Kommentieren** (`N`) öffnet das Feld für den Zug auf dem Brett. Wie du eine Notiz weitergibst, steht
+unter [Eine Notiz teilen](notes.md#share-a-note).
 
 ### Symbole { #symbols }
 
@@ -117,18 +164,14 @@ schaltest du vorher **Zeichnen** ein.
 
 Nimm die erste Zeile im Reiter **Notizen**, oder `⇧N`.
 
-## Das Buch { #the-book }
+## Wohin die Partie gehört { #where-the-game-belongs }
 
-**Buch** (`B`) zeigt, wie Partien von hier aus weitergingen: deine eigenen, die der Meister oder
-die auf Lichess. Für die letzten beiden musst du [mit Lichess verbunden](explorer.md#connect-lichess)
-sein.
-
-## Sammlungen { #collections }
+### Sammlungen { #collections }
 
 **⋯ › Sammlungen …** legt die Partie in eine [Sammlung](collections.md) oder nimmt sie heraus.
 Was du herausnimmst, bleibt draußen, auch wenn die Regel der Sammlung es hinzufügen würde.
 
-## Der Fernschachbaum { #the-correspondence-tree }
+### Der Fernschachbaum { #the-correspondence-tree }
 
 Bei einer beendeten [Fernpartie](correspondence.md) zeigt **⋯ › Fernschachbaum** die Analyse, die
 du während der Partie gemacht hast.

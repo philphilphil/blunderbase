@@ -128,7 +128,7 @@ export function TableFooter({
   const games = formatCount(total)
 
   return (
-    <div className="@container flex h-[2.875rem] flex-none items-center gap-3 border-t border-hairline bg-panel px-5 max-md:h-auto max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1.5 max-md:px-3 max-md:py-2.5">
+    <div data-shot="table-footer" className="@container flex h-[2.875rem] flex-none items-center gap-3 border-t border-hairline bg-panel px-5 max-md:h-auto max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1.5 max-md:px-3 max-md:py-2.5">
       {selectedCount > 0 ? (
         <>
           <span className="flex-none text-data font-medium tabular text-ink">

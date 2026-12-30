@@ -109,7 +109,7 @@ export function GameHeaderBar({
         // place in a page nobody is looking at or a running total of a library — and
         // neither is a thing the reader wanted to know. The two arrows say all there is:
         // there is a game that way, or there is not.
-        <div className="flex flex-none items-center gap-2">
+        <div data-shot="game-trail" className="flex flex-none items-center gap-2">
           <ButtonGroup
             label={trail.blunder ? t`Blunders in ${trail.name}` : t`Games in ${trail.name}`}
             size="xs"

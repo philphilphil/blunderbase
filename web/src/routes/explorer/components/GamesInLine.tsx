@@ -64,6 +64,7 @@ export function GamesInLine({
         <div className="flex min-h-0 flex-col overflow-y-auto font-mono text-data tabular max-md:overflow-visible">
           {games.map((occurrence) => (
             <button
+              data-shot="game-in-line"
               key={`${occurrence.game.id}-${occurrence.ply}`}
               type="button"
               onClick={() => navigate(`/games/${occurrence.game.id}`)}

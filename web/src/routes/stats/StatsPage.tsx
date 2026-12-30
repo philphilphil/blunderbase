@@ -166,7 +166,7 @@ export function StatsPage() {
   const scope = (
     // `max-md:relative`: on a phone the Speed picker's panel spans this row rather than
     // hanging off the picker's edge (`FilterPopover`).
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 max-md:relative">
+    <div data-shot="stats-scope" className="flex flex-wrap items-center gap-x-2.5 gap-y-2 max-md:relative">
       <Field label={t`Window`}>
         <Segmented
           label={t`Window`}
@@ -264,7 +264,7 @@ export function StatsPage() {
             data={data}
             before={compared ? { data: previous.data, isPending: previous.isPending } : undefined}
           />
-          <section className="flex flex-none flex-col gap-2.5">
+          <section data-shot="blunder-causes" className="flex flex-none flex-col gap-2.5">
             <header className="flex flex-wrap items-baseline justify-between gap-x-4 pt-1">
               <h2 className="text-heading font-semibold text-ink">
                 <Trans>Where the blunders come from</Trans>
@@ -322,7 +322,7 @@ export function StatsPage() {
  */
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div data-shot="stats-field" className="flex items-center gap-1.5">
       <span aria-hidden className="flex-none text-label text-dim">
         {label}
       </span>

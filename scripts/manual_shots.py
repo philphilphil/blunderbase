@@ -12,10 +12,10 @@ are at that moment, so they move with the UI. A target that is not there, or is 
 fails the run rather than leaving a number pointing at nothing. The pictures hold no words of
 ours, only numbers: the page explains them in a list under the picture.
 
-The library is a throwaway copy of `data/demo.db` served as a normal install, because the
-demo's read-only mode changes what some screens show. `seed` adds what the shots need and the
-demo has not got. The server cannot reach the network (`offline_server.py`) and nor can the
-page; a run in which either tried is a failed run.
+The classes the table is written in, and everything that turns an entry into a picture, are in
+`manual_camera.py`. The library in the pictures is a throwaway one that `manual_library.py`
+builds from `data/demo.db`. The server cannot reach the network (`offline_server.py`) and nor
+can the page, and no engine starts; a run in which any of them tried is a failed run.
 
 `screenshots.py` takes the README's and the website's pictures, and lends this its server and
 its hero game.
@@ -24,187 +24,98 @@ its hero game.
 from __future__ import annotations
 
 import argparse
-import ast
-import io
 import os
-import re
-import secrets
-import sqlite3
 import sys
 import tempfile
-from collections.abc import Callable
-from dataclasses import dataclass, field
-from datetime import timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
-from urllib.parse import urlsplit
 
-from offline_server import is_local, refuse_outbound
-from screenshots import (
-    DEMO,
-    DIST,
-    ROOT,
-    SETTLE_MS,
-    THEME_KEY,
-    Hero,
-    free_port,
-    pick_hero,
-    remember,
-    serve,
-    stop,
+from manual_camera import (
+    LOCALES,
+    Arrow,
+    Box,
+    Click,
+    Marker,
+    Named,
+    Nth,
+    Press,
+    Shot,
+    ShotError,
+    Type,
+    Wait,
+    save,
+    take,
 )
-
-# Imported where they are used: `tests/test_manual_shots.py` reads the table below without
-# either installed.
-if TYPE_CHECKING:
-    from playwright.sync_api import Browser, Page
+from manual_library import PAGE_SIZE, build, copy_demo, environment, install_dummies
+from offline_server import refuse_outbound
+from screenshots import DEMO, DIST, ROOT, free_port, serve, stop
 
 SHOTS_DIR = "assets/shots"
-# The languages, with the browser each is read in: dates and numbers follow the browser.
-LOCALES = {"en": "en-GB", "de": "de-DE"}
-LOCALE_KEY = "blunderbase.locale"
 PAGE_SIZE_KEY = "blunderbase.gamesPageSize"
-PAGE_SIZE = 25
-TARGET_TIMEOUT_MS = 10_000
 
-# How wide the manual shows a picture. Annotations are sized in its pixels, so a number is
-# the same size on the page whatever the shot is cropped to, and the file holds two real
-# pixels for each of them.
-MANUAL_WIDTH = 750
-FILE_WIDTH = 2 * MANUAL_WIDTH
-QUALITY = 72
+TITLE_BAR = '[data-shot="title-bar"]'
+PAGE = '[data-shot="page-body"]'
+DIALOG = '[role="dialog"]'
 
-# Magenta, which the app uses for nothing: blue is the engine's move, red, orange and yellow
-# are the marks on a bad one, green and purple are taken as well.
-INK = "#e6399b"
-OUTLINE = "#1d1e1f"
-# All in the manual's pixels.
-RADIUS = 9
-GAP = 3.5
-BOX_PAD = 4
-BOX_STROKE = 1.75
-ARROW = 26
-
-Side = Literal["left", "right", "above", "below"]
-Align = Literal["start", "center", "end"]
-
-
-# --- what a shot is ----------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class Named:
-    """An element by its role and its label, for what no selector finds in both languages.
-
-    `name` is the English label as the code writes it; German is looked up in the app's own
-    catalog. `values` fill its placeholders (`Last {days} days`).
-    """
-
-    role: str
-    name: str
-    within: str = "body"
-    values: dict[str, object] = field(default_factory=dict)
-
-    def __str__(self) -> str:
-        return f'{self.role} "{self.name}" in {self.within}'
-
-
-# A CSS selector or a `Named`; a tuple of them is the rectangle around all of them.
-Target = str | Named
-Targets = Target | tuple[Target, ...]
-
-
-@dataclass(frozen=True)
-class Marker:
-    """A number beside its target, never on it: in the middle of that side, or at one end."""
-
-    number: int
-    at: Targets
-    side: Side = "left"
-    align: Align = "center"
-
-
-@dataclass(frozen=True)
-class Box:
-    """An outline around its target."""
-
-    around: Targets
-
-
-@dataclass(frozen=True)
-class Arrow:
-    """An arrow to its target from one side, with a number at its tail if it has one."""
-
-    to: Targets
-    side: Side
-    number: int | None = None
-
-
-Annotation = Marker | Box | Arrow
-
-
-@dataclass(frozen=True)
-class Shot:
-    name: str
-    path: Callable[[Library], str]
-    # The picture is the rectangle around these.
-    crop: Targets
-    annotations: tuple[Annotation, ...]
-    # Where the crop holds elements wider than what the shot is about: this one's left and
-    # right edges are the picture's.
-    columns: Target | None = None
-    # What to press before the picture, for what no address opens.
-    prepare: Callable[[Page, Library], None] | None = None
-    viewport: tuple[int, int] = (1280, 800)
-    # A scrolling element the window is made tall enough for, to show all of it.
-    grow: str | None = None
-    # localStorage entries beyond the theme and the language.
-    storage: dict[str, str] = field(default_factory=dict)
-
-
-@dataclass(frozen=True)
-class Library:
-    """The throwaway install: its hero game, how far down Games that is, and a session."""
-
-    hero: Hero
-    rank: int
-    token: str
-
-
-# --- the shots ---------------------------------------------------------------
-
-TITLE_BAR = "header:has(+ #main-content)"
-SYNC_ALL = Named("button", "Sync all")
+HERO = "/games/{game}?ply={ply}"
+# Where the hero blunders, for the engine's better line under the move.
+BLUNDER = "/games/{game}?ply=37"
+# Wide enough for the game screen's right half to be as wide as the manual.
+GAME_WINDOW = (1760, 1048)
+MOVES_COLUMN = '[data-testid="moves-column"]'
+GRAPH = '[data-shot="graph-pane"]'
+MAIA_LEVEL = Named("combobox", "Maia level", within='[data-shot="maia-pane"]')
+ENGINE_TABS = (Named("tab", "Run"), Named("tab", "Live"))
+BOOK = Named("combobox", "Book")
+KEPT_LINE = '[data-testid="kept-variation"]'
+BETTER_LINE = '[data-testid="better-line"]'
 # The slot at the right end of the two rows with the players' names.
-ABOVE_BOARD = ':nth-match([data-shot="player-row-tools"], 1)'
-BELOW_BOARD = ':nth-match([data-shot="player-row-tools"], 2)'
+ABOVE_BOARD = '[data-shot="player-row-tools"][data-side="black"]'
+BELOW_BOARD = '[data-shot="player-row-tools"][data-side="white"]'
 GAME_LINE = (
-    '[data-testid="game-header"] > :first-child',
+    '[data-shot="game-trail"]',
     '[data-testid="game-header"] a[href*="collection="]',
 )
 ACTIONS = (Named("button", "Annotate"), Named("button", "More for this game"))
 
-
-def open_from_games(page: Page, library: Library) -> None:
-    """Open the hero game the way a person does, from its row in Games, and step to its ply.
-
-    Its address alone would open it too, without the way back to the list and the arrows to
-    the games either side.
-    """
-    page.locator("[data-games-row]").nth(library.rank % PAGE_SIZE).click()
-    page.wait_for_url(f"**/games/{library.hero.game_id}")
-    page.wait_for_selector(".cg-wrap")
-    for _ in range(library.hero.ply):
-        page.keyboard.press("ArrowRight")
-
+SYNC_ALL = Named("button", "Sync all")
+RAIL = '[data-testid="rail-middle"]'
+FILTERS = '[data-shot="games-filters"]'
+# From the first to the last. The two the address sets are left out: their labels name the value.
+FILTER_BUTTONS = (
+    Named("radiogroup", "Whose games", within=FILTERS),
+    *(
+        Named("button", name, within=FILTERS)
+        for name in ("Date", "Source", "Opening", "Time control", "Opponent", "Analysis")
+    ),
+    Named("button", "Collection", within=FILTERS),
+)
+FILTER_COMMANDS = (
+    Named("button", "Clear {active}", values={"active": 2}),
+    Named("button", "Save filter…"),
+)
+FOOTER = '[data-shot="table-footer"]'
+GAME_TICK = '[data-games-row] [role="checkbox"]'
+CARD = '[data-shot="collection-card"]'
+FICS = '[data-source="fics"]'
+LICHESS = '[data-source="lichess"]'
+IN_RAIL = Named("checkbox", "Show in the rail, under Collections")
+MOVES_FROM_HERE = '[data-shot="explorer-moves"]'
+FILTER_LINES = Named("textbox", "Filter lines by a move or a word from a comment")
+PREPARED = '[data-shot="repertoire-lines"]'
+# From the first field, with its label, to the last.
+STATS_FILTERS = (Nth('[data-shot="stats-field"]'), Named("combobox", "Collection"))
+CAPACITY = '[data-testid="correspondence-capacity"]'
+ROLES = '[data-shot="engine-roles"]'
 
 SHOTS: tuple[Shot, ...] = (
     Shot(
         "dashboard",
-        lambda library: "/",
-        crop=(TITLE_BAR, "#main-content"),
+        "/",
+        # One row of the worst moments, of the two there are.
+        crop=(TITLE_BAR, Nth('[data-shot="worst-moment"]')),
+        columns="#main-content",
         viewport=(1240, 600),
-        grow="#main-content > div",
+        grow=PAGE,
         annotations=(
             Box(SYNC_ALL),
             Marker(1, SYNC_ALL, side="below", align="end"),
@@ -217,10 +128,16 @@ SHOTS: tuple[Shot, ...] = (
     ),
     Shot(
         "game-controls",
-        lambda library: f"/games?page={library.rank // PAGE_SIZE + 1}",
+        "/games?page={page}",
         crop=(TITLE_BAR, '[data-testid="board-column"]'),
         columns='[data-testid="board-column"]',
-        prepare=open_from_games,
+        # The way a person opens it, from its row in Games: its address alone would show
+        # neither the way back to the list nor the arrows to the games either side.
+        steps=(
+            Click(Nth("[data-games-row]", "{row}")),
+            Wait('[data-testid="board-column"]'),
+            Press("ArrowRight", "{ply}"),
+        ),
         viewport=(1760, 1048),
         storage={PAGE_SIZE_KEY: str(PAGE_SIZE)},
         annotations=(
@@ -237,331 +154,423 @@ SHOTS: tuple[Shot, ...] = (
             Marker(7, Named("group", "Flagged moves"), side="below"),
         ),
     ),
+    Shot(
+        "game-panels",
+        HERO,
+        crop=MOVES_COLUMN,
+        viewport=GAME_WINDOW,
+        annotations=(
+            Marker(1, MAIA_LEVEL, side="right"),
+            Marker(2, ENGINE_TABS, side="right"),
+            Marker(3, Named("heading", "Moves", within=MOVES_COLUMN), side="right"),
+            Marker(4, Named("tablist", "Book and notes"), side="right"),
+            Marker(5, Named("tablist", "Graph"), side="right"),
+        ),
+    ),
+    Shot(
+        "game-moves",
+        BLUNDER,
+        # Away from the move and back: the list scrolls when the cursor moves, and on opening
+        # that can be before the line under the move is there to be scrolled to.
+        steps=(Wait(BETTER_LINE), Press("ArrowLeft"), Press("ArrowRight")),
+        crop='[data-testid="move-list"]',
+        # Its left edge is the gutter between the board and the column.
+        margin=(0, 0, 0, 28),
+        viewport=GAME_WINDOW,
+        annotations=(
+            Marker(1, Named("heading", "Moves", within=MOVES_COLUMN), side="right"),
+            Marker(2, KEPT_LINE),
+            Marker(3, BETTER_LINE),
+        ),
+    ),
+    Shot(
+        "game-graph",
+        BLUNDER,
+        crop=GRAPH,
+        viewport=GAME_WINDOW,
+        annotations=(Arrow(Named("checkbox", "only mine"), side="left"),),
+    ),
+    Shot(
+        "game-move-time",
+        BLUNDER,
+        steps=(Click(Named("tab", "Move time")),),
+        crop=GRAPH,
+        viewport=GAME_WINDOW,
+        annotations=(),
+    ),
+    Shot(
+        "game-book",
+        "/games/{game}?ply=5",
+        steps=(Wait(MOVES_COLUMN), Press("b"), Wait(BOOK)),
+        crop='[data-testid="notes-track"]',
+        viewport=(1800, 820),
+        annotations=(Arrow(BOOK, side="left"),),
+    ),
+    Shot(
+        "game-engine",
+        HERO,
+        crop='[data-testid="maia-panel"]',
+        viewport=GAME_WINDOW,
+        annotations=(
+            Marker(1, ENGINE_TABS, side="right"),
+            Marker(2, Named("combobox", "Line preview")),
+            Marker(3, Named("button", "Analyse…"), side="below"),
+        ),
+    ),
+    Shot(
+        "game-analyse",
+        HERO,
+        steps=(Click(Named("button", "Analyse…")),),
+        crop=DIALOG,
+        viewport=GAME_WINDOW,
+        annotations=(),
+    ),
+    Shot(
+        "game-retry",
+        HERO,
+        steps=(Click(Named("button", "Retry mistakes")),),
+        crop='[data-testid="retry-bar"]',
+        viewport=GAME_WINDOW,
+        annotations=(
+            Marker(1, Named("radiogroup", "Which mistakes to retry")),
+            Marker(2, Named("switch", "Notes"), side="below"),
+            Marker(3, (Named("button", "Hint"), Named("button", "Skip")), side="right"),
+        ),
+    ),
+    Shot(
+        "game-practise",
+        HERO,
+        steps=(Click(Named("button", "Practise…")),),
+        crop=DIALOG,
+        viewport=GAME_WINDOW,
+        annotations=(),
+    ),
+    Shot(
+        "game-note",
+        HERO,
+        steps=(Click(Named("button", "Annotate")),),
+        crop=('[data-testid="notes-track"]', '[data-testid="note-composer"]'),
+        viewport=(1760, 900),
+        annotations=(
+            Marker(1, Named("group", "Symbols"), side="below"),
+            Marker(2, Named("textbox", "Note text"), side="right", inside=True),
+            Marker(3, Named("textbox", "Tags"), side="right", inside=True),
+            Marker(4, Named("tablist", "Book and notes"), side="right"),
+        ),
+    ),
+    Shot(
+        "rail",
+        "/games",
+        crop=Named("navigation", "Sections"),
+        viewport=(1240, 800),
+        annotations=(
+            Marker(1, '[data-shot="palette-key"]'),
+            Marker(2, '[data-shot="rail-fold"]', side="right", align="start", inside=True),
+            Marker(3, f'{RAIL} a[href="/collections"]', side="right", inside=True),
+            Marker(4, f'{RAIL} a[href="/settings"]', side="right", inside=True),
+            Marker(5, Named("button", "Help"), side="above"),
+        ),
+    ),
+    Shot(
+        "games-filters",
+        "/games?color=black&outcome=loss",
+        crop=FILTERS,
+        margin=(10, 10, 10, 10),
+        viewport=(1370, 700),
+        annotations=(
+            Box(FILTER_BUTTONS),
+            Marker(1, FILTER_BUTTONS, side="right", align="end", inside=True),
+            Marker(2, FILTER_COMMANDS),
+            Marker(3, Named("textbox", "Search games"), side="right", inside=True),
+        ),
+    ),
+    Shot(
+        "games-selection",
+        "/games",
+        steps=(Click(Nth(GAME_TICK, 1)), Click(Nth(GAME_TICK, 2))),
+        crop=(Nth("[data-games-row]"), FOOTER),
+        columns=FOOTER,
+        viewport=(1400, 460),
+        annotations=(
+            Marker(1, Named("button", "Add to"), side="above"),
+            Marker(2, Named("button", "Queue analysis"), side="above"),
+            Marker(3, Named("button", "Delete…", context="button"), side="above"),
+        ),
+    ),
+    Shot(
+        "collections",
+        "/collections",
+        crop=(Named("radiogroup", "How to show the collections"), Nth(CARD, 0), Nth(CARD, 1)),
+        margin=(10, 10, 10, 10),
+        viewport=(1180, 600),
+        annotations=(
+            Marker(1, Named("radiogroup", "How to show the collections"), side="right"),
+            Marker(2, Nth('[data-shot="collection-rule"]', 0), side="right", inside=True),
+        ),
+    ),
+    Shot(
+        "collection-rule",
+        "/games?eco=B1",
+        steps=(
+            Click(Named("button", "Make a collection…")),
+            Type("Caro-Kann", into=Named("textbox", "Name", within=DIALOG)),
+        ),
+        crop=(IN_RAIL, Named("button", "Create collection")),
+        columns=DIALOG,
+        margin=(12, 0, 16, 0),
+        viewport=(1080, 1100),
+        annotations=(
+            Marker(1, IN_RAIL, side="right"),
+            Marker(2, Named("switch", "Add new games that match"), side="right"),
+        ),
+    ),
+    Shot(
+        "explorer",
+        "/explorer?line=e2e4",
+        # As far down as three of the games.
+        crop=(Named("radiogroup", "Games from"), Nth('[data-shot="game-in-line"]', 2)),
+        columns=MOVES_FROM_HERE,
+        margin=(34, 10, 6, 10),
+        viewport=(1510, 940),
+        annotations=(
+            Marker(1, Named("radiogroup", "Games from"), side="right"),
+            Marker(
+                2, (Named("radiogroup", "Colour"), Named("combobox", "Collection")), side="right"
+            ),
+            Marker(3, Named("table", "Continuations"), side="right", align="start", inside=True),
+            Marker(4, Named("link", "Open in Games")),
+        ),
+    ),
+    Shot(
+        "repertoire-from-here",
+        "/repertoire?line=e2e4",
+        crop=(
+            Named("radiogroup", "How to show the repertoire"),
+            Nth(f'{PREPARED} [role="row"]', 12),
+        ),
+        columns=PREPARED,
+        margin=(10, 10, 8, 10),
+        viewport=(1510, 900),
+        annotations=(
+            Marker(1, Named("button", "Next fork")),
+            Marker(2, Named("combobox", "Collection"), side="right"),
+        ),
+    ),
+    Shot(
+        "repertoire-lines",
+        "/repertoire?line=e2e4,e7e5,g1f3",
+        steps=(Click(Named("radio", "All lines")),),
+        crop=PREPARED,
+        margin=(10, 10, 0, 10),
+        viewport=(1510, 680),
+        annotations=(
+            Marker(1, FILTER_LINES, side="right", inside=True),
+            Marker(2, Named("button", "No answer yet"), side="below"),
+        ),
+    ),
+    Shot(
+        "repertoire-comment",
+        "/repertoire?line=e2e4,c7c6",
+        crop='[data-shot="repertoire-comment"]',
+        margin=(4, 4, 4, 4),
+        viewport=(1510, 1000),
+        annotations=(
+            Marker(1, Named("button", "Promote to main"), side="right"),
+            Marker(2, Named("button", "Delete branch")),
+        ),
+    ),
+    Shot(
+        "stats",
+        "/stats",
+        crop=('[data-shot="stats-scope"]', '[data-shot="trend-panel"]'),
+        margin=(10, 10, 10, 10),
+        viewport=(1240, 700),
+        annotations=(
+            Box(STATS_FILTERS),
+            Marker(1, STATS_FILTERS, side="right"),
+            Marker(2, Named("switch", "vs previous window")),
+            Marker(3, Named("group", "What the chart shows"), side="right", inside=True),
+        ),
+    ),
+    Shot(
+        "stats-blunders",
+        "/stats",
+        crop='[data-shot="blunder-causes"]',
+        grow=PAGE,
+        margin=(6, 10, 10, 10),
+        viewport=(1240, 700),
+        annotations=(),
+    ),
+    Shot(
+        "notes",
+        "/notes",
+        crop=('[data-tour="notes"]', Nth("[data-note-id]", 3)),
+        margin=(10, 10, 10, 10),
+        viewport=(1240, 800),
+        annotations=(
+            Marker(1, Named("radiogroup", "How to show the notes"), side="below"),
+            Marker(2, Named("textbox", "Filter notes")),
+            Marker(3, Nth(Named("button", "Rewrite this note"), 1), side="below"),
+            Marker(4, Nth('[data-note-id] a[href*="/games/"]', 1), side="right"),
+            Marker(5, Nth('[data-note-id] a[href*="/explorer"]', 0), side="right"),
+        ),
+    ),
+    Shot(
+        "board-setup",
+        "/board",
+        steps=(
+            Click(Named("button", "Set up…")),
+            Type("1. e4 e5 2. f4", into=Named("textbox", "FEN or PGN to set up")),
+        ),
+        crop=(Named("button", "Set up…"), '[data-shot="set-up-board"]'),
+        columns='[data-shot="set-up-board"]',
+        # Less one pixel on the left, where the board shines through beside a rounded edge.
+        margin=(6, 0, 0, -1),
+        viewport=(1600, 900),
+        annotations=(Arrow(Named("button", "Set up…"), side="left"),),
+    ),
+    Shot(
+        "correspondence",
+        "/correspondence",
+        crop=(TITLE_BAR, PAGE),
+        viewport=(1240, 712),
+        annotations=(
+            Marker(1, Named("button", "Import PGN…"), side="below"),
+            Marker(2, Named("button", "New game…"), side="below"),
+            Marker(3, CAPACITY, side="right", inside=True),
+        ),
+    ),
+    Shot(
+        "correspondence-tree",
+        "/correspondence/{correspondence}",
+        crop='[data-shot="correspondence-tree"]',
+        viewport=(2200, 800),
+        annotations=(
+            Marker(1, '[data-shot="tree-own"]', side="below", align="end"),
+            Marker(2, '[data-shot="tree-backed"]', side="below", align="end"),
+            Marker(3, Nth('[data-testid^="tree-stale-"]', 0), side="right"),
+            Marker(4, Named("button", "Expand…")),
+        ),
+    ),
+    Shot(
+        "correspondence-search",
+        "/correspondence/{correspondence}",
+        crop='[data-shot="correspondence-search"]',
+        viewport=(2000, 420),
+        annotations=(
+            Marker(1, Named("button", "Search with…")),
+            Marker(2, Named("button", "Pin")),
+        ),
+    ),
+    Shot(
+        "import-accounts",
+        "/library/import",
+        crop=(
+            LICHESS,
+            '[data-source="chesscom"]',
+            FICS,
+            Named("switch", "Sync automatically"),
+        ),
+        margin=(10, 10, 10, 10),
+        viewport=(1240, 900),
+        annotations=(
+            Marker(
+                1, Named("checkbox", "Include in sync", within=LICHESS), side="right", inside=True
+            ),
+            Marker(2, Named("textbox", "Username", within=LICHESS), side="right", inside=True),
+            Marker(3, Named("button", "Sync", within=LICHESS)),
+            Marker(4, Named("button", "Connect Lichess"), side="right"),
+            Marker(5, Named("textbox", "Minutes between syncs"), side="above"),
+        ),
+    ),
+    Shot(
+        "analysis",
+        "/analysis",
+        crop=PAGE,
+        grow=PAGE,
+        viewport=(1240, 700),
+        annotations=(
+            Marker(1, Named("heading", "Coverage"), side="right"),
+            Marker(2, Named("button", "Backfill")),
+            Marker(3, Named("button", "Fill missing levels")),
+            Marker(4, Named("button", "Clear the queue")),
+            Marker(5, Named("button", "Retry them all")),
+        ),
+    ),
+    Shot(
+        "settings-features",
+        "/settings/general",
+        crop="#features",
+        grow=PAGE,
+        margin=(4, 4, 6, 4),
+        viewport=(1100, 700),
+        annotations=(
+            Marker(1, Named("switch", "Correspondence"), side="below"),
+            Marker(2, Named("switch", "AI assistant"), side="below"),
+            Marker(3, Named("switch", "Repertoire"), side="below"),
+            Marker(4, Named("switch", "Note sharing"), side="below"),
+        ),
+    ),
+    Shot(
+        "board-settings",
+        HERO,
+        steps=(Click(Named("button", "Board settings")),),
+        crop=DIALOG,
+        viewport=(1240, 760),
+        annotations=(
+            Marker(1, Named("tab", "Board", within=DIALOG), side="right", inside=True),
+            Marker(2, Named("tab", "Eval graph", within=DIALOG), side="right", inside=True),
+            Marker(3, Named("tab", "Line preview", within=DIALOG), side="right", inside=True),
+        ),
+    ),
+    Shot(
+        "assistant-keys",
+        "/settings/ai",
+        crop='[data-shot="mcp-keys"]',
+        margin=(4, 4, 4, 4),
+        viewport=(1040, 700),
+        annotations=(
+            Marker(1, Named("textbox", "New key name"), side="right"),
+            Marker(2, Named("button", "Create", context="button")),
+            Marker(3, Named("button", "Revoke…", context="button")),
+        ),
+    ),
+    Shot(
+        "engines",
+        "/settings/engines",
+        crop=(ROLES, '[data-tour="engines"]'),
+        margin=(10, 4, 4, 4),
+        viewport=(1240, 1000),
+        annotations=(
+            Marker(1, Named("heading", "What runs what"), side="right", inside=True),
+            Marker(2, Named("button", "This server or PC"), side="right", inside=True),
+            Marker(3, Named("button", "Remote runner"), side="above"),
+        ),
+    ),
+    Shot(
+        "engines-machine",
+        "/settings/engines",
+        crop='[data-testid="local-machine"]',
+        margin=(10, 10, 10, 10),
+        viewport=(1240, 900),
+        annotations=(
+            Marker(1, "#analysis-concurrency", side="right"),
+            Marker(2, '[data-testid="core-budget"]'),
+        ),
+    ),
+    Shot(
+        "engines-runner",
+        "/settings/engines",
+        steps=(Click(Named("button", "Remote runner")),),
+        crop='[data-shot="add-runner"]',
+        margin=(4, 4, 4, 4),
+        viewport=(1240, 900),
+        annotations=(
+            Marker(1, "#add-runner-name", side="right", inside=True),
+            Marker(2, "#add-runner-slots", side="right", inside=True),
+        ),
+    ),
 )
-
-
-# --- the library -------------------------------------------------------------
-
-
-def environment(folder: Path) -> dict[str, str]:
-    """This environment with every Blunderbase setting replaced by one of our own.
-
-    The settings are read from the environment, and one left out falls back to the checkout's
-    own `data/`, so every path is named and anything the shell had set is dropped.
-    """
-    kept = {key: value for key, value in os.environ.items() if not key.startswith("BLUNDERBASE_")}
-    return {
-        **kept,
-        "BLUNDERBASE_DATA_DIR": str(folder / "data"),
-        "BLUNDERBASE_DB_PATH": str(folder / "library.db"),
-        "BLUNDERBASE_WEB_DIST": str(DIST),
-        "BLUNDERBASE_MANUAL_DIR": str(folder / "no-manual"),
-        "BLUNDERBASE_RUNTIME_MODE": "server",
-    }
-
-
-def copy_demo(target: Path) -> None:
-    """Copy the demo through SQLite, which takes what is still in its write-ahead log along."""
-    source = sqlite3.connect(f"file:{DEMO}?mode=ro", uri=True)
-    copy = sqlite3.connect(target)
-    try:
-        source.backup(copy)
-    finally:
-        copy.close()
-        source.close()
-
-
-def seed(database: Path) -> Library:
-    """Turn the copied demo into the install the pictures show, through the app's services."""
-    # Not at the top: the settings are read from the environment, which `main` replaces first.
-    from backend.config import get_settings
-    from backend.db.migrate import upgrade_to_head
-    from backend.db.session import session_scope
-    from backend.db.types import utcnow
-    from backend.services import accounts, app_settings, auth, collections, games, import_service
-
-    settings = get_settings()
-    if settings.database_path != database.resolve():
-        raise RuntimeError(f"about to write to {settings.database_path} instead of {database}")
-    upgrade_to_head(settings)
-    hero = pick_hero(database)
-    with session_scope(settings) as session:
-        auth.set_password(session, secrets.token_urlsafe())
-        app_settings.set_tour_seen(session, True)
-        # Otherwise the server registers whatever Stockfish this machine has.
-        app_settings.set_engine_discovery_done(session)
-        for account in accounts.list_accounts(session):
-            import_service.register_source(account["platform"], "offline_server:nothing_new")
-            import_service.run_import(session, account["platform"], username=account["username"])
-        # A name that is as good in German.
-        collections.create_collection(session, name="Training", game_ids=[hero.game_id])
-
-        mine = games.GameFilters()
-        listed = games.search_games(session, mine, limit=games.count_games(session, mine))
-        if utcnow() - listed[0].played_at > timedelta(days=21):
-            print(
-                f"manual-shots: the demo's newest game is from {listed[0].played_at:%Y-%m-%d};"
-                " the dashboard is about the last 30 days and will soon be empty. Rebuild it with"
-                " `rm data/demo.db && make data/demo.db`",
-                file=sys.stderr,
-            )
-        rank = [game.id for game in listed].index(hero.game_id)
-        return Library(hero=hero, rank=rank, token=auth.create_session(session))
-
-
-# --- finding things ----------------------------------------------------------
-
-
-class ShotError(Exception):
-    """A shot that cannot be taken as the table describes it."""
-
-
-@dataclass(frozen=True)
-class Rect:
-    x: float
-    y: float
-    width: float
-    height: float
-
-    @property
-    def right(self) -> float:
-        return self.x + self.width
-
-    @property
-    def bottom(self) -> float:
-        return self.y + self.height
-
-    def holds(self, other: Rect) -> bool:
-        return (
-            self.x <= other.x
-            and self.y <= other.y
-            and other.right <= self.right
-            and other.bottom <= self.bottom
-        )
-
-    def union(self, other: Rect) -> Rect:
-        x, y = min(self.x, other.x), min(self.y, other.y)
-        return Rect(x, y, max(self.right, other.right) - x, max(self.bottom, other.bottom) - y)
-
-
-def read_catalog(locale: str) -> dict[str, str]:
-    """English label to `locale`'s, from the app's own translations.
-
-    One with a context (`msgctxt`) is left out: the same English can mean two things there.
-    """
-    text = (ROOT / "web/src/locales" / locale / "messages.po").read_text(encoding="utf-8")
-    quoted = r'((?:"(?:[^"\\]|\\.)*"\s*)+)'
-    entries = re.findall(rf"^(msgctxt .*\n)?msgid {quoted}msgstr {quoted}", text, re.MULTILINE)
-
-    def joined(strings: str) -> str:
-        return "".join(ast.literal_eval(line) for line in strings.splitlines() if line)
-
-    return {
-        joined(source): joined(translated) for context, source, translated in entries if not context
-    }
-
-
-def label(target: Named, locale: str, catalog: dict[str, str]) -> str:
-    if not catalog.get(target.name):
-        raise ShotError(f"{target} is not in the {locale} catalog")
-    text = catalog[target.name]
-    for name, value in target.values.items():
-        text = text.replace(f"{{{name}}}", str(value))
-    return text
-
-
-class Finder:
-    """Where the targets are on this page, in this language."""
-
-    def __init__(self, page: Page, locale: str, catalog: dict[str, str]) -> None:
-        self.page = page
-        self.locale = locale
-        self.catalog = catalog
-
-    def rect(self, targets: Targets) -> Rect:
-        each = targets if isinstance(targets, tuple) else (targets,)
-        found = self._one(each[0])
-        for target in each[1:]:
-            found = found.union(self._one(target))
-        return found
-
-    def _one(self, target: Target) -> Rect:
-        from playwright.sync_api import TimeoutError as NotThere
-
-        if isinstance(target, str):
-            locator = self.page.locator(target)
-        else:
-            name = label(target, self.locale, self.catalog)
-            locator = self.page.locator(target.within).get_by_role(
-                target.role, name=name, exact=True
-            )
-        try:
-            locator.first.wait_for(state="visible", timeout=TARGET_TIMEOUT_MS)
-        except NotThere:
-            raise ShotError(f"{target} is not on the page") from None
-        if (count := locator.count()) != 1:
-            raise ShotError(f"{target} is on the page {count} times")
-        return Rect(**locator.bounding_box())
-
-
-# --- drawing -----------------------------------------------------------------
-
-# Direction from the target to the annotation.
-AWAY: dict[Side, tuple[int, int]] = {
-    "left": (-1, 0),
-    "right": (1, 0),
-    "above": (0, -1),
-    "below": (0, 1),
-}
-
-
-def edge(rect: Rect, side: Side, distance: float) -> tuple[float, float]:
-    """The point `distance` out from the middle of one side."""
-    dx, dy = AWAY[side]
-    return (
-        rect.x + rect.width / 2 + dx * (rect.width / 2 + distance),
-        rect.y + rect.height / 2 + dy * (rect.height / 2 + distance),
-    )
-
-
-def draw_number(number: int, x: float, y: float, unit: float, crop: Rect) -> str:
-    radius = RADIUS * unit
-    if not crop.holds(Rect(x - radius, y - radius, 2 * radius, 2 * radius)):
-        raise ShotError(f"marker {number} falls outside the picture")
-    return (
-        f'<circle cx="{x}" cy="{y}" r="{radius}" fill="{INK}"'
-        f' stroke="{OUTLINE}" stroke-width="{1.5 * unit}"/>'
-        f'<text x="{x}" y="{y}" fill="#fff" font-size="{13 * unit}" font-weight="700"'
-        f' text-anchor="middle" dominant-baseline="central">{number}</text>'
-    )
-
-
-def draw(annotation: Annotation, shot: Shot, finder: Finder, unit: float, crop: Rect) -> str:
-    """One annotation as SVG, in the page's coordinates."""
-
-    def aim(targets: Targets) -> Rect:
-        rect = finder.rect(targets)
-        if not crop.holds(rect):
-            raise ShotError(f"{targets} is not wholly in the picture")
-        return rect
-
-    if isinstance(annotation, Box):
-        rect, pad = aim(annotation.around), BOX_PAD * unit
-        return (
-            f'<rect x="{rect.x - pad}" y="{rect.y - pad}" width="{rect.width + 2 * pad}"'
-            f' height="{rect.height + 2 * pad}" rx="{5 * unit}" fill="none"'
-            f' stroke="{INK}" stroke-width="{BOX_STROKE * unit}"/>'
-        )
-    if isinstance(annotation, Marker):
-        # Beside the outline, where its target has one.
-        outlined = Box(annotation.at) in shot.annotations
-        distance = GAP + RADIUS + (BOX_PAD if outlined else 0)
-        rect = aim(annotation.at)
-        x, y = edge(rect, annotation.side, distance * unit)
-        if annotation.align != "center":
-            end = annotation.align == "end"
-            if annotation.side in ("left", "right"):
-                y = rect.bottom - RADIUS * unit if end else rect.y + RADIUS * unit
-            else:
-                x = rect.right - RADIUS * unit if end else rect.x + RADIUS * unit
-        return draw_number(annotation.number, x, y, unit, crop)
-
-    rect = aim(annotation.to)
-    dx, dy = AWAY[annotation.side]
-    tip, neck, tail = (
-        edge(rect, annotation.side, distance * unit) for distance in (GAP / 2, GAP / 2 + 8, ARROW)
-    )
-    # The head's two back corners stand to either side of the shaft.
-    wide = 5 * unit
-    corners = [(neck[0] + turn * dy * wide, neck[1] + turn * dx * wide) for turn in (-1, 1)]
-    points = " ".join(f"{x},{y}" for x, y in (tip, *corners))
-    drawn = (
-        f'<line x1="{tail[0]}" y1="{tail[1]}" x2="{neck[0]}" y2="{neck[1]}"'
-        f' stroke="{INK}" stroke-width="{3 * unit}" stroke-linecap="round"/>'
-        f'<polygon points="{points}" fill="{INK}"/>'
-    )
-    if annotation.number is not None:
-        x, y = edge(rect, annotation.side, (ARROW + RADIUS) * unit)
-        drawn += draw_number(annotation.number, x, y, unit, crop)
-    return drawn
-
-
-def shoot(page: Page, shot: Shot, library: Library, base: str, finder: Finder) -> bytes:
-    """The picture, as PNG at the browser's own scale."""
-    page.goto(base + shot.path(library))
-    page.wait_for_load_state("networkidle")
-    if shot.prepare:
-        shot.prepare(page, library)
-        page.wait_for_load_state("networkidle")
-    if shot.grow:
-        missing = page.locator(shot.grow).evaluate("e => e.scrollHeight - e.clientHeight")
-        width, height = shot.viewport
-        page.set_viewport_size({"width": width, "height": height + missing})
-    # The pointer rests on the left edge, where nothing is, so nothing is lit or explained.
-    page.mouse.move(0, page.viewport_size["height"] - 1)
-    page.evaluate("document.fonts.ready")
-    page.wait_for_timeout(SETTLE_MS)
-
-    crop = finder.rect(shot.crop)
-    if shot.columns:
-        columns = finder.rect(shot.columns)
-        crop = Rect(columns.x, crop.y, columns.width, crop.height)
-    unit = crop.width / MANUAL_WIDTH
-    drawn = "".join(draw(annotation, shot, finder, unit, crop) for annotation in shot.annotations)
-    page.evaluate(
-        "svg => document.body.insertAdjacentHTML('beforeend', svg)",
-        '<svg style="position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;'
-        f'pointer-events:none;font-family:var(--font-sans)">{drawn}</svg>',
-    )
-    return page.screenshot(
-        clip={"x": crop.x, "y": crop.y, "width": crop.width, "height": crop.height}
-    )
-
-
-def save(png: bytes, target: Path) -> None:
-    from PIL import Image
-
-    with Image.open(io.BytesIO(png)) as image:
-        picture = image.convert("RGB")
-    if picture.width > FILE_WIDTH:
-        height = round(picture.height * FILE_WIDTH / picture.width)
-        picture = picture.resize((FILE_WIDTH, height), Image.Resampling.LANCZOS)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    picture.save(target, "WEBP", quality=QUALITY, method=6)
-
-
-def take(
-    browser: Browser, shot: Shot, locale: str, library: Library, base: str, refused: list[str]
-) -> bytes:
-    """One shot in one language, in a browser of its own."""
-    from backend.api.auth import COOKIE_NAME
-
-    width, height = shot.viewport
-    context = browser.new_context(
-        viewport={"width": width, "height": height},
-        device_scale_factor=2,
-        color_scheme="dark",
-        locale=LOCALES[locale],
-        timezone_id="Europe/Berlin",
-        # Its requests would not pass through the route below.
-        service_workers="block",
-    )
-
-    def stay_here(route) -> None:
-        if is_local(urlsplit(route.request.url).hostname):
-            route.continue_()
-        else:
-            refused.append(f"browser {route.request.url}")
-            route.abort()
-
-    try:
-        context.route("**/*", stay_here)
-        context.add_cookies([{"name": COOKIE_NAME, "value": library.token, "url": base}])
-        remember(context, {THEME_KEY: "dark", LOCALE_KEY: locale, **shot.storage})
-        page = context.new_page()
-        return shoot(page, shot, library, base, Finder(page, locale, read_catalog(locale)))
-    finally:
-        context.close()
 
 
 def main() -> int:
@@ -592,13 +601,15 @@ def main() -> int:
         os.environ.update(env)
         log = folder / "refused.log"
         refuse_outbound(log)
+        install_dummies(folder, log)
         copy_demo(folder / "library.db")
-        library = seed(folder / "library.db")
+        library = build(folder / "library.db")
 
         refused: list[str] = []
         port = free_port()
         base = f"http://127.0.0.1:{port}"
-        server = serve(port, [str(ROOT / "scripts" / "offline_server.py"), str(log)], env)
+        program = [str(ROOT / "scripts/offline_server.py"), str(log), library.now.isoformat()]
+        server = serve(port, program, env)
         try:
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch()
@@ -617,7 +628,7 @@ def main() -> int:
             stop(server)
         if log.exists():
             refused.extend(log.read_text(encoding="utf-8").splitlines())
-    failed.extend(f"tried to reach the network: {line}" for line in refused)
+    failed.extend(f"not allowed while taking pictures: {line}" for line in refused)
     for line in failed:
         print(f"manual-shots: {line}", file=sys.stderr)
     return 1 if failed else 0

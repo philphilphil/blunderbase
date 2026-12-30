@@ -166,6 +166,7 @@ export function TopBar({ onOpenNav }: { onOpenNav: () => void }) {
 
   return (
     <header
+      data-shot="title-bar"
       {...dragRegion(overlay)}
       className={cn(
         'flex h-[calc(2.625rem+env(safe-area-inset-top,0rem))] flex-none items-center gap-2.5 border-b border-edge-strong bg-panel pt-[env(safe-area-inset-top,0rem)] pr-[max(0.75rem,env(safe-area-inset-right,0rem))] pl-[max(0.75rem,env(safe-area-inset-left,0rem))] select-none max-md:gap-2 md:pl-6',

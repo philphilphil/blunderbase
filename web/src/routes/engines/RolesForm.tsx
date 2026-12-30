@@ -255,7 +255,7 @@ export function RolesForm({
   const byRole = new Map(roles.roles.map((status) => [status.role, status]))
 
   return (
-    <section className="flex flex-col gap-1.5">
+    <section data-shot="engine-roles" className="flex flex-col gap-1.5">
       {/* A section heading in sentence case: spaced caps are for column heads only. */}
       <h2 className="text-data font-semibold text-ink">
         <Trans>What runs what</Trans>

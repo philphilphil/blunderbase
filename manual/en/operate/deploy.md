@@ -1,44 +1,25 @@
 # Deploy behind a reverse proxy
 
-Blunderbase is one process on one port. The page, the JSON API, the `/events` WebSocket and
-the `/mcp` transport are all the same origin. A proxy in front of it exists for one
-reason: TLS. The session cookie carries `Secure` on any host that is not loopback, so an
-installation reached over plain HTTP will not keep you signed in. (A private network with
-no TLS at all is the one case for
-[`BLUNDERBASE_COOKIE_SECURE=false`](install.md#signing-in-and-sessions) instead.)
+Blunderbase serves everything on one port, `8765`, without encryption. If you want to reach it from
+elsewhere, put a proxy with HTTPS in front of it, and publish the port only on `127.0.0.1`. Without
+HTTPS the browser does not keep you signed in; for a private network there is
+[an exception](install.md#signing-in-and-sessions).
 
-```
-browser    ─┐
-            ├─▶ proxy :443 ──▶ blunderbase :8765 ──▶ /  /api  /events  /mcp  /s/
-MCP client ─┘
-```
-
-Publish the container's port on loopback only, and let the proxy reach it there.
-
-`/s/` holds the links of [note sharing](../guide/notes.md#share-a-note). With link previews
-on they answer without the password, so a proxy that puts its own sign-in in front of
-everything has to let `/s/` through, or chat apps get no card.
+If your proxy asks for a password of its own, let `/s/` through without one, or
+[shared notes](../guide/notes.md#share-a-note) get no link preview.
 
 ## Three rules
 
-Everything below is these three rules written out twice, once per proxy.
+The two examples below follow them already; any other proxy has to as well.
 
-1. **Pass `Authorization` through untouched.** It is the whole of `/mcp`'s authentication.
-   A proxy that consumes the header for its own auth, or clears it, turns every MCP
-   request into a 401.
-2. **Do not buffer `/mcp` or `/events`.** `/mcp` answers streamable HTTP — a
-   `text/event-stream` that stays open — and `/events` is a WebSocket. A proxy that
-   collects the whole response before forwarding it never forwards one.
-3. **Do not redirect `/mcp`.** It is a single path, not a directory: no rewrite, no
-   trailing slash, no `301` or `307` to `/mcp/`. An MCP client posting JSON-RPC has no
-   reason to follow a redirect, and most will not.
+1. **Pass `Authorization` through untouched.** AI assistants sign in at `/mcp` with it.
+2. **Do not buffer `/mcp`, and let WebSockets through** on `/events` and `/runner/ws`.
+3. **Do not redirect `/mcp`**, not even to `/mcp/`.
 
 ## Caddy
 
 ```caddyfile
 blunderbase.example.com {
-	# The MCP transport and the UI's event socket both stream. `flush_interval -1`
-	# forwards every byte as it arrives instead of waiting for a response that never ends.
 	@stream path /mcp /events
 	reverse_proxy @stream 127.0.0.1:8765 {
 		flush_interval -1
@@ -48,20 +29,10 @@ blunderbase.example.com {
 }
 ```
 
-That is the whole file. Caddy terminates TLS itself, forwards `Authorization` and sets
-`X-Forwarded-*` without being asked — from the connection it actually received, ignoring
-any `X-Forwarded-For` the client wrote itself — and `reverse_proxy` never invents a
-trailing-slash redirect: `path /mcp` matches exactly `/mcp` and nothing else.
-
-If the proxy is a container beside this one, `127.0.0.1:8765` becomes the service name:
-`reverse_proxy blunderbase:8765`. If you add `encode`, exclude the two streaming paths from
-it — a compressor is a buffer.
+Caddy gets the certificate itself. If it runs as a container next to Blunderbase, write
+`blunderbase:8765` instead of `127.0.0.1:8765`. If you add `encode`, leave out `/mcp` and `/events`.
 
 ## nginx
-
-nginx discards *every* inherited `proxy_set_header` the moment a location declares one of
-its own, so the common set lives in a snippet each location includes rather than at server
-level.
 
 `/etc/nginx/snippets/blunderbase-proxy.conf`:
 
@@ -69,12 +40,10 @@ level.
 proxy_http_version 1.1;
 proxy_set_header Host              $host;
 proxy_set_header X-Real-IP         $remote_addr;
-# Replace, never append: an appended header still carries whatever the client wrote in
-# front of the real address, and the login limit is counted per address.
+# Replace, never append: the login limit is counted per address, and an appended
+# header still carries whatever the client wrote into it.
 proxy_set_header X-Forwarded-For   $remote_addr;
 proxy_set_header X-Forwarded-Proto $scheme;
-# Forwarded by default; spelled out so a server-level override cannot silently drop the
-# one header /mcp authenticates with.
 proxy_set_header Authorization     $http_authorization;
 ```
 
@@ -99,15 +68,12 @@ server {
 	ssl_certificate     /etc/letsencrypt/live/blunderbase.example.com/fullchain.pem;
 	ssl_certificate_key /etc/letsencrypt/live/blunderbase.example.com/privkey.pem;
 
-	# A PGN export of a decade of games is one request body.
+	# Room for a large PGN file.
 	client_max_body_size 64m;
 
-	# `location =` and a proxy_pass with no URI part: the path reaches the app exactly
-	# as sent, and nothing here can answer a JSON-RPC POST with a redirect to /mcp/.
 	location = /mcp {
 		include snippets/blunderbase-proxy.conf;
 		proxy_pass http://blunderbase;
-		# Streamable HTTP in both directions, held open for as long as the client is working.
 		proxy_buffering off;
 		proxy_request_buffering off;
 		proxy_cache off;
@@ -116,7 +82,8 @@ server {
 		proxy_send_timeout 1h;
 	}
 
-	location /events {
+	# The WebSockets: the app itself, and runners.
+	location ~ ^/(events|runner/ws)$ {
 		include snippets/blunderbase-proxy.conf;
 		proxy_pass http://blunderbase;
 		proxy_set_header Upgrade    $http_upgrade;
@@ -132,22 +99,13 @@ server {
 }
 ```
 
-If nginx itself sits behind a CDN or another proxy, `$remote_addr` is that proxy, not the
-visitor: turn on nginx's `real_ip` module (`set_real_ip_from` for that proxy's addresses,
-`real_ip_header`) so `$remote_addr` becomes the visitor before it is forwarded.
+If nginx is itself behind a CDN or another proxy, set up its `real_ip` module, so that `$remote_addr` is
+the visitor and not that proxy.
 
 ## Check it
 
-The MCP endpoint through the proxy is `https://<your host>/mcp`, and the header is
-`Authorization: Bearer <a key from Settings › AI / MCP>`. Two curls say whether the
-proxy got out of the way.
-
-```console
-$ curl -i -sS https://blunderbase.example.com/mcp | head -3
-HTTP/2 401
-www-authenticate: Bearer realm="blunderbase"
-content-type: application/json
-```
+Sign in and reload the page. If you stay signed in, HTTPS works. For `/mcp`, switch on the assistant under
+**Settings › General › Features**, create a key under **Settings › AI / MCP** and run:
 
 ```console
 $ curl -sS -N https://blunderbase.example.com/mcp \
@@ -161,50 +119,34 @@ event: message
 data: {"jsonrpc":"2.0","id":1,"result":{"serverInfo":{"name":"blunderbase",…
 ```
 
-What the failures mean:
-
-| What you see | What it is |
+| Instead you see | Cause |
 |---|---|
-| `301` or `307` to `/mcp/` | rule 3: a rewrite or a trailing-slash redirect in the proxy |
-| `200` with HTML | the request reached the web app's fallback, not `/mcp` — the location is not matching |
-| `401` with a key you know is right | rule 1: the header is not arriving — or the key was revoked on AI / MCP |
-| `403` with `assistant_disabled` | the proxy is fine: the AI assistant is switched off under **Settings › General › Features** |
-| the second curl hangs with no output | rule 2: the response is being buffered |
-| `502` after exactly 60s | a read timeout shorter than the longest MCP tool call |
+| `301` or `307` | The proxy redirects `/mcp` (rule 3) |
+| HTML | The proxy does not pass `/mcp` on under that path |
+| `401` | The key is wrong or revoked, or the proxy drops the header (rule 1) |
+| `403` with `assistant_disabled` | The assistant is switched off |
+| Nothing, it hangs | The proxy buffers the answer (rule 2) |
+| `502` or `504` after a minute | The proxy's read timeout is too short |
 
-Then add it to a client:
-
-```bash
-claude mcp add --transport http blunderbase https://blunderbase.example.com/mcp \
-  --header "Authorization: Bearer <a key from Settings › AI / MCP>"
-```
+[Your AI assistant](../guide/coach.md) shows how to connect one.
 
 ## Settings worth knowing
 
-The full list is [Configuration](configuration.md); three of them matter here.
+All settings are under [Configuration](configuration.md). Behind a proxy, three matter.
 
-`BLUNDERBASE_PUBLIC_URL` is how this installation is reached from outside. It is written
-into the `runner.yaml` the create-runner flow hands over; without it the server can only
-guess from the request it is answering. It is also the address used in
-[link previews](../guide/notes.md#share-a-note). Set it to the proxy's URL. The runner link carries
-a bearer token on every frame, so it should be `https://`, and the runner derives `wss://`
-from it. See [Remote runners](runners.md). A server bound to loopback — a source checkout
-on the default `BLUNDERBASE_HOST` with the proxy on the same machine — also takes its
-proxied name from here: `/mcp` refuses any `Host` but `localhost` and this URL's host
-with `421 Invalid Host header`.
+**`BLUNDERBASE_PUBLIC_URL`** is the address from outside, such as `https://blunderbase.example.com`. It
+goes into the `runner.yaml` for [runners](runners.md) and into
+[link previews](../guide/notes.md#share-a-note). Without Docker, `/mcp` also needs it, or it answers
+`421 Invalid Host header`.
 
-`FORWARDED_ALLOW_IPS` is uvicorn's own variable, not a Blunderbase one. It names the
-addresses whose `X-Forwarded-For` and `X-Forwarded-Proto` are believed, which should be
-exactly your proxy. That is how the app learns a request arrived over TLS, and whose
-address a failed sign-in counts against. Left out, every visitor counts as the proxy: one
-login limit shared by everyone, so a stranger guessing passwords locks you out as well.
-The default, `127.0.0.1`, is right only when the app runs directly on the proxy's
-machine. Inside a container the proxy never arrives from `127.0.0.1`:
+**`FORWARDED_ALLOW_IPS`** is the address of your proxy as Blunderbase sees it. Without it every visitor
+looks like the proxy, and a stranger guessing passwords locks you out too. The default `127.0.0.1` only
+fits when Blunderbase runs without Docker on the proxy's machine. **Never use `*`:** then anyone can
+fake their address and guess without limit. Name one address, not the whole range of a Docker network:
+visitors who come in through a published port can appear to come from inside it.
 
-- **Proxy on the host, container port published on loopback.** The connection comes from
-  the gateway of the container's Docker network. Give the network a fixed range, so the
-  gateway does not move when `docker compose down` recreates it, and trust exactly that
-  address. Any private range nothing else on the machine uses will do:
+- **Proxy on the host, Blunderbase in Docker:** trust the gateway of the Docker network, and give the
+  network a fixed range so it stays the same. This is safe only with the port on `127.0.0.1`.
 
     ```yaml
     services:
@@ -222,13 +164,11 @@ machine. Inside a container the proxy never arrives from `127.0.0.1`:
     ```
 
     With `docker run`, create the network first
-    (`docker network create --subnet 10.87.65.0/24 --gateway 10.87.65.1 blunderbase`) and
-    add `--network blunderbase -e FORWARDED_ALLOW_IPS=10.87.65.1`.
+    (`docker network create --subnet 10.87.65.0/24 --gateway 10.87.65.1 blunderbase`) and add
+    `--network blunderbase -e FORWARDED_ALLOW_IPS=10.87.65.1`.
 
-- **Proxy in another container.** Trust the proxy's own address on the network the two
-  share, pinned with `ipv4_address` on a network with a fixed range, so a recreated proxy
-  does not come back at another address and leave its old one to some other container.
-  The proxy reaches Blunderbase over that network, so the port need not be published:
+- **Proxy in another container:** give the proxy a fixed address, trust only that one, and remove
+  `ports:` from Blunderbase. The `networks:` block at the end is the same as above.
 
     ```yaml
     services:
@@ -240,102 +180,40 @@ machine. Inside a container the proxy never arrives from `127.0.0.1`:
         # no ports: — only the proxy talks to it
         environment:
           FORWARDED_ALLOW_IPS: 10.87.65.10
-    networks:
-      default:
-        ipam:
-          config:
-            - subnet: 10.87.65.0/24
-              gateway: 10.87.65.1
     ```
 
-    Trusting the whole range (`10.87.65.0/24`) instead is safe only while nothing but the
-    proxy and Blunderbase joins the network **and Blunderbase publishes no port**. The
-    shipped `docker-compose.yml` publishes `8765:8765`, and a connection through a
-    published port can arrive from the network's gateway, `10.87.65.1`, which lies inside
-    that range: Docker's port forwarding for a connection from the machine itself, another
-    container going out through the host and back in, any process on the host. Each of
-    them would be believed about `X-Forwarded-For`, and a forged header buys every
-    password guess a fresh sign-in limit again.
+The server's log shows the address of every request. If it is the visitor's, the setting is right.
 
-Never set it to `*`. uvicorn then believes the *first* address in `X-Forwarded-For`, which
-is whatever the client wrote there, and every guess at the password can claim a new
-address and a fresh limit. The server log shows the address each request came from:
-before the proxy is trusted that is the proxy, after it the visitor.
-
-`BLUNDERBASE_CROSS_ORIGIN_ISOLATION` is on by default and is the one thing here a proxy can
-silently break. The page is served with `Cross-Origin-Opener-Policy: same-origin` and
-`Cross-Origin-Embedder-Policy: require-corp`, which is the browser's price for
-`SharedArrayBuffer` — and an engine running in a tab is single-threaded without one.
-**Pass both response headers through untouched**, the way rule 1 says to pass
-`Authorization`. Neither Caddy nor the nginx snippets above touch a response header, but a
-proxy configured to add its own policy, or to strip what it did not set, takes the threads
-away with no error anywhere. The cost of leaving it on is that every cross-origin
-subresource the page loads must opt in with `Cross-Origin-Resource-Policy`; the build loads
-none. Set it to `false` if your proxy rewrites those headers, or if you have added an asset
-from another origin: the page then works exactly as before, on one thread.
+**`BLUNDERBASE_CROSS_ORIGIN_ISOLATION`** is on by default and sends `Cross-Origin-Opener-Policy` and
+`Cross-Origin-Embedder-Policy`. Pass both headers through untouched, or
+[Stockfish in the browser](engines.md#the-engine-in-your-browser) becomes slow or does not start.
 
 ## A read-only public demo
 
-Blunderbase can serve a library to everyone, read-only, with no password. That is what
-`demo.blunderbase.org` is. Run it only on a database that
-[`blunderbase demo create`](cli.md#demo) built, never on a real library.
+You can show a made-up library to everyone, without a password, like `demo.blunderbase.org`. **Use only
+a database that `blunderbase demo create` built, never your real one:** in demo mode anyone can read
+everything. Changes, downloads of the whole library and `/mcp` are blocked.
 
-In demo mode the door is open and every write is closed: the guard lets every request
-through, and a second check refuses everything but `GET`, `HEAD` and `OPTIONS` with
-`403 read_only`. The exceptions are three reads spelled as POSTs that touch no row — the
-analysis board, Maia's answer for a position, and a one-off engine evaluation — so the game
-view stays alive. `/mcp` is not mounted at all. The page shows a **Demo ↗** tint at the top
-of the rail, beside the name (its tooltip says it is read-only, and it links to
-blunderbase.org), and one toast the first time a write is refused.
+1. Build it where your real library is. Names and other identifying details are invented; credentials and
+   notes are not copied. The result is `demo.db` in the data folder.
 
-Two reads are closed too: the database backup and the PGN export of the whole library. Each
-one is seconds of CPU and the complete library as a file, to anyone, so a demo answers them
-with the same `403 read_only`. The library is synthetic anyway; whoever wants a copy runs
-`blunderbase demo create` on their own machine.
+    ```bash
+    blunderbase demo create --games 3000
+    ```
 
-Three steps.
+2. Get
+   [`docker-compose.demo.yml`](https://github.com/philphilphil/blunderbase/blob/main/docker/docker-compose.demo.yml).
+   It expects Traefik on a network called `gateway`; change the hostname and, for another proxy, the
+   labels and network. Then start it and copy the database in:
 
-**1. Build the library on a machine that has your real one.** Every game arrives with its
-analysis already copied in and the result carries no engine row, so the demo host never
-starts a binary.
+    ```bash
+    docker compose -f docker-compose.demo.yml up -d
+    docker cp demo.db blunderbase-demo:/data/demo.db
+    docker restart blunderbase-demo
+    ```
 
-```bash
-blunderbase demo create --games 3000
-```
+3. The proxy rules above apply here too, above all the two `Cross-Origin` headers: visitors analyse with
+   Stockfish in their own browser.
 
-It reconstructs PGN text without comments and fabricates every identifying detail;
-credentials and personal notes are never copied.
-
-**2. Run the stack and put the file in its volume.**
-The sample
-[`docker-compose.demo.yml`](https://github.com/philphilphil/blunderbase/blob/main/docker/docker-compose.demo.yml)
-in the repository is the whole configuration: `BLUNDERBASE_RUNTIME_MODE=demo`, the database at
-`/data/demo.db`, the workers off because nothing is ever queued in a read-only library, a
-lower `BLUNDERBASE_STREAM_MAX_SESSIONS`, and Traefik labels instead of a published port.
-
-```bash
-docker compose -f docker-compose.demo.yml up -d
-docker cp demo.db blunderbase-demo:/data/demo.db
-docker restart blunderbase-demo
-```
-
-The same two commands refresh it after a newer `demo create`.
-
-**3. Give it a hostname and keep the isolation headers.** With another proxy, publish the
-port on loopback and add one more site to the Caddyfile or nginx config above. The three
-rules apply unchanged, and cross-origin isolation matters more here than anywhere else:
-browser Stockfish is the only engine a visitor can have, so a proxy that strips
-`Cross-Origin-Opener-Policy` or `Cross-Origin-Embedder-Policy` leaves the demo's analysis
-board with nothing to run. There is no `/mcp` on a demo, so a proxy that forwards `/`,
-`/api` and `/events` forwards everything there is.
-
-What a visitor can make the machine do is bounded the way it is for the owner: at most
-`BLUNDERBASE_STREAM_MAX_SESSIONS` analysis boards at once, each dropped
-`BLUNDERBASE_STREAM_IDLE_SECONDS` after its tab goes away, and one-off evaluations capped by
-the node budget the request names. Every write is refused at the door, so there is nothing
-to clean up between visitors.
-
-The runner transport *is* mounted on a demo. A runner dials in with a token only you
-minted, and minting one is a write the demo refuses, so
-`blunderbase demo create --runners` is how you put one of your own machines behind the
-demo's analysis board without handing a visitor anything.
+To refresh the demo, build a new database with `--force` and repeat the last two commands.
+[All options](cli.md#demo) of `demo create` include one for your own runners.

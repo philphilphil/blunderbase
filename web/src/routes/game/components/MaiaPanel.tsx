@@ -363,7 +363,7 @@ export function MaiaPanel({
         headings across the workspace sit on one line — which is what makes the panes read
         as one instrument rather than as four boxes that happen to be adjacent.
       */}
-      <section className="flex min-w-0 flex-col overflow-hidden">
+      <section data-shot="maia-pane" className="flex min-w-0 flex-col overflow-hidden">
         {/* A container, because this column is usually at its floor: there the "live" word
             leaves and the pulsing dot inside the level picker says it instead, so the picker
             is never the thing pushed off. */}

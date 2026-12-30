@@ -66,8 +66,9 @@ theme:
         icon: material/weather-sunny
         name: Switch to the dark theme
   features:
-    # Guide and Operate are rendered as labelled groups rather than collapsible trees, so
-    # the whole manual is visible in the sidebar at once.
+    # Guide and Operate are tabs at the top, and the sidebar holds the one you are in, its
+    # chapters under labelled groups that are always open.
+    - navigation.tabs
     - navigation.sections
     - navigation.top
     - content.code.copy
@@ -112,6 +113,13 @@ plugins:
             Overview: Überblick
             Guide: Anleitung
             Getting started: Erste Schritte
+            Your games: Deine Partien
+            Openings: Eröffnungen
+            Positions and ideas: Stellungen und Ideen
+            Data and settings: Daten und Einstellungen
+            Set up: Einrichten
+            Engines and machines: Engines und Maschinen
+            Reference: Referenz
             Dashboard: Übersicht
             Games: Partien
             Analysing a game: Eine Partie analysieren
@@ -135,37 +143,43 @@ plugins:
             Command line: Kommandozeile
             Backup and restore: Sichern und wiederherstellen
 
-# One chapter per entry in the app's rail, in the rail's order, so a reader looking at a
-# screen has one place to look it up. Getting started is the exception in front of them,
-# and the assistant comes last, since it is reached from the Help menu rather than the
-# rail. Settings is the rail's last entry; its Engines page has a short section there and is
-# written up in full under Operate, in Engines (what is installed) and Machines (what it
-# runs on, how much at once, remote runners). Analysing a game is the screen a
-# row of Games opens, not a rail entry, so it follows Games and comes before Collections,
-# the entry after Games.
+# One chapter per entry in the app's rail, so a reader looking at a screen has one place to
+# look it up, under a few headings that say what the screens are for. Inside a heading the
+# chapters keep the rail's order. Analysing a game is the screen a row of Games opens, not a
+# rail entry, so it follows Games; the assistant comes last, since it is reached from the Help
+# menu. Settings › Engines has a short section in Settings and is written up in full under
+# Operate, in Engines (what is installed) and Machines (what it runs on, how much at once,
+# remote runners). The headings exist only here: a page's address does not change with them.
 nav:
   - Overview: index.md
   - Guide:
       - Getting started: guide/getting-started.md
-      - Dashboard: guide/dashboard.md
-      - Games: guide/games.md
-      - Analysing a game: guide/game.md
-      - Collections: guide/collections.md
-      - Explorer: guide/explorer.md
-      - Repertoire: guide/repertoire.md
-      - Statistics: guide/stats.md
-      - Notes: guide/notes.md
-      - Board: guide/board.md
-      - Correspondence: guide/correspondence.md
-      - Library: guide/library.md
-      - Analysis: guide/analysis.md
-      - Settings: guide/settings.md
-      - AI assistant: guide/coach.md
+      - Your games:
+          - Dashboard: guide/dashboard.md
+          - Games: guide/games.md
+          - Analysing a game: guide/game.md
+          - Collections: guide/collections.md
+          - Statistics: guide/stats.md
+      - Openings:
+          - Explorer: guide/explorer.md
+          - Repertoire: guide/repertoire.md
+      - Positions and ideas:
+          - Notes: guide/notes.md
+          - Board: guide/board.md
+          - Correspondence: guide/correspondence.md
+      - Data and settings:
+          - Library: guide/library.md
+          - Analysis: guide/analysis.md
+          - Settings: guide/settings.md
+          - AI assistant: guide/coach.md
   - Operate:
-      - Installing: operate/install.md
-      - Behind a proxy: operate/deploy.md
-      - Engines: operate/engines.md
-      - Machines: operate/runners.md
-      - Configuration: operate/configuration.md
-      - Command line: operate/cli.md
-      - Backup and restore: operate/backup.md
+      - Set up:
+          - Installing: operate/install.md
+          - Behind a proxy: operate/deploy.md
+          - Backup and restore: operate/backup.md
+      - Engines and machines:
+          - Engines: operate/engines.md
+          - Machines: operate/runners.md
+      - Reference:
+          - Configuration: operate/configuration.md
+          - Command line: operate/cli.md

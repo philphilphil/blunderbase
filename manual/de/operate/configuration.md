@@ -20,7 +20,7 @@ nicht ab dem nächsten Neustart. Siehe [Analyse](../guide/analysis.md) und
 | Variable | Standard | Wirkung |
 |---|---|---|
 | `BLUNDERBASE_ROOT` | Das Installationsverzeichnis | Wogegen jeder relative Pfad hier unten aufgelöst wird |
-| `BLUNDERBASE_DATA_DIR` | `<root>/data` | Alles Geschriebene außer der Datenbank: hochgeladene PGN-Dateien, heruntergeladene Engines und Gewichte. Im Docker-Image `/data` |
+| `BLUNDERBASE_DATA_DIR` | `<root>/data` | Der Ordner für die Datenbank und für temporäre Dateien, während ein Download vorbereitet wird. Im Docker-Image `/data` |
 | `BLUNDERBASE_DB_PATH` | `<data dir>/blunderbase.db` | Die SQLite-Datei. Im Docker-Image `/data/blunderbase.db` |
 | `BLUNDERBASE_WEB_DIST` | `<root>/web/dist` | Die gebaute Web-App, ausgeliefert von demselben Prozess. Ein Verzeichnis, das nicht da ist, wird einfach nicht ausgeliefert |
 | `BLUNDERBASE_MANUAL_DIR` | `<root>/manual-site` | Dieses Handbuch, unter `/manual` ohne Anmeldung ausgeliefert, damit es zur laufenden Version passt und ohne Weg ins Internet funktioniert. Ein Verzeichnis, das nicht da ist, wird einfach nicht ausgeliefert |
@@ -64,7 +64,7 @@ Das laufende Brett, das sich ständig aktualisiert. Siehe [Analyse](../guide/ana
 ## Runner { #runners }
 
 Diese liest der **Server**, über die Runner, die mit ihm verbunden sind. Der Runner-Prozess
-liest seinen eigenen Satz, weiter unten aufgelistet. Siehe [Remote Runner](runners.md).
+liest seinen eigenen Satz, weiter unten aufgelistet. Siehe [Externe Runner](runners.md).
 
 | Variable | Standard | Wirkung |
 |---|---|---|

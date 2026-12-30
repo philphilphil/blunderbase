@@ -16,30 +16,63 @@
 `Space` plays the engine's best move, `↵` takes you back into the game.
 [All shortcuts](settings.md#every-keyboard-shortcut)
 
-## What the badges mean
+## Read the game
+
+![The right half of the game screen: Maia and the engine at the top, the moves beside the notes, and the graph at the bottom](../assets/shots/game-panels.webp){ width=676 }
+
+1. [What a human would play](#what-a-human-would-play).
+2. [The engine's lines](#engine-lines-and-the-preview), stored or live.
+3. The moves. Click one to go there.
+4. Your [notes](#write-a-note) and the [book](#the-book).
+5. The [evaluation](#read-the-evaluation-graph) and the [time for each move](#see-how-long-each-move-took).
+
+### What the badges mean
+
+![The list of moves with a pinned line under move 11 and the engine's better line under the blunder on move 19](../assets/shots/game-moves.webp){ width=435 }
+
+1. **Time** or **Eval** beside each move. **Copy PGN** (`C`), the icon next to it, copies the game with
+   your notes, symbols and pinned lines; **⋯ › Copy PGN without notes** leaves them out.
+2. A line you [pinned](#try-a-move-of-your-own).
+3. What the engine would have played, under the mistake you are looking at.
 
 `??` is a blunder, `?` a mistake, `?!` an inaccuracy. [Analysis](analysis.md#what-did-a-move-cost)
 says when a move gets one. A [symbol](#symbols) you set yourself replaces it.
 
-**Copy PGN** (`C`) above the moves copies the game with your notes, symbols and pinned lines. To leave
-them out, use **⋯ › Copy PGN without notes**.
+### Read the evaluation graph
 
-## Read the evaluation graph
+![The evaluation graph, with an arrow to the tick at only mine](../assets/shots/game-graph.webp){ width=676 }
 
 Click the curve to jump to that move. **only mine** hides your opponent's mistakes.
 
-## See how long each move took
+### See how long each move took
+
+![A column for each move, White's upwards and Black's downwards](../assets/shots/game-move-time.webp){ width=676 }
 
 **Move time** (`T`) shows how long each of you thought, if the game was played with a clock. The faint
 line is the increment: a column below it gained time.
 
-## Engine lines and the preview
+### The book
 
-Point at a line to see it on the board. The picker with the eye sets how it is shown. These lines come
-from the stored analysis; how many it keeps is set in
-[Settings › Analysis](settings.md#how-much-work-does-a-pass-do).
+![The Book tab with the moves played from here, and an arrow to the choice of games](../assets/shots/game-book.webp){ width=502 }
 
-## Ask for a deeper look
+**Book** (`B`) shows how games went on from here. At the arrow you choose whose: yours, the masters' or
+those on Lichess. The last two need a [Lichess connection](explorer.md#connect-lichess).
+
+## Ask the engine
+
+### Engine lines and the preview
+
+![The engine's lines, with Maia's moves beside them](../assets/shots/game-engine.webp){ width=676 }
+
+1. **Run** has the lines from the stored analysis; how many it keeps is set in
+   [Settings › Analysis](settings.md#how-much-work-does-a-pass-do). **Live** starts
+   [an engine right now](#run-the-live-engine).
+2. Point at a line to see it on the board. Here you choose how it is shown.
+3. [A deeper look](#ask-for-a-deeper-look).
+
+### Ask for a deeper look
+
+![The Analyse dialog, with the engine, the number of lines, the depth and the moves to cover](../assets/shots/game-analyse.webp){ width=652 }
 
 **Analyse…** (`A`) sends an engine over the game again, as deep as you like: one move, the rest
 of the game or all of it. The new result replaces the old one for those moves, and your run goes ahead
@@ -48,29 +81,7 @@ of waiting imports.
 You can pick any search engine set up under [Settings › Engines](../operate/engines.md#adding-an-engine).
 The one with the [Analysis role](../operate/engines.md#the-two-roles) is suggested.
 
-## Try a move of your own
-
-Just play it on the board, or press `M` and type it; `Esc` returns to the game. **Pin this line** saves
-your line with the game. Right-click a move in it to shorten or remove it.
-
-## Retry your mistakes
-
-**Retry mistakes** (`R`) takes you back to each of your mistakes to find something better. Any
-good move counts, not only the engine's favourite: it may give away less than an inaccuracy does.
-
-- **Blunders** at the top skips the smaller mistakes.
-- **Hint** circles the piece to move, **Show the answer** gives the move away.
-- **Notes** lets you write down why you went wrong as you go.
-
-The result is not stored.
-
-## Practise from a position
-
-**Practise…** (`P`) lets you play the position out against an engine, or against
-[Maia](../operate/engines.md#maia), which makes the mistakes people make. You choose the strength. The
-evaluation is hidden while you play; `H` shows it. Pin the line if you want to keep it.
-
-## Run the live engine
+### Run the live engine
 
 **Live** (`E`) starts an engine on the position in front of you and keeps searching until you press `E`
 again. Nothing is stored.
@@ -80,22 +91,55 @@ by clicking its name. You set engines up under
 [Settings › Engines](../operate/engines.md#adding-an-engine). If you have none, Stockfish can run
 [in your browser](../operate/engines.md#the-engine-in-your-browser).
 
-## What a human would play
+### What a human would play
 
 Maia shows which moves players of a certain rating would choose here, and how often. Switch the rating
 in the panel's title; which ones are on offer is set in
 [Settings › Analysis](settings.md#what-is-maia-asked). Maia has to be
 [installed](../operate/engines.md#maia) first.
 
-## Read a game without the engine
+### Read a game without the engine
 
 **Hide engine** (`⇧E`) hides every evaluation, so you can judge for yourself first. New games can
 [arrive that way](settings.md#hide-the-engine-on-new-games).
 
+## Try and practise
+
+### Try a move of your own
+
+Just play it on the board, or press `M` and type it; `Esc` returns to the game. **Pin this line** saves
+your line with the game. Right-click a move in it to shorten or remove it.
+
+### Retry your mistakes
+
+![A round of Retry mistakes, asking for a better move than 19.Nd5](../assets/shots/game-retry.webp){ width=676 }
+
+1. **Blunders** skips the smaller mistakes.
+2. **Notes** lets you write down why you went wrong as you go.
+3. **Hint** circles the piece to move, **Show the answer** gives the move away.
+
+**Retry mistakes** (`R`) takes you back to each of your mistakes to find something better. Any
+good move counts, not only the engine's favourite: it may give away less than an inaccuracy does. The
+result is not stored.
+
+### Practise from a position
+
+![The Practise dialog, with your side, the opponent and its level](../assets/shots/game-practise.webp){ width=652 }
+
+**Practise…** (`P`) lets you play the position out against an engine, or against
+[Maia](../operate/engines.md#maia), which makes the mistakes people make. You choose the strength. The
+evaluation is hidden while you play; `H` shows it. Pin the line if you want to keep it.
+
 ## Write a note
 
-**Annotate** (`N`) opens a text box for the move on the board. You see the note again in every
-game that reaches this position, and all of them under [Notes](notes.md). To send one to somebody, see
+![The note box under the moves, and the Notes tab beside them](../assets/shots/game-note.webp)
+
+1. [Symbols](#symbols) for the move.
+2. The text. You see it again in every game that reaches this position, and under [Notes](notes.md).
+3. Tags, to find it by later.
+4. All notes in this game.
+
+**Annotate** (`N`) opens the box for the move on the board. To send a note to somebody, see
 [Share a note](notes.md#share-a-note).
 
 ### Symbols
@@ -112,17 +156,14 @@ Drag with the right mouse button for an arrow, right-click for a circle. On a ph
 
 Use the first row of the **Notes** tab, or `⇧N`.
 
-## The book
+## Where the game belongs
 
-**Book** (`B`) shows how games went on from here: yours, the masters' or those on Lichess. The last
-two need a [Lichess connection](explorer.md#connect-lichess).
-
-## Collections
+### Collections
 
 **⋯ › Collections…** puts the game in a [collection](collections.md) or takes it out. A
 game you take out stays out, even if the collection's rule would add it.
 
-## The correspondence tree
+### The correspondence tree
 
 For a finished [correspondence game](correspondence.md), **⋯ › Correspondence tree** shows the
 analysis you did while playing it.

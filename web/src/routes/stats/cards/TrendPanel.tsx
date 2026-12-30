@@ -235,7 +235,7 @@ export function TrendPanel({
   }
 
   return (
-    <section className="flex-none overflow-hidden rounded-xl border border-line bg-panel">
+    <section data-shot="trend-panel" className="flex-none overflow-hidden rounded-xl border border-line bg-panel">
       {/* The rules between the numbers are the grid's own ground showing through its gaps, so
           they are right in one row of five and in two columns on a phone alike. */}
       <div

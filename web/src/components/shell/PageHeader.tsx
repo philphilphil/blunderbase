@@ -26,6 +26,7 @@ export const PageBody = forwardRef<HTMLDivElement, { children: ReactNode; classN
     return (
       <div
         ref={ref}
+        data-shot="page-body"
         className={cn(
           'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pt-[1.375rem] pb-[max(1.75rem,env(safe-area-inset-bottom,0rem))] max-md:px-4',
           className,
