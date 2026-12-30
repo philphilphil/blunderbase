@@ -3145,6 +3145,7 @@ msgid "Ad-hoc position"
 msgstr "Ad-hoc position"
 
 #: src/routes/collections/CollectionsPage.tsx
+#: src/routes/notes/NotesPage.tsx
 msgid "Grid"
 msgstr "Grid"
 
@@ -8685,16 +8686,12 @@ msgid "These are the newest {LIMIT} notes. Narrow the filters to reach older one
 msgstr "These are the newest {LIMIT} notes. Narrow the filters to reach older ones."
 
 #: src/routes/notes/NotesPage.tsx
-msgid "Stream"
-msgstr "Stream"
+msgid "Full"
+msgstr "Full"
 
 #: src/routes/notes/NotesPage.tsx
-msgid "One column, every note in full"
-msgstr "One column, every note in full"
-
-#: src/routes/notes/NotesPage.tsx
-msgid "Sheet"
-msgstr "Sheet"
+msgid "Every note in full, the board beside the text"
+msgstr "Every note in full, the board beside the text"
 
 #: src/routes/notes/NotesPage.tsx
 msgid "A grid of positions, text clamped"

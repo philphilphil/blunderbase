@@ -1,14 +1,14 @@
 /**
  * One note as one line — the list view.
  *
- * The stream is for reading and the sheet for finding a note by its position; the list is
+ * The full view is for reading and the grid for finding a note by its position; the list is
  * for finding it by *where it came from*. So a row spends its width on provenance and gives
  * the words one clipped line: when it was written, what it is about and the move, then the
  * game it was written on — who the opponent was, how it went, when it was played — and the
  * tags. Scanning a column of opponents is how "what did I write after losing to him?" gets
  * answered, which neither of the other views can do at a glance.
  *
- * **A row opens in place** into the whole note, drawn by `NoteItem` in the stream's shape,
+ * **A row opens in place** into the whole note, drawn by `NoteItem` in the full view's shape,
  * because a view you can only read from is a view you leave (see `NotesPage`). The pencil
  * and the bin are on the closed row as well: with them only inside the note, the list looked
  * like the one view that could not rewrite or forget. The pencil opens the note already

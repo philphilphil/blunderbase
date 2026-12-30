@@ -219,18 +219,20 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
   the queue's concurrency joins it as a setting with the env var as an override. (Since
   issue #50 the two pages are rows under **Settings**, `/settings/engines` and
   `/settings/machines`, and the `Compute` entry is gone; its addresses redirect.)
-- **Notes screen: a flat list, in one of two views**
+- **Notes screen: a flat list, in one of three views**
   (`prototypes/notes-screen.html`, chosen 2026-09-02). The grouping by game is gone —
   a game is where a note was *written*, not what it is about, `/games` is already the
   index of games, and at 1.5 notes per noted game the headings forced a row break each
   and left the columns two-thirds empty, which is what made the screen look wrong. Time
-  orders it instead, cut into date rules that cost a line rather than a row. Two views
-  behind a segmented control at the head of the filter row: **Stream**, two notes to a row
-  with the board beside the words and every note whole, and **Sheet**, a denser grid with
-  the board on top and the text clamped. The stream's cap is on the column (46rem, about
-  ninety characters) and not on the page, so a wide monitor buys a second column rather
-  than a longer line. Both write, and the choice is a per-browser preference rather than
-  a URL parameter. The prototype's third and fourth options — a two-pane reading desk, and
+  orders it instead, cut into date rules that cost a line rather than a row. Three views
+  behind a segmented control at the head of the filter row: **Full**, two notes to a row
+  with the board beside the words and every note whole, **Grid**, denser tiles with the
+  board on top and the text clamped, and **List**, one line per note with the game it was
+  written on. (The first two were called Stream and Sheet until issue #81; the code and the
+  stored preference still say so. Grid is the word Collections uses for the same icon.) The
+  full view's cap is on the column (46rem, about ninety characters) and not on the page, so
+  a wide monitor buys a second column rather than a longer line. All three write, and the
+  choice is a per-browser preference rather than a URL parameter. The prototype's third and fourth options — a two-pane reading desk, and
   shelves grouped by tag — are not built; the desk is the answer to a note count this
   library does not have yet.
 - **Visual direction: the restrained desktop-tool pass**

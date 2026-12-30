@@ -3145,6 +3145,7 @@ msgid "Ad-hoc position"
 msgstr "Freie Stellung"
 
 #: src/routes/collections/CollectionsPage.tsx
+#: src/routes/notes/NotesPage.tsx
 msgid "Grid"
 msgstr "Raster"
 
@@ -8685,16 +8686,12 @@ msgid "These are the newest {LIMIT} notes. Narrow the filters to reach older one
 msgstr "Das sind die neuesten {LIMIT} Notizen. Enger filtern, um ältere zu erreichen."
 
 #: src/routes/notes/NotesPage.tsx
-msgid "Stream"
-msgstr "Liste"
+msgid "Full"
+msgstr "Ausführlich"
 
 #: src/routes/notes/NotesPage.tsx
-msgid "One column, every note in full"
-msgstr "Eine Spalte, jede Notiz vollständig"
-
-#: src/routes/notes/NotesPage.tsx
-msgid "Sheet"
-msgstr "Tafel"
+msgid "Every note in full, the board beside the text"
+msgstr "Jede Notiz vollständig, das Brett neben dem Text"
 
 #: src/routes/notes/NotesPage.tsx
 msgid "A grid of positions, text clamped"
@@ -8702,7 +8699,7 @@ msgstr "Ein Raster aus Stellungen, Text gekürzt"
 
 #: src/routes/notes/NotesPage.tsx
 msgid "List"
-msgstr "Tabelle"
+msgstr "Liste"
 
 #: src/routes/notes/NotesPage.tsx
 msgid "One line per note, with the game it was written on"
