@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fake_uci import STOCKFISH_OPTIONS, fake_engine_command
 from mcp import Client
 from mcp.server import MCPServer
 from mcp.types import CallToolResult, TextContent, Tool
@@ -28,6 +29,7 @@ from backend.mcp.server import build_server
 from backend.services import analysis as analysis_service
 from backend.services import collections as collections_service
 from backend.services import engines as engines_service
+from backend.services import games as games_service
 from backend.services import live as live_service
 from backend.services import notes as notes_service
 from backend.services import runners as runners_service
@@ -530,6 +532,78 @@ async def test_get_game_leaves_the_engine_lines_out_until_they_are_asked_for(
     assert lines and lines[0]["best_lines"][0]["pv"] == ["d2d4", "d7d5", "g1f3"]
 
 
+async def test_get_game_reads_every_number_from_the_side_of_the_player_who_moved(
+    coach: MCPServer, analysed: dict[str, Game], session: Session
+) -> None:
+    """Lines are stored from White's side and a move's own numbers from the mover's: on
+    Black's moves one of the two has to turn, and the stored one stays as the web reads it."""
+    game = analysed["qg000001"]
+    stored = [
+        {"multipv": 1, "cp": -70, "mate": None, "pv": ["g8f6"]},
+        {"multipv": 2, "cp": None, "mate": 3, "pv": ["f7f6"]},
+    ]
+    runs = select(AnalysisRun.id).where(AnalysisRun.game_id == game.id)
+    session.execute(
+        update(MoveEval)
+        .where(MoveEval.run_id.in_(runs), MoveEval.ply.in_([2, 3]))
+        .values(best_lines=stored)
+    )
+    session.commit()
+
+    payload = await call(coach, "get_game", game_id=game.id, include_lines=True)
+    by_ply = {move["ply"]: move for move in payload["moves"]}
+    assert (by_ply[2]["color"], by_ply[3]["color"]) == ("white", "black")
+    assert by_ply[2]["best_lines"] == [
+        {"multipv": 1, "cp": -70, "pv": ["g8f6"]},
+        {"multipv": 2, "mate": 3, "pv": ["f7f6"]},
+    ]
+    assert by_ply[3]["cp"] == 55
+    assert by_ply[3]["best_lines"] == [
+        {"multipv": 1, "cp": 70, "pv": ["g8f6"]},
+        {"multipv": 2, "mate": -3, "pv": ["f7f6"]},
+    ]
+    detail = games_service.get_game_detail(session, game.id)
+    assert detail is not None
+    assert detail["moves"][3]["best_lines"] == stored
+
+
+async def test_a_game_black_starts_is_read_from_the_side_that_moved_not_from_ply_parity(
+    coach: MCPServer, session: Session, tmp_path: Path
+) -> None:
+    """Black has ply 0 here, so telling the sides apart by an even ply turns the wrong lines."""
+    start = START_FEN.replace(" w ", " b ")
+    path = tmp_path / "black-first.pgn"
+    path.write_text(
+        f'[White "a"]\n[Black "b"]\n[SetUp "1"]\n[FEN "{start}"]\n\n1... e5 2. e4 *\n',
+        encoding="utf-8",
+    )
+    job = run_import(session, Source.PGN, path=str(path))
+    assert job.games_imported == 1, job.errors
+    game = session.scalars(select(Game)).one()
+    line = {"multipv": 1, "cp": 28, "pv": ["e7e5"]}
+    analyse(session, game, [{"ply": ply, "cp": 10, "best_lines": [line]} for ply in (0, 1)])
+
+    payload = await call(coach, "get_game", game_id=game.id, include_lines=True)
+    assert payload["game"]["start_fen"] == start
+    assert [(move["color"], move["best_lines"][0]["cp"]) for move in payload["moves"]] == [
+        ("black", -28),
+        ("white", 28),
+    ]
+
+
+async def test_the_descriptions_say_whose_side_a_bare_number_is_from(coach: MCPServer) -> None:
+    """A curve point and a Maia entry carry no colour: only the description can name the side."""
+    listing = await tools_of(coach)
+    described = {tool.name: " ".join(str(tool.description).split()) for tool in listing}
+    assert "even plies are White's, or Black's when `start_fen`" in described["get_last_games"]
+    for name, side in (
+        ("get_game", "side of the player who made the move"),
+        ("maia_policy", "from the side to move"),
+    ):
+        assert "`expected_score`" in described[name] and "`wdl`" in described[name]
+        assert side in described[name]
+
+
 async def test_get_game_narrows_to_a_ply_range(coach: MCPServer, analysed: dict[str, Game]) -> None:
     payload = await call(coach, "get_game", game_id=analysed["qg000001"].id, ply_start=2, ply_end=5)
     assert [move["ply"] for move in payload["moves"]] == [2, 3, 4]
@@ -1007,6 +1081,40 @@ async def test_analyze_position_answers_inside_its_budget(
     payload = await call(coach, "analyze_position", fen=START_FEN, budget=10**9)
     assert seen["nodes"] == mcp_server.MAX_BUDGET_NODES
     assert payload["best_move"]["uci"] == "e2e4"
+
+
+@pytest.mark.parametrize(
+    ("score", "field", "value"),
+    [("cp -129", "cp", -129), ("cp 40", "cp", 40), ("mate -2", "mate", -2), ("mate 4", "mate", 4)],
+)
+@pytest.mark.parametrize(("side", "pv"), [("w", "e2e4"), ("b", "e7e5")])
+async def test_analyze_position_reads_its_lines_from_the_side_to_move(
+    coach: MCPServer, session: Session, engine_row: Engine, tmp_path: Path,
+    side: str, pv: str, score: str, field: str, value: int,
+) -> None:
+    """An engine speaks for the side to move, and so does every number in the answer."""
+    engine_row.path = fake_engine_command(
+        tmp_path,
+        options=STOCKFISH_OPTIONS,
+        go_default={"info": [f"depth 10 score {score} nodes 1000 pv {pv}"], "bestmove": pv},
+    )
+    session.commit()
+    payload = await call(coach, "analyze_position", fen=START_FEN.replace(" w ", f" {side} "))
+    assert payload[field] == value
+    assert payload["lines"] == [{"multipv": 1, field: value, "pv": [pv]}]
+    assert (payload["win_percent"] > 50) == (value > 0)
+
+
+async def test_analyze_position_answers_a_finished_position_for_the_side_to_move(
+    coach: MCPServer, session: Session, engine_row: Engine, tmp_path: Path
+) -> None:
+    engine_row.path = fake_engine_command(tmp_path, options=STOCKFISH_OPTIONS)
+    session.commit()
+    mated = "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3"
+    payload = await call(coach, "analyze_position", fen=mated)
+    assert payload["win_percent"] < 1
+    assert payload["cp"] < 0
+    assert payload["lines"] == []
 
 
 async def test_analyze_position_rejects_a_bad_fen(coach: MCPServer) -> None:

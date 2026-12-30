@@ -97,7 +97,9 @@ Answer chess questions from these tools rather than from the board — the engin
 here are the truth, and your job is to read them, plan training and remember.
 Evaluations are in win percentage (0-100) from the mover's side; `win_loss` is how much
 of it a move gave away, and a classification only appears on an inaccuracy, mistake or
-blunder. Stats and the worst recent moments also say what kind of error a mistake or
+blunder. `cp` (centipawns) and `mate` are from the mover's side too, in engine lines as
+well: positive is good for the mover, White or Black.
+Stats and the worst recent moments also say what kind of error a mistake or
 blunder was: `hung` (a piece gone at once, or mate in one allowed), `tactic` (a piece lost a
 few moves later, or a longer mate allowed), `missed` (no piece lost, but a piece, a mate or a
 winning lead let slip) or `positional` (no piece lost, just worse).
@@ -239,11 +241,14 @@ def _register_convenience(server: MCPServer, coach: Coach) -> None:
     ) -> TextContent:
         """The owner's newest games as compact cards: result, colour, opponent and
         rating, opening, the eval curve as [ply, win%] pairs, and the worst moments with
-        their classifications. `platform` is lichess, chesscom, fics, pgn, manual or otb;
-        `time_control` is either a speed (blitz) or a literal clock with its base in seconds
-        (300+3 is five minutes plus three seconds a move); `rated` keeps to rated (true) or
-        casual (false) games; `collection` (a name or id from list_collections) keeps to the
-        owner's games in that collection — search_games lists every game in it."""
+        their classifications. Each win% in the curve is for the player who made that
+        ply's move, so it changes sides from one ply to the next: ply 0 is the game's first
+        move, so even plies are White's, or Black's when `start_fen` has Black to move.
+        `platform` is lichess, chesscom, fics, pgn, manual or otb; `time_control` is
+        either a speed (blitz) or a literal clock with its base in seconds (300+3 is five
+        minutes plus three seconds a move); `rated` keeps to rated (true) or casual (false)
+        games; `collection` (a name or id from list_collections) keeps to the owner's games
+        in that collection — search_games lists every game in it."""
         count = args.capped(amount, DEFAULT_GAMES, MAX_GAMES)
         speeds, literal = args.time_control(time_control)
         filters = GameFilters(
@@ -452,11 +457,14 @@ def _register_query(server: MCPServer, coach: Coach) -> None:
     ) -> TextContent:
         """One game move by move, with the eval after each ply, the classification and
         better move on every inaccuracy, mistake and blunder, Maia's human predictions
-        where a Maia pass has run, and any notes. Each move says its `color` and
-        `move_number`; read those rather than ply parity, since a game with a `start_fen`
-        may begin with Black or deep into the game. Narrow a long game with a ply range
-        (half-moves, end exclusive); `include_lines` adds the engine's multi-PV lines,
-        which are large."""
+        where a Maia pass has run, and any notes. `cp`, `mate` and `win_after` are from the
+        side of the player who made the move: positive is good for them, also for Black.
+        So are Maia's `expected_score` (0-1) and `wdl` (win, draw, loss, per thousand).
+        Each move says its `color` and `move_number`; read those rather than ply parity,
+        since a game with a `start_fen` may begin with Black or deep into the game.
+        Narrow a long game with a ply range (half-moves, end exclusive); `include_lines` adds
+        the engine's multi-PV lines for the position before the move, from the same player's
+        side, which are large."""
         window = args.ply_range(ply_start, ply_end)
         detail_range = None if window is None else (window[0], window[1] - 1)
         with coach.session() as session:
@@ -912,13 +920,15 @@ def _register_analysis(server: MCPServer, coach: Coach) -> None:
     def analyze_position(fen: str, budget: int = DEFAULT_BUDGET_NODES) -> TextContent:
         """A synchronous engine eval of one position, for a "what if" line mid-
         conversation. `budget` is a node count, capped so the answer arrives inside the
-        turn; a whole game belongs in request_analysis. Returns an error with code
-        engine_unavailable when no engine is enabled."""
+        turn; a whole game belongs in request_analysis. `cp`, `mate`, `win_percent` and the
+        numbers in `lines` are from the side to move: positive is good for it, also when
+        that is Black. Returns an error with code engine_unavailable when no engine is
+        enabled."""
         position = args.fen(fen)
         nodes = args.capped(budget, DEFAULT_BUDGET_NODES, MAX_BUDGET_NODES)
         with coach.session() as session:
             payload = analysis_service.analyze_position(session, str(position), nodes)
-        return payloads.result(payload)
+        return payloads.result(payloads.position_eval(payload))
 
     @server.tool()
     @guarded
@@ -931,10 +941,12 @@ def _register_analysis(server: MCPServer, coach: Coach) -> None:
         """What a human of a given rating would actually play in a position — the other
         half of analyze_position, which answers what is *best*. One entry per level under
         `levels`, keyed by the rating, each with the most likely moves and their policy
-        share; `rollout_plies` also plays the line out with both sides at that level.
-        Levels default to the deployment's configured ones, so a comparison between them
-        is one call. Answers engine_unavailable where no human-move model is installed
-        here; a stored game's human-move data comes off get_game instead of from this."""
+        share. `expected_score` (0-1) and `wdl` (win, draw, loss, per thousand) are from the
+        side to move, also when that is Black. `rollout_plies` also plays the
+        line out with both sides at that level. Levels default to the deployment's
+        configured ones, so a comparison between them is one call. Answers
+        engine_unavailable where no human-move model is installed here; a stored game's
+        human-move data comes off get_game instead of from this."""
         position = args.fen(fen)
         levels = args.ratings(elos)
         with coach.session() as session:

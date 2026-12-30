@@ -201,6 +201,9 @@ def move_row(move: Mapping[str, Any], *, include_lines: bool) -> dict[str, Any]:
     Who moved and the move number come from the service row, which numbers from the game's
     own start: a game set up with Black to move has Black on ply 0, so a coach reading ply
     parity would hand every move to the wrong side.
+
+    The numbers are the mover's: `cp`, `mate` and `win_after` after the move, `best_lines`
+    in the position before it.
     """
     classification = move.get("classification")
     notable = classification in NOTABLE
@@ -221,8 +224,32 @@ def move_row(move: Mapping[str, Any], *, include_lines: bool) -> dict[str, Any]:
     if move.get("maia"):
         row["maia"] = move["maia"]
     if include_lines and move.get("best_lines"):
-        row["best_lines"] = move["best_lines"]
+        row["best_lines"] = mover_lines(move["best_lines"], black=move.get("color") == "black")
     return row
+
+
+def position_eval(answer: Mapping[str, Any]) -> dict[str, Any]:
+    """`analysis.analyze_position`, its lines turned to the side its own `cp` is read from."""
+    black = str(answer["fen"]).split()[1] == "b"
+    return {**answer, "lines": mover_lines(answer.get("lines") or (), black=black)}
+
+
+def mover_lines(lines: Sequence[Mapping[str, Any]], *, black: bool) -> list[dict[str, Any]]:
+    """Engine lines from the mover's side, like every other evaluation a tool answers with.
+
+    They are stored, and sent to the web app, from White's side, and the game screen draws
+    them so. A model reads the line's number beside the move's own, where two signs for one
+    position name the wrong player as better, so they are turned here and only here.
+    """
+    if not black:
+        return [dict(line) for line in lines]
+    return [
+        {
+            **line,
+            **{key: -line[key] for key in ("cp", "mate") if line.get(key) is not None},
+        }
+        for line in lines
+    ]
 
 
 def run_row(run: Mapping[str, Any]) -> dict[str, Any]:
