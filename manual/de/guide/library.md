@@ -16,8 +16,7 @@
 
 Bei **Stoppen** bleibt, was schon da ist.
 
-Eine Lichess-Partie, die noch läuft, kommt erst, wenn sie zu Ende ist. Willst du sie schon während des Spiels
-analysieren, trag sie unter [Fernschach](correspondence.md) ein.
+Eine Lichess-Partie, die noch läuft, kommt erst, wenn sie zu Ende ist.
 
 ### Optionen für die Synchronisierung { #sync-options }
 

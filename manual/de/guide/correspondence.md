@@ -5,6 +5,9 @@ ein, und die Varianten, über die du nachdenkst, sammelst du in einem Baum, an d
 mitarbeiten. Einschalten kannst du es unter
 [Einstellungen › Allgemein › Funktionen](settings.md#features).
 
+Nimm es nur für Partien, in denen Engines erlaubt sind, etwa bei der ICCF. Lichess und Chess.com verbieten
+Engine-Hilfe, solange eine Partie läuft.
+
 ## Deine Partien { #your-games }
 
 ### Die Liste { #the-list }

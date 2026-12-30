@@ -14,8 +14,7 @@
 
 **Stop** keeps what has already arrived.
 
-A Lichess game that is still running arrives once it is over. If you want to analyse it while you play, enter it
-under [Correspondence](correspondence.md).
+A Lichess game that is still running arrives once it is over.
 
 ### Sync options
 

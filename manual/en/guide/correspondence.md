@@ -4,6 +4,9 @@ For games you are still playing, with days to think about each move. You enter t
 keep the lines you are considering in a tree that your engines work on. Switch it on under
 [Settings › General › Features](settings.md#features).
 
+Use it only for games where engines are allowed, such as on ICCF. Lichess and Chess.com forbid engine help
+while a game is running.
+
 ## Your games
 
 ### The list
