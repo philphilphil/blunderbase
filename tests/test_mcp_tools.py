@@ -1267,6 +1267,28 @@ async def test_get_live_state_reads_the_board_back_with_the_viewer_count(
     assert payload["viewer_count"] == 1
 
 
+async def test_get_live_state_tells_of_the_lines_the_owner_tried(coach: MCPServer) -> None:
+    live_service.set_up("1. e4 e6 (1... c5 2. Nf3) 2. d4")
+    payload = await call(coach, "get_live_state")
+    assert "1. e4 e6 ( 1... c5 2. Nf3 ) 2. d4 *" in payload["pgn"]
+    assert [move["san"] for move in payload["line_moves"]] == ["e4", "e6", "d4"]
+    # The ids are for a page to click on, and a long game has hundreds.
+    assert "tree" not in payload and "at" not in payload
+    live_service.clear()
+    assert "pgn" not in await call(coach, "get_live_state")
+
+
+async def test_a_note_from_the_live_board_includes_the_moves_without_a_game(
+    coach: MCPServer,
+) -> None:
+    """What save_note promises: with a game they are a line of it, without one its words."""
+    await call(coach, "make_move", uci="e2e4")
+    await call(coach, "make_move", uci="e7e6")
+    note = await call(coach, "save_note", text="your French", from_live=True)
+    assert note["text"] == "your French\n\n1. e4 e6"
+    assert "game_id" not in note
+
+
 async def test_the_live_board_needs_no_arguments_to_be_read(coach: MCPServer) -> None:
     listing = await tools_of(coach)
     required = {tool.name: set(tool.input_schema.get("required", ())) for tool in listing}

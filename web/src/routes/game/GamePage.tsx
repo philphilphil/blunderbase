@@ -76,14 +76,10 @@ import { GameHeaderBar } from './components/GameHeaderBar'
 import { GameLoadError, GameViewSkeleton } from './components/GameStates'
 import { MaiaPanel, type EnginePaneTab } from './components/MaiaPanel'
 import { MobileGameView, type MobileTab } from './components/MobileGameView'
-import {
-  MoveList,
-  PGN_BUTTON_ID,
-  type BetterLine,
-  type MoveListVariation,
-} from './components/MoveList'
+import { MoveList, type BetterLine, type MoveListVariation } from './components/MoveList'
 import { COMPOSER_TEXT_ID, NoteComposer, type ComposerFocus } from './components/NoteComposer'
 import { NotesTrack, type NotesTrackTab } from './components/NotesTrack'
+import { PGN_BUTTON_ID } from './components/PgnButton'
 import { PracticeBar } from './components/PracticeBar'
 import { PracticeDialog } from './components/PracticeDialog'
 import { RemoveMovesDialog } from './components/RemoveMovesDialog'

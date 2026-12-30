@@ -466,7 +466,7 @@ def test_playing_the_move_ahead_keeps_the_rest_of_the_line() -> None:
     assert state["line_cursor"] == 1
 
 
-def test_playing_something_else_drops_what_was_ahead() -> None:
+def test_playing_something_else_leads_the_line_another_way() -> None:
     live.make_move("e2e4")
     live.make_move("e7e6")
     live.go_to(1)

@@ -310,6 +310,7 @@ def save_note(
     line: dict[str, Any] | None = None,
     source: NoteSource | str = NoteSource.WEB,
     from_live: bool = False,
+    live_moves: bool = False,
     symbols: Sequence[str] = (),
     shapes: Sequence[Mapping[str, Any]] = (),
 ) -> Note:
@@ -324,7 +325,10 @@ def save_note(
 
     `from_live` snapshots the board the coach and the owner are looking at: the FEN, the
     game it is following, and the moves played beyond it as a line. It fills in only what
-    the caller did not name.
+    the caller did not name. Where the board follows no game there is none to keep a line
+    with, and `live_moves` writes the moves under the text instead. It is the caller's to ask
+    for, because the Board's own form shows them to the owner first, who may have taken them
+    out.
 
     `symbols` (`services.note_symbols`) judge a move, so they need a game or a line and a
     `ply` after a move of it. `shapes` are drawn on a position, so they need one. With
@@ -336,12 +340,15 @@ def save_note(
     body = text_body.strip()
     marks = note_symbols.clean_symbols(session, symbols)
     drawn = note_symbols.clean_shapes(shapes)
-    if not (body or marks or drawn):
-        raise ValueError(EMPTY_NOTE)
 
     kind = NoteSource(source)
     if from_live:
-        game_id, fen, ply, line, kind = _from_live(game_id, fen, ply, line)
+        named = game_id is not None or fen is not None or line_id is not None
+        game_id, fen, ply, line, kind, movetext = _from_live(game_id, fen, ply, line)
+        if live_moves and game_id is None and not named:
+            body = f"{body}\n\n{movetext}".strip()
+    if not (body or marks or drawn):
+        raise ValueError(EMPTY_NOTE)
 
     stored_line: Line | None = None
     if line is not None:
@@ -1216,8 +1223,9 @@ def _from_live(
     fen: str | None,
     ply: int | None,
     line: dict[str, Any] | None,
-) -> tuple[int | None, str | None, int | None, dict[str, Any] | None, NoteSource]:
-    """The live board as a note's anchors. Read-only, and fills only what is missing."""
+) -> tuple[int | None, str | None, int | None, dict[str, Any] | None, NoteSource, str]:
+    """The live board as a note's anchors, and the moves on it in words. Read-only, and
+    fills only what is missing."""
     # Imported here rather than at the top: the live board reads games, and a note is
     # written from far more places than the one that is watching one.
     from backend.services import live as live_service
@@ -1231,12 +1239,14 @@ def _from_live(
     if fen is None and game_id is None:
         fen = state.get("fen")
         game_id = state.get("game_id")
-    if line is None and moves and game_id is not None and board_ply is not None:
-        line = {"game_id": game_id, "base_ply": int(board_ply), "moves": moves}
-    # A pasted PGN carries a ply too, but a ply is only an anchor in a stored game.
-    if ply is None and board_ply is not None and state.get("game_id") is not None:
-        ply = int(board_ply) + len(moves)
-    return game_id, fen, ply, line, NoteSource.LIVE
+    # A ply is only an anchor in the stored game the board follows: a pasted PGN carries one
+    # too, and the caller may have named another game.
+    if game_id is not None and game_id == state.get("game_id"):
+        if line is None and moves:
+            line = {"game_id": game_id, "base_ply": int(board_ply), "moves": moves}
+        if ply is None:
+            ply = int(board_ply) + len(moves)
+    return game_id, fen, ply, line, NoteSource.LIVE, state["movetext"]
 
 
 def _line_ply(line: Line, ply: int | None) -> int:

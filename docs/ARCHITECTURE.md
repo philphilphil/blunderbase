@@ -874,13 +874,21 @@ The UI refetches on reconnect.
 ply the coach is showing, a pasted PGN or FEN, or an ad-hoc FEN with the moves played on
 top of it, plus arrows, highlights and a comment. The web app calls it the Board
 (`routes/board`, `/board`) and it is always there; the owner plays on it through
-`POST /live/move`, steps along its one line through `POST /live/cursor/{n}` and sets it up
+`POST /live/move`, steps along the line it is in through `POST /live/cursor/{n}`, goes to a
+move of any line through `POST /live/moves/{id}` (`DELETE` takes it away) and sets it up
 through `POST /live/setup`, while the MCP tools `show_game`, `show_position`, `make_move` and
 `annotate` drive the same state, and `GET /live` reads it. `driver` says which of the two
 last changed it. Every mutation publishes `live.updated`
 carrying the *whole* new state, so a socket that has the event never needs the route again.
 The state lives on the server rather than in the socket, which is what makes a refresh or a
 reconnect restore it: the page fetches `/live` once and follows the events.
+
+The moves are a tree (`services/live_tree.py`): another move than the one already played from
+a position becomes a side line, and a pasted PGN brings its own. The payload says it twice.
+`line_moves` and `line_cursor` are the one line the board is in, which is all an MCP client
+has to understand to drive it; `tree` and `at` are every line with ids, for the page to draw
+and click on, and are left out of the MCP answers, where `get_live_state` has the same as
+`pgn`. `GET /live/pgn` is what the page copies.
 
 Three rules hold it together. **It is ephemeral** — nothing here writes a `Game`, a
 `Position` or a `MoveEval`, and the one query in the module reads a stored game only in

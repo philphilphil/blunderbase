@@ -212,6 +212,7 @@ gespeicherte Partie dahinter Sinn ergeben.
 | `E` | Die Engine auf dieser Stellung rechnen lassen |
 | `Leertaste` | Den Zug der Engine aufs Brett spielen |
 | `S` | Bretteinstellungen |
+| `C` | PGN kopieren |
 
 ### Im Explorer und im Repertoire eine Variante entlanggehen { #walking-a-line-in-the-explorer-and-the-repertoire }
 

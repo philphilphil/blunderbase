@@ -5,10 +5,10 @@
  * want to be asked which kind it is: a FEN copied off a puzzle and a PGN copied off a
  * broadcast both go in the same box, and the server tells them apart (`services.live.
  * set_up`, python-chess on that side as everywhere else). A PGN's main line becomes the
- * board's line, so ← and → step through it; its comments and side lines are left out,
- * since the board holds one line.
+ * board's line, so ← and → step through it, with its side lines beside it; its comments are
+ * left out, since the board has nowhere to show them.
  *
- * A popover off the button rather than a modal, shaped like "Save this moment…" beside it:
+ * A popover off the button rather than a modal, shaped like "Save as note…" beside it:
  * a small form that asks for one thing, with the refusal said inline under the field so a
  * typo is fixed in place rather than retyped.
  */
@@ -110,7 +110,7 @@ export function SetUpBoard({ disabled, disabledTitle }: { disabled?: boolean; di
           ) : null}
           <span className="text-meta leading-snug text-dim">
             <Trans>
-              A PGN lands on its last move, with its main line to step back through.
+              The board goes to the end of the main line. Side lines are kept, comments are not.
             </Trans>
           </span>
           <div className="flex items-center justify-end gap-2">

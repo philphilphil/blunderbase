@@ -2175,6 +2175,30 @@ def test_the_page_steps_along_the_line(api: TestClient) -> None:
     assert api.post("/live/cursor/3").json()["line_cursor"] == 3
 
 
+def test_the_page_goes_to_a_side_line_and_removes_it(api: TestClient) -> None:
+    tree = api.post("/live/setup", json={"text": "1. e4 e6 (1... c5 2. Nf3) 2. d4"}).json()["tree"]
+    ids = {move["san"]: move["id"] for move in tree}
+    state = api.post(f"/live/moves/{ids['Nf3']}").json()
+    assert state["at"] == ids["Nf3"]
+    assert state["moves"] == ["c7c5", "g1f3"]
+
+    cut = api.delete(f"/live/moves/{ids['c5']}", params={"after": True}).json()
+    assert [move["san"] for move in cut["tree"]] == ["e4", "e6", "d4", "c5"]
+    assert api.delete(f"/live/moves/{ids['c5']}").json()["last_move"] == "e2e4"
+    assert api.post(f"/live/moves/{ids['c5']}").status_code == 422
+    refused = api.delete(f"/live/moves/{ids['e6']}")
+    assert refused.status_code == 422
+    assert "cannot be removed" in refused.json()["detail"]
+
+
+def test_the_page_copies_the_board_as_pgn(api: TestClient) -> None:
+    assert api.get("/live/pgn").status_code == 422
+    api.post("/live/setup", json={"text": "1. e4 e6 (1... c5) 2. d4"})
+    copied = api.get("/live/pgn")
+    assert copied.headers["content-type"].startswith("application/x-chess-pgn")
+    assert "1. e4 e6 ( 1... c5 ) 2. d4 *" in copied.text
+
+
 def test_the_page_sets_up_from_a_paste(api: TestClient) -> None:
     assert api.post("/live/setup", json={"text": FRENCH}).json()["fen"] == FRENCH
     refused = api.post("/live/setup", json={"text": "not chess"})

@@ -11,6 +11,9 @@
  * chosen: pointing at one (or reaching it with the arrow keys) strikes through the moves that
  * would go (`onPreview`), which is Lichess's idea.
  *
+ * The Board opens it on its own moves too, without the pin: there is no game there to keep a
+ * line with.
+ *
  * While it is open every key is the menu's. The page listens on `window` for Escape ("Back to
  * game"), the arrows and a letter for almost everything, so the keys are caught on the way down
  * and not left to bubble.
@@ -33,7 +36,7 @@ const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta'])
 
 export function VariationMenu({
   anchor,
-  pinned,
+  pinned = false,
   last,
   onPin,
   onRemove,
@@ -42,10 +45,11 @@ export function VariationMenu({
 }: {
   anchor: MenuAnchor
   /** The line is already kept as far as this move, or further. */
-  pinned: boolean
+  pinned?: boolean
   /** Nothing comes after this move. */
   last: boolean
-  onPin: () => void
+  /** Without it the menu has no such entry. */
+  onPin?: () => void
   onRemove: (removal: Removal) => void
   /** The removal being pointed at, or null: the move list marks the moves it would take. */
   onPreview: (removal: Removal | null) => void
@@ -161,13 +165,15 @@ export function VariationMenu({
       onContextMenu={(event) => event.preventDefault()}
       className="bb-pop-in fixed top-0 left-0 z-50 w-56 rounded-md border border-edge-strong bg-panel p-1 shadow-[0_0.375rem_1.125rem_var(--bb-shadow)] outline-none select-none"
     >
-      <Entry
-        disabled={pinned}
-        title={pinned ? t`The line is already pinned this far` : undefined}
-        onClick={choose(onPin)}
-      >
-        <Trans>Pin up to here</Trans>
-      </Entry>
+      {onPin ? (
+        <Entry
+          disabled={pinned}
+          title={pinned ? t`The line is already pinned this far` : undefined}
+          onClick={choose(onPin)}
+        >
+          <Trans>Pin up to here</Trans>
+        </Entry>
+      ) : null}
       <Entry
         disabled={last}
         title={last ? t`This is the last move of the line` : undefined}

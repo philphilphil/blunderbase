@@ -86,15 +86,22 @@ export function onAir(state: LiveState | undefined): boolean {
 /**
  * A move of the line as the move list prints it: `12. e4` for White, `12… e5` for Black,
  * counted from the line's own first position — a pasted FEN can start on move 30 with
- * Black to play.
+ * Black to play. A side line leaves the number off the replies (`follows`), as the game
+ * page's do: it has less room, and the move in front says it.
  */
-export function lineMoveLabel(rootFen: string | null | undefined, index: number, san: string) {
+export function lineMoveLabel(
+  rootFen: string | null | undefined,
+  index: number,
+  san: string,
+  follows = false,
+) {
   const fields = (rootFen ?? START_FEN).split(' ')
   const blackFirst = fields[1] === 'b'
   const fullmove = Number.parseInt(fields[5] ?? '1', 10) || 1
   const offset = index + (blackFirst ? 1 : 0)
   const number = fullmove + Math.floor(offset / 2)
-  return offset % 2 === 0 ? `${number}. ${san}` : `${number}… ${san}`
+  if (offset % 2 === 0) return `${number}. ${san}`
+  return follows ? san : `${number}… ${san}`
 }
 
 /** `backend/services/live.py: COLORS` — anything else would reach the board as no colour. */

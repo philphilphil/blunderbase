@@ -2,15 +2,16 @@
 
 The page reads the shared state on load and follows live.updated events. Every write here
 is a shared mutation — reset, position selection, the owner's moves, stepping along the
-line and setting up from a paste — so the coach sees what the owner did and the owner sees
-what the coach did. The paths keep the old name: the MCP tools and the event are `live` too.
+line, going to a side line or removing one, and setting up from a paste — so the coach sees
+what the owner did and the owner sees what the coach did. The paths keep the old name: the
+MCP tools and the event are `live` too.
 """
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query, Response
 
 from backend.api.schemas import LiveLine, LiveMove, LiveSetup, LiveState
 from backend.services import live as live_service
@@ -59,6 +60,39 @@ def step_live_line(cursor: int) -> Any:
         return live_service.go_to(cursor)
     except live_service.LiveRequestError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
+
+
+@router.post("/moves/{move_id}", response_model=LiveState, summary="Go to a move in any line")
+def go_to_live_move(move_id: int) -> Any:
+    try:
+        return live_service.go_to_move(move_id)
+    except live_service.LiveRequestError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+
+
+@router.delete("/moves/{move_id}", response_model=LiveState, summary="Take moves off the board")
+def remove_live_moves(
+    move_id: int,
+    after: Annotated[bool, Query(description="keep the move, remove what follows it")] = False,
+) -> Any:
+    try:
+        return live_service.remove_moves(move_id, after=after)
+    except live_service.LiveRequestError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+
+
+@router.get(
+    "/pgn",
+    summary="Everything on the board as PGN",
+    response_class=Response,
+    responses={200: {"content": {"application/x-chess-pgn": {}}}},
+)
+def export_live_pgn() -> Response:
+    try:
+        content = live_service.pgn()
+    except live_service.LiveRequestError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    return Response(content=content, media_type="application/x-chess-pgn; charset=utf-8")
 
 
 @router.post("/setup", response_model=LiveState, summary="Set up from a FEN or a PGN")

@@ -207,6 +207,7 @@ stored game behind them.
 | `E` | The live engine on this position |
 | `Space` | Play the engine's move onto the board |
 | `S` | Board settings |
+| `C` | Copy the PGN |
 
 ### Walking a line in the explorer and the repertoire
 

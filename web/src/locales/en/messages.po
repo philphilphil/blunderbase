@@ -168,7 +168,7 @@ msgstr "From {moveName} to the end of the game."
 #: src/lib/desktop/PgnDropOverlay.tsx
 #: src/routes/auth/ChangePasswordDialog.tsx
 #: src/routes/board/PromotionChooser.tsx
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 #: src/routes/board/SetUpBoard.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 #: src/routes/correspondence/components/EnginePane.tsx
@@ -872,7 +872,7 @@ msgstr "Lichess could not complete the sign-in. Try again."
 
 #: src/components/notes/CopyNoteLink.tsx
 #: src/routes/game/GamePage.tsx
-#: src/routes/game/components/MoveList.tsx
+#: src/routes/game/components/PgnButton.tsx
 msgid "No clipboard to copy to"
 msgstr "No clipboard to copy to"
 
@@ -2974,48 +2974,48 @@ msgstr "Knight"
 msgid "Promote to"
 msgstr "Promote to"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Saved"
 msgstr "Saved"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "open it"
 msgstr "open it"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Write a note about the position on the board"
 msgstr "Write a note about the position on the board"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Play a move or set up a position first"
 msgstr "Play a move or set up a position first"
 
-#: src/routes/board/SaveMoment.tsx
-msgid "Save this moment…"
-msgstr "Save this moment…"
+#: src/routes/board/SaveAsNote.tsx
+msgid "Save as note…"
+msgstr "Save as note…"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "About this position"
 msgstr "About this position"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Note about this position"
 msgstr "Note about this position"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "What is worth remembering here?"
 msgstr "What is worth remembering here?"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Write something first"
 msgstr "Write something first"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 #: src/routes/game/components/NoteComposer.tsx
 msgid "Save note"
 msgstr "Save note"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "The board's position is taken on the server, along with the game it is following and any line it has wandered into."
 msgstr "The board's position is taken on the server, along with the game it is following and any line it has wandered into."
 
@@ -3097,8 +3097,8 @@ msgid "Paste a position or a game"
 msgstr "Paste a position or a game"
 
 #: src/routes/board/SetUpBoard.tsx
-msgid "A PGN lands on its last move, with its main line to step back through."
-msgstr "A PGN lands on its last move, with its main line to step back through."
+msgid "The board goes to the end of the main line. Side lines are kept, comments are not."
+msgstr "The board goes to the end of the main line. Side lines are kept, comments are not."
 
 #: src/routes/board/SetUpBoard.tsx
 msgid "Paste something first"
@@ -6636,22 +6636,6 @@ msgid "No moves — this game has an empty move list."
 msgstr "No moves — this game has an empty move list."
 
 #: src/routes/game/components/MoveList.tsx
-msgid "PGN copied"
-msgstr "PGN copied"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "PGN not copied: {refusal}"
-msgstr "PGN not copied: {refusal}"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "Copy PGN"
-msgstr "Copy PGN"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "Copy PGN (C)"
-msgstr "Copy PGN (C)"
-
-#: src/routes/game/components/MoveList.tsx
 msgid "Unpin this line"
 msgstr "Unpin this line"
 
@@ -6873,6 +6857,22 @@ msgstr "Same position in {game}"
 #: src/routes/game/components/NotesTrack.tsx
 msgid "Note on this position"
 msgstr "Note on this position"
+
+#: src/routes/game/components/PgnButton.tsx
+msgid "PGN copied"
+msgstr "PGN copied"
+
+#: src/routes/game/components/PgnButton.tsx
+msgid "PGN not copied: {refusal}"
+msgstr "PGN not copied: {refusal}"
+
+#: src/routes/game/components/PgnButton.tsx
+msgid "Copy PGN"
+msgstr "Copy PGN"
+
+#: src/routes/game/components/PgnButton.tsx
+msgid "Copy PGN (C)"
+msgstr "Copy PGN (C)"
 
 #: src/routes/game/components/PracticeBar.tsx
 msgid "Practice · you play White against {opponent}"

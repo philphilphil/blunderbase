@@ -1,5 +1,5 @@
 /**
- * "Save this moment" — the board, written down.
+ * "Save as note…" — the board, written down.
  *
  * Something happens on the board — a line the owner found, a position the assistant put up
  * — and this is where the thought about it goes. Useful with or without an assistant, so
@@ -7,6 +7,10 @@
  * the board on the backend rather than here — its FEN, the game it is following and, off
  * the mainline, the departure as a kept line — so the note is pinned to what was actually
  * on the board at that instant and not to whatever this tab last received.
+ *
+ * Without a game there is nothing to keep a line with, and the note would hold the last
+ * position and not a word of how it came about. So the moves are put in the box, to be
+ * written around or taken out: they are the note's text like any other.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Check, Loader2, StickyNote } from 'lucide-react'
@@ -18,18 +22,40 @@ import { Textarea } from '@/components/ui/textarea'
 import { useSaveNote } from '@/lib/api/queries'
 import { commitsOnEnter } from '@/lib/ui/shortcuts'
 
-export interface SaveMomentProps {
+export interface SaveAsNoteProps {
   /** Nothing on the board is nothing to save — the backend would have no position. */
   active: boolean
+  /** The moves up to the board as text, or null while it follows a game, which keeps them. */
+  moves: string | null
 }
 
-export function SaveMoment({ active }: SaveMomentProps) {
+export function SaveAsNote({ active, moves }: SaveAsNoteProps) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
+  /** What the box was filled with, to tell the moves from something the owner has written. */
+  const [filled, setFilled] = useState('')
   const [saved, setSaved] = useState<number | null>(null)
   const host = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
   const save = useSaveNote()
   const { t } = useLingui()
+
+  // Where the caret starts in a filled box differs by browser, and the thought goes below.
+  useEffect(() => {
+    if (open) box.current?.setSelectionRange(box.current.value.length, box.current.value.length)
+  }, [open])
+
+  function toggle() {
+    setSaved(null)
+    // The board may have moved on since the box was last open. Words written then are kept,
+    // moves nobody touched are not.
+    if (!open && (text === filled || !text.trim())) {
+      const fresh = moves ? `${moves}\n` : ''
+      setText(fresh)
+      setFilled(fresh)
+    }
+    setOpen(!open)
+  }
 
   useEffect(() => {
     if (!open) return
@@ -86,14 +112,11 @@ export function SaveMoment({ active }: SaveMomentProps) {
             ? t`Write a note about the position on the board`
             : t`Play a move or set up a position first`
         }
-        onClick={() => {
-          setSaved(null)
-          setOpen((was) => !was)
-        }}
+        onClick={toggle}
         className="aria-expanded:bg-raised aria-expanded:shadow-none"
       >
         <StickyNote aria-hidden />
-        <Trans>Save this moment…</Trans>
+        <Trans>Save as note…</Trans>
       </Button>
 
       {open ? (
@@ -105,6 +128,7 @@ export function SaveMoment({ active }: SaveMomentProps) {
             <Trans>About this position</Trans>
           </span>
           <Textarea
+            ref={box}
             autoFocus
             rows={4}
             value={text}
@@ -138,12 +162,14 @@ export function SaveMoment({ active }: SaveMomentProps) {
           {save.isError ? (
             <span className="text-label text-blunder">{save.error.message}</span>
           ) : null}
-          <span className="text-meta leading-snug text-dim">
-            <Trans>
-              The board's position is taken on the server, along with the game it is following
-              and any line it has wandered into.
-            </Trans>
-          </span>
+          {moves === null ? (
+            <span className="text-meta leading-snug text-dim">
+              <Trans>
+                The board's position is taken on the server, along with the game it is following
+                and any line it has wandered into.
+              </Trans>
+            </span>
+          ) : null}
         </div>
       ) : null}
     </div>

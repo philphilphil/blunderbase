@@ -6,8 +6,10 @@ looking at the same position. There is exactly one board because there is exactl
 owner: the game and ply they are being shown, a pasted FEN or PGN, or an ad-hoc FEN with
 the moves played on top of it, plus the arrows, highlights and comment drawn over it.
 
-The board holds **one line**, not a tree. Taking a move back keeps it as the line ahead,
-so stepping forward replays it; playing anything else from there drops what was ahead.
+The board stands in **one line of a tree** (`services.live_tree`). Taking a move back keeps
+it as the line ahead, so stepping forward replays it; playing anything else from there makes
+a side line of it, and the line that was left stays to be gone back into. `line_moves` and
+`line_cursor` are the line the board is in, whichever that is.
 A board nobody has set up is empty (`active` false) and the page draws the initial
 position for it; the first move played on it starts from there.
 
@@ -40,6 +42,7 @@ from backend.db.models import Game, GamePosition, Position
 from backend.db.types import utcnow
 from backend.services import events as events_service
 from backend.services import games as games_service
+from backend.services.live_tree import ROOT, MoveTree
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     import chess
@@ -97,21 +100,20 @@ class UnknownLiveGameError(LiveError, LookupError):
 class LiveState:
     """The live board and what is drawn on it.
 
-    `game_id` and `ply` say which stored game the board is following and how far into it;
-    `moves` holds what has been played beyond that line, so an empty `moves` means the
-    board still *is* the game at `ply` and a non-empty one means it has left it. A pasted
-    PGN is followed the same way with no `game_id`. An ad-hoc position carries neither and
-    counts its own moves from the FEN it was given.
-
-    `ahead` is what was taken back, so stepping forward can replay it; it is dropped as
-    soon as anything else is played.
+    `tree` is the board itself: every move on it and where it stands among them, or None for
+    a board nobody has set up. `follows` says that its given moves are a line with an end of
+    its own: a stored game (`game_id`) or a pasted PGN. The payload's `ply` is then how far
+    into that line the board is and `moves` what has been played beyond it, so an empty
+    `moves` means the board still *is* the game at `ply` and a non-empty one means it has
+    left it. An ad-hoc position has no `ply` and counts its own moves from the FEN it was
+    given.
     """
 
+    tree: MoveTree | None = None
+    follows: bool = False
     game_id: int | None = None
-    ply: int | None = None
-    moves: list[str] = field(default_factory=list)
-    ahead: list[str] = field(default_factory=list)
-    last_move: str | None = None
+    # What the game or the PGN says about itself, for the copy of the board as a PGN.
+    headers: dict[str, str] = field(default_factory=dict)
     arrows: list[dict[str, str]] = field(default_factory=list)
     squares: list[dict[str, str]] = field(default_factory=list)
     text: str | None = None
@@ -119,11 +121,6 @@ class LiveState:
     # Who last changed the board: `ASSISTANT` (the MCP tools) or `OWNER` (the page). The page
     # says the board is on air only while the assistant is the one driving it.
     driver: str | None = None
-    # The board itself, and the move list of the game or pasted PGN it is following. Neither
-    # is part of the payload as such: the first goes out as a FEN, the second is here so
-    # `make_move` can tell "the line's next move" from a departure without opening a Session.
-    board: chess.Board | None = None
-    line: tuple[str, ...] = ()
     game_positions: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -168,22 +165,24 @@ def _position_state(entry: Mapping[str, Any], session: Session | None) -> LiveSt
         moves = tuple(game.moves_uci or ())
         if target < 0 or target > len(moves):
             raise LiveRequestError(f"ply {target} is outside game {game.id}")
-        board = _board_at(session, game, 0)
-        state.game_positions = [{"ply": 0, "fen": board.fen(), "san": None, "uci": None}]
+        tree = MoveTree(_start_board(session, game))
+        state.game_positions = [{"ply": 0, "fen": tree.board.fen(), "san": None, "uci": None}]
+        stops = [ROOT]
         for ply, uci in enumerate(moves, 1):
-            move = board.parse_uci(uci)
-            san = board.san(move)
-            board.push(move)
-            state.game_positions.append({"ply": ply, "fen": board.fen(), "san": san, "uci": uci})
-        state.board = _board_at(session, game, target)
-        state.game_id, state.ply, state.line = game.id, target, moves
-        state.last_move = moves[target - 1] if target else None
+            stops.append(tree.play(tree.board.parse_uci(uci), given=True))
+            san = tree.moves[tree.at].san
+            state.game_positions.append(
+                {"ply": ply, "fen": tree.board.fen(), "san": san, "uci": uci}
+            )
+        tree.go(stops[target])
+        state.tree, state.follows, state.game_id = tree, True, game.id
+        state.headers = games_service.current_headers(game)
     else:
         fen = str(entry.get("fen") or "").strip()
         if not fen:
             raise LiveFenError("a FEN is required")
         try:
-            state.board = read_fen(fen)
+            state.tree = MoveTree(read_fen(fen))
         except ValueError as exc:
             raise LiveFenError(str(exc)) from None
     state.text = _comment(entry.get("text") or "") or None
@@ -193,14 +192,14 @@ def _position_state(entry: Mapping[str, Any], session: Session | None) -> LiveSt
 
 
 def set_up(text: str) -> dict[str, Any]:
-    """Put whatever the owner pasted on the board: a FEN, or a PGN whose main line is then
-    the line the board steps through.
+    """Put whatever the owner pasted on the board: a FEN, or a PGN with its side lines, whose
+    main line is then the line the board steps through.
 
     A FEN is tried first, since a FEN is never a PGN; anything else is read as a game.
     A PGN with a move that is not legal is refused whole rather than set up as far as the
     mistake, and so is text that names neither a move nor a position. The board lands on
-    the end of the line — what was pasted is the position it leads to — with every move
-    before it a step back.
+    the end of the main line — what was pasted is the position it leads to — with every move
+    before it a step back. Comments are left out: the board has nowhere to show them.
     """
     body = str(text or "").strip()
     if not body:
@@ -223,7 +222,7 @@ def _setup_state(body: str) -> LiveState:
 
     state = LiveState(driver=OWNER)
     try:
-        state.board = read_fen(body)
+        state.tree = MoveTree(read_fen(body))
         return state
     except ValueError:
         pass
@@ -241,15 +240,12 @@ def _setup_state(body: str) -> LiveState:
         raise LiveSetupError(
             f"{game.headers.get('Variant', board.uci_variant)} is not a variant this board plays"
         )
-    moves = [move.uci() for move in game.mainline_moves()]
-    if not moves and "FEN" not in game.headers:
+    if not game.variations and "FEN" not in game.headers:
         raise LiveSetupError("that is neither a FEN nor a PGN")
-    for uci in moves:
-        board.push(board.parse_uci(uci))
-    state.board = board
-    state.line = tuple(moves)
-    state.ply = len(moves)
-    state.last_move = moves[-1] if moves else None
+    tree = MoveTree(board)
+    tree.add_variations(game)
+    tree.go(tree.line()[-1].id if game.variations else ROOT)
+    state.tree, state.follows, state.headers = tree, True, dict(game.headers)
     return state
 
 
@@ -303,16 +299,14 @@ def make_move(uci: str, *, by: str = ASSISTANT) -> dict[str, Any]:
         raise IllegalMoveError("a move is required")
 
     with _LOCK:
-        board = _STATE.board if _STATE.board is not None else chess.Board()
+        tree = _STATE.tree or MoveTree(chess.Board())
         try:
-            move = board.parse_uci(text)
+            move = tree.board.parse_uci(text)
         except ValueError as exc:
             raise IllegalMoveError(f"{text!r} is not legal here: {exc}") from None
-        if _STATE.board is None:
-            _STATE.board = board
-        _push(move)
-        _STATE.driver = by
-        _touch()
+        tree.play(move)
+        _STATE.tree = tree
+        _moved(by)
         payload = _payload()
     return _published(payload)
 
@@ -325,12 +319,13 @@ def play_line(
     One write and one published state for the whole line, so the board jumps to where the
     line leads rather than through every position on the way, and a watcher is told once.
     `stand` is how many of the moves the board stands after: the move that was clicked.
-    The rest of the line is not thrown away — it becomes the line ahead, exactly as if it
-    had been played and stepped back over, so ▶ walks on through it. Left out, the board
-    stands at the end of the line.
+    The rest of the line is not thrown away — it becomes the line ahead, so ▶ walks on
+    through it — but it is not a line the owner has walked either, so it does not outlive
+    another move played in its place (`MoveTree.play`). Left out, the board stands at the end
+    of the line.
     The line is replayed on a copy first: a move that is not legal where it stands is an
     `IllegalMoveError` and the board has not moved at all, not even by the legal moves
-    before it. Each move is pushed the way `make_move` pushes one, so a line that happens
+    before it. Each move is played the way `make_move` plays one, so a line that happens
     to follow the game on the board stays on it.
     """
     import chess
@@ -341,9 +336,12 @@ def play_line(
     if stand is not None and not 1 <= stand <= len(wanted):
         raise LiveRequestError(f"move {stand} is outside the line, which has {len(wanted)}")
 
+    if stand is None:
+        stand = len(wanted)
+
     with _LOCK:
-        board = _STATE.board if _STATE.board is not None else chess.Board()
-        trial = board.copy(stack=False)
+        tree = _STATE.tree or MoveTree(chess.Board())
+        trial = tree.board.copy(stack=False)
         moves: list[chess.Move] = []
         for text in wanted:
             try:
@@ -352,14 +350,12 @@ def play_line(
                 raise IllegalMoveError(f"{text!r} is not legal here: {exc}") from None
             trial.push(move)
             moves.append(move)
-        if _STATE.board is None:
-            _STATE.board = board
-        for move in moves:
-            _push(move)
-        for _ in range(len(moves) - (stand if stand is not None else len(moves))):
-            _take_back()
-        _STATE.driver = by
-        _touch()
+        stops = [
+            tree.play(move, seen=index <= stand) for index, move in enumerate(moves, start=1)
+        ]
+        tree.go(stops[stand - 1])
+        _STATE.tree = tree
+        _moved(by)
         payload = _payload()
     return _published(payload)
 
@@ -372,23 +368,55 @@ def go_to(cursor: int) -> dict[str, Any]:
     and the end are 0 and the length of `line_moves`.
     """
     with _LOCK:
-        board = _STATE.board
-        if board is None:
-            raise NoLivePositionError("nothing is on the board to step through")
-        here = len(board.move_stack)
-        end = here + len(_continuation())
-        if cursor < 0 or cursor > end:
-            raise LiveRequestError(f"move {cursor} is outside the line, which runs 0..{end}")
-        if cursor == here:
-            return _payload()
-        while len(board.move_stack) > cursor:
-            _take_back()
-        while len(board.move_stack) < cursor:
-            _forward()
-        _STATE.driver = OWNER
-        _touch()
+        stops = [ROOT, *(move.id for move in _tree().line())]
+        if cursor < 0 or cursor >= len(stops):
+            raise LiveRequestError(
+                f"move {cursor} is outside the line, which runs 0..{len(stops) - 1}"
+            )
+        moved = _stand_after(stops[cursor])
+        payload = _payload()
+    return _published(payload) if moved else payload
+
+
+def go_to_move(move_id: int) -> dict[str, Any]:
+    """Stand after any move on the board, in whichever line it is; that line is then the
+    one the board steps through."""
+    with _LOCK:
+        moved = _stand_after(_named(move_id))
+        payload = _payload()
+    return _published(payload) if moved else payload
+
+
+def remove_moves(move_id: int, *, after: bool = False) -> dict[str, Any]:
+    """Take a move and everything played after it off the board, or with `after` only what
+    follows it.
+
+    Where that is the line that led on, the next one played from the same position takes its
+    place. The moves of the game or the PGN the board follows stay: without them `ply` would
+    count along a line that is not there any more.
+    """
+    with _LOCK:
+        tree = _tree()
+        move = tree.moves[_named(move_id)]
+        if move.given:
+            raise LiveRequestError("the moves the board was set up with cannot be removed")
+        stood = tree.at
+        for key in list(move.children) if after else [move.id]:
+            tree.remove(key)
+        if tree.at != stood:
+            _moved(OWNER)
+        else:
+            _STATE.driver = OWNER
+            _touch()
         payload = _payload()
     return _published(payload)
+
+
+def pgn() -> str:
+    """Everything on the board as a PGN: the main line, the side lines and, where the board
+    follows a game or a pasted PGN, what that says about itself."""
+    with _LOCK:
+        return _tree().pgn(_STATE.headers)
 
 
 def annotate(
@@ -465,118 +493,84 @@ def viewer_count() -> int:
 # --- internals -------------------------------------------------------------
 
 
-def _push(move: chess.Move) -> None:
-    """Play a legal move on the board. Called under `_LOCK`, with a board present."""
-    board = _STATE.board
-    assert board is not None
-    played = move.uci()
-    following = _on_line() and _STATE.line[_STATE.ply or 0] == played
-    board.push(move)
-    if following:
-        _STATE.ply = (_STATE.ply or 0) + 1
-    else:
-        _STATE.moves.append(played)
-    # The move that was ahead is used up; any other move is a new line, and what was ahead
-    # belonged to the old one.
-    if _STATE.ahead and _STATE.ahead[0] == played:
-        _STATE.ahead.pop(0)
-    else:
-        _STATE.ahead.clear()
-    _STATE.last_move = played
+def _tree() -> MoveTree:
+    """The moves on the board. Called under `_LOCK`."""
+    if _STATE.tree is None:
+        raise NoLivePositionError("nothing is on the board to step through")
+    return _STATE.tree
+
+
+def _named(move_id: int) -> int:
+    """The id of a move that is on the board now, or a refusal: the page can name one of a
+    board that has been replaced since."""
+    if move_id == ROOT or move_id not in _tree().moves:
+        raise LiveRequestError("that move is not on the board any more")
+    return move_id
+
+
+def _stand_after(move_id: int) -> bool:
+    """Put the board after a move and say whether it moved. Called under `_LOCK`."""
+    tree = _tree()
+    if tree.at == move_id:
+        return False
+    tree.go(move_id)
+    _moved(OWNER)
+    return True
+
+
+def _moved(by: str) -> None:
+    """The board stands somewhere else now, which is `by`'s doing. Called under `_LOCK`."""
     # The marks named squares of the position that has just been left.
     _STATE.arrows.clear()
     _STATE.squares.clear()
+    _STATE.driver = by
+    _touch()
 
 
-def _on_line() -> bool:
-    """Whether the board is still on the game or PGN it follows, with moves of it left."""
-    return (
-        _STATE.ply is not None
-        and not _STATE.moves
-        and _STATE.ply < len(_STATE.line)
-    )
+def _tree_payload() -> dict[str, Any]:
+    """Where the board stands, the line it is in, and the tree that line is part of.
 
-
-def _continuation() -> list[str]:
-    """What stepping forward replays, in order: what was taken back, carried on by the
-    followed line when what was taken back is the start of it."""
-    ahead = list(_STATE.ahead)
-    if _on_line():
-        rest = list(_STATE.line[_STATE.ply or 0 :])
-        if rest[: len(ahead)] == ahead:
-            return rest
-    return ahead
-
-
-def _take_back() -> None:
-    """One move back, kept as the line ahead. Called under `_LOCK` with a move to undo."""
-    board = _STATE.board
-    assert board is not None
-    if _STATE.moves:
-        undone = _STATE.moves.pop()
-    else:
-        _STATE.ply = (_STATE.ply or 0) - 1
-        undone = _STATE.line[_STATE.ply]
-    board.pop()
-    _STATE.ahead.insert(0, undone)
-    _STATE.last_move = board.peek().uci() if board.move_stack else None
-    _STATE.arrows.clear()
-    _STATE.squares.clear()
-
-
-def _forward() -> None:
-    """One move forward along `_continuation`. Called under `_LOCK` with one to play."""
-    board = _STATE.board
-    assert board is not None
-    _push(board.parse_uci(_continuation()[0]))
-
-
-def _line_payload(board: chess.Board | None) -> dict[str, Any]:
-    """The whole line, from where it starts through the cursor to the end of what is ahead,
-    in SAN for the move list; the page numbers it from `root_fen`."""
-    if board is None:
-        return {"root_fen": None, "line_moves": [], "line_cursor": 0}
-    walk = board.root()
-    moves: list[dict[str, str]] = []
-    for move in [*board.move_stack, *_continuation_moves(board)]:
-        moves.append({"uci": move.uci(), "san": walk.san(move)})
-        walk.push(move)
+    `line_moves` runs from `root_fen` through the cursor to the end of what is ahead.
+    `movetext` is the same line as far as the board: what a note says that has no game to
+    keep the moves with.
+    """
+    tree = _STATE.tree
+    if tree is None:
+        return {
+            "ply": None,
+            "fen": None,
+            "turn": None,
+            "root_fen": None,
+            "line_moves": [],
+            "line_cursor": 0,
+            "moves": [],
+            "last_move": None,
+            "movetext": "",
+            "tree": [],
+            "at": None,
+        }
+    path = tree.path()
     return {
-        "root_fen": board.root().fen(),
-        "line_moves": moves,
-        "line_cursor": len(board.move_stack),
+        "ply": sum(move.given for move in path) if _STATE.follows else None,
+        "fen": tree.board.fen(),
+        "turn": _turn(tree.board),
+        "root_fen": tree.start.fen(),
+        "line_moves": [{"uci": move.uci, "san": move.san} for move in tree.line()],
+        "line_cursor": len(path),
+        "moves": [move.uci for move in path if not move.given],
+        "last_move": path[-1].uci if path else None,
+        "movetext": tree.movetext(),
+        "tree": tree.payload(),
+        "at": path[-1].id if path else None,
     }
-
-
-def _continuation_moves(board: chess.Board) -> list[chess.Move]:
-    """`_continuation` as moves, parsed on a scratch copy so the board itself is untouched."""
-    scratch = board.copy(stack=False)
-    moves = []
-    for uci in _continuation():
-        move = scratch.parse_uci(uci)
-        scratch.push(move)
-        moves.append(move)
-    return moves
 
 
 def _reset() -> None:
     """Back to an empty board. Called under `_LOCK`; the viewer count is not state."""
-    global _POSITION_INDEX
+    global _STATE, _POSITION_INDEX
     _POSITIONS.clear()
     _POSITION_INDEX = 0
-    _STATE.game_positions = []
-    _STATE.game_id = None
-    _STATE.ply = None
-    _STATE.moves = []
-    _STATE.ahead = []
-    _STATE.last_move = None
-    _STATE.arrows = []
-    _STATE.squares = []
-    _STATE.text = None
-    _STATE.driver = None
-    _STATE.board = None
-    _STATE.line = ()
-    _touch()
+    _STATE = LiveState()
 
 
 def _touch() -> None:
@@ -585,23 +579,18 @@ def _touch() -> None:
 
 def _payload() -> dict[str, Any]:
     """The whole state, as both the `/live` response and the `live.updated` event."""
-    board = _STATE.board
+    active = _STATE.tree is not None
     return {
-        "active": board is not None,
+        "active": active,
         "position_index": _POSITION_INDEX,
         "position_count": len(_POSITIONS),
         "game_positions": deepcopy(_STATE.game_positions),
         "game_id": _STATE.game_id,
-        "ply": _STATE.ply,
-        "fen": board.fen() if board is not None else None,
-        "turn": _turn(board),
-        **_line_payload(board),
-        "moves": list(_STATE.moves),
-        "last_move": _STATE.last_move,
+        **_tree_payload(),
         "arrows": [dict(arrow) for arrow in _STATE.arrows],
         "squares": [dict(square) for square in _STATE.squares],
         "text": _STATE.text,
-        "driver": _STATE.driver if board is not None else None,
+        "driver": _STATE.driver if active else None,
         "viewer_count": _VIEWERS,
         "updated_at": _STATE.updated_at.isoformat() if _STATE.updated_at else None,
     }
@@ -613,16 +602,14 @@ def _published(payload: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
-def _turn(board: chess.Board | None) -> str | None:
-    if board is None:
-        return None
+def _turn(board: chess.Board) -> str:
     import chess
 
     return str(Color.WHITE if board.turn == chess.WHITE else Color.BLACK)
 
 
-def _board_at(session: Session, game: Game, ply: int) -> chess.Board:
-    """The game's position after `ply` half-moves, replayed from where it started."""
+def _start_board(session: Session, game: Game) -> chess.Board:
+    """The position the game started from."""
     import chess
 
     from backend.services.import_service import CHESS960_VARIANTS
@@ -635,8 +622,6 @@ def _board_at(session: Session, game: Game, ply: int) -> chess.Board:
     chess960 = (game.variant or "").lower() in CHESS960_VARIANTS
     board = chess.Board(initial, chess960=chess960) if initial else chess.Board(chess960=chess960)
     board.chess960 = board.chess960 or board.has_chess960_castling_rights()
-    for uci in (game.moves_uci or ())[:ply]:
-        board.push(board.parse_uci(uci))
     return board
 
 

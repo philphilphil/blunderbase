@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
@@ -30,6 +30,8 @@ class FakeSocket {
 let streamCalls: { method: string; path: string; body: unknown }[] = []
 /** Every write to the board, in order: what the page asked the server to do. */
 let liveWrites: { path: string; body: unknown }[] = []
+/** What it asked the server to take off the board, query included. */
+let removed: string[] = []
 
 /** The settings that switch the assistant on, so its panels are drawn. */
 const ASSISTANT_ON = { '/api/settings': { assistant_enabled: 1 } }
@@ -48,6 +50,8 @@ function stubFetch(routes: Record<string, unknown>) {
       if (method === 'POST' && path.startsWith('/api/live/')) {
         liveWrites.push({ path, body: init?.body ? JSON.parse(String(init.body)) : null })
       }
+
+      if (method === 'DELETE' && path.startsWith('/api/live/')) removed.push(String(input))
 
       if (path.startsWith('/api/streams')) {
         const body = init?.body ? JSON.parse(String(init.body)) : null
@@ -210,12 +214,19 @@ const PLAYED: LiveState = {
     { uci: 'e7e6', san: 'e6' },
   ],
   line_cursor: 1,
+  movetext: '1. e4',
+  tree: [
+    { id: 1, parent: null, uci: 'e2e4', san: 'e4', given: false },
+    { id: 2, parent: 1, uci: 'e7e6', san: 'e6', given: false },
+  ],
+  at: 1,
   driver: 'owner',
 }
 
 beforeEach(() => {
   streamCalls = []
   liveWrites = []
+  removed = []
   vi.stubGlobal('WebSocket', FakeSocket as unknown as typeof WebSocket)
 })
 
@@ -285,8 +296,8 @@ describe('BoardPage', () => {
     expect(
       screen.queryByText('Nine moves of careful improving, one move of generosity.'),
     ).not.toBeInTheDocument()
-    // Save this moment is for everyone.
-    expect(screen.getByRole('button', { name: /Save this moment/ })).toBeEnabled()
+    // Saving a note is for everyone.
+    expect(screen.getByRole('button', { name: 'Save as note…' })).toBeEnabled()
   })
 
   it('renders the coach’s board, marks and comment', async () => {
@@ -416,14 +427,20 @@ describe('the line', () => {
   it('lists the moves, the one ahead dimmer, and steps along them on the server', async () => {
     stubFetch({
       '/api/live': PLAYED,
-      '/api/live/cursor/2': { ...PLAYED, fen: FRENCH, moves: ['e2e4', 'e7e6'], line_cursor: 2 },
-      '/api/live/cursor/0': { ...PLAYED, line_cursor: 0 },
+      '/api/live/cursor/2': {
+        ...PLAYED,
+        fen: FRENCH,
+        moves: ['e2e4', 'e7e6'],
+        line_cursor: 2,
+        at: 2,
+      },
+      '/api/live/cursor/0': { ...PLAYED, line_cursor: 0, at: null },
     })
     renderPage(<BoardPage />)
 
     const current = await screen.findByRole('button', { name: '1. e4' })
     expect(current).toHaveAttribute('aria-current', 'step')
-    expect(screen.getByRole('button', { name: '1… e6' })).toHaveClass('text-faint')
+    expect(screen.getByRole('button', { name: '1… e6' })).toHaveClass('text-soft')
 
     await userEvent.click(screen.getByRole('button', { name: 'Forward' }))
     await waitFor(() => expect(liveWrites.map((w) => w.path)).toEqual(['/api/live/cursor/2']))
@@ -493,10 +510,10 @@ describe('the line', () => {
   })
 
   it('jumps to a move that is clicked', async () => {
-    stubFetch({ '/api/live': PLAYED, '/api/live/cursor/2': { ...PLAYED, line_cursor: 2 } })
+    stubFetch({ '/api/live': PLAYED, '/api/live/moves/2': { ...PLAYED, line_cursor: 2, at: 2 } })
     renderPage(<BoardPage />)
     await userEvent.click(await screen.findByRole('button', { name: '1… e6' }))
-    await waitFor(() => expect(liveWrites.map((w) => w.path)).toEqual(['/api/live/cursor/2']))
+    await waitFor(() => expect(liveWrites.map((w) => w.path)).toEqual(['/api/live/moves/2']))
   })
 
   it('plays an engine line up to the move that is clicked, in one write', async () => {
@@ -542,6 +559,111 @@ describe('the line', () => {
     renderPage(<BoardPage />)
     await userEvent.click(await screen.findByRole('button', { name: 'Forward' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('move 2 is outside')
+  })
+})
+
+/** 1. e4 e6 with 1... c5 2. Nf3 beside it, and the board after 1... c5. */
+const TWO_LINES: LiveState = {
+  ...PLAYED,
+  fen: 'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+  turn: 'white',
+  last_move: 'c7c5',
+  moves: ['e2e4', 'c7c5'],
+  line_moves: [
+    { uci: 'e2e4', san: 'e4' },
+    { uci: 'c7c5', san: 'c5' },
+    { uci: 'g1f3', san: 'Nf3' },
+  ],
+  line_cursor: 2,
+  movetext: '1. e4 c5',
+  tree: [
+    { id: 1, parent: null, uci: 'e2e4', san: 'e4', given: false },
+    { id: 2, parent: 1, uci: 'e7e6', san: 'e6', given: false },
+    { id: 3, parent: 1, uci: 'c7c5', san: 'c5', given: false },
+    { id: 4, parent: 3, uci: 'g1f3', san: 'Nf3', given: false },
+  ],
+  at: 3,
+}
+
+describe('the side lines', () => {
+  const inMoves = (name: string) => screen.getByRole('button', { name })
+  const menuOn = async (name: string) => {
+    fireEvent.contextMenu(inMoves(name), { button: 2 })
+    return screen.findByRole('menu')
+  }
+
+  it('draws one under the move it replaces and goes back into it on a click', async () => {
+    stubFetch({ '/api/live': TWO_LINES, '/api/live/moves/4': { ...TWO_LINES, line_cursor: 3, at: 4 } })
+    renderPage(<BoardPage />)
+
+    const side = await screen.findByTestId('side-line')
+    expect(side).toHaveTextContent('1… c52. Nf3')
+    expect(screen.getByTestId('main-line')).toHaveTextContent('1. e41… e6')
+    expect(inMoves('1… c5')).toHaveAttribute('aria-current', 'step')
+    // The moves that lead to the board read louder than the line it is not in.
+    expect(inMoves('1. e4')).toHaveClass('text-ink')
+    expect(inMoves('1… e6')).toHaveClass('text-soft')
+
+    await userEvent.click(inMoves('2. Nf3'))
+    await waitFor(() => expect(liveWrites.map((w) => w.path)).toEqual(['/api/live/moves/4']))
+    await waitFor(() => expect(inMoves('2. Nf3')).toHaveAttribute('aria-current', 'step'))
+  })
+
+  it('removes a side line from the menu of any of its moves, showing first what goes', async () => {
+    stubFetch({ '/api/live': TWO_LINES, '/api/live/moves/3': PLAYED })
+    renderPage(<BoardPage />)
+    await screen.findByTestId('side-line')
+
+    await menuOn('2. Nf3')
+    // There is no game to pin a line to, and nothing comes after the last move.
+    expect(screen.queryByRole('menuitem', { name: 'Pin up to here' })).not.toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Remove moves after this' })).toBeDisabled()
+    const remove = screen.getByRole('menuitem', { name: 'Remove line' })
+    await userEvent.hover(remove)
+    expect(inMoves('1… c5')).toHaveAttribute('data-going')
+    expect(inMoves('2. Nf3')).toHaveAttribute('data-going')
+    expect(inMoves('1… e6')).not.toHaveAttribute('data-going')
+
+    await userEvent.click(remove)
+    await waitFor(() => expect(screen.queryByTestId('side-line')).not.toBeInTheDocument())
+    expect(removed).toEqual(['/api/live/moves/3?after=false'])
+  })
+
+  it('cuts off what comes after a move and keeps the move', async () => {
+    stubFetch({ '/api/live': TWO_LINES, '/api/live/moves/3': TWO_LINES })
+    renderPage(<BoardPage />)
+    await screen.findByTestId('side-line')
+    await menuOn('1… c5')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove moves after this' }))
+    await waitFor(() => expect(removed).toEqual(['/api/live/moves/3?after=true']))
+  })
+
+  it('has no menu on the moves the board was set up with', async () => {
+    const given = TWO_LINES.tree!.map((move) => ({ ...move, given: move.id < 3 }))
+    stubFetch({ '/api/live': { ...TWO_LINES, tree: given } })
+    renderPage(<BoardPage />)
+    await screen.findByTestId('side-line')
+    fireEvent.contextMenu(inMoves('1… e6'), { button: 2 })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(await menuOn('1… c5')).toBeInTheDocument()
+  })
+
+  it('copies everything on the board with C', async () => {
+    const pgn = '1. e4 e6 ( 1... c5 2. Nf3 ) *'
+    stubFetch({ '/api/live': TWO_LINES, '/api/live/pgn': pgn })
+    renderPage(<BoardPage />)
+    await screen.findByTestId('side-line')
+    const user = userEvent.setup()
+    await user.keyboard('c')
+    expect(await screen.findByText('PGN copied')).toBeInTheDocument()
+    expect(await navigator.clipboard.readText()).toContain(pgn)
+  })
+
+  it('has nothing to copy on an empty board', async () => {
+    stubFetch({ '/api/live': IDLE })
+    renderPage(<BoardPage />)
+    await screen.findByTestId('board')
+    expect(screen.queryByRole('button', { name: 'Copy PGN' })).not.toBeInTheDocument()
   })
 })
 

@@ -106,6 +106,7 @@ describe('shortcutsFor', () => {
       'E',
       'Space',
       'S',
+      'C',
     ])
   })
 })

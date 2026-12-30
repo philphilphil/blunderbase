@@ -16,8 +16,10 @@ import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useStreamSession } from '@/lib/analysis'
 import {
+  goToLiveMove,
   playLiveLine,
   playLiveMove,
+  removeLiveMoves,
   resetLive,
   selectLivePosition,
   stepLiveLine,
@@ -30,13 +32,14 @@ import { useLinePreview, type HoveredLine } from '@/lib/board/useLinePreview'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { useEvents, useLiveUpdates } from '@/lib/events/EventsProvider'
 import { useFeatures } from '@/lib/features'
+import { PGN_BUTTON_ID } from '@/routes/game/components/PgnButton'
 import { useBoardKeys } from '@/routes/game/useBoardKeys'
 import { cn } from '@/lib/utils'
 
 import { CoachComment } from './CoachComment'
 import { LineCard } from './LineCard'
 import { PromotionChooser, type PromotionPiece } from './PromotionChooser'
-import { SaveMoment } from './SaveMoment'
+import { SaveAsNote } from './SaveAsNote'
 import { SessionMeta } from './SessionMeta'
 import { SetUpBoard } from './SetUpBoard'
 import {
@@ -143,6 +146,11 @@ export function BoardPage() {
     ...landed,
   })
   const step = useMutation({ mutationFn: stepLiveLine, ...landed })
+  const jump = useMutation({ mutationFn: goToLiveMove, ...landed })
+  const removal = useMutation({
+    mutationFn: ({ id, after }: { id: number; after: boolean }) => removeLiveMoves(id, after),
+    ...landed,
+  })
   const move = useMutation({
     mutationFn: playLiveMove,
     ...landed,
@@ -173,7 +181,13 @@ export function BoardPage() {
     mutationFn: ({ ucis, stand }: { ucis: string[]; stand: number }) => playLiveLine(ucis, stand),
     ...landed,
   })
-  const busy = move.isPending || step.isPending || control.isPending || line.isPending
+  const busy =
+    move.isPending ||
+    step.isPending ||
+    jump.isPending ||
+    removal.isPending ||
+    control.isPending ||
+    line.isPending
 
   /*
    * The hovered engine line, drawn on the board the way the game page draws it: one state
@@ -298,6 +312,19 @@ export function BoardPage() {
     },
     [busy, cursor, lineLength, go],
   )
+  // The same rule as a step's: a click while a write is on its way is dropped. Kept in a ref,
+  // so that a write starting and landing does not hand every row of moves a new callback.
+  const occupied = useRef(busy)
+  useEffect(() => {
+    occupied.current = busy
+  })
+  const { mutate: standAfter } = jump
+  const goToMove = useCallback(
+    (id: number) => {
+      if (!occupied.current) standAfter(id)
+    },
+    [standAfter],
+  )
   const best = stream.snapshot?.lines[0]?.pv
   useBoardKeys(
     {
@@ -310,6 +337,8 @@ export function BoardPage() {
       // line's first move. Unbound while there is no line, so Space stays the browser's.
       playBest: best && best.length > 0 ? () => playLine(best, 0) : undefined,
       boardSettings: () => document.getElementById(BOARD_SETTINGS_ID)?.click(),
+      // Presses the button, which says whether it worked (`PGN_BUTTON_ID`).
+      copyPgn: () => document.getElementById(PGN_BUTTON_ID)?.click(),
     },
     !promotion,
   )
@@ -323,7 +352,7 @@ export function BoardPage() {
       />
 
       {/*
-        The heading wraps below `lg`: "Save this moment" and the flip control are the two
+        The heading wraps below `lg`: "Save as note" and the flip control are the two
         things a phone still needs from this row, and squeezing them onto the same line as
         the description leaves none of the three legible. A tablet or a narrow window with
         the rail open runs out of room the same way, so it wraps there too.
@@ -383,7 +412,7 @@ export function BoardPage() {
           <RotateCcw aria-hidden />
           <Trans>Reset</Trans>
         </Button>
-        <SaveMoment active={active} />
+        <SaveAsNote active={active} moves={state?.game_id ? null : (state?.movetext ?? '')} />
         <Button
           size="sm"
           variant="secondary"
@@ -482,7 +511,7 @@ export function BoardPage() {
         </div>
 
         {/*
-          The rail beside the board, top to bottom: the line (what has been played and the
+          The rail beside the board, top to bottom: the moves (what has been played and the
           steps along it), the engine, then whatever else reads the position — a side panel
           goes straight under the engine and takes `useBoardFen()` (or `fen` here) as its
           position — and last the assistant's cards, which are there only while it is on.
@@ -494,7 +523,13 @@ export function BoardPage() {
           {assistant && state?.text ? (
             <CoachComment text={state.text} updatedAt={state.updated_at} />
           ) : null}
-          <LineCard state={state} pending={busy} onGo={go} />
+          <LineCard
+            state={state}
+            pending={busy}
+            onStep={go}
+            onGoTo={goToMove}
+            onRemove={(id, after) => removal.mutate({ id, after })}
+          />
           <InfiniteAnalysisPanel
             stream={stream}
             fen={fen}
