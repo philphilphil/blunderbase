@@ -1022,7 +1022,7 @@ export const expandCorrespondenceNode = (id: number, body: CorrespondenceExpand)
   http.post<CorrespondenceExpansion>(`/correspondence/nodes/${id}/expand`, { body })
 
 /**
- * A task on every stale position from this node down. 409
+ * A task on every position from this node down that is not deep enough. 409
  * `correspondence_refresh_too_large` when there are more than one press may queue, and the
  * message names how many were found.
  */

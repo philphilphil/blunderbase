@@ -36,7 +36,6 @@ const STORED: AppSettings = {
   correspondence_multipv: 3,
   correspondence_task_nodes: 40_000_000,
   correspondence_task_multipv: 3,
-  correspondence_stale_depth: 30,
 }
 
 let sent: AppSettingsUpdate | null
@@ -97,7 +96,6 @@ describe('Settings → Correspondence', () => {
       correspondence_multipv: 4,
       correspondence_task_nodes: 40_000_000,
       correspondence_task_multipv: 3,
-      correspondence_stale_depth: 30,
       maia_elos: [1500, 1800],
       analysis_nodes: 111_000,
       analysis_multipv: 5,
@@ -110,15 +108,14 @@ describe('Settings → Correspondence', () => {
     const nodes = await screen.findByLabelText('Nodes per task')
     await userEvent.clear(nodes)
     await userEvent.type(nodes, '80000000')
-    const stale = screen.getByLabelText('Stale below depth')
-    await userEvent.clear(stale)
+    await userEvent.clear(screen.getByLabelText('Lines per task'))
     await userEvent.click(screen.getByRole('button', { name: /Save/ }))
 
     await waitFor(() => expect(sent).not.toBeNull())
     expect(sent?.correspondence_task_nodes).toBe(80_000_000)
     // Cleared is "nobody has set this", which is null and not zero.
-    expect(sent?.correspondence_stale_depth).toBeNull()
-    expect(sent?.correspondence_task_multipv).toBe(3)
+    expect(sent?.correspondence_task_multipv).toBeNull()
+    expect(sent?.correspondence_multipv).toBe(3)
   })
 
   it('sends the owner to Engines for the engine cap rather than holding a box', async () => {

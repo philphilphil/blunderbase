@@ -255,16 +255,22 @@ def expand_node(session: SessionDep, node_id: int, body: CorrespondenceExpand) -
     "/nodes/{node_id}/refresh",
     response_model=CorrespondenceExpansion,
     status_code=status.HTTP_201_CREATED,
-    summary="Queue a task on every stale position below this one",
+    summary="Queue a task on every position below this one that is not deep enough",
 )
 def refresh_subtree(session: SessionDep, node_id: int, body: CorrespondenceRefresh) -> Any:
-    """Stale is too shallow, or from a version of the engine that has since been upgraded.
+    """Deep enough is `below_depth`, and a position without a verdict never is.
 
-    Refused with a 409 naming the number when there are more stale positions under there
+    Refused with a 409 naming the number when there are more such positions under there
     than one refresh may queue — a button that quietly queued four hundred runs is not one
     an owner can take back.
     """
-    return correspondence_service.refresh_subtree(session, node_id, engine_id=body.engine_id)
+    return correspondence_service.refresh_subtree(
+        session,
+        node_id,
+        below_depth=body.below_depth,
+        seconds=body.seconds,
+        engine_id=body.engine_id,
+    )
 
 
 @router.post(

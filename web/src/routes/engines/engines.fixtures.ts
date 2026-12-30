@@ -263,5 +263,4 @@ export const SETTINGS: AppSettings = {
   analysis_concurrency: null,
   correspondence_task_nodes: null,
   correspondence_task_multipv: null,
-  correspondence_stale_depth: null,
 }

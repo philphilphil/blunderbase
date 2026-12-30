@@ -49,17 +49,14 @@ they carry on.
 
 ![The tree of a game, with three candidate moves and their evaluations](../assets/shots/correspondence-tree.webp)
 
-1. **Own** is what an engine says about the position itself.
-2. **Backed** is what the lines below it lead to if both sides play their best move in your tree. It
-   shows only when it differs: orange if the move turned out worse than it looked, green if better.
-3. **⟳** means the number is out of date: not deep enough, or from a version of the engine you no longer
-   have. **Refresh subtree…** has that branch looked at again, up to 50 positions at a time. What counts as
-   deep enough is set in [Settings › Correspondence](settings.md#correspondence).
-4. [**Expand…**](#tasks-and-expansion) has the engine add moves for you.
+1. **Eval** is what an engine says about the move, from White's side as everywhere.
+2. The number after **↳** is what the lines below lead to if both sides play their best move in your
+   tree. It shows only when it differs: orange if the move turned out worse than it looked, green if better.
+3. [**Expand…**](#tasks-and-expansion) has the engine add moves for you.
 
 Play a move on the board to add it to the tree, and walk through it with the arrow keys. Right-click a
-move for everything you can do with it. Evaluations are from White's side, as everywhere; **≠** means two
-engines are more than half a pawn apart.
+move for everything you can do with it. **≠** means two engines are more than half a pawn apart; point at
+it to see what each one says. A yellow depth comes from an older version of the engine.
 
 **Mark** gives a move your own verdict, from `!` to `✕` for excluded. Marks also decide where the
 engines [spend their time](#tasks-and-expansion).
@@ -99,20 +96,23 @@ of them are taken. How many there are is set with
 [an engine of their own](../operate/engines.md#an-engine-for-correspondence) or on
 [another computer](../operate/runners.md#remote-runners).
 
-**Only the marked moves** makes the engine compare just the moves you pick in the dialog; the marks in
-the tree have nothing to do with it. This result is not saved: read it while the search is running.
+With **Only these moves** the engine compares just the moves you pick. This result is not saved: read it
+while the search is running.
 
 ### Tasks and expansion
 
 **Queue task…** has an engine look at one position. **Expand…** adds the best moves as new branches and
-queues a task for each; with more **Stages** it goes on from those by itself, even with the browser
-closed. It adds up: three moves wide and three stages deep is up to 39 positions.
+queues a task for each; with more **Levels** it goes on from those by itself, even with the browser
+closed. It adds up: three moves per position and three levels are 39 positions.
 
 Your marks steer an expansion:
 
 - `✕` excluded: skipped, with everything after it.
-- `?` bad: one stage at most.
-- `!` good and `!?` interesting: one stage more, and one move more.
+- `?` bad: one level at most.
+- `!` good and `!?` interesting: one level more, and one move more.
+
+**Refresh subtree…**, on a right-click, has everything from a move down that is not deep enough looked at
+again. You say how deep is enough and how long each position may take; it takes up to 50 positions at a time.
 
 Tasks wait in the same queue as your imported games but go first, the game with the nearest deadline
 before the others. **Clear the queue** under [Analysis](analysis.md#what-is-left-to-analyse) removes

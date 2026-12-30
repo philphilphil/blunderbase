@@ -46,7 +46,6 @@ type NumberKey =
   | 'correspondence_multipv'
   | 'correspondence_task_nodes'
   | 'correspondence_task_multipv'
-  | 'correspondence_stale_depth'
 
 export function CorrespondenceSettingsPage() {
   const { t } = useLingui()
@@ -118,14 +117,6 @@ export function CorrespondenceSettingsPage() {
       step: 1,
       unset: t`Default 3`,
     },
-    {
-      key: 'correspondence_stale_depth',
-      label: t`Stale below depth`,
-      min: 1,
-      max: 100,
-      step: 1,
-      unset: t`Default 30`,
-    },
   ]
   const keys = [
     ...fields.map((field) => field.key),
@@ -142,7 +133,6 @@ export function CorrespondenceSettingsPage() {
       correspondence_multipv: parse(text('correspondence_multipv')),
       correspondence_task_nodes: parse(text('correspondence_task_nodes')),
       correspondence_task_multipv: parse(text('correspondence_task_multipv')),
-      correspondence_stale_depth: parse(text('correspondence_stale_depth')),
     })
   }
 
@@ -234,9 +224,8 @@ export function CorrespondenceSettingsPage() {
               <p className="max-w-xs pt-6 text-meta leading-[1.6] text-dim-2">
                 <Trans>
                   Forty million nodes is a minute or two of a modern engine. The line count
-                  is also how wide an expansion can be, since the branches are made from
-                  those lines. Below the stale depth a stored verdict is marked on the tree
-                  as one to ask again.
+                  is also how many moves per position Expand… adds, unless you type another
+                  number there.
                 </Trans>
               </p>
             </div>

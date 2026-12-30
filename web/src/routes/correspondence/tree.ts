@@ -126,7 +126,7 @@ export function inWhiteFrame(
 
 /**
  * Whether a node's own number and the minimax under it disagree enough to say so, and
- * which way. `null` when there is nothing to compare — the arrow is a claim about a
+ * which way. `null` when there is nothing to compare — the colour is a claim about a
  * refutation, not a decoration.
  */
 export function backedDirection(

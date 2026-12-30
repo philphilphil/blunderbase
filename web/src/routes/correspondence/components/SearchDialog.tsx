@@ -14,10 +14,13 @@
  * drives no board) are greyed with the reason rather than hidden, and the analysis role's is
  * preselected (`EnginePicker`).
  *
- * **Only the marked moves** is `root_moves`: the candidates already under this node, chosen
- * by hand, sent as UCI `searchmoves`. It is offered rather than typed because the moves that
+ * **Only these moves** is `root_moves`: the candidates already under this node, chosen by
+ * hand, sent as UCI `searchmoves`. It is offered rather than typed because the moves that
  * matter are already in the tree — a correspondence player is deciding between three of
- * them, and this is how they tell the engine to spend three days on exactly those.
+ * them, and this is how they tell the engine to spend an hour on exactly those. The chips
+ * are the whole control: none picked is every move, so a checkbox before them would ask the
+ * same thing twice. The hint says what a pick costs, because the server never stores a
+ * verdict on a shortlist (`services/correspondence.py`, `checkpoint`).
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Loader2 } from 'lucide-react'
@@ -28,7 +31,6 @@ import { Frame } from '@/components/engine-dialog/DialogFrame'
 import { LimitField } from '@/components/engine-dialog/LimitField'
 import { LinesField } from '@/components/engine-dialog/LinesField'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { FilterChip } from '@/components/ui/chip'
 import { Label } from '@/components/ui/label'
 import type {
@@ -85,18 +87,13 @@ export function SearchDialog({
     setLimit(kind)
     setLimitValue(LIMIT_DEFAULTS[kind])
   }
-  const [restricted, setRestricted] = useState(false)
   const [moves, setMoves] = useState<string[]>([])
 
   const candidates = sortSiblings(node.children).filter((child) => child.uci)
-  // Restricting to nothing would be a search of nothing, so the box only counts while at
-  // least one move is picked — the same rule the server applies.
-  const rootMoves = restricted && moves.length > 0 ? moves : null
-  const ready = engineId !== null && !(restricted && moves.length === 0)
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (!ready || pending || engineId === null) return
+    if (pending || engineId === null) return
     const value = positive(limitValue)
     onStart({
       node_id: node.id,
@@ -106,7 +103,7 @@ export function SearchDialog({
       limit_nodes: limit === 'nodes' ? value : null,
       // The row counts seconds; a person thinks in minutes.
       limit_seconds: limit === 'minutes' && value !== null ? value * 60 : null,
-      root_moves: rootMoves,
+      root_moves: moves.length > 0 ? moves : null,
     })
   }
 
@@ -170,41 +167,36 @@ export function SearchDialog({
 
         {candidates.length > 0 ? (
           <div className="flex flex-col gap-1.5 border-t border-hairline pt-3">
-            <Checkbox
-              checked={restricted}
-              onCheckedChange={setRestricted}
-              label={<Trans>Only the marked moves</Trans>}
-              className="self-start"
-            />
+            <Label>
+              <Trans>Only these moves</Trans>
+            </Label>
+            <div role="group" aria-label={t`Only these moves`} className="flex flex-wrap gap-1.5">
+              {candidates.map((child) => {
+                const uci = child.uci as string
+                const on = moves.includes(uci)
+                // A chip: "any of these", set membership, one click each. Every picked
+                // move narrows the search, so an on chip is always the narrowed look.
+                return (
+                  <FilterChip
+                    key={child.id}
+                    on={on}
+                    name={notate(child.san ?? uci)}
+                    label={<span className="font-mono">{notate(child.san ?? uci)}</span>}
+                    onClick={() =>
+                      setMoves((was) =>
+                        was.includes(uci) ? was.filter((one) => one !== uci) : [...was, uci],
+                      )
+                    }
+                  />
+                )
+              })}
+            </div>
             <p className="text-meta leading-[1.5] text-dim-2">
               <Trans>
-                The engine spends everything on the moves you pick and answers nothing about
-                the rest.
+                Pick none and the engine looks at every move. With a pick, the result is not
+                saved in the tree.
               </Trans>
             </p>
-            {restricted ? (
-              <div role="group" aria-label={t`Only the marked moves`} className="flex flex-wrap gap-1.5 pt-1">
-                {candidates.map((child) => {
-                  const uci = child.uci as string
-                  const on = moves.includes(uci)
-                  // A chip: "any of these", set membership, one click each. Every picked
-                  // move narrows the search, so an on chip is always the narrowed look.
-                  return (
-                    <FilterChip
-                      key={child.id}
-                      on={on}
-                      name={notate(child.san ?? uci)}
-                      label={<span className="font-mono">{notate(child.san ?? uci)}</span>}
-                      onClick={() =>
-                        setMoves((was) =>
-                          was.includes(uci) ? was.filter((one) => one !== uci) : [...was, uci],
-                        )
-                      }
-                    />
-                  )
-                })}
-              </div>
-            ) : null}
           </div>
         ) : null}
 
@@ -219,14 +211,8 @@ export function SearchDialog({
           </Button>
           <Button
             type="submit"
-            disabled={!ready || pending}
-            title={
-              engineId === null
-                ? t`Pick an engine that can search here`
-                : restricted && moves.length === 0
-                  ? t`Pick at least one move, or untick Only the marked moves`
-                  : undefined
-            }
+            disabled={pending || engineId === null}
+            title={engineId === null ? t`Pick an engine that can search here` : undefined}
           >
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
             <Trans>Start searching</Trans>

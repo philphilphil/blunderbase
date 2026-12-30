@@ -157,17 +157,20 @@ describe('SearchDialog', () => {
 
   it('sends the picked moves as root_moves, in UCI', async () => {
     const onStart = draw()
-    await userEvent.click(screen.getByRole('checkbox', { name: /Only the marked moves/ }))
-    const moves = screen.getByRole('group', { name: 'Only the marked moves' })
+    const moves = screen.getByRole('group', { name: 'Only these moves' })
     await userEvent.click(within(moves).getByRole('button', { name: 'd4' }))
     await userEvent.click(screen.getByRole('button', { name: /Start searching/ }))
 
     expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ root_moves: ['d2d4'] }))
   })
 
-  it('will not start a restricted search with no move picked', async () => {
-    draw()
-    await userEvent.click(screen.getByRole('checkbox', { name: /Only the marked moves/ }))
-    expect(screen.getByRole('button', { name: /Start searching/ })).toBeDisabled()
+  it('searches every move again once the last pick is taken back', async () => {
+    const onStart = draw()
+    const moves = screen.getByRole('group', { name: 'Only these moves' })
+    await userEvent.click(within(moves).getByRole('button', { name: 'd4' }))
+    await userEvent.click(within(moves).getByRole('button', { name: 'd4' }))
+    await userEvent.click(screen.getByRole('button', { name: /Start searching/ }))
+
+    expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ root_moves: null }))
   })
 })

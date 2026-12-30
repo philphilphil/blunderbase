@@ -498,11 +498,14 @@ describe('the correspondence game view: tasks and expansion', () => {
     await userEvent.click(
       within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Refresh subtree…' }),
     )
+    await userEvent.clear(screen.getByLabelText('Minutes'))
+    await userEvent.type(screen.getByLabelText('Minutes'), '10')
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
 
     await waitFor(() => expect(posted).toHaveLength(1))
     expect(posted[0].path).toContain('/correspondence/nodes/3/refresh')
-    expect(posted[0].body).toEqual({ engine_id: 1 })
+    // Minutes on the screen, seconds on the wire.
+    expect(posted[0].body).toEqual({ engine_id: 1, below_depth: 30, seconds: 600 })
   })
 
   it('cancels a waiting task from the engine pane', async () => {

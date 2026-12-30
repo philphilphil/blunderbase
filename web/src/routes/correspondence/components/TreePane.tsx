@@ -3,10 +3,8 @@
  *
  * This is the middle column and the widest, because it is the thing the mode is for. It is
  * a grid, not flowing notation: **one row per ply**, with the same columns on every row —
- * move, own evaluation, the minimax backed up from underneath when the two differ (amber
- * when the mover's move was refuted below, green when it turned out better), depth, nodes,
- * and the state glyphs — so the numbers line up. Every number is White's: a column read
- * down a tree cannot flip its sign on alternate rows, and White's is what every
+ * move, evaluation, depth, nodes, and the state glyphs. Every number is White's: a column
+ * read down a tree cannot flip its sign on alternate rows, and White's is what every
  * evaluation bar and every chess program prints. The numbers line up
  * down the whole tree and a variation is read by comparing a column, not by parsing a
  * paragraph. That is how IDeA's tree reads, and it is what a tree of evaluated positions
@@ -15,6 +13,15 @@
  * move sits one level in under it, outlined all the way down, with the one exception that
  * the game's own next move continues level with its parent (see `Line`). The indentation
  * lives inside the move column so the other columns never move.
+ *
+ * **One evaluation column, not two.** The engine's number and the minimax of the lines below
+ * are the same question answered from two distances, so they share a cell: `+0.24 ↳ +0.09`
+ * where the lines change the answer, one number where they do not. The right-hand one is the
+ * one that counts, so it stands where the column lines up and the engine's steps back; amber
+ * when the mover's move was refuted below, green when it turned out better. Two columns had
+ * to be explained by name (Own, Backed), and a move that only its lines have a value for
+ * looked like one nobody knew anything about.
+ *
  * Marks are glyphs beside the move — `!`, `!?`, `?!`, `?`, `✕` — the owner's word against
  * the engine's, and the one the PGN exports as a NAG.
  *
@@ -28,13 +35,12 @@
  * alternatives to the move that follows it. `tree.ts` owns every question about order, so
  * the pane and the candidates table cannot disagree about which move is first.
  *
- * Three marks say what is *happening* to a node, and they are three different claims: a
- * spinner while an engine is on it, a queue mark while a task waits its turn — carrying
+ * Two marks say what is *happening* to a node, and they are two different claims: a spinner
+ * while an engine is on it, and a queue mark while a task waits its turn — carrying
  * `2 of 7` when what is waiting is an expansion under the move rather than a look at the
- * move itself — and a stale mark when the number shown was reached too shallow or by an
- * engine version that is gone. The stale one is drawn from `node.stale`, which the server
- * computes: it is a comparison against a setting and against what is installed now, and a
- * client working it out for itself would be a second opinion about it.
+ * move itself. How far a number can be trusted needs no mark: its depth stands beside it,
+ * coloured when an older version of the engine reached it (`node.stale`, which the server
+ * compares with what is installed now).
  *
  * Hovering a row puts that node's position on the board without selecting it — the same
  * thing hovering an engine line does, so a variation can be read by running the pointer
@@ -59,6 +65,7 @@ import {
   MARK_CLASS,
   MARK_GLYPHS,
   MARK_LABELS,
+  rowAsWhite,
 } from '../format'
 import { isActive, isLive, isWarm, taskCounts, weakNodes, type TaskProgress } from '../searches'
 import { backedDirection, countNodes, inWhiteFrame, isLeftBehind, sortSiblings } from '../tree'
@@ -92,9 +99,9 @@ export interface TreePaneProps {
   onSearch?: (node: CorrespondenceTreeNode) => void
   /** One bounded look at this position, through the analysis queue. */
   onQueueTask?: (node: CorrespondenceTreeNode) => void
-  /** Open the expand dialog on this node: width, stages, and whether to queue tasks. */
+  /** Open the expand dialog on this node: how wide, how deep, and whether to queue tasks. */
   onExpand?: (node: CorrespondenceTreeNode) => void
-  /** A task on every stale position from here down. */
+  /** Open the refresh dialog on this node: a task on every shallow position from here down. */
   onRefresh?: (node: CorrespondenceTreeNode) => void
   /** Take this node's waiting task back out of the queue. */
   onCancelTask?: (searchId: number) => void
@@ -110,10 +117,10 @@ function moveNumber(node: CorrespondenceTreeNode): string {
 
 /**
  * One column template for every row and for the heading, so the numbers line up down the
- * whole tree whatever a variation's depth: move (with the indentation inside it), own
- * eval, backed eval, depth, nodes, and the state glyphs.
+ * whole tree whatever a variation's depth: move (with the indentation inside it),
+ * evaluation (wide enough for two numbers and the arrow), depth, nodes, and the state glyphs.
  */
-const COLUMNS = 'grid-cols-[minmax(0,1fr)_3.5rem_4.5rem_2.5rem_3.5rem_4.5rem]'
+const COLUMNS = 'grid-cols-[minmax(0,1fr)_7.5rem_2.5rem_3.5rem_4.5rem]'
 
 /** The context menu's width (`w-56`), so it can be kept inside the pane. */
 const MENU_WIDTH_REM = 14
@@ -121,6 +128,43 @@ const MENU_WIDTH_REM = 14
 /** How far a variation's rows step in per level of nesting. */
 function indent(level: number): string {
   return `${level * 0.875}rem`
+}
+
+/** What the evaluation cell prints: the engine's number, the lines' one, both, or neither. */
+function Evaluation({ node }: { node: CorrespondenceTreeNode }) {
+  const { t } = useLingui()
+  const direction = backedDirection(node)
+  const own = node.own ? formatScore(inWhiteFrame(node.own, node.frame)) : null
+  // The lines' number is shown where it says something the engine's does not. On a move of
+  // the game that no engine judged it would only repeat, once per ply, what the position the
+  // game has reached says already, so there it is left out.
+  const passed = node.played && node.children.some((child) => child.played)
+  const below =
+    node.backed && direction !== 'same' && (own !== null || !passed)
+      ? formatScore(inWhiteFrame(node.backed, node.frame))
+      : null
+  if (below === null) return <>{own}</>
+  return (
+    <span
+      data-testid={`tree-below-${node.id}`}
+      data-shot={own === null ? undefined : 'tree-below'}
+      title={
+        own === null
+          ? t`No engine has looked at this move itself. With best play in the lines below it is ${below}.`
+          : t`The engine says ${own}. With best play in the lines below it is ${below}.`
+      }
+    >
+      <span className="text-dim">{own === null ? '↳ ' : `${own} ↳ `}</span>
+      <span
+        className={cn(
+          direction === 'down' && 'text-mistake',
+          direction === 'up' && 'text-good',
+        )}
+      >
+        {below}
+      </span>
+    </span>
+  )
 }
 
 function Row({
@@ -153,8 +197,13 @@ function Row({
 }) {
   const { t } = useLingui()
   const notate = useNotation()
-  const direction = backedDirection(node)
   const depth = node.own?.depth ?? null
+  // Every verdict here, for the hover on `≠`: which engines disagree, and by how much.
+  const verdicts = node.evals
+    .map((verdict) => ({ name: verdict.engine_name, score: rowAsWhite(verdict, node) }))
+    .filter(({ score }) => (score?.cp ?? score?.mate ?? null) !== null)
+    .map(({ name, score }) => `${name} ${formatScore(score)}`)
+    .join(', ')
   const searches = node.searches ?? []
   const searching = searches.some(isLive)
   const parked = searches.some(isWarm)
@@ -205,29 +254,15 @@ function Row({
         </span>
       </span>
       <span className="text-right text-label text-body tabular-nums">
-        {node.own ? formatScore(inWhiteFrame(node.own, node.frame)) : ''}
+        <Evaluation node={node} />
       </span>
       <span
-        className={cn(
-          'text-right text-meta tabular-nums',
-          direction === 'down' ? 'text-mistake' : direction === 'up' ? 'text-good' : 'text-dim',
-        )}
-        title={
-          node.backed && direction !== null && direction !== 'same'
-            ? direction === 'down'
-              ? t`Refuted further down: the minimax under this move is worse for the side that played it than the engine's own number here`
-              : t`Better than it looked: the minimax under this move is better for the side that played it than the engine's own number here`
-            : undefined
-        }
+        className={cn('text-right text-meta tabular-nums', node.stale ? 'text-inaccuracy' : 'text-dim')}
+        title={node.stale ? t`From an older version of this engine` : undefined}
       >
-        {node.backed && direction !== null && direction !== 'same'
-          ? `↳ ${formatScore(inWhiteFrame(node.backed, node.frame))}`
-          : ''}
-      </span>
-      <span className="text-right text-meta text-dim tabular-nums">
         {depth !== null ? (
           <>
-            d<span className="text-body">{depth}</span>
+            d<span className={cn(!node.stale && 'text-body')}>{depth}</span>
           </>
         ) : (
           ''
@@ -263,17 +298,8 @@ function Row({
         </button>
       ) : null}
       {node.disagree ? (
-        <span className="text-meta text-mistake" title={t`Two engines disagree here`}>
+        <span className="text-meta text-mistake" title={t`Engines disagree: ${verdicts}`}>
           ≠
-        </span>
-      ) : null}
-      {node.stale ? (
-        <span
-          data-testid={`tree-stale-${node.id}`}
-          className="text-meta text-inaccuracy"
-          title={t`This number is stale: it was reached below the stale depth, or by a version of the engine you no longer have. Refresh subtree asks again.`}
-        >
-          ⟳
         </span>
       ) : null}
       {node.pinned_engine_id ? (
@@ -363,11 +389,8 @@ function Heading() {
       <span>
         <Trans>Move</Trans>
       </span>
-      <span data-shot="tree-own" className="text-right">
-        <Trans>Own</Trans>
-      </span>
-      <span data-shot="tree-backed" className="text-right">
-        <Trans>Backed</Trans>
+      <span data-shot="tree-eval" className="text-right">
+        <Trans>Eval</Trans>
       </span>
       <span className="text-right">
         <Trans>Depth</Trans>
@@ -588,7 +611,7 @@ export function TreePane({
     >
       {/* Never narrower than the number columns and a readable move: in a narrow pane the
           tree scrolls sideways rather than laying the moves over the numbers. */}
-      <div className="min-w-[27rem] font-mono text-data leading-[1.5]">
+      <div className="min-w-[26rem] font-mono text-data leading-[1.5]">
         <Heading />
         <Line
           start={tree}
@@ -669,7 +692,7 @@ export function TreePane({
           </MenuItem>
           <MenuItem
             disabled={!onRefresh}
-            title={t`Queue a task on every stale position from here down`}
+            title={t`Search the shallow positions from here down again`}
             onClick={() => {
               onRefresh?.(menuNode)
               setMenu(null)

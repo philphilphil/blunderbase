@@ -191,6 +191,50 @@ describe('the tree pane', () => {
     expect(screen.queryByTestId('tree-fold-2')).not.toBeInTheDocument()
   })
 
+  it('prints both numbers in one cell where the lines below change the engine’s', () => {
+    draw()
+    // 1…e5 is Black's move, so its mover-frame +0.34 prints as White's −0.34, and the −0.12
+    // the lines below make of it is the refutation, in amber.
+    const cell = screen.getByTestId('tree-below-3')
+    expect(cell).toHaveTextContent('−0.34 ↳ −0.12')
+    expect(within(cell).getByText('−0.12')).toHaveClass('text-mistake')
+    expect(cell).toHaveAttribute(
+      'title',
+      'The engine says −0.34. With best play in the lines below it is −0.12.',
+    )
+  })
+
+  it('prints one number where the lines below agree with the engine', () => {
+    const tree = sample()
+    tree.children[0].children[0].backed = { cp: 34 }
+    draw({ tree })
+    expect(screen.queryByTestId('tree-below-3')).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('tree-node-3')).getByText('−0.34')).toBeInTheDocument()
+  })
+
+  it('gives a move only its lines have a value for that value, and leaves the moves already played blank', () => {
+    const tree = sample()
+    const e4 = tree.children[0]
+    e4.backed = { cp: -12 }
+    e4.children[1].backed = { cp: 41 }
+    draw({ tree })
+    expect(screen.getByTestId('tree-below-4')).toHaveTextContent('↳ −0.41')
+    expect(screen.queryByTestId('tree-below-2')).not.toBeInTheDocument()
+  })
+
+  it('names the engines that disagree and what each says', () => {
+    const tree = sample()
+    tree.children[0].children[0].evals = [
+      { engine_id: 1, engine_name: 'Stockfish 18', cp: -41, depth: 40 },
+      { engine_id: 2, engine_name: 'Lc0', cp: 20, depth: 12 },
+    ]
+    draw({ tree })
+    expect(screen.getByText('≠')).toHaveAttribute(
+      'title',
+      'Engines disagree: Stockfish 18 +0.41, Lc0 −0.20',
+    )
+  })
+
   it('draws a mark as its glyph', () => {
     draw()
     expect(within(screen.getByTestId('tree-node-4')).getByText('?!')).toBeInTheDocument()
@@ -205,21 +249,6 @@ describe('the tree pane', () => {
       expect.stringContaining('2 notes'),
     )
     expect(screen.queryByTestId('tree-notes-3')).not.toBeInTheDocument()
-  })
-
-  it('shows the backed number with the arrow that says the engine was refuted', () => {
-    draw()
-    // 1…e5 is Black's move, so its mover-frame +0.34 prints as White's −0.34, and the
-    // backed −0.12 beside it is the refutation, in amber.
-    const refuted = screen.getByTestId('tree-node-3')
-    expect(within(refuted).getByText('−0.34')).toBeInTheDocument()
-    expect(within(refuted).getByText(/↳/)).toHaveTextContent('−0.12')
-    expect(within(refuted).getByText(/↳/)).toHaveClass('text-mistake')
-  })
-
-  it('marks a position two engines disagree on', () => {
-    draw()
-    expect(within(screen.getByTestId('tree-node-3')).getByText('≠')).toBeInTheDocument()
   })
 
   it('carries the node comment under the move it belongs to', () => {
@@ -267,8 +296,8 @@ describe('the tree pane', () => {
 })
 
 /**
- * A move with a task waiting on it, one child being worked on, and a stale verdict — the
- * three marks step 3 adds, on one tree.
+ * A move with a task waiting on it, one child being worked on, and a verdict from an older
+ * version of the engine, on one tree.
  */
 function tasked(): CorrespondenceTreeNode {
   const grandchild = node({
@@ -311,12 +340,11 @@ describe('the tree pane and the tasks under it', () => {
     expect(chip).toHaveTextContent('2 of 2')
   })
 
-  it('marks a stale verdict, and says why', () => {
+  it('colours the depth an older version of the engine reached, and says so', () => {
     draw({ tree: tasked() })
-    expect(screen.getByTestId('tree-stale-10')).toHaveAttribute(
-      'title',
-      expect.stringContaining('stale'),
-    )
+    expect(
+      within(screen.getByTestId('tree-node-10')).getByTitle('From an older version of this engine'),
+    ).toHaveTextContent('d18')
   })
 
   it('queues a task from the menu, and refuses one where a task is already going', async () => {

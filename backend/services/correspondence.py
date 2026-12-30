@@ -182,11 +182,15 @@ MAX_EXPAND_STAGES = 3
 MARK_BONUS = 1
 BAD_MARK_STAGES = 1
 
-# How many stale nodes one "refresh subtree" may queue before it refuses and says how many
-# it found. Fifty tasks is an hour or two of one engine; a subtree with more stale nodes
-# than that is one to refresh a branch at a time, and a button that quietly queued four
-# hundred runs would be the kind of thing an owner discovers from their fans.
+# How many nodes one "refresh subtree" may queue before it refuses and says how many it
+# found. Fifty tasks is hours of one engine; a subtree with more to ask again than that is
+# one to refresh a branch at a time, and a button that quietly queued four hundred runs
+# would be the kind of thing an owner discovers from their fans.
 REFRESH_LIMIT = 50
+# Below what depth a refresh asks again when the caller names none, which is what the
+# dialog opens on. Asked per refresh and not a setting: how deep is deep enough depends on
+# the engine (a Leela rarely sees thirty) and on how much the branch matters today.
+REFRESH_DEPTH = 30
 
 # The states in which a search still owns its node: it is queued for a slot, running in
 # one, or parked with its process warm. A subtree holding one of these cannot be deleted.
@@ -231,14 +235,13 @@ class _Start(NamedTuple):
 class _Reading(NamedTuple):
     """What it takes to read the eval table into a payload, gathered once per answer.
 
-    `names` and `versions` are every engine the payload mentions, looked up in one query;
-    `stale_depth` is the setting below which a verdict is old news. All three are the same
-    for every row of one answer, and asking per row would be a query per node.
+    `names` and `versions` are every engine the payload mentions, looked up in one query:
+    they are the same for every row of one answer, and asking per row would be a query per
+    node.
     """
 
     names: dict[int, str]
     versions: dict[int, str | None]
-    stale_depth: int
 
 
 # --- failures --------------------------------------------------------------
@@ -285,7 +288,7 @@ class TaskRunningError(CorrespondenceConflict):
 
 
 class TooMuchToRefreshError(CorrespondenceConflict):
-    """More stale nodes under there than one refresh is allowed to queue, and how many."""
+    """More to ask again under there than one refresh is allowed to queue, and how much."""
 
 
 # --- games -----------------------------------------------------------------
@@ -1329,6 +1332,7 @@ def queue_task(
     engine_id: int | None = None,
     width: int | None = None,
     stages: int | None = None,
+    seconds: int | None = None,
     commit: bool = True,
 ) -> dict[str, Any]:
     """A bounded search over one node, through the analysis queue like any other run.
@@ -1341,7 +1345,12 @@ def queue_task(
 
     `width` and `stages` are what an expansion still owes below this node and are carried
     on the search row, because hours pass between queueing a task and absorbing its answer
-    and nothing else survives them.
+    and nothing else survives them. A task that owes a stage keeps at least `width` lines
+    whatever the setting says: the stage is made of those lines, so fewer of them would be
+    a narrower expansion than the one that was asked for.
+
+    `seconds` replaces the deployment's node budget with a time, which is what a refresh
+    asks for: the same budget again lands at the same depth and changes nothing.
     """
     node = _node(session, node_id)
     _row, game = _load(session, node.game_id)
@@ -1365,14 +1374,22 @@ def queue_task(
             f"cancel that first if you want another look"
         )
 
-    nodes = app_settings_service.get_correspondence_task_nodes(session)
+    limit_seconds = _limit(seconds, "seconds")
+    nodes = (
+        app_settings_service.get_correspondence_task_nodes(session)
+        if limit_seconds is None
+        else None
+    )
     multipv = app_settings_service.get_correspondence_task_multipv(session)
+    if width is not None and stages:
+        multipv = max(multipv, min(MAX_EXPAND_WIDTH, int(width)))
     row = CorrespondenceSearch(
         node_id=node.id,
         engine_id=engine.id,
         multipv=multipv,
         kind=SearchKind.TASK,
         limit_nodes=nodes,
+        limit_seconds=limit_seconds,
         status=SearchStatus.QUEUED,
         expand_width=None if width is None else int(width),
         expand_stages=None if stages is None else max(0, int(stages)),
@@ -1386,6 +1403,7 @@ def queue_task(
         fen=board.fen(),
         engine_id=engine.id,
         nodes=nodes,
+        seconds=limit_seconds,
         multipv=multipv,
         priority=_task_priority(session, node.game_id),
         # A task is a search over one position and nothing else: a human-move model has
@@ -1439,7 +1457,10 @@ def expand_node(
     The children come from the node's *stored* verdict, so a node no engine has looked at
     has nothing to expand from — and then this queues one task on the node itself, carrying
     the whole expansion, which `absorb_run` unwinds the moment that task answers. Which is
-    what "expand this move" means on a fresh branch.
+    what "expand this move" means on a fresh branch. A verdict with fewer lines than the
+    width is looked at again the same way, so the width asked for is the width of the first
+    stage too; unless no engine can take that look (one is on the node already, say), when
+    the stage is made of the lines there are rather than refused.
 
     The marks steer it, and this is where they bite: an `excluded` child is skipped
     entirely, a `bad` one is worth one stage at most, and a `good` or `interesting` one gets
@@ -1456,24 +1477,31 @@ def expand_node(
     wide = _expand_width(session, width)
     deep = _expand_stages(stages)
     lines = _best_lines(session, node)
-    if not lines:
-        if not tasks:
-            raise CorrespondenceError(
-                "no engine has looked at that position yet, so there are no lines to expand; "
-                "queue a task on it first"
-            )
-        search = queue_task(
-            session,
-            node_id=node.id,
-            engine_id=engine_id,
-            width=wide,
-            stages=deep,
-            commit=False,
+    if not lines and not tasks:
+        raise CorrespondenceError(
+            "no engine has looked at that position yet, so there are no lines to expand; "
+            "queue a task on it first"
         )
-        session.commit()
-        announced = _announce_all(session, [search])
-        _announce(node.game_id, scope=SCOPE_TREE)
-        return {"game_id": node.game_id, "created": 0, "queued": 1, "searches": announced}
+    board = _board_at(game, node, _nodes(session, node.game_id))
+    if tasks and not _wide_enough(board, lines, wide):
+        search = None
+        try:
+            search = queue_task(
+                session,
+                node_id=node.id,
+                engine_id=engine_id,
+                width=wide,
+                stages=deep,
+                commit=False,
+            )
+        except (SearchBusyError, CorrespondenceError):
+            if not lines:
+                raise
+        if search is not None:
+            session.commit()
+            announced = _announce_all(session, [search])
+            _announce(node.game_id, scope=SCOPE_TREE)
+            return {"game_id": node.game_id, "created": 0, "queued": 1, "searches": announced}
 
     created, searches = _expand_from(
         session, node, game, lines, width=wide, stages=deep, tasks=tasks, engine_id=engine_id
@@ -1666,14 +1694,23 @@ def absorb_run(session: Session, run: AnalysisRun) -> dict[str, Any] | None:
 
 
 def refresh_subtree(
-    session: Session, node_id: int, *, limit: int = REFRESH_LIMIT, engine_id: int | None = None
+    session: Session,
+    node_id: int,
+    *,
+    below_depth: int = REFRESH_DEPTH,
+    seconds: int | None = None,
+    limit: int = REFRESH_LIMIT,
+    engine_id: int | None = None,
 ) -> dict[str, Any]:
-    """Queue a task on every stale node from here down, or refuse and say how many there are.
+    """Queue a task on every node from here down that has not reached `below_depth`.
 
-    Stale is `is_stale`: a verdict from an engine version that has since been upgraded, or
-    one shallower than `correspondence_stale_depth`. A node no engine has ever looked at
-    counts too — a refresh of a branch is "make this branch current", and a hole in it is
-    the least current thing there is.
+    Or refuse, and say how many there are. A node no engine has ever looked at counts too: a
+    hole in a branch is the shallowest thing in it. A verdict that is deep enough does not,
+    even one from an older version of its engine: the new version's shorter look would be
+    thrown away (`_write_eval`, forward only), so a deeper number is what asks for those.
+
+    `seconds` is how long each look may take; None is the task's own node budget. A time
+    rather than a target depth, because a Leela may never reach the depth that was asked for.
 
     Excluded moves are skipped along with everything under them, and a node that already
     has an engine on it is left alone: it is being made current as we speak.
@@ -1686,9 +1723,8 @@ def refresh_subtree(
     children = _by_parent(nodes)
     evals = _evals_for(session, {row.epd for row in nodes})
     searches = _searches_for(session, [row.id for row in nodes])
-    reading = _reading(
-        session, [row for rows in evals.values() for row in rows], list(searches.values())
-    )
+    # Checked here, because one refusal per node is a refresh that quietly queues nothing.
+    seconds = _limit(seconds, "seconds")
 
     wanted: list[CorrespondenceNode] = []
     stack = [node]
@@ -1699,18 +1735,27 @@ def refresh_subtree(
         stack.extend(children.get(current.id, []))
         if any(row.status in LIVE_SEARCH_STATES for row in searches.get(current.id, [])):
             continue
-        if _node_stale(current, evals.get(current.epd, []), reading):
+        chosen = chosen_eval(evals.get(current.epd, []), current.pinned_engine_id)
+        if chosen is None or (chosen.depth or 0) < below_depth:
             wanted.append(current)
     if len(wanted) > limit:
         raise TooMuchToRefreshError(
-            f"{len(wanted)} positions under there are stale, and one refresh queues at "
-            f"most {limit}; refresh a branch at a time"
+            f"{len(wanted)} positions under there are below depth {below_depth}, and one "
+            f"refresh queues at most {limit}; refresh a branch at a time"
         )
 
     queued: list[dict[str, Any]] = []
-    for stale in sorted(wanted, key=lambda row: (row.ply, row.rank, row.id)):
+    for shallow in sorted(wanted, key=lambda row: (row.ply, row.rank, row.id)):
         try:
-            queued.append(queue_task(session, node_id=stale.id, engine_id=engine_id, commit=False))
+            queued.append(
+                queue_task(
+                    session,
+                    node_id=shallow.id,
+                    engine_id=engine_id,
+                    seconds=seconds,
+                    commit=False,
+                )
+            )
         except (SearchBusyError, CorrespondenceError):
             continue
     session.commit()
@@ -1724,19 +1769,17 @@ def refresh_subtree(
     }
 
 
-def is_stale(row: CorrespondenceEval, *, version: str | None, stale_depth: int) -> bool:
-    """Whether a stored verdict is one to ask again, for either of the two reasons.
+def is_stale(row: CorrespondenceEval, *, version: str | None) -> bool:
+    """Whether a build of the engine that is no longer installed wrote this verdict.
 
-    Too shallow, or written by a build of the engine that is no longer installed. The
-    second is the one a person forgets: a Stockfish upgraded in January makes every verdict
-    from December a verdict from a different player, however deep it went.
+    `version` is the one installed now. This is the thing a person forgets: a Stockfish
+    upgraded in January makes every verdict from December a verdict from a different player.
+    How deep a verdict went is not part of it: the depth stands beside the number, and what
+    is deep enough is asked when somebody refreshes a branch.
 
-    An engine that is gone from the table cannot be compared with, so a verdict of its own
-    is judged on depth alone — there is no version to disagree with, and marking it stale
-    for that would mark every deleted engine's work stale forever.
+    An engine that is gone from the table has no version to disagree with, so its work is
+    never stale; otherwise a deleted engine's every verdict would be, forever.
     """
-    if (row.depth or 0) < stale_depth:
-        return True
     return version is not None and (row.engine_version or "") != version
 
 
@@ -1865,6 +1908,13 @@ def _expand_after(
         # the verdict this run brought is the last thing that will be written into it.
         return
     width = _expand_width(session, row.expand_width)
+    # A verdict the tree keeps because it is deeper, but with too few lines for this width:
+    # that is why the position was looked at again. Its moves lead and the task's fill up the
+    # rest, or a week-long search's one best move could be missing from its own expansion.
+    lines = picture["lines"]
+    kept = _best_lines(session, node)
+    if not _wide_enough(_board_at(game, node, _nodes(session, node.game_id)), kept, width):
+        lines = [*kept, *lines]
     # The next stage runs on the engine this task ran on, which is the engine the owner
     # picked when they asked for the expansion. Unless that engine has gone or been switched
     # off in the hours since — then the analysis role's stands in rather than the stage failing.
@@ -1878,7 +1928,7 @@ def _expand_after(
             session,
             node,
             game,
-            picture["lines"],
+            lines,
             width=width,
             stages=stages,
             tasks=True,
@@ -1917,6 +1967,11 @@ def _first_moves(board: Any, lines: Sequence[dict[str, Any]], width: int) -> lis
         if len(found) >= width:
             break
     return found
+
+
+def _wide_enough(board: Any, lines: Sequence[dict[str, Any]], width: int) -> bool:
+    """Whether these lines hold `width` first moves, or every one the position has."""
+    return len(_first_moves(board, lines, width)) >= min(width, board.legal_moves.count())
 
 
 def _epd(board: Any, move: Any) -> str:
@@ -2008,25 +2063,6 @@ def _run_millis(run: AnalysisRun) -> int:
     if start is None or end is None:
         return 0
     return max(0, int((end - start).total_seconds() * 1000))
-
-
-def _node_stale(
-    node: CorrespondenceNode, rows: Sequence[CorrespondenceEval], reading: _Reading
-) -> bool:
-    """Whether this node is one a refresh should ask about again.
-
-    A node with no verdict at all is stale by this reading, which is not what `is_stale`
-    says about a *verdict* — there is none to judge. The difference is deliberate: the flag
-    on the tree answers "is this number old", and this answers "is this branch current".
-    """
-    chosen = chosen_eval(rows, node.pinned_engine_id)
-    if chosen is None:
-        return True
-    return is_stale(
-        chosen,
-        version=reading.versions.get(chosen.engine_id or -1),
-        stale_depth=reading.stale_depth,
-    )
 
 
 def _games_of(session: Session, rows: Sequence[CorrespondenceSearch]) -> list[int]:
@@ -2759,13 +2795,14 @@ def _write_eval(
             history=[],
         )
         session.add(stored)
-    if engine is not None:
-        # An engine that has been upgraded under a running search: the verdict is the new
-        # binary's from here on, and the row says which one wrote it.
-        stored.engine_name = engine.label
-        stored.engine_version = engine.version
     stored.time_ms = (stored.time_ms or 0) + max(0, int(time_delta_ms))
     if picture is not None and picture["depth"] >= (stored.depth or 0):
+        if engine is not None:
+            # Only with the numbers it came with: an upgraded engine's shallower look keeps
+            # the old verdict, and putting the new version's name on that would hide that it
+            # is an old one.
+            stored.engine_name = engine.label
+            stored.engine_version = engine.version
         stored.cp = picture["cp"]
         stored.mate = picture["mate"]
         stored.depth = picture["depth"]
@@ -2800,9 +2837,8 @@ def _reading(
     """Everything a payload needs about the engines it mentions, in one query.
 
     Names, because an eval row carries its own engine's name so a deleted engine still
-    reads while a search row does not; versions, because "stale" is partly a comparison
-    against the binary that is installed *now*; and the stale depth, which is a setting and
-    is read once per payload rather than once per verdict.
+    reads while a search row does not; and versions, because "stale" is a comparison
+    against the binary that is installed *now*.
     """
     ids = {row.engine_id for row in evals if row.engine_id}
     ids |= {row.engine_id for rows in searches for row in rows if row.engine_id}
@@ -2812,11 +2848,7 @@ def _reading(
         for engine in session.scalars(select(Engine).where(Engine.id.in_(sorted(ids)))):
             names[engine.id] = engine.label
             versions[engine.id] = engine.version
-    return _Reading(
-        names=names,
-        versions=versions,
-        stale_depth=app_settings_service.get_correspondence_stale_depth(session),
-    )
+    return _Reading(names=names, versions=versions)
 
 
 def _running(session: Session, game_ids: Sequence[int]) -> dict[int, list[dict[str, Any]]]:
@@ -3264,15 +3296,15 @@ def _node_payload(node: CorrespondenceNode, start: _Start) -> dict[str, Any]:
 
 
 def _eval_payload(row: CorrespondenceEval, reading: _Reading) -> dict[str, Any]:
-    """One engine's verdict on one position, exactly as it is stored, plus whether it is old.
+    """One engine's verdict on one position, exactly as it is stored, plus `stale`.
 
     Side to move's point of view, the way `MoveEval` stores a score — the node's own
     numbers are turned into the mover's frame in `own` and `backed`, and this is the raw
     row an engine pane draws.
 
     `stale` is computed rather than stored, for the reason `own` and `backed` are: it is a
-    comparison against a setting and against the engine version installed *now*, and a
-    column holding it would be a column to sweep every time either moved.
+    comparison against the engine version installed *now*, and a column holding it would be
+    a column to sweep after every upgrade.
     """
     return {
         "engine_id": row.engine_id,
@@ -3286,11 +3318,7 @@ def _eval_payload(row: CorrespondenceEval, reading: _Reading) -> dict[str, Any]:
         "best_lines": row.best_lines,
         "history": row.history or [],
         "tablebase": row.tablebase,
-        "stale": is_stale(
-            row,
-            version=reading.versions.get(row.engine_id or -1),
-            stale_depth=reading.stale_depth,
-        ),
+        "stale": is_stale(row, version=reading.versions.get(row.engine_id or -1)),
         "updated_at": _stamp(row.updated_at),
     }
 
@@ -3427,15 +3455,11 @@ def _assemble(
                     _search_payload(row, reading.names) for row in searches.get(node.id, [])
                 ],
                 "disagree": disagreement(rows),
-                # Whether the number this node shows is one to ask again — the pin's or the
-                # deepest one's, since that is the verdict the tree is reading here. A node
-                # nothing has evaluated is not stale: there is no verdict to be old.
+                # Whether an older version of its engine wrote the number this node shows:
+                # the pin's or the deepest one's, since that is the verdict the tree is
+                # reading here. A node nothing has evaluated has no verdict to be old.
                 "stale": chosen is not None
-                and is_stale(
-                    chosen,
-                    version=reading.versions.get(chosen.engine_id or -1),
-                    stale_depth=reading.stale_depth,
-                ),
+                and is_stale(chosen, version=reading.versions.get(chosen.engine_id or -1)),
                 # The task waiting on, or running over, this position, for the queue mark
                 # the tree draws. At most one is shown: two engines on one node is the
                 # searches' business, and a queue mark says "something is coming".

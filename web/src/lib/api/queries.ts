@@ -2360,7 +2360,7 @@ export function useExpandCorrespondenceNode(
 }
 
 /**
- * A task on every stale position under one node. A 409
+ * A task on every position under one node that is not deep enough. A 409
  * `correspondence_refresh_too_large` names how many were found and is a sentence to show
  * rather than an error to swallow.
  */

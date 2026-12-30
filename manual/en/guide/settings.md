@@ -82,8 +82,8 @@ There while [Correspondence](correspondence.md) is switched on under [Features](
   say otherwise when you start it.
 - **Nodes per task**: how long a [task](correspondence.md#tasks-and-expansion) takes. The default of 40
   million is a minute or two.
-- **Lines per task**: also the most moves **Expand…** can add to a position in one go.
-- **Stale below depth**: a result shallower than this is marked `⟳` in the tree.
+- **Lines per task**: also how many moves **Expand…** adds to a position, unless you type another number
+  there.
 
 You choose the engine each time you start a search or a task, not here.
 

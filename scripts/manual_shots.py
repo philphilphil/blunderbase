@@ -445,10 +445,9 @@ SHOTS: tuple[Shot, ...] = (
         crop='[data-shot="correspondence-tree"]',
         viewport=(2200, 800),
         annotations=(
-            Marker(1, '[data-shot="tree-own"]', side="below", align="end"),
-            Marker(2, '[data-shot="tree-backed"]', side="below", align="end"),
-            Marker(3, Nth('[data-testid^="tree-stale-"]', 0), side="right"),
-            Marker(4, Named("button", "Expand…")),
+            Marker(1, '[data-shot="tree-eval"]', side="below", align="end"),
+            Marker(2, Nth('[data-shot="tree-below"]', 0), side="left"),
+            Marker(3, Named("button", "Expand…")),
         ),
     ),
     Shot(

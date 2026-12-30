@@ -84,9 +84,8 @@ Nur da, solange [Fernschach](correspondence.md) unter [Funktionen](#features) ei
   wenn du beim Start nichts anderes sagst.
 - **Knoten pro Aufgabe**: wie lange eine [Aufgabe](correspondence.md#tasks-and-expansion) dauert. Die
   voreingestellten 40 Millionen sind ein bis zwei Minuten.
-- **Linien pro Aufgabe**: zugleich die Höchstzahl an Zügen, die **Erweitern …** einer Stellung auf
-  einmal hinzufügt.
-- **Veraltet unter Tiefe**: Ein flacheres Ergebnis bekommt im Baum ein `⟳`.
+- **Linien pro Aufgabe**: zugleich, wie viele Züge **Erweitern …** einer Stellung hinzufügt, wenn du
+  dort keine andere Zahl eingibst.
 
 Die Engine wählst du nicht hier, sondern jedes Mal, wenn du eine Suche oder Aufgabe startest.
 

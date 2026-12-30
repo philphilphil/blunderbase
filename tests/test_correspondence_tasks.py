@@ -726,30 +726,153 @@ def test_an_interesting_child_is_steered_like_a_good_one(session: Session) -> No
     assert tasks_on(session, added["tip"]["id"])[0].expand_stages == 1
 
 
-# --- stale verdicts and refreshing -----------------------------------------
+# --- how wide an expansion really is ---------------------------------------
 
 
-def test_a_verdict_below_the_stale_depth_is_stale(session: Session) -> None:
+def first_lines(run: AnalysisRun) -> list[dict[str, Any]]:
+    """As many lines as this run was queued to keep: the position's first legal moves."""
+    board = chess.Board(f"{run.fen} 0 1")
+    moves = sorted(move.uci() for move in board.legal_moves)[: run.multipv]
+    return [
+        {"multipv": index + 1, "cp": 30 - index, "mate": None, "pv": [uci]}
+        for index, uci in enumerate(moves)
+    ]
+
+
+def answer_every_task(session: Session) -> int:
+    """Work the queue until it is empty; how many tasks that took."""
+    done = 0
+    while queued := session.scalars(
+        select(CorrespondenceSearch).where(CorrespondenceSearch.status == SearchStatus.QUEUED)
+    ).all():
+        for row in queued:
+            run = session.get(AnalysisRun, row.run_id)
+            assert run is not None
+            lines = first_lines(run)
+            answer(session, {"run_id": run.id}, lines=lines, best=lines[0]["pv"][0])
+            done += 1
+    return done
+
+
+@pytest.mark.parametrize(("width", "lines_per_task"), [(3, 3), (4, 2), (2, 5)])
+def test_every_stage_is_as_wide_as_the_expansion_whatever_a_task_keeps(
+    session: Session, width: int, lines_per_task: int
+) -> None:
+    """The dialog adds up `width + width²`, and that is how many positions there have to be."""
     engine = add_engine(session)
-    shallow = store_eval(session, chess.Board().epd(), engine, depth=12)
-    deep = CorrespondenceEval(
-        epd="x", engine_id=engine.id, engine_name=engine.name, engine_version="17", depth=40
+    app_settings_service.set_value(
+        session, app_settings_service.CORRESPONDENCE_TASK_MULTIPV, lines_per_task
     )
+    game = make_game(session)
+    root = game["tree"]["id"]
+    moves = sorted(move.uci() for move in chess.Board().legal_moves)[:width]
+    lines = [{"multipv": n + 1, "cp": 0, "mate": None, "pv": [m]} for n, m in enumerate(moves)]
+    store_eval(session, chess.Board().epd(), engine, lines=lines)
 
-    assert correspondence_service.is_stale(shallow, version="17", stale_depth=30) is True
-    assert correspondence_service.is_stale(deep, version="17", stale_depth=30) is False
+    correspondence_service.expand_node(session, root, width=width, stages=2)
+
+    assert answer_every_task(session) == width + width**2
 
 
-def test_a_verdict_from_an_older_build_is_stale_however_deep_it_went(session: Session) -> None:
+def test_a_task_that_owes_no_stage_keeps_the_usual_lines(session: Session) -> None:
+    """More lines cost the last stage depth, and nothing is made of them there."""
+    engine = add_engine(session)
+    app_settings_service.set_value(session, app_settings_service.CORRESPONDENCE_TASK_MULTIPV, 2)
+    game = make_game(session)
+    root = game["tree"]["id"]
+    store_eval(session, chess.Board().epd(), engine)
+
+    correspondence_service.expand_node(session, root, width=3, stages=1)
+
+    assert {row.multipv for row in session.scalars(select(CorrespondenceSearch))} == {2}
+
+
+def test_a_verdict_with_too_few_lines_is_looked_at_again_first(session: Session) -> None:
+    """And the move it had settled on stays in the expansion, whatever the new look says."""
+    engine = add_engine(session)
+    game = make_game(session)
+    root = game["tree"]["id"]
+    settled = [{"multipv": 1, "cp": 40, "mate": None, "pv": ["c2c4"]}]
+    store_eval(session, chess.Board().epd(), engine, depth=52, lines=settled)
+
+    result = correspondence_service.expand_node(session, root, width=3, stages=1)
+
+    assert (result["created"], result["queued"]) == (0, 1)
+    answer(session, result["searches"][0], depth=30)
+    assert child_sans(session, root) == ["c4", "e4", "d4"]
+
+
+def test_too_few_lines_are_expanded_as_they_are_while_the_engine_is_on_the_node(
+    session: Session,
+) -> None:
+    engine = add_engine(session)
+    game = make_game(session)
+    root = game["tree"]["id"]
+    store_eval(session, chess.Board().epd(), engine, lines=LINES[:2])
+    correspondence_service.queue_task(session, node_id=root)
+
+    result = correspondence_service.expand_node(session, root, width=3, stages=1)
+
+    assert (result["created"], result["queued"]) == (2, 2)
+
+
+def test_a_position_with_fewer_moves_than_the_width_is_not_looked_at_again(
+    session: Session,
+) -> None:
+    """In check with one way out, one line is all there is."""
+    engine = add_engine(session)
+    forced = chess.Board("7k/8/8/8/8/7P/5PP1/1r4K1 w - - 0 1")
+    assert [move.uci() for move in forced.legal_moves] == ["g1h2"]
+    game = make_game(session, start_fen=forced.fen())
+    root = game["tree"]["id"]
+    only = [{"multipv": 1, "cp": -500, "mate": None, "pv": ["g1h2"]}]
+    store_eval(session, forced.epd(), engine, lines=only)
+
+    result = correspondence_service.expand_node(session, root, width=3, stages=1)
+
+    assert (result["created"], result["queued"]) == (1, 1)
+    assert tasks_on(session, root) == []
+
+
+# --- old verdicts and refreshing -------------------------------------------
+
+
+def test_only_a_verdict_from_an_older_build_is_stale(session: Session) -> None:
     engine = add_engine(session, version="17.1")
     old = store_eval(session, chess.Board().epd(), engine, depth=60, version="16")
 
-    assert correspondence_service.is_stale(old, version="17.1", stale_depth=30) is True
+    assert correspondence_service.is_stale(old, version="17.1") is True
+    # How deep it went is not part of it.
+    old.engine_version, old.depth = "17.1", 1
+    assert correspondence_service.is_stale(old, version="17.1") is False
     # And an engine that is gone from the table has no version to disagree with.
-    assert correspondence_service.is_stale(old, version=None, stale_depth=30) is False
+    assert correspondence_service.is_stale(old, version=None) is False
 
 
-def test_the_tree_says_which_verdicts_are_stale_and_what_is_queued(session: Session) -> None:
+def test_a_shallower_look_by_a_newer_build_does_not_put_its_name_on_the_old_number(
+    session: Session,
+) -> None:
+    """Relabelled, the old number would stop being marked as one from an older version."""
+    engine = add_engine(session, version="18")
+    game = make_game(session)
+    settled = store_eval(session, chess.Board().epd(), engine, cp=99, depth=40, version="17")
+    shallow = correspondence_service.queue_task(session, node_id=game["tree"]["id"])
+
+    answer(session, shallow, cp=10, depth=28)
+
+    session.refresh(settled)
+    assert (settled.cp, settled.depth, settled.engine_version) == (99, 40, "17")
+    tree = correspondence_service.get_game(session, game["game"]["game_id"])["tree"]
+    assert tree["stale"] is True
+
+    deep = correspondence_service.queue_task(session, node_id=game["tree"]["id"])
+    answer(session, deep, cp=10, depth=41)
+
+    session.refresh(settled)
+    assert (settled.cp, settled.depth, settled.engine_version) == (10, 41, "18")
+
+
+def test_the_tree_says_which_verdicts_are_old_and_what_is_queued(session: Session) -> None:
     engine = add_engine(session, version="17.1")
     game = make_game(session)
     added = correspondence_service.add_node(session, parent_id=game["tree"]["id"], ucis="e2e4")
@@ -767,7 +890,44 @@ def test_the_tree_says_which_verdicts_are_stale_and_what_is_queued(session: Sess
     assert drawn["task"]["engine_name"] == "Stockfish"
 
 
-def test_refreshing_a_subtree_queues_a_task_on_every_stale_node(session: Session) -> None:
+def test_a_refresh_asks_again_below_the_depth_and_for_the_time_it_is_given(
+    session: Session,
+) -> None:
+    """A time instead of the budget: the same budget again ends at the same depth."""
+    engine = add_engine(session)
+    game = make_game(session)
+    root = game["tree"]["id"]
+    added = correspondence_service.add_node(session, parent_id=root, ucis="e2e4")
+    child = session.get(CorrespondenceNode, added["tip"]["id"])
+    assert child is not None
+    store_eval(session, chess.Board().epd(), engine, depth=34, version="16")
+    store_eval(session, child.epd, engine, depth=28)
+
+    # Thirty unless the caller says otherwise, and an old version at 34 is deep enough.
+    assert correspondence_service.refresh_subtree(session, root)["queued"] == 1
+    correspondence_service.cancel_task(session, tasks_on(session, child.id)[0].id)
+
+    result = correspondence_service.refresh_subtree(session, root, below_depth=35, seconds=300)
+
+    assert (result["stale"], result["queued"]) == (2, 2)
+    for search in result["searches"]:
+        assert (search["limit_seconds"], search["limit_nodes"]) == (300, None)
+        run = session.get(AnalysisRun, search["run_id"])
+        assert run is not None
+        assert (run.seconds, run.nodes, run.depth) == (300, None, None)
+
+
+def test_a_refresh_without_any_time_at_all_is_refused_rather_than_empty(
+    session: Session,
+) -> None:
+    add_engine(session)
+    game = make_game(session)
+
+    with pytest.raises(correspondence_service.CorrespondenceError):
+        correspondence_service.refresh_subtree(session, game["tree"]["id"], seconds=0)
+
+
+def test_refreshing_a_subtree_queues_a_task_on_every_shallow_node(session: Session) -> None:
     engine = add_engine(session)
     game = make_game(session)
     root = game["tree"]["id"]
@@ -1075,6 +1235,15 @@ def test_the_routes_expand_refresh_and_cancel(api: TestClient) -> None:
     refreshed = api.post(f"/api/correspondence/nodes/{root}/refresh", json={})
     assert refreshed.status_code == 201, refreshed.text
     assert refreshed.json()["queued"] == 1
+    # Named nothing, it is the task's own node budget, as it was before a refresh took a time.
+    [task] = refreshed.json()["searches"]
+    assert (task["limit_nodes"], task["limit_seconds"]) == (40_000_000, None)
+    api.post(f"/api/correspondence/searches/{task['id']}/cancel")
+
+    asked = {"below_depth": 40, "seconds": 300}
+    timed = api.post(f"/api/correspondence/nodes/{root}/refresh", json=asked)
+    assert timed.status_code == 201, timed.text
+    assert timed.json()["searches"][0]["limit_seconds"] == 300
 
 
 def test_a_task_can_be_asked_for_through_the_searches_route(api: TestClient) -> None:

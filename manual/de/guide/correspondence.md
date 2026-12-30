@@ -51,19 +51,16 @@ stoppen, sonst laufen sie weiter.
 
 ![Der Baum einer Partie mit drei Kandidatenzügen und ihren Bewertungen](../assets/shots/correspondence-tree.webp)
 
-1. **Eigen** ist, was eine Engine zur Stellung selbst sagt.
-2. **Baumwert** ist, worauf die Varianten darunter hinauslaufen, wenn beide Seiten den besten Zug
-   aus deinem Baum spielen. Es steht nur da, wenn es abweicht: orange, wenn der Zug schlechter ist, als
-   er aussah, grün, wenn er besser ist.
-3. **⟳** heißt, dass die Zahl veraltet ist: nicht tief genug gerechnet oder von einer Version der
-   Engine, die du nicht mehr hast. **Teilbaum auffrischen …** lässt diesen Ast neu ansehen, bis zu
-   50 Stellungen auf einmal. Was als tief genug gilt, steht unter
-   [Einstellungen › Fernschach](settings.md#correspondence).
-4. [**Erweitern …**](#tasks-and-expansion) lässt die Engine Züge für dich ergänzen.
+1. **Bewertung** ist, was eine Engine zu dem Zug sagt, wie überall aus der Sicht von Weiß.
+2. Die Zahl hinter **↳** ist, worauf die Varianten darunter hinauslaufen, wenn beide Seiten den besten
+   Zug aus deinem Baum spielen. Sie steht nur da, wenn sie abweicht: orange, wenn der Zug schlechter ist,
+   als er aussah, grün, wenn er besser ist.
+3. [**Erweitern …**](#tasks-and-expansion) lässt die Engine Züge für dich ergänzen.
 
 Spiel einen Zug auf dem Brett, und er steht im Baum; mit den Pfeiltasten gehst du hindurch. Was du mit
-einem Zug alles machen kannst, zeigt ein Rechtsklick darauf. Bewertungen gelten wie überall aus der Sicht
-von Weiß; **≠** heißt, dass zwei Engines mehr als einen halben Bauern auseinanderliegen.
+einem Zug alles machen kannst, zeigt ein Rechtsklick darauf. **≠** heißt, dass zwei Engines mehr als einen
+halben Bauern auseinanderliegen; zeig darauf, und du siehst, was jede sagt. Eine gelbe Tiefe stammt von
+einer älteren Version der Engine.
 
 Mit **Zeichen** gibst du einem Zug dein eigenes Urteil, von `!` bis `✕` für ausgeschlossen. Danach
 richtet sich auch, [womit sich die Engines beschäftigen](#tasks-and-expansion).
@@ -105,22 +102,25 @@ warten importierte Partien. Wie viele es sind, stellst du mit
 [eine eigene](../operate/engines.md#an-engine-for-correspondence) oder
 [ein anderer Rechner](../operate/runners.md#remote-runners).
 
-Mit **Nur die markierten Züge** vergleicht die Engine nur die Züge, die du im Dialog auswählst; mit den
-Zeichen im Baum hat das nichts zu tun. Dieses Ergebnis wird nicht gespeichert: Lies es ab, solange die
-Suche läuft.
+Mit **Nur diese Züge** vergleicht die Engine nur die Züge, die du auswählst. Dieses Ergebnis wird nicht
+gespeichert: Lies es ab, solange die Suche läuft.
 
 ### Aufgaben und Erweitern { #tasks-and-expansion }
 
 **Aufgabe einreihen …** lässt eine Engine eine Stellung ansehen. **Erweitern …** legt die besten Züge
-als neue Äste an und reiht für jeden eine Aufgabe ein; mit mehr **Stufen** geht es von dort von selbst
-weiter, auch bei geschlossenem Browser. Das summiert sich: Drei Züge breit und drei Stufen tief sind
-bis zu 39 Stellungen.
+als neue Äste an und reiht für jeden eine Aufgabe ein; mit mehr **Ebenen** geht es von dort von selbst
+weiter, auch bei geschlossenem Browser. Das summiert sich: Drei Züge pro Stellung und drei Ebenen sind
+39 Stellungen.
 
 Deine Zeichen steuern das Erweitern:
 
 - `✕` ausgeschlossen: wird übersprungen, samt allem danach.
-- `?` schlecht: höchstens eine Stufe.
-- `!` gut und `!?` interessant: eine Stufe mehr und ein Zug mehr.
+- `?` schlecht: höchstens eine Ebene.
+- `!` gut und `!?` interessant: eine Ebene mehr und ein Zug mehr.
+
+**Teilbaum auffrischen …** im Rechtsklick-Menü lässt von einem Zug abwärts alles neu rechnen, was noch
+nicht tief genug ist. Du sagst, was tief genug ist und wie lange jede Stellung dauern darf; auf einmal
+gehen bis zu 50 Stellungen.
 
 Aufgaben warten in derselben Warteschlange wie deine importierten Partien, kommen aber vor ihnen dran,
 die Partie mit der nächsten Frist zuerst. **Warteschlange leeren** unter

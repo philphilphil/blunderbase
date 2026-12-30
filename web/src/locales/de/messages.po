@@ -100,6 +100,7 @@ msgstr "Jeden Zug beenden bei"
 
 #: src/components/analysis/AnalyseDialog.tsx
 #: src/routes/correspondence/components/SearchDialog.tsx
+#: src/routes/correspondence/components/TaskDialog.tsx
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "Depth"
 msgstr "Tiefe"
@@ -3286,14 +3287,9 @@ msgstr "{0} Stellungen für eine Engine eingereiht."
 msgid "Those moves were already in the tree."
 msgstr "Diese Züge standen schon im Baum."
 
-#. placeholder {0}: answer.queued
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "{0} stale positions queued for an engine."
-msgstr "{0} veraltete Stellungen für eine Engine eingereiht."
-
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "Nothing under there is stale."
-msgstr "Darunter ist nichts veraltet."
+msgid "There is nothing to search again there."
+msgstr "Dort gibt es nichts neu zu rechnen."
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "Previous move"
@@ -3775,8 +3771,9 @@ msgid "stored"
 msgstr "gespeichert"
 
 #: src/routes/correspondence/components/EnginePane.tsx
-msgid "This verdict is stale: below the stale depth, or from a version of this engine you no longer have"
-msgstr "Dieses Urteil ist veraltet: unter der Veraltet-Tiefe oder von einer Version dieser Engine, die du nicht mehr hast"
+#: src/routes/correspondence/components/TreePane.tsx
+msgid "From an older version of this engine"
+msgstr "Von einer älteren Version dieser Engine"
 
 #: src/routes/correspondence/components/EnginePane.tsx
 msgid "depth {depth}"
@@ -3863,33 +3860,44 @@ msgid "The best moves after {where} become branches of their own, and an engine 
 msgstr "Die besten Züge nach {where} werden zu eigenen Ästen, und eine Engine sieht sich jeden davon an."
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
-msgid "Width"
-msgstr "Breite"
+msgid "Moves per position"
+msgstr "Züge pro Stellung"
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
-msgid "Stages"
-msgstr "Stufen"
+msgid "Levels"
+msgstr "Ebenen"
 
-#. placeholder {0}: expansionSize(chosen, stages)
 #: src/routes/correspondence/components/ExpandDialog.tsx
-msgid "Up to {0} positions. Your marks change that as it goes: an excluded move is skipped, a bad one stops after one stage, and a good or interesting one gets a stage and a sibling more."
-msgstr "Bis zu {0} Stellungen. Deine Markierungen ändern das unterwegs: Ein ausgeschlossener Zug wird übersprungen, ein schlechter hört nach einer Stufe auf, und ein guter oder interessanter bekommt eine Stufe und einen Geschwisterzug mehr."
+msgid "{sum} = {total} positions."
+msgstr "{sum} = {total} Stellungen."
+
+#: src/routes/correspondence/components/ExpandDialog.tsx
+msgid "{total, plural, one {# position.} other {# positions.}}"
+msgstr "{total, plural, one {# Stellung.} other {# Stellungen.}}"
+
+#: src/routes/correspondence/components/ExpandDialog.tsx
+msgid "Moves you marked ! or !? get more, ? gets fewer, ✕ none."
+msgstr "Züge mit ! oder !? bekommen mehr, mit ? weniger, mit ✕ keine."
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
 msgid "Queue tasks"
 msgstr "Aufgaben einreihen"
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
-msgid "Off, the moves go into the tree and nothing is calculated."
-msgstr "Aus wandern die Züge in den Baum, und gerechnet wird nichts."
+msgid "Off, the moves already found go into the tree and nothing is calculated."
+msgstr "Ausgeschaltet kommen die schon gefundenen Züge in den Baum, und gerechnet wird nichts."
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
-msgid "Every task of this expansion runs on it, the later stages too. A runner's engine is allowed: a task is ordinary queue work."
-msgstr "Jede Aufgabe dieser Erweiterung läuft darauf, auch die späteren Stufen. Eine Engine auf einem Runner ist erlaubt: Eine Aufgabe ist gewöhnliche Warteschlangenarbeit."
+msgid "Every task of this expansion runs on it, the later levels too. A runner's engine is allowed: a task is ordinary queue work."
+msgstr "Jede Aufgabe dieser Erweiterung läuft darauf, auch die der späteren Ebenen. Eine Engine auf einem Runner ist erlaubt: Eine Aufgabe ist gewöhnliche Warteschlangenarbeit."
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
 msgid "No engine has looked at this position yet, so one task is queued on the move itself and the branches appear when it answers."
 msgstr "Noch hat keine Engine diese Stellung angesehen: Eine Aufgabe wird auf den Zug selbst eingereiht, und die Äste erscheinen, sobald sie antwortet."
+
+#: src/routes/correspondence/components/ExpandDialog.tsx
+msgid "Fewer moves than that are known here, so one task is queued on the move itself and the branches appear when it answers."
+msgstr "So viele Züge sind hier noch nicht bekannt: Eine Aufgabe wird auf den Zug selbst eingereiht, und die Äste erscheinen, sobald sie antwortet."
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
 msgid "Pick the engine the tasks run on, or untick Queue tasks"
@@ -4245,6 +4253,7 @@ msgid "Stop it at"
 msgstr "Beenden bei"
 
 #: src/routes/correspondence/components/SearchDialog.tsx
+#: src/routes/correspondence/components/TaskDialog.tsx
 msgid "Minutes"
 msgstr "Minuten"
 
@@ -4257,20 +4266,16 @@ msgid "Left empty, the limit is ignored and it runs on."
 msgstr "Bleibt das Feld leer, wird das Limit ignoriert und sie läuft weiter."
 
 #: src/routes/correspondence/components/SearchDialog.tsx
-msgid "Only the marked moves"
-msgstr "Nur die markierten Züge"
+msgid "Only these moves"
+msgstr "Nur diese Züge"
 
 #: src/routes/correspondence/components/SearchDialog.tsx
-msgid "The engine spends everything on the moves you pick and answers nothing about the rest."
-msgstr "Die Engine steckt alles in die Züge, die du wählst, und sagt zum Rest nichts."
+msgid "Pick none and the engine looks at every move. With a pick, the result is not saved in the tree."
+msgstr "Ohne Auswahl sieht sich die Engine jeden Zug an. Mit Auswahl wird das Ergebnis nicht im Baum gespeichert."
 
 #: src/routes/correspondence/components/SearchDialog.tsx
 msgid "Pick an engine that can search here"
 msgstr "Wähle eine Engine, die hier suchen kann"
-
-#: src/routes/correspondence/components/SearchDialog.tsx
-msgid "Pick at least one move, or untick Only the marked moves"
-msgstr "Wähle mindestens einen Zug, oder nimm den Haken bei Nur die markierten Züge heraus"
 
 #: src/routes/correspondence/components/SearchDialog.tsx
 msgid "Start searching"
@@ -4291,12 +4296,20 @@ msgid "One bounded look at {where}, through the analysis queue. It holds a slot 
 msgstr "Ein begrenzter Blick auf {where} durch die Analysewarteschlange. Er belegt einen Platz für ein, zwei Minuten und läuft dort, wo die Warteschlange Platz hat."
 
 #: src/routes/correspondence/components/TaskDialog.tsx
-msgid "A task on every stale position from {where} down: too shallow, or judged by a version of the engine you no longer have."
-msgstr "Eine Aufgabe auf jeder veralteten Stellung von {where} abwärts: zu flach, oder beurteilt von einer Version der Engine, die du nicht mehr hast."
+msgid "A task on every position from {where} down that is not deep enough yet, those without an evaluation included."
+msgstr "Eine Aufgabe auf jeder Stellung von {where} abwärts, die noch nicht tief genug berechnet ist, auch auf denen ohne Bewertung."
+
+#: src/routes/correspondence/components/TaskDialog.tsx
+msgid "Search everything below depth <0/> again, <1/> minutes each"
+msgstr "Alles unter Tiefe <0/> neu rechnen, je <1/> Minuten"
 
 #: src/routes/correspondence/components/TaskDialog.tsx
 msgid "Any engine that is switched on, on this machine or on a runner. The budget and the line count are the ones under Settings › Correspondence."
 msgstr "Jede eingeschaltete Engine, auf diesem Rechner oder auf einem Runner. Budget und Variantenzahl kommen aus Einstellungen › Fernschach."
+
+#: src/routes/correspondence/components/TaskDialog.tsx
+msgid "Any engine that is switched on, on this machine or on a runner."
+msgstr "Jede eingeschaltete Engine, auf diesem Rechner oder auf einem Runner."
 
 #: src/routes/correspondence/components/TaskDialog.tsx
 msgid "Pick the engine the task runs on"
@@ -4311,12 +4324,12 @@ msgid "Refresh"
 msgstr "Auffrischen"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "Refuted further down: the minimax under this move is worse for the side that played it than the engine's own number here"
-msgstr "Weiter unten widerlegt: das Minimax unter diesem Zug ist für die Seite, die ihn gemacht hat, schlechter als die eigene Zahl der Engine hier"
+msgid "No engine has looked at this move itself. With best play in the lines below it is {below}."
+msgstr "Diesen Zug selbst hat noch keine Engine angesehen. Bei bestem Spiel in den Varianten darunter sind es {below}."
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "Better than it looked: the minimax under this move is better for the side that played it than the engine's own number here"
-msgstr "Besser als gedacht: das Minimax unter diesem Zug ist für die Seite, die ihn gemacht hat, besser als die eigene Zahl der Engine hier"
+msgid "The engine says {own}. With best play in the lines below it is {below}."
+msgstr "Die Engine sagt {own}. Bei bestem Spiel in den Varianten darunter sind es {below}."
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "Unfold the lines under this move"
@@ -4332,12 +4345,8 @@ msgid "{0} positions folded away — click to show them"
 msgstr "{0} Stellungen eingeklappt – klicken, um sie zu zeigen"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "Two engines disagree here"
-msgstr "Zwei Engines sind hier uneins"
-
-#: src/routes/correspondence/components/TreePane.tsx
-msgid "This number is stale: it was reached below the stale depth, or by a version of the engine you no longer have. Refresh subtree asks again."
-msgstr "Diese Zahl ist veraltet: Sie wurde unter der Veraltet-Tiefe erreicht oder von einer Version der Engine, die du nicht mehr hast. Teilbaum auffrischen fragt noch einmal."
+msgid "Engines disagree: {verdicts}"
+msgstr "Engines uneins: {verdicts}"
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "One engine's verdict is pinned here"
@@ -4388,12 +4397,9 @@ msgid "{0} of {1}"
 msgstr "{0} von {1}"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "Own"
-msgstr "Eigen"
-
-#: src/routes/correspondence/components/TreePane.tsx
-msgid "Backed"
-msgstr "Baumwert"
+#: src/routes/game/components/MobileGameView.tsx
+msgid "Eval"
+msgstr "Bewertung"
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "This game has no tree yet."
@@ -4416,8 +4422,8 @@ msgid "Make the best moves here into children and put a task under each"
 msgstr "Die besten Züge hier zu Kindern machen und unter jedes eine Aufgabe legen"
 
 #: src/routes/correspondence/components/TreePane.tsx
-msgid "Queue a task on every stale position from here down"
-msgstr "Auf jeder veralteten Stellung von hier abwärts eine Aufgabe einreihen"
+msgid "Search the shallow positions from here down again"
+msgstr "Die flach berechneten Stellungen von hier abwärts neu rechnen"
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "Take this waiting task back out of the queue"
@@ -6564,10 +6570,6 @@ msgstr "wahrscheinliche Fortsetzung"
 msgctxt "phone tab with the Retry mistakes round"
 msgid "Retry"
 msgstr "Fehler"
-
-#: src/routes/game/components/MobileGameView.tsx
-msgid "Eval"
-msgstr "Bewertung"
 
 #: src/routes/game/components/MobileGameView.tsx
 msgid "vs"
@@ -9638,14 +9640,6 @@ msgid "Lines per task"
 msgstr "Linien pro Aufgabe"
 
 #: src/routes/settings/CorrespondenceSettings.tsx
-msgid "Stale below depth"
-msgstr "Veraltet unter Tiefe"
-
-#: src/routes/settings/CorrespondenceSettings.tsx
-msgid "Default 30"
-msgstr "Voreinstellung 30"
-
-#: src/routes/settings/CorrespondenceSettings.tsx
 msgid "Defaults for a new search"
 msgstr "Voreinstellungen für eine neue Suche"
 
@@ -9678,8 +9672,8 @@ msgid "A task is one bounded look at one position, through the ordinary analysis
 msgstr "Eine Aufgabe ist ein begrenzter Blick auf eine Stellung durch die gewöhnliche Analysewarteschlange – sie belegt einen Platz für ein, zwei Minuten, wo eine Suche ihren behält, und eine Erweiterung sind ein Dutzend davon auf einmal. Anders als eine Suche kann sie auf einem Remote Runner laufen; die Engine wird beim Einreihen gewählt, vorgeschlagen ist die mit der Rolle Analyse."
 
 #: src/routes/settings/CorrespondenceSettings.tsx
-msgid "Forty million nodes is a minute or two of a modern engine. The line count is also how wide an expansion can be, since the branches are made from those lines. Below the stale depth a stored verdict is marked on the tree as one to ask again."
-msgstr "Vierzig Millionen Knoten sind ein bis zwei Minuten einer modernen Engine. Die Linienzahl ist zugleich, wie breit eine Erweiterung sein kann, denn die Äste entstehen aus diesen Linien. Unter der Veraltet-Tiefe wird ein gespeichertes Urteil im Baum als eines markiert, das noch einmal zu fragen ist."
+msgid "Forty million nodes is a minute or two of a modern engine. The line count is also how many moves per position Expand… adds, unless you type another number there."
+msgstr "Vierzig Millionen Knoten sind ein bis zwei Minuten einer modernen Engine. So viele Linien, so viele Züge pro Stellung fügt auch „Erweitern …“ hinzu, wenn du dort keine andere Zahl eingibst."
 
 #: src/routes/settings/FeaturesSettings.tsx
 msgid "The settings could not be read."

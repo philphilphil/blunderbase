@@ -90,7 +90,7 @@ correspondence functions, "ICCF" is the rulebook.
 | A shared tree of evaluated positions across projects | Aquarium's CAP tree | step 1: evals are keyed by **position**, so every game's tree reads them |
 | Tablebase verdicts, which ICCF accepts as claims at seven pieces | IDeA, CB, ICCF | step 5, an online probe on small-material nodes, and `SyzygyPath` as an engine option |
 | Repetition and fifty-move draws seen in the tree | IDeA, CB | step 1, on the node; the tree is path-based, so minimax has no cycles to fall into |
-| Stale evaluations marked, a subtree re-evaluated | IDeA | step 3, depth and engine-version age, "refresh subtree" queues tasks |
+| Stale evaluations marked, a subtree re-evaluated | IDeA | step 3, the depth coloured when an older engine version reached it, "refresh subtree" queues tasks below a depth |
 | Conditional moves ("if 20.Nf3 then 20…d5") | ICCF | step 5 |
 | Reflection time per move, the clock | CB, ICCF | a due date typed off the server's page, which sorts the list and the task queue; the ICCF server stays the authority on the clock and nothing here computes one |
 | Opening reference at each node | CB | step 1: the game page's book pane at the node's position, masters and repertoire |
@@ -219,7 +219,8 @@ row, and the row outlives any node.
 
 A checkpoint only ever moves a row forward: a shallower result never overwrites a deeper
 one, so a thirty-second task landing on a position a three-day search already settled
-changes nothing.
+changes nothing — the engine version on the row included, which names the build that
+reached the depth beside it.
 
 **`correspondence_searches`** — the work.
 
@@ -228,7 +229,7 @@ changes nothing.
 | `node_id`, `engine_id`, `multipv` | |
 | `kind` | `search` (infinite, own pool) or `task` (bounded, the analysis queue) |
 | `run_id` | for a task: the `AnalysisRun` that carries it |
-| `limit_depth`, `limit_nodes`, `limit_seconds` | all NULL is infinite; a task always has a node budget |
+| `limit_depth`, `limit_nodes`, `limit_seconds` | all NULL is infinite; a task always has one: a node budget, or the seconds a refresh was given |
 | `expand_width`, `expand_stages` | what an expansion still owes below this task: how many children to make of the lines it comes back with, and how many stages to go on for. NULL on a task queued on its own and on every `search`; copied onto each child's task one stage lower, so an expansion unwinds with no state but these two |
 | `root_moves` | restrict the search to these moves (UCI `searchmoves`); NULL is all |
 | `status` | `queued`, `running`, `paused`, `done`, `stopped`, `failed` |
@@ -285,8 +286,16 @@ calls `correspondence.absorb_run` when the run names a search: the eval row is w
 the run's one `MoveEval`, the search is `done`, and if the task was queued by an expansion
 with stages left, the top alternatives become children and get tasks of their own. Failure
 and retry are the run's, as for every run. `expand_node(stages=2, width=3)` is therefore
-one call that ends with up to twelve evaluated positions an hour later, on whatever hosts
-the queue has.
+one call that ends with twelve evaluated positions an hour later, on whatever hosts
+the queue has. The width holds at every stage: a task of an expansion keeps at least as many
+lines as the next stage needs, whatever the setting says, and a position whose stored verdict
+has fewer lines than that is looked at again before its children are made.
+
+`refresh_subtree(below_depth=30, seconds=…)` is a task on every position under a node that
+has not reached the depth, the ones nobody has judged included. The depth is asked there and
+is not a setting, because it only means something next to how long the engine may take. An
+older engine version alone does not queue anything: a new look that ends shallower than the
+stored one would be thrown away.
 
 The read model computes two numbers per node and stores neither:
 
@@ -299,7 +308,8 @@ The read model computes two numbers per node and stores neither:
   its sign on alternate rows; the mover's frame survives only in the colour of the backed
   number, which says whether the mover's move was refuted below.
 
-Both go out, because the gap between them is the point.
+Both go out, because the gap between them is the point. The tree prints them in one **Eval**
+column, `+0.24 ↳ +0.09`, and only where they differ.
 
 Searches: `start_search`, `pause_search`, `resume_search`, `stop_search`, `pause_all`,
 `resume_all`, `checkpoint` (what the worker calls with a snapshot), `recover_at_boot`.
@@ -377,7 +387,7 @@ host each search is on.
 | `POST /correspondence/games/{id}/moves` · `DELETE …/moves/last` | play, undo |
 | `POST /correspondence/games/{id}/finish` | result, termination |
 | `POST /correspondence/nodes` · `PATCH /{id}` · `DELETE /{id}` · `POST /{id}/expand` | the tree; expand takes `width`, `stages`, `tasks` |
-| `POST /correspondence/nodes/{id}/refresh` | a task on every stale position below this one; takes `engine_id`, refused with a 409 naming the number when there are more than one refresh may queue |
+| `POST /correspondence/nodes/{id}/refresh` | a task on every position from this one down that has not reached `below_depth`; takes `engine_id`, `below_depth` (30) and `seconds` per task (else the node budget), refused with a 409 naming the number when there are more than one refresh may queue |
 | `POST /correspondence/searches` · `POST /{id}/pause\|resume\|stop` · `GET` | the work, searches and tasks alike; `kind: "task"` on the POST queues a bounded run instead of an infinite search |
 | `POST /correspondence/searches/{id}/cancel` | take a queued task back out of the queue: the run goes, the row says `stopped`. A task already claimed is a 409, and a search has no cancel — **Stop** is what ends one |
 | `POST /correspondence/searches/pause-all` · `resume-all` | the laptop is closing |
@@ -418,8 +428,7 @@ has to be in both or the next save of any settings form wipes it:
 | `correspondence_enabled` | the rail entry and the routes |
 | `correspondence_multipv` | default lines for a search (default 3) |
 | `correspondence_task_nodes` | one task's node budget (default 40,000,000) |
-| `correspondence_task_multipv` | lines a task keeps, and therefore how wide an expansion can be (default 3) |
-| `correspondence_stale_depth` | below what depth a stored verdict is stale, whatever engine wrote it (default 30) |
+| `correspondence_task_multipv` | lines a task keeps, and the width of an expansion that names none (default 3) |
 
 There is no engine setting. `GET /correspondence/status` lists every enabled UCI engine,
 this host's and the runners', with the analysis role's flagged `default` and a
@@ -473,9 +482,9 @@ the thing in the middle. Three columns on a wide screen:
   which the tree shows one level down and the board shows as arrows, and its place went
   to the notes.
 - **Tree**, the middle column, the widest: the game's moves as the spine, variations
-  nested under them, each node with its move, own eval, backed eval when it differs (and
-  the arrow that says which way), a depth chip and an engine initial per verdict, a `≠`
-  when two engines disagree beyond a threshold, a spinner while a search runs, a queue
+  nested under them, each node with its move, its eval (`↳` and the lines' number behind it
+  when that differs), the depth, coloured when an older engine version reached it, a `≠`
+  that names the engines when two disagree beyond a threshold, a spinner while a search runs, a queue
   mark while a task waits, a note mark (`✎`) when the position has notes, greyed when it
   hangs off a position the game has left. Arrow keys walk it: left and right along the
   line, up and down across siblings. A node's context menu is the whole verb set: search
@@ -538,7 +547,7 @@ worker against `tests/fake_uci.py`, panes beside their files).
    the engines chapter.
 3. **Tasks and expansion** *(shipped)*. The `AnalysisRun` link, `absorb_run`, `queue_task` with the
    nearest due date first, `expand` with stages and width steered by the marks, the queue
-   marks on the tree, stale verdicts and "refresh subtree"; tasks run on runners for free.
+   marks on the tree and "refresh subtree"; tasks run on runners for free.
 4. **Searches on runners** *(shipped)*. `stream_open` under the worker's own session
    prefix, no preemption, reconnect re-open, warm pause behind `features` in `hello`, the
    runners as hosts on the capacity strip.

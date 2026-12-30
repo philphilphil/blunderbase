@@ -134,6 +134,8 @@ export function EnginePane({
     .sort((left, right) => left.multipv - right.multipv)
 
   const depth = snapshot?.depth ?? stored?.depth ?? null
+  // The version belongs to the stored verdict: a depth the running engine is at now is its own.
+  const fromOldVersion = (snapshot?.depth ?? null) === null && stored?.stale === true
   const nodes = snapshot?.nodes ?? stored?.nodes ?? null
   const top = lines[0] ?? null
   const score = rowAsWhite(top ?? stored ?? null, node)
@@ -279,19 +281,17 @@ export function EnginePane({
           )}
 
           <span className="ml-auto flex flex-none items-center gap-2 font-mono text-meta tabular text-dim">
-            {/* Per verdict rather than per node: this engine's number can be old news while
-                the one in the pane below it is current, and the tree's own mark cannot say
-                which of the two it meant. */}
-            {stored?.stale && !live ? (
+            {/* Coloured as in the tree when an older version of the engine reached it. Per
+                verdict rather than per node: this engine's number can be old news while the
+                one in the pane below it is current. */}
+            {depth !== null ? (
               <span
-                data-testid="engine-pane-stale"
-                className="text-inaccuracy"
-                title={t`This verdict is stale: below the stale depth, or from a version of this engine you no longer have`}
+                className={cn(fromOldVersion && 'text-inaccuracy')}
+                title={fromOldVersion ? t`From an older version of this engine` : undefined}
               >
-                ⟳
+                {t`depth ${depth}`}
               </span>
             ) : null}
-            {depth !== null ? <span>{t`depth ${depth}`}</span> : null}
             {nodes ? <span>{t`${formatNodes(nodes)} nodes`}</span> : null}
             {live && snapshot?.nps ? <span>{formatNps(snapshot.nps)}</span> : null}
             <span className="font-sans text-label font-semibold text-body">

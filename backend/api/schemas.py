@@ -197,12 +197,8 @@ class AppSettings(BaseModel):
     )
     correspondence_task_multipv: int | None = Field(
         default=None,
-        description="how many lines a task keeps, 1 to 5 — and how wide an "
-        "expansion can be, since the children come from those lines",
-    )
-    correspondence_stale_depth: int | None = Field(
-        default=None,
-        description="below this depth a stored verdict is marked stale, 1 to 100",
+        description="how many lines a task keeps, 1 to 5, and how wide an expansion is "
+        "that names no width, since the children come from those lines",
     )
 
 
@@ -273,7 +269,10 @@ class AppSettingsUpdate(Input):
         default=None, description="1 to 5 lines per task"
     )
     correspondence_stale_depth: int | None = Field(
-        default=None, description="1 to 100; below this depth a verdict is stale"
+        default=None,
+        deprecated=True,
+        description="ignored: a refresh asks for its depth instead (`below_depth`). Still "
+        "taken, so that a client which sends back what it once read can save",
     )
 
 
@@ -2161,8 +2160,7 @@ class CorrespondenceEvalRow(Payload):
     tablebase: dict[str, Any] | None = None
     stale: bool = Field(
         default=False,
-        description="the verdict is shallower than `correspondence_stale_depth`, or came "
-        "from a version of the engine that is no longer installed",
+        description="the verdict came from a version of the engine that is no longer installed",
     )
     updated_at: str | None = None
 
@@ -2368,8 +2366,8 @@ class CorrespondenceTreeNode(CorrespondenceNodeResponse):
     disagree: bool = False
     stale: bool = Field(
         default=False,
-        description="the verdict this node shows is one to ask again — too shallow, or "
-        "from an engine version that has since been upgraded",
+        description="the verdict this node shows is from an engine version that has since "
+        "been upgraded",
     )
     task: CorrespondenceTask | None = Field(
         default=None, description="the task queued or running on this position, if there is one"
@@ -2473,15 +2471,27 @@ class CorrespondenceExpansion(Payload):
     created: int = 0
     queued: int = 0
     stale: int | None = Field(
-        default=None, description="how many stale positions a refresh found under the node"
+        default=None,
+        description="how many positions under the node a refresh found below its depth",
     )
     searches: list[CorrespondenceSearchRow] = Field(default_factory=list)
 
 
 class CorrespondenceRefresh(Input):
-    """Which engine a refresh queues its tasks on. Null is the analysis role's engine."""
+    """What a refresh asks again, for how long, and which engine it asks."""
 
-    engine_id: int | None = None
+    engine_id: int | None = Field(default=None, description="null is the analysis role's engine")
+    below_depth: int = Field(
+        default=30,
+        ge=1,
+        description="every position whose verdict has not reached this depth gets a task, "
+        "and every one that has none",
+    )
+    seconds: int | None = Field(
+        default=None,
+        ge=1,
+        description="how long each task may take; null is `correspondence_task_nodes`",
+    )
 
 
 # --- runner gateway -------------------------------------------------------

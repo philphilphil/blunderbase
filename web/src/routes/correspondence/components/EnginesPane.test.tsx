@@ -257,7 +257,7 @@ describe('the engine column and the tasks in it', () => {
     expect(within(pane).getByRole('button', { name: 'Cancel' })).toBeDisabled()
   })
 
-  it('marks a stored verdict that is stale, and says which of the two reasons applies', () => {
+  it('colours the depth of a verdict from an older version of the engine, and says so', () => {
     draw(
       node({
         evals: [
@@ -272,9 +272,8 @@ describe('the engine column and the tasks in it', () => {
         ],
       }),
     )
-    expect(screen.getByTestId('engine-pane-stale')).toHaveAttribute(
-      'title',
-      expect.stringContaining('stale'),
-    )
+    const depth = screen.getByText('depth 18')
+    expect(depth).toHaveAttribute('title', 'From an older version of this engine')
+    expect(depth).toHaveClass('text-inaccuracy')
   })
 })
