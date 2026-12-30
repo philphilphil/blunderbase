@@ -39,10 +39,13 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["collection_id"], ["collections.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("game_id", "collection_id"),
     )
-    with op.batch_alter_table("collections", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column("rule_reaches_back", sa.Boolean(), nullable=False, server_default=sa.false())
-        )
+    # Not in a batch: that would rebuild the table for this default. A rebuild loses the
+    # AUTOINCREMENT 0034 gave it, and even with it passed along starts counting from the
+    # highest id left, so the id of a collection deleted before this would be handed out again.
+    op.add_column(
+        "collections",
+        sa.Column("rule_reaches_back", sa.Boolean(), nullable=False, server_default=sa.false()),
+    )
     op.execute(
         """
         UPDATE collections SET rule_reaches_back = 1
@@ -58,6 +61,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("collections", schema=None) as batch_op:
+    # Dropping a column rebuilds the table, and the rebuild must not lose what 0034 added.
+    with op.batch_alter_table(
+        "collections", schema=None, table_kwargs={"sqlite_autoincrement": True}
+    ) as batch_op:
         batch_op.drop_column("rule_reaches_back")
     op.drop_table("collection_removals")

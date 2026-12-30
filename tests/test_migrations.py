@@ -1190,6 +1190,12 @@ def test_notes_get_their_marks_and_stay_searchable_both_ways(settings: Settings)
             ":name, 'uci', '/usr/bin/sf', '{}', 1, :now",
             "0042_runner_ids",
         ),
+        (
+            "collections",
+            "name, color, created_at, rule_set_at",
+            ":name, 'accent', :now, :now",
+            "0033_start_position_cards",
+        ),
     ],
 )
 def test_ids_are_never_reused(
@@ -1222,3 +1228,97 @@ def test_ids_are_never_reused(
     assert rows == [(kept, "kept"), (kept + 1, "reuses")]
     remove(kept + 1)
     assert add("fresh") == kept + 2
+
+
+def test_every_table_that_never_reuses_an_id_still_says_so_after_all_migrations(
+    settings: Settings,
+) -> None:
+    """Any batch that rebuilds a table drops AUTOINCREMENT unless it passes it along, and
+    autogenerate does not see that it is gone."""
+    upgrade_to_head(settings)
+    with get_engine(settings).connect() as connection:
+        tables = connection.execute(
+            text("SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE :word"),
+            {"word": "%AUTOINCREMENT%"},
+        ).scalars()
+        kept = set(tables)
+    declared = {
+        name
+        for name, table in Base.metadata.tables.items()
+        if table.dialect_options["sqlite"]["autoincrement"]
+    }
+    assert kept == declared
+
+
+def test_a_collection_id_spent_before_the_removals_table_stays_spent(settings: Settings) -> None:
+    """0047 adds a column to `collections` and must not start its count over: a saved filter
+    and a bookmark may still name the collection that was deleted last."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0046_runner_reported_slots")
+    engine = get_engine(settings)
+
+    def add(name: str) -> int:
+        with engine.begin() as connection:
+            return connection.execute(
+                text(
+                    "INSERT INTO collections (name, color, created_at, rule_set_at) "
+                    "VALUES (:name, 'accent', :now, :now) RETURNING id"
+                ),
+                {"name": name, "now": "2026-12-01 12:00:00"},
+            ).scalar_one()
+
+    def remove(name: str) -> None:
+        with engine.begin() as connection:
+            connection.execute(text("DELETE FROM collections WHERE name = :name"), {"name": name})
+
+    first = add("first")
+    assert add("league") == first + 1
+    remove("league")
+
+    command.upgrade(config, "head")
+    assert add("training") == first + 2
+    with engine.connect() as connection:
+        reaches = connection.execute(text("SELECT rule_reaches_back FROM collections")).scalars()
+        assert set(reaches) == {0}
+
+    command.downgrade(config, "0046_runner_reported_slots")
+    remove("training")
+    assert add("openings") == first + 3
+
+
+def test_a_position_of_a_repertoire_keeps_one_main_move(settings: Settings) -> None:
+    """0050: two move orders into one position each had a move of rank 0. The one written first
+    stays the main move, the copies of a move share a rank, and the other colour is its own."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0049_search_threads_hash")
+    engine = get_engine(settings)
+    rows = [
+        # id, color, parent, uci, epd, rank
+        (1, "black", None, "e2e4", "one", 0),
+        (2, "black", 1, "b8c6", "met", 0),
+        (3, "black", None, "d2d4", "two", 0),
+        (4, "black", 3, "b8c6", "met", 0),
+        (5, "black", 2, "f1b5", "x", 0),
+        (6, "black", 4, "g8f6", "y", 0),
+        (7, "black", 4, "f1b5", "x", 1),
+        (8, "white", None, "d2d4", "two", 0),
+    ]
+    with engine.begin() as connection:
+        for row in rows:
+            connection.execute(
+                text(
+                    "INSERT INTO repertoire_moves (id, color, parent_id, move_uci, move_san, epd, "
+                    "comment, rank, created_at, updated_at) "
+                    "VALUES (:id, :color, :parent, :uci, :uci, :epd, '', :rank, :now, :now)"
+                ),
+                dict(zip(("id", "color", "parent", "uci", "epd", "rank"), row, strict=True))
+                | {"now": "2026-12-01 12:00:00"},
+            )
+
+    command.upgrade(config, "head")
+
+    with engine.connect() as connection:
+        ranks = connection.execute(text("SELECT id, rank FROM repertoire_moves ORDER BY id")).all()
+    assert dict(map(tuple, ranks)) == {1: 0, 2: 0, 3: 1, 4: 0, 5: 0, 6: 1, 7: 0, 8: 0}
