@@ -31,11 +31,11 @@ This works only on the command line. Stop Blunderbase first, then:
 
 ```bash
 blunderbase db restore /safe/place/blunderbase-2026-09-01.db --force
-blunderbase db upgrade
 ```
 
-**`--force` replaces the current database.** The backup is checked before anything is overwritten.
-`db upgrade` brings an older backup up to date.
+**`--force` replaces the current library.** The backup is checked and brought up to date before anything
+is replaced. The library you had stays beside the new one as `blunderbase-before-restore.db` until the
+next restore, so the disk needs room for both.
 
 Backup and restore each print a SHA-256, and the two must match. Start Blunderbase and check the number
 of games in the library.
@@ -53,16 +53,12 @@ Restore, in the folder with your `docker-compose.yml`:
 
 ```bash
 docker compose stop blunderbase
-docker cp ./blunderbase-backup.db blunderbase:/data/restore.db
-# The copy belongs to root; Blunderbase has to be able to read it.
-docker compose run --rm --no-deps --user root \
-  --entrypoint chown blunderbase blunderbase:blunderbase /data/restore.db
-docker compose run --rm --no-deps \
-  --entrypoint blunderbase blunderbase db restore /data/restore.db --force
+docker compose run --rm -T blunderbase db restore - --force < blunderbase-backup.db
 docker compose up -d blunderbase
 ```
 
-The container upgrades the database itself when it starts.
+The library you had stays in the volume. PowerShell has no `<`: there, put the second command in
+`cmd /c "…"`.
 
 ## What is not in either
 
