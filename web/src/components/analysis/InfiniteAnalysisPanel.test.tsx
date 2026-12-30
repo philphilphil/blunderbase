@@ -110,7 +110,7 @@ function streamApi(overrides: Partial<StreamSessionApi> = {}): StreamSessionApi 
     multipv: 3,
     setMultipv: vi.fn(),
     resume: vi.fn(),
-    dismissOffer: vi.fn(),
+    dismiss: vi.fn(),
     ...overrides,
   }
 }
@@ -187,12 +187,18 @@ describe('InfiniteAnalysisPanel', () => {
     // have asked about are not a question worth a round trip.
     const fetched = vi.fn()
     vi.stubGlobal('fetch', fetched)
+    const dismiss = vi.fn()
     render(<InfiniteAnalysisPanel fen={SICILIAN} ply={3} stream={streamApi({
       phase: 'error',
       error: new ApiError(409, { error: 'browser_engine_missing', detail: 'No engine is set up' }),
+      dismiss,
     })} />)
     expect(await screen.findByRole('dialog')).toHaveTextContent('No engine is set up')
     expect(fetched).not.toHaveBeenCalled()
+
+    // A no puts the refusal down too, or the next switch drawn would open the dialog again.
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(dismiss).toHaveBeenCalled()
   })
 
   it('leaves an engine that is merely away to the toast that names it', async () => {
@@ -501,20 +507,20 @@ describe('InfiniteAnalysisPanel', () => {
       />,
     )
     expect(
-      screen.getByRole('option', { name: 'analysis engine — stockfish' }),
+      screen.getByRole('option', { name: 'analysis engine — stockfish · This server or PC' }),
     ).toBeInTheDocument()
   })
 
   it('offers the surviving engines when the runner goes away mid-search', async () => {
     const resume = vi.fn()
-    const dismissOffer = vi.fn()
+    const dismiss = vi.fn()
     render(
       <InfiniteAnalysisPanel
         stream={streamApi({
           phase: 'ended',
           session: { ...SESSION, runner_id: 3, runner: 'gpu-box', engine_id: 7 },
           resume,
-          dismissOffer,
+          dismiss,
           offer: {
             reason: 'runner_gone',
             error: 'EngineTerminatedError: the link dropped',
@@ -534,15 +540,17 @@ describe('InfiniteAnalysisPanel', () => {
     expect(resume).toHaveBeenCalledWith(1)
 
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
-    expect(dismissOffer).toHaveBeenCalled()
+    expect(dismiss).toHaveBeenCalled()
   })
 
-  it('says why a refusal left the toggle off', () => {
+  it('says why a refusal left the toggle off, until it is dismissed', async () => {
+    const dismiss = vi.fn()
     render(
       <InfiniteAnalysisPanel
         stream={streamApi({
           phase: 'error',
           error: new Error('2 analysis board(s) can be open at once; close one first'),
+          dismiss,
         })}
         fen={SICILIAN}
       />,
@@ -550,6 +558,19 @@ describe('InfiniteAnalysisPanel', () => {
     expect(
       screen.getByText('2 analysis board(s) can be open at once; close one first'),
     ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(dismiss).toHaveBeenCalled()
+  })
+
+  it('keeps an error up while the search is still on, since it is why no lines come', () => {
+    render(
+      <InfiniteAnalysisPanel
+        stream={streamApi({ enabled: true, phase: 'error', error: new Error('refused') })}
+        fen={SICILIAN}
+      />,
+    )
+    expect(screen.getByText('refused')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument()
   })
 
   it('says when another board took the surface over', () => {

@@ -82,7 +82,7 @@ Hast du einen zweiten Rechner, lass einen [externen Runner](runners.md#remote-ru
 
 ## Die Engine im Browser { #the-engine-in-your-browser }
 
-Gibt es noch keine Engine, bieten **Analysieren …** und **Live** an: **Browser-Engine einrichten**.
+Gibt es noch keine Engine, bieten **Partie analysieren …** und **Live** an: **Browser-Engine einrichten**.
 Stockfish läuft dann in diesem Browser, etwa 15 MB groß, und nur solange Blunderbase darin offen ist.
 Installieren und entfernen kannst du es auch auf der Engines-Seite unter **Dieser Browser**. In der
 Desktop-App gibt es das nicht.

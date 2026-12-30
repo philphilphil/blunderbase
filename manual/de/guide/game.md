@@ -69,17 +69,17 @@ die der Meister oder die auf Lichess. Für die letzten beiden musst du
 
 ![Die Varianten der Engine, daneben die Züge von Maia](../assets/shots/game-engine.webp){ width=676 }
 
-1. **Analyse** zeigt die Varianten aus der gespeicherten Analyse; wie viele sie behält, steht unter
-   [Einstellungen › Analyse](settings.md#how-much-work-does-a-pass-do). **Live** lässt eine Engine
-   [jetzt gleich rechnen](#run-the-live-engine).
+1. Darunter stehen die Varianten aus der gespeicherten Analyse; wie viele sie behält, steht unter
+   [Einstellungen › Analyse](settings.md#how-much-work-does-a-pass-do). Schalt **Live** ein, und eine
+   Engine [rechnet jetzt gleich](#run-the-live-engine).
 2. Zeig auf eine Variante, um sie auf dem Brett zu sehen. Wie sie dort aussieht, stellst du hier ein.
 3. [Genauer hinsehen lassen](#ask-for-a-deeper-look).
 
 ### Genauer hinsehen lassen { #ask-for-a-deeper-look }
 
-![Der Dialog Analysieren mit Engine, Zahl der Varianten, Tiefe und den Zügen, um die es geht](../assets/shots/game-analyse.webp){ width=652 }
+![Der Dialog „Partie analysieren“ mit Engine, Zahl der Varianten, Tiefe und den Zügen, um die es geht](../assets/shots/game-analyse.webp){ width=652 }
 
-**Analysieren …** (`A`) schickt eine Engine noch einmal über die Partie, so tief du willst: über
+**Partie analysieren …** (`A`) schickt eine Engine noch einmal über die Partie, so tief du willst: über
 einen Zug, den Rest oder alles. Das neue Ergebnis ersetzt für diese Züge das alte, und deine Analyse
 kommt vor wartenden Importen dran.
 
@@ -89,11 +89,11 @@ die mit der [Rolle Analyse](../operate/engines.md#the-two-roles).
 
 ### Die Engine live rechnen lassen { #run-the-live-engine }
 
-**Live** (`E`) lässt eine Engine die Stellung vor dir rechnen, bis du noch einmal `E` drückst.
-Gespeichert wird nichts.
+**Live** (`E`) lässt eine Engine an der Stellung vor dir rechnen, bis du es wieder ausschaltest. Ihre
+Varianten stehen solange an der Stelle der gespeicherten; aufgehoben wird davon nichts.
 
-Es rechnet die Engine mit der [Rolle Analyse](../operate/engines.md#the-two-roles), bis du mit einem
-Klick auf ihren Namen eine andere wählst. Eingerichtet werden Engines unter
+Es rechnet die Engine mit der [Rolle Analyse](../operate/engines.md#the-two-roles), bis du währenddessen
+mit einem Klick auf ihren Namen eine andere wählst. Eingerichtet werden Engines unter
 [Einstellungen › Engines](../operate/engines.md#adding-an-engine). Hast du noch keine, kann Stockfish
 auch [in deinem Browser](../operate/engines.md#the-engine-in-your-browser) laufen.
 

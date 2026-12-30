@@ -80,7 +80,7 @@ If you have a second machine, let a [remote runner](runners.md#remote-runners) d
 
 ## The engine in your browser
 
-Without any engine, **Analyse…** and **Live** offer **Set up browser engine**. Stockfish then runs in
+Without any engine, **Analyse game…** and **Live** offer **Set up browser engine**. Stockfish then runs in
 this browser, about 15 MB, and only while Blunderbase is open in it. You can also install and remove it
 under **This browser** on the Engines page. The desktop app does not have it.
 

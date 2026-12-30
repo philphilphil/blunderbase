@@ -71,7 +71,7 @@ type Tone = 'ok' | 'broken' | 'absent'
  * a loop over both roles, so the words are descriptors resolved with the picker's `i18n`.
  */
 const ROLE_DESCRIPTION: Record<EngineRoleName, MessageDescriptor> = {
-  analysis: msg`Goes over every imported game, and is what Analyse opens on.`,
+  analysis: msg`Goes over every imported game, and is what Analyse game opens on.`,
   human: msg`Says what a player at your level would have played.`,
 }
 

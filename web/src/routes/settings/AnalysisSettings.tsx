@@ -126,7 +126,7 @@ const FLAGS: { key: MaiaFlagKey; label: MessageDescriptor; caption: MessageDescr
   {
     key: 'maia_on_analysis',
     label: msg`Maia on the analysis pass`,
-    caption: msg`Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse…`,
+    caption: msg`Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse game…`,
   },
   {
     key: 'maia_both_sides',
@@ -242,7 +242,7 @@ export function EnginePassesSection() {
           <CardDescription>
             <Trans>
               Runs automatically on every imported game and on a backfill. Deeper work on
-              one game is asked for there, with Analyse…, which starts from these numbers.
+              one game is asked for there, with Analyse game…, which starts from these numbers.
             </Trans>
           </CardDescription>
         </CardHeader>

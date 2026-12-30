@@ -318,7 +318,7 @@ export function GamesPage() {
       // tally kept across as many round-trips as there were rows. The body is ids and nothing
       // else: a selection gets the import pass at the Settings page's budget and the import
       // pass's place in the queue, so five hundred ticked rows never jump ahead of a game
-      // somebody is waiting on. Deeper work is Analyse… on the game.
+      // somebody is waiting on. Deeper work is Analyse game… on the game.
       let queued = 0
       let refused = ids.length
       let reason: string | null = null

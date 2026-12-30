@@ -3,13 +3,13 @@
  *
  * Three questions and nothing else: which side is yours, who answers, and how strong. It
  * wears the engine dialogs' frame (`Frame`), so Escape, the backdrop and the board's keys
- * standing down behave as they do on Analyse….
+ * standing down behave as they do on Analyse game….
  *
  * - **Side** opens on the side at the bottom of the board, which is the game owner's unless
  *   the board was flipped — the side the reader is already looking at the game from.
  * - **Opponent** lists every switched-on search engine and Maia. One that cannot answer
  *   right now (its runner away, a runner too old) is greyed with the backend's sentence
- *   written under the picker, the way Analyse… does it, rather than hidden. Maia opens
+ *   written under the picker, the way Analyse game… does it, rather than hidden. Maia opens
  *   preselected where it can answer: a practice opponent is most useful when it plays like
  *   a person of a rating, and that is what Maia is.
  * - **Strength** is the engine's own. A slider appears only for an engine that declares

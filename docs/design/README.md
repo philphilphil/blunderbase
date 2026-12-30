@@ -75,16 +75,19 @@ directory are local snapshots pulled 2026-08-25.
     26×18 bordered toggle that sat beside the label and that nobody could name: "which
     level" and "all of them" answer one question, and folding it in gave the Maia column
     its width back. A level the position has no data for is offered disabled.
-  - **Live is started from its own pane.** An idle Live tab offers Start in the pane, and
-    while the search runs a Stop tool stands *beside* the tabs, never in one: a tab only
-    shows a pane and never starts or stops anything.
-  - **The engine strip's order is tabs │ facts … │ tools.** The facts (engine, MPV, the
+  - **Live is a switch, not a tab** (issue #81; it was Run | Live). Off, the engine pane has
+    the stored lines; on, the live lines take their place. A tab only shows a pane and never
+    starts or stops anything, and Live starts an engine. A search that is refused or ends by
+    itself says why over the stored lines. The button beside it is **Analyse game…**, since
+    it works on the game and Live on the position.
+  - **The engine strip's order is switch │ facts … │ tools.** The facts (engine, MPV, the
     limit) say what the pane shows and are the only part that yields; the tools after the
-    rule (Arrows, **Analyse…**) keep their place. Under 22rem of strip (the pane at 1280)
-    the Arrows picker drops its word and then the MPV readout goes, so **Analyse…** is
-    never the thing pushed off.
+    rule (Arrows, **Analyse game…**) keep their place. Under 22rem of strip (the pane at
+    1280) the Arrows picker drops its word and then the MPV readout goes, so
+    **Analyse game…** is never the thing pushed off. With Live on, the machine is named in
+    the engine picker's list and not on the strip.
   - **The game's dialogs end in `DialogFooter`** (`components/engine-dialog/DialogFrame`:
-    Analyse…, Practise…, Collections): Cancel as a tool button, then the one filled
+    Analyse game…, Practise…, Collections): Cancel as a tool button, then the one filled
     primary, last. Cancel had been an outline in one dialog and a ghost in the next.
   - **"Add to library" is the control row's one filled button** on a model game's screen
     (a game opened from the explorer's references, `StudioActions`): it is the one
@@ -107,7 +110,7 @@ directory are local snapshots pulled 2026-08-25.
     folds into cards on a phone): the Games table and the explorer's move tables.
   - **Speeds are names**, capitalised and in one order, bullet to correspondence, on every
     picker and chip; the Dashboard's list carries each speed's game count.
-  - **German writes an ellipsis after a word with a space** ("Analysieren …"), in the
+  - **German writes an ellipsis after a word with a space** ("Löschen …"), in the
     catalog and the manual alike.
 - **Game collections: named, coloured groups of games** (issue #37,
   `prototypes/organize-collections.html`, chosen 2026-09-26 over
@@ -431,8 +434,8 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
     - **`ActionMenu`** (`action-menu.tsx`): a list of commands, a labelled face ending in
       `ChevronDown` (⌄, never ⇅) or the `⋯` square; `role=menu`, arrows, Escape.
     - **`Switch`** (`switch.tsx`): a mode or setting that persists (Hide engine, vs
-      previous window, Sync automatically). Muted on purpose: a pale accent track and an
-      accent thumb, never the saturated iOS pill. `routes/engines/Toggle.tsx` renders it.
+      previous window, Sync automatically, the game's Live). Muted on purpose: a pale accent
+      track and an accent thumb, never the saturated iOS pill.
     - **`Checkbox`** (`checkbox.tsx`): drawn as a field (an outlined `bg-field` box on the
       strong edge), on and mixed as the accent fill with a glyph.
     - **`FilterChip`** (`chip.tsx`, h-6): "any of these" for a few short values (rating

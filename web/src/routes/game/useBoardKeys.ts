@@ -36,7 +36,7 @@ export interface BoardKeyHandlers {
   /** Open the box a move is typed into, or bring the caret back to it. */
   typeMove?: () => void
   boardSettings?: () => void
-  /** Open the Analyse… dialog. */
+  /** Open the Analyse game… dialog. */
   analyse?: () => void
   /** Open the practice dialog, or end the practice game that is on. */
   practice?: () => void

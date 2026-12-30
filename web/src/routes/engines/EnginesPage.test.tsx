@@ -128,7 +128,7 @@ describe('EnginesPage — what runs what', () => {
     expect(screen.getByLabelText<HTMLSelectElement>('Analysis')).toHaveValue('7')
     expect(screen.getByLabelText<HTMLSelectElement>('Human moves')).toHaveValue('2')
     expect(
-      screen.getByText('Goes over every imported game, and is what Analyse opens on.'),
+      screen.getByText('Goes over every imported game, and is what Analyse game opens on.'),
     ).toBeInTheDocument()
     expect(
       screen.getByText('Says what a player at your level would have played.'),

@@ -129,7 +129,8 @@ export interface StreamSessionApi {
   setMultipv: (lines: number) => void
   /** Take the offer: reopen on this engine (null = the analysis role's engine). */
   resume: (engineId: number | null) => void
-  dismissOffer: () => void
+  /** Put down what a stopped or refused search left standing: the offer, the error, the note. */
+  dismiss: () => void
 }
 
 function asError(value: unknown): Error {
@@ -543,9 +544,10 @@ function useServerStreamSession({
     [],
   )
 
-  const dismissOffer = useCallback(() => {
+  const dismiss = useCallback(() => {
     setEnded(null)
     setError(null)
+    setNote(null)
     setPhase('off')
   }, [])
 
@@ -566,6 +568,6 @@ function useServerStreamSession({
     multipv,
     setMultipv,
     resume,
-    dismissOffer,
+    dismiss,
   }
 }

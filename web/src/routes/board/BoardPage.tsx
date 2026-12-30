@@ -286,7 +286,7 @@ export function BoardPage() {
    * hook, so a key means on this board what it means on that one: the arrows and Home / End
    * walk the line, ⇧ takes five moves, F flips, E starts and stops the engine, Space plays
    * its move, S opens the board settings. The keys that need a stored game behind them
-   * (flagged moves, notes, Analyse…, practice, the graphs) are left unbound and fall
+   * (flagged moves, notes, Analyse game…, practice, the graphs) are left unbound and fall
    * through. Off while a promotion is being chosen; a step while the last one is still on
    * its way is dropped, which is also what keeps a held key from queueing a burst.
    */

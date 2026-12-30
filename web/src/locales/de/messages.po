@@ -28,8 +28,9 @@ msgstr "Zurück zur Übersicht"
 
 #: src/components/analysis/AnalyseButton.tsx
 #: src/components/analysis/AnalyseDialog.tsx
-msgid "Analyse…"
-msgstr "Analysieren …"
+#: src/lib/ui/shortcuts.ts
+msgid "Analyse game…"
+msgstr "Partie analysieren …"
 
 #: src/components/analysis/AnalyseButton.tsx
 #: src/components/badges/RunBadge.tsx
@@ -77,14 +78,12 @@ msgstr "Eine Analyse dieser Partie, vor jedem Import in der Warteschlange. Wo si
 
 #: src/components/analysis/AnalyseDialog.tsx
 #: src/components/analysis/AnalysisControls.tsx
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
 #: src/components/engine-dialog/EnginePicker.tsx
 #: src/routes/correspondence/components/ExpandDialog.tsx
 #: src/routes/correspondence/components/RunningNow.tsx
 #: src/routes/correspondence/components/SearchDialog.tsx
 #: src/routes/correspondence/components/TaskDialog.tsx
 #: src/routes/engines/EngineBadges.tsx
-#: src/routes/game/components/MaiaPanel.tsx
 #: src/routes/game/components/MobileGameView.tsx
 msgid "Engine"
 msgstr "Engine"
@@ -212,13 +211,16 @@ msgid "analysis engine — {name}"
 msgstr "Analyse-Engine – {name}"
 
 #: src/components/analysis/AnalysisControls.tsx
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "analysis engine"
 msgstr "Analyse-Engine"
 
 #: src/components/analysis/AnalysisControls.tsx
 msgid "{lines, plural, one {# line} other {# lines}}"
 msgstr "{lines, plural, one {# Variante} other {# Varianten}}"
+
+#: src/components/analysis/AnalysisControls.tsx
+msgid "Live"
+msgstr "Live"
 
 #: src/components/analysis/AnalysisControls.tsx
 msgid "Analyse this position continuously"
@@ -229,7 +231,10 @@ msgid "nothing is on the board"
 msgstr "auf dem Brett steht nichts"
 
 #: src/components/analysis/AnalysisControls.tsx
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "Analyse this position continuously (E)"
+msgstr "Diese Stellung fortlaufend analysieren (E)"
+
+#: src/components/analysis/AnalysisControls.tsx
 msgid "Nothing is on the board to analyse"
 msgstr "Auf dem Brett ist nichts zu analysieren"
 
@@ -242,8 +247,16 @@ msgid "Lines"
 msgstr "Varianten"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "The search ended."
+msgstr "Die Suche ist beendet."
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "{where} went away mid-search."
 msgstr "{where} ist mitten in der Suche verschwunden."
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "The engine on this machine stopped mid-search."
+msgstr "Die Engine auf diesem Rechner hat mitten in der Suche aufgehört."
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "The engine on {where} stopped mid-search."
@@ -252,10 +265,6 @@ msgstr "Die Engine auf {where} hat mitten in der Suche aufgehört."
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "The search was closed for sitting idle."
 msgstr "Die Suche wurde wegen Untätigkeit beendet."
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "The search ended."
-msgstr "Die Suche ist beendet."
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "Live analysis"
@@ -268,31 +277,16 @@ msgid "{nodes} nodes"
 msgstr "{nodes} Knoten"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "Analyse this position continuously."
-msgstr "Diese Stellung fortlaufend analysieren."
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "Start live analysis (E)"
-msgstr "Live-Analyse starten (E)"
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-#: src/routes/board/BoardPage.tsx
-#: src/routes/engines/BrowserRunnerPane.tsx
-msgid "Start"
-msgstr "Starten"
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-#: src/routes/correspondence/components/RunningNow.tsx
-msgid "this machine"
-msgstr "dieser Rechner"
+msgid "Dismiss"
+msgstr "Ausblenden"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "Resume on {engine}"
 msgstr "Auf {engine} fortsetzen"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "Dismiss"
-msgstr "Ausblenden"
+msgid "Analyse this position continuously."
+msgstr "Diese Stellung fortlaufend analysieren."
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 #: src/routes/game/components/PeekBoard.tsx
@@ -2386,10 +2380,6 @@ msgid "Mark the move ??"
 msgstr "Den Zug mit ?? bewerten"
 
 #: src/lib/ui/shortcuts.ts
-msgid "Analyse this game…"
-msgstr "Diese Partie analysieren …"
-
-#: src/lib/ui/shortcuts.ts
 msgid "Practise from this position against the computer, or stop"
 msgstr "Diese Stellung gegen den Computer ausspielen, oder aufhören"
 
@@ -2884,6 +2874,11 @@ msgstr "Halbzug {replayPly}"
 #: src/routes/board/BoardPage.tsx
 msgid "Game moves"
 msgstr "Züge der Partie"
+
+#: src/routes/board/BoardPage.tsx
+#: src/routes/engines/BrowserRunnerPane.tsx
+msgid "Start"
+msgstr "Starten"
 
 #: src/routes/board/BoardPage.tsx
 msgid "The followed game could not be read — {followedError}"
@@ -4229,6 +4224,10 @@ msgid "from the side to move's point of view"
 msgstr "aus Sicht der Seite am Zug"
 
 #: src/routes/correspondence/components/RunningNow.tsx
+msgid "this machine"
+msgstr "dieser Rechner"
+
+#: src/routes/correspondence/components/RunningNow.tsx
 msgid "No engine is on a correspondence position right now."
 msgstr "Gerade sitzt keine Engine auf einer Fernschach-Stellung."
 
@@ -4994,8 +4993,8 @@ msgid "Browser Stockfish"
 msgstr "Browser-Stockfish"
 
 #: src/routes/engines/DemoEngines.tsx
-msgid "The analysis pass, Analyse… and continuous analysis, all in this tab. Nothing is saved."
-msgstr "Der Analysedurchlauf, Analysieren… und die fortlaufende Analyse, alles in diesem Tab. Nichts wird gespeichert."
+msgid "The analysis pass, Analyse game… and continuous analysis, all in this tab. Nothing is saved."
+msgstr "Der Analysedurchlauf, „Partie analysieren …“ und die fortlaufende Analyse, alles in diesem Tab. Nichts wird gespeichert."
 
 #: src/routes/engines/DemoEngines.tsx
 msgid "Stockfish is ready in this browser."
@@ -5099,8 +5098,8 @@ msgid "Assigned to <0>{assignment}</0>."
 msgstr "Zugewiesen an <0>{assignment}</0>."
 
 #: src/routes/engines/EngineDetail.tsx
-msgid "Assigned to nothing, so it runs only when it is picked by name — in a game’s Analyse dialog, a test run or an analysis board."
-msgstr "Nichts zugewiesen, sie läuft also nur, wenn sie namentlich gewählt wird – im Dialog Analysieren einer Partie, bei einem Testlauf oder auf einem Analysebrett."
+msgid "Assigned to nothing, so it runs only when it is picked by name — in the Analyse game dialog, a test run or an analysis board."
+msgstr "Nichts zugewiesen, sie läuft also nur, wenn sie namentlich gewählt wird – im Dialog „Partie analysieren“, bei einem Testlauf oder auf einem Analysebrett."
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Which engine runs what is chosen under <0>What runs what</0> at the top of this page."
@@ -5477,8 +5476,8 @@ msgid "Already the engine's default"
 msgstr "Schon der Standardwert der Engine"
 
 #: src/routes/engines/RolesForm.tsx
-msgid "Goes over every imported game, and is what Analyse opens on."
-msgstr "Geht jede importierte Partie durch, und mit ihr öffnet Analysieren."
+msgid "Goes over every imported game, and is what Analyse game opens on."
+msgstr "Geht jede importierte Partie durch, und mit ihr öffnet „Partie analysieren“."
 
 #: src/routes/engines/RolesForm.tsx
 msgid "Says what a player at your level would have played."
@@ -6477,12 +6476,12 @@ msgid "Retry"
 msgstr "Erneut versuchen"
 
 #: src/routes/game/components/MaiaPanel.tsx
-msgid "Reading this position…"
-msgstr "Stellung wird gelesen …"
+msgid "Not analysed yet"
+msgstr "Noch nicht analysiert"
 
 #: src/routes/game/components/MaiaPanel.tsx
-msgid "No engine run"
-msgstr "Kein Engine-Durchlauf"
+msgid "Reading this position…"
+msgstr "Stellung wird gelesen …"
 
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "The rest of the line this run gave, from where the board now stands"
@@ -6496,26 +6495,6 @@ msgstr "entlang seiner Variante"
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "{0}s a move"
 msgstr "{0} s pro Zug"
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "Run"
-msgstr "Analyse"
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "What the engine finds in this position now"
-msgstr "Was die Engine jetzt in dieser Stellung findet"
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "Live"
-msgstr "Live"
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "Stop live analysis"
-msgstr "Live-Analyse anhalten"
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "Stop live analysis (E)"
-msgstr "Live-Analyse stoppen (E)"
 
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "human moves"
@@ -9520,8 +9499,8 @@ msgid "Maia on the analysis pass"
 msgstr "Maia beim Analysedurchlauf"
 
 #: src/routes/settings/AnalysisSettings.tsx
-msgid "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse…"
-msgstr "Ergänzt jeden Durchlauf um Vorhersagen menschlicher Züge – den, den jede importierte Partie bekommt, und die, die du mit Analysieren … anforderst."
+msgid "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse game…"
+msgstr "Ergänzt jeden Durchlauf um Vorhersagen menschlicher Züge – den, den jede importierte Partie bekommt, und die, die du mit „Partie analysieren …“ anforderst."
 
 #: src/routes/settings/AnalysisSettings.tsx
 msgid "Ask about both sides"
@@ -9545,8 +9524,8 @@ msgid "Analysis pass"
 msgstr "Analysedurchlauf"
 
 #: src/routes/settings/AnalysisSettings.tsx
-msgid "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse…, which starts from these numbers."
-msgstr "Läuft automatisch bei jeder importierten Partie und beim Nachtragen. Gründlichere Arbeit an einer Partie forderst du dort an, mit Analysieren …, das von diesen Zahlen ausgeht."
+msgid "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse game…, which starts from these numbers."
+msgstr "Läuft automatisch bei jeder importierten Partie und beim Nachtragen. Gründlichere Arbeit an einer Partie forderst du dort an, mit „Partie analysieren …“, das von diesen Zahlen ausgeht."
 
 #: src/routes/settings/AnalysisSettings.tsx
 msgid "Move classification"

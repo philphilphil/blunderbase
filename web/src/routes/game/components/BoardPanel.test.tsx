@@ -428,7 +428,7 @@ const IMPORT_RUN: RunResponse = {
 describe('BoardPanel analyse button', () => {
   it('is idle when there is no run and none has ever finished, and opens the dialog', () => {
     const { onAnalyse } = renderPanel()
-    const button = screen.getByRole('button', { name: 'Analyse…' })
+    const button = screen.getByRole('button', { name: 'Analyse game…' })
     expect(button).toBeEnabled()
 
     fireEvent.click(button)
@@ -474,13 +474,13 @@ describe('BoardPanel analyse button', () => {
 
   it('stays disabled without a percent when no progress frame has arrived yet', () => {
     renderPanel({ activeRun: ACTIVE_RUN })
-    expect(screen.getByRole('button', { name: 'Analyse…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Analyse game…' })).toBeDisabled()
   })
 
   it('stays pressable while only an import pass is waiting over the game', () => {
     // A requested run goes ahead of that pass, so asking for one is what the button is for.
     const { onAnalyse } = renderPanel({ activeRun: IMPORT_RUN })
-    const button = screen.getByRole('button', { name: 'Analyse…' })
+    const button = screen.getByRole('button', { name: 'Analyse game…' })
     expect(button).toBeEnabled()
     fireEvent.click(button)
     expect(onAnalyse).toHaveBeenCalledTimes(1)
@@ -488,7 +488,7 @@ describe('BoardPanel analyse button', () => {
 
   it('stays clickable to run another once a run has finished', () => {
     const { onAnalyse } = renderPanel({ finishedRun: FINISHED_RUN })
-    const button = screen.getByRole('button', { name: 'Analyse…' })
+    const button = screen.getByRole('button', { name: 'Analyse game…' })
     expect(button).toBeEnabled()
     // Not marked on the button: accent text is a link's, and the header says "analysed".
     expect(button).toHaveClass('text-body')
@@ -500,7 +500,7 @@ describe('BoardPanel analyse button', () => {
 
   it('is absent from a read-only board', () => {
     renderPanel({ readOnly: true })
-    expect(screen.queryByRole('button', { name: 'Analyse…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Analyse game…' })).not.toBeInTheDocument()
   })
 })
 
@@ -525,9 +525,9 @@ describe('BoardPanel transport row', () => {
     for (const name of ['Last', 'Next flagged move']) {
       expect(navigation.contains(screen.getByRole('button', { name }))).toBe(true)
     }
-    expect(settings.contains(screen.getByRole('button', { name: 'Analyse…' }))).toBe(false)
-    expect(navigation.contains(screen.getByRole('button', { name: 'Analyse…' }))).toBe(false)
-    expect(row.contains(screen.getByRole('button', { name: 'Analyse…' }))).toBe(true)
+    expect(settings.contains(screen.getByRole('button', { name: 'Analyse game…' }))).toBe(false)
+    expect(navigation.contains(screen.getByRole('button', { name: 'Analyse game…' }))).toBe(false)
+    expect(row.contains(screen.getByRole('button', { name: 'Analyse game…' }))).toBe(true)
 
     // The arrows anchor the right end of the row, last in the document — and the phone puts
     // them back on top, because the thumb rests under the board and what it is there for is

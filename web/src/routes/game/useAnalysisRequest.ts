@@ -26,7 +26,7 @@ export interface RunProgress {
 }
 
 /**
- * Drives the game view's **Analyse…**: the dialog's open state, what it offers, and the
+ * Drives the game view's **Analyse game…**: the dialog's open state, what it offers, and the
  * `POST /analysis` its press sends, followed through the `/events` socket rather than
  * polling. Guarded on the run, not only the game — two runs over one game are ordinary (an
  * import queues its pass, and somebody can ask for a run while that is still waiting), and

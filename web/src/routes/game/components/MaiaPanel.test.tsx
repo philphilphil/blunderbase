@@ -16,7 +16,7 @@ import {
   type MaiaLevelOption,
 } from '../gameModel'
 import { PlyOffsetContext } from '../plyNumbering'
-import { MaiaPanel, type EnginePaneSearch } from './MaiaPanel'
+import { MaiaPanel } from './MaiaPanel'
 
 /** The run the engine column speaks for, and what it spent getting there. */
 const RUN: GameRunSummary = {
@@ -185,8 +185,13 @@ describe('MaiaPanel', () => {
     render(<MaiaPanel rating="1700" human={HUMAN} engine={[]} ply={1} />)
 
     const panel = screen.getByTestId('maia-panel')
-    expect(panel).toHaveTextContent('No engine run')
+    expect(panel).toHaveTextContent('Not analysed yet')
     expect(panel).toHaveTextContent('–')
+  })
+
+  it('says nothing of the kind where the game has a run but this position none', () => {
+    render(<MaiaPanel rating="1700" human={HUMAN} engine={[]} analysed ply={1} />)
+    expect(screen.getByTestId('maia-panel')).not.toHaveTextContent('Not analysed yet')
   })
 
   it('shows the whole stored line, and hands it over whole with the move that was clicked', async () => {
@@ -682,7 +687,7 @@ describe('MaiaPanel in a game set up from a position', () => {
   /** After 1.e4 e5 2.Nf3: Black to move at move 2, so the game's ply 0 is `2…`. */
   const SET_UP = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2'
 
-  function liveSearch(): EnginePaneSearch {
+  function liveSearch(): StreamSessionApi {
     const snapshot: StreamSnapshot = {
       sessionId: 'str_1',
       seq: 1,
@@ -698,7 +703,7 @@ describe('MaiaPanel in a game set up from a position', () => {
       lines: [{ multipv: 1, cp: 30, mate: null, pv: ['b8c6', 'f1b5'] }],
       at: '2026-08-26T10:00:10+00:00',
     }
-    const stream = {
+    return {
       enabled: true,
       setEnabled: vi.fn(),
       phase: 'running',
@@ -713,13 +718,12 @@ describe('MaiaPanel in a game set up from a position', () => {
       multipv: 1,
       setMultipv: vi.fn(),
       resume: vi.fn(),
-      dismissOffer: vi.fn(),
-    } as StreamSessionApi
-    return { stream, tab: 'live', onTabChange: vi.fn() }
+      dismiss: vi.fn(),
+    }
   }
 
   it('numbers the live lines from the game’s own start, as the move list does', () => {
-    // The Live tab's controls ask the engine setup, which wants the app's query client.
+    // The Live switch asks the engine setup, which wants the app's query client.
     render(
       <Providers>
         <MemoryRouter>

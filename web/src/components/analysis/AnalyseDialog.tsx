@@ -1,5 +1,5 @@
 /**
- * **Analyse…** — one run over this game, shaped by the person asking for it.
+ * **Analyse game…** — one run over this game, shaped by the person asking for it.
  *
  * Every import gets the analysis pass at the Settings page's node budget, and that is the
  * floor, not the answer: the moves a person wants to understand deserve a look they chose.
@@ -149,7 +149,7 @@ export function AnalyseDialog({
   return (
     <Frame
       labelledBy="analyse-dialog-title"
-      title={<Trans>Analyse…</Trans>}
+      title={<Trans>Analyse game…</Trans>}
       description={t`One run over this game, ahead of every import in the queue. Where it covers a move, its verdict replaces the analysis pass's.`}
       onClose={onClose}
     >

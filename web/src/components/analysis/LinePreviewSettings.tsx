@@ -158,7 +158,7 @@ export function LinePreviewRowChip({
    * The eye and ⇅ alone, the mode kept for the title and the list: for a strip that also
    * carries the live search's engine and line-count pickers and has no room for the word.
    * `'narrow'` drops the word only while the strip (an `@container`) is under 22rem: the
-   * Run tab's strip at 1280, where the word would push the Analyse button off the pane.
+   * stored lines' strip at 1280, where the word would push the Analyse button off the pane.
    */
   compact?: boolean | 'narrow'
 }) {
