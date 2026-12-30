@@ -8,6 +8,9 @@ services:
     # The image's entrypoint migrates a database and serves the API; a runner has neither.
     entrypoint: ["blunderbase-runner"]
     command: ["--config", "/etc/blunderbase/runner.yaml"]
+    # The image's check asks the server's port, which a runner does not have.
+    healthcheck:
+      disable: true
     volumes:
       - ./runner.yaml:/etc/blunderbase/runner.yaml:ro
       # A Maia build and its weights, if this machine has them; the image ships Stockfish.

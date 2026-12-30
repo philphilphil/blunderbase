@@ -126,9 +126,6 @@ $ BLUNDERBASE_RUNNER_TOKEN=bb_rnr_… docker compose -f docker-compose.runner.ym
 Stockfish is included at `/usr/games/stockfish`. For Maia, uncomment the `./engines` volume; its files
 are then under `/opt/engines`.
 
-Docker may call the container "unhealthy". That check is meant for the server and says nothing about a
-runner; look at its log instead.
-
 ## Watching it work
 
 **Settings › Engines** shows whether a runner is connected and what it is doing. On the server,
