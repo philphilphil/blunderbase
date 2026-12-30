@@ -136,8 +136,9 @@ data: {"jsonrpc":"2.0","id":1,"result":{"serverInfo":{"name":"blunderbase",…
 All settings are under [Configuration](configuration.md). Behind a proxy, three matter.
 
 **`BLUNDERBASE_PUBLIC_URL`** is the address from outside, such as `https://blunderbase.example.com`. It
-goes into [link previews](../guide/notes.md#share-a-note) and into the `runner.yaml` for
-[runners](runners.md). Without Docker, `/mcp` also needs it.
+goes into [link previews](../guide/notes.md#share-a-note), into the `runner.yaml` for
+[runners](runners.md) and into the [extension for Claude](../guide/assistant.md). Without Docker, `/mcp`
+also needs it.
 
 **`FORWARDED_ALLOW_IPS`** is the address of your proxy as Blunderbase sees it. Without it every visitor
 looks like the proxy, and a stranger guessing passwords locks you out too. Sign in through the proxy and

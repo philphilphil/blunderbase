@@ -80,12 +80,12 @@ Eine neue Wertung gilt für Partien, die ab jetzt analysiert werden; **Fehlende 
 
 Nur da, solange [Fernschach](correspondence.md) unter [Funktionen](#features) eingeschaltet ist.
 
-- **Linien pro Suche**: wie viele Varianten eine [Suche](correspondence.md#search-a-position) behält,
-  wenn du beim Start nichts anderes sagst.
+- **Varianten pro Suche**: wie viele eine [Suche](correspondence.md#search-a-position) behält, wenn du beim
+  Start nichts anderes sagst.
 - **Knoten pro Kurzanalyse**: wie lange eine [Kurzanalyse](correspondence.md#quick-looks-and-expansion)
   dauert. Die voreingestellten 40 Millionen sind für Stockfish ein bis zwei Minuten, für Leela weit mehr.
-- **Linien pro Kurzanalyse**: zugleich, wie viele Züge **Erweitern …** einer Stellung hinzufügt, wenn du
-  dort keine andere Zahl eingibst.
+- **Varianten pro Kurzanalyse**: zugleich, wie viele Züge **Erweitern …** einer Stellung hinzufügt, wenn
+  du dort keine andere Zahl eingibst.
 
 Die Engine wählst du nicht hier, sondern jedes Mal, wenn du eine Suche oder Kurzanalyse startest.
 

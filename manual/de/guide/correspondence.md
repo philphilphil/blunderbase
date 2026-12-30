@@ -82,7 +82,7 @@ Unter dem Brett:
 
 ## Engines rechnen lassen { #put-engines-to-work }
 
-Dafür gibt es zwei Wege: Eine **Suche** setzt eine Engine auf eine Stellung, so lange du willst. Eine
+Dafür gibt es zwei Wege: Eine **Suche** setzt eine Engine auf eine Stellung, solange du willst. Eine
 **Kurzanalyse** endet nach ein, zwei Minuten von selbst und ist für viele Stellungen auf einmal gedacht.
 
 ### Eine Stellung rechnen lassen { #search-a-position }

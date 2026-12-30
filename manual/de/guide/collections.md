@@ -46,9 +46,8 @@ eine einzelne Partie nimmst du **⋯ › Sammlungen …** [auf ihrer Seite](game
 ## Wann eine Regel greift { #when-a-rule-runs }
 
 Einmal je Partie, wenn sie importiert oder eingegeben wird. Ändert ein Zug die Eröffnung einer Fernpartie,
-wird sie erneut geprüft und kann dann dazukommen oder herausfallen. Änderst du eine Regel, nimmt das
-Kästchen darunter die älteren passenden Partien auf; durch die Änderung selbst fällt keine heraus. Regeln
-nehmen nur deine eigenen Partien auf; Musterpartien fügst du von Hand hinzu.
+wird sie erneut geprüft und kann dann dazukommen oder herausfallen. Änderst du eine Regel, fällt dadurch
+keine Partie heraus. Regeln nehmen nur deine eigenen Partien auf; Musterpartien fügst du von Hand hinzu.
 
 ## Partien herausnehmen { #take-games-out }
 

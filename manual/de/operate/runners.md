@@ -52,8 +52,8 @@ Drück unter der Liste der Maschinen auf **Externer Runner**, oder führ auf dem
 $ blunderbase runners create gpu-box --slots 8
 ```
 
-In beiden Fällen bekommst du eine fertige `runner.yaml` mit dem Token darin. **Das Token wird nur einmal angezeigt.** Verlierst du es,
-[widerruf](#revoking) den Runner und registrier einen neuen.
+In beiden Fällen bekommst du eine fertige `runner.yaml` mit dem Token darin. **Das Token wird nur einmal
+angezeigt.** Verlierst du es, [widerruf](#revoking) den Runner und registrier einen neuen.
 
 In der Datei steht die Adresse aus deinem Browser, oder
 [`BLUNDERBASE_PUBLIC_URL`](deploy.md#settings-worth-knowing), wenn du das gesetzt hast. Die Kommandozeile

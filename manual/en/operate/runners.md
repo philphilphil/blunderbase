@@ -50,8 +50,8 @@ Press **Remote runner** below the list of machines, or run this on the server:
 $ blunderbase runners create gpu-box --slots 8
 ```
 
-Either way you get a finished `runner.yaml` with the token in it. **The token is shown only once.** If you lose it, [revoke](#revoking) the runner and
-register a new one.
+Either way you get a finished `runner.yaml` with the token in it. **The token is shown only once.** If you
+lose it, [revoke](#revoking) the runner and register a new one.
 
 The address in the file is the one in your browser, or
 [`BLUNDERBASE_PUBLIC_URL`](deploy.md#settings-worth-knowing) if that is set. The command line knows no

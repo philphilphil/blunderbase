@@ -137,8 +137,8 @@ Wie du einen Assistenten verbindest, steht unter [Dein KI-Assistent](../guide/as
 Alle Einstellungen stehen unter [Konfiguration](configuration.md). Hinter einem Proxy zählen drei.
 
 **`BLUNDERBASE_PUBLIC_URL`** ist die Adresse von außen, etwa `https://blunderbase.example.com`. Sie kommt
-in die [Linkvorschau](../guide/notes.md#share-a-note) und in die `runner.yaml` für
-[Runner](runners.md). Ohne Docker braucht auch `/mcp` sie.
+in die [Linkvorschau](../guide/notes.md#share-a-note), in die `runner.yaml` für [Runner](runners.md) und in
+die [Erweiterung für Claude](../guide/assistant.md). Ohne Docker braucht auch `/mcp` sie.
 
 **`FORWARDED_ALLOW_IPS`** ist die Adresse deines Proxys, so wie Blunderbase sie sieht. Fehlt sie, sieht
 jeder Besucher wie der Proxy aus, und ein Fremder, der Passwörter rät, sperrt dich mit aus. Melde dich
