@@ -94,6 +94,7 @@ export function CreateRunnerForm({ onCancel }: { onCancel: () => void }) {
 
   return (
     <form
+      data-shot="add-runner"
       onSubmit={submit}
       className="flex flex-col gap-3 rounded-xl border border-line bg-panel px-3.5 py-3.5"
     >

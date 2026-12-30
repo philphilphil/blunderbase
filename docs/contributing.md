@@ -28,9 +28,11 @@ make docs         # build into manual-site/, --strict
 make docs-serve   # the same with a live-reloading server on :8000
 ```
 
-The Guide mirrors the app's rail one to one: one chapter per rail entry, in the rail's
-order, and inside a chapter the H2s follow that screen's sections and controls in the order
-they appear on it — nothing from another screen is described there, only linked.
+The Guide mirrors the app's rail: one chapter per rail entry, under a few headings in the
+sidebar (`nav` in `mkdocs.yml`; a page's address does not depend on them). Inside a chapter the
+headings follow that screen's sections in the order they appear on it, and a long chapter
+groups them under a few H2s by what a person wants to do. Nothing from another screen is
+described there, only linked.
 
 `manual/en` and `manual/de` are the two language trees, and every page exists in both. The
 German is written as German, not translated sentence by sentence — the first attempt at
@@ -48,6 +50,69 @@ source, so the manual in a running container is the manual for that version.
 `tests/test_manual_content.py` derives every `Settings` field and every argparse subcommand
 from the code and fails when one of them is not written down in `manual/en/operate/`. A new
 setting or command is not finished until it is in the manual.
+
+### Its screenshots
+
+The pictures in the manual are taken by a script, in English and German and in the dark
+theme only, so a changed screen is one command away from a new picture:
+
+```bash
+make manual-shots                  # every shot, both languages
+make manual-shots only=dashboard   # one shot
+```
+
+It builds the web app, copies `data/demo.db` to a temporary database, furnishes it and serves
+it as a normal install, then deletes it. Your own library is not opened, no engine starts, and
+a run in which something tried to reach the network fails. The files are
+`manual/<language>/assets/shots/<name>.webp`.
+
+Three files, of which the first is the one people edit:
+
+- `scripts/manual_shots.py` — the table, `SHOTS`, and the program;
+- `scripts/manual_library.py` — what the library holds beyond the demo: collections, notes,
+  a repertoire, correspondence games, engines;
+- `scripts/manual_camera.py` — the classes the table is written in, and the taking.
+
+**Adding a shot.** An entry in `SHOTS` names the page, what to press first, the elements to
+crop to, and the annotations. There are three, `Marker` (a number beside something), `Box`
+(an outline around it) and `Arrow` (to it, with or without a number), and each names what it
+points at rather than where that is:
+
+- `Named("button", "Sync all")` for a role and its English label, which is looked up in the
+  German catalog for the German picture. Never write the German into the script. A label that
+  has a `context` in the code needs it here too;
+- a CSS selector of attributes or ids (`[data-testid="board-column"]`); a `data-shot="…"`
+  attribute in the component where it has none. No classes, no `:first-child`;
+- `Nth(target, 2)` for one of a list, counted from 0.
+
+A target that is missing, there twice or outside the picture fails the run and says which
+shot, language and target it was. A picture has no text of its own, only numbers: put it on
+the page in both languages with an ordered list under it that says what the numbers are.
+
+Crop tightly: the manual shows a picture about 750 pixels wide. One that is narrower than
+that is shown at its own size and needs its width on the page, half of the file's:
+`![…](../assets/shots/rail.webp){ width=240 }`.
+
+**The library** is written through `backend/services/` only. One library serves both
+languages, so its texts are names, openings and pawn moves that read the same in either. The
+clock stands still an hour after the demo's newest game, for the server and for the page, so
+a retake of an unchanged app is the same picture and the demo does not grow old.
+
+Look at every picture before committing it: nothing should be cut off or sit under a number,
+in either language.
+
+`tests/test_manual_shots.py` needs no browser and runs in CI. It fails when
+
+- a label in the table is no longer a string of the app in both languages, or a `data-shot`,
+  `data-testid` or id is no longer in its code. So whoever renames a button hears that a
+  picture points at it, and which;
+- the library can no longer be furnished, because a service changed;
+- a page shows a picture that does not exist, a picture is on no page or in one language
+  only, a narrow one has no width, or the table and the files differ;
+- a Manual link in the app names a page or heading the manual does not have.
+
+It cannot tell that a picture is out of date: retake the shots a UI change shows up in, in
+the same change.
 
 ## Languages
 

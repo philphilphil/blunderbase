@@ -504,7 +504,7 @@ export function ExplorerPage() {
           )}
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto max-md:flex-none max-md:overflow-visible">
+        <div data-shot="explorer-moves" className="flex min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto max-md:flex-none max-md:overflow-visible">
           <div className="@container flex flex-none flex-col gap-2">
             <div className="flex items-center gap-2.5 max-md:flex-wrap">
               <span className="text-data font-semibold text-ink">

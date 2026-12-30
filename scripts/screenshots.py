@@ -34,8 +34,12 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from playwright.sync_api import Page, sync_playwright
+# Playwright is imported where it is used, because `manual_shots.py` borrows the server and
+# hero-game code from here and its table is read by a test that runs without a browser.
+if TYPE_CHECKING:
+    from playwright.sync_api import BrowserContext, Page
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "data" / "demo.db"
@@ -145,17 +149,22 @@ def free_port() -> int:
         return probe.getsockname()[1]
 
 
-def serve(port: int) -> subprocess.Popen:
+def serve_demo(port: int) -> subprocess.Popen:
     env = {
         **os.environ,
         "BLUNDERBASE_DB_PATH": str(DEMO),
         "BLUNDERBASE_RUNTIME_MODE": "demo",
         "BLUNDERBASE_ANALYSIS_WORKERS": "false",
     }
+    return serve(port, ["-m", "backend.cli"], env)
+
+
+def serve(port: int, program: list[str], env: dict[str, str]) -> subprocess.Popen:
+    """Run `<program> serve` on `port` under this environment, and wait until it answers."""
     server = subprocess.Popen(
         # This interpreter rather than `uv run`, which would sit between the signal and the
         # server; `uv run --with playwright` has already put the project on its path.
-        [sys.executable, "-m", "backend.cli", "serve", "--host", "127.0.0.1", "--port", str(port)],
+        [sys.executable, *program, "serve", "--host", "127.0.0.1", "--port", str(port)],
         cwd=ROOT,
         env=env,
     )
@@ -170,6 +179,21 @@ def serve(port: int) -> subprocess.Popen:
             time.sleep(0.3)
     server.terminate()
     raise RuntimeError("the server did not answer /health within a minute")
+
+
+def stop(server: subprocess.Popen) -> None:
+    server.terminate()
+    try:
+        server.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        server.kill()
+
+
+def remember(context: BrowserContext, storage: dict[str, str]) -> None:
+    """Put these entries in localStorage before the page's first script runs."""
+    context.add_init_script(
+        f"for (const [k, v] of Object.entries({json.dumps(storage)})) localStorage.setItem(k, v)"
+    )
 
 
 def shoot(page: Page, url: str, scene: Scene, target: Path) -> None:
@@ -187,6 +211,8 @@ def shoot(page: Page, url: str, scene: Scene, target: Path) -> None:
 
 
 def main() -> int:
+    from playwright.sync_api import sync_playwright
+
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--only", nargs="+", metavar="NAME", help="shoot these scenes only")
@@ -209,7 +235,7 @@ def main() -> int:
     args.out.mkdir(parents=True, exist_ok=True)
 
     port = free_port()
-    server = serve(port)
+    server = serve_demo(port)
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
@@ -222,10 +248,7 @@ def main() -> int:
                         color_scheme=theme,
                         locale="en-GB",
                     )
-                    context.add_init_script(
-                        f"for (const [k, v] of Object.entries({json.dumps(storage)}))"
-                        " localStorage.setItem(k, v)"
-                    )
+                    remember(context, storage)
                     page = context.new_page()
                     target = args.out / f"{scene.name}-{theme}.png"
                     shoot(page, f"http://127.0.0.1:{port}{scene.path(hero)}", scene, target)
@@ -233,11 +256,7 @@ def main() -> int:
                     context.close()
             browser.close()
     finally:
-        server.terminate()
-        try:
-            server.wait(timeout=30)
-        except subprocess.TimeoutExpired:
-            server.kill()
+        stop(server)
     return 0
 
 

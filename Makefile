@@ -1,4 +1,4 @@
-.PHONY: run run-demo backend web desktop desktop-macos desktop-windows ios ios-test ios-run ios-shot install test migrate engines release publish site screenshots docs docs-serve
+.PHONY: run run-demo backend web desktop desktop-macos desktop-windows ios ios-test ios-run ios-shot install test migrate engines release publish site screenshots manual-shots docs docs-serve
 
 # The recipes are POSIX sh (trap, &, wait, `if [ … ]`). On a Windows checkout make would
 # otherwise hand them to cmd.exe, which understands none of it.
@@ -171,6 +171,14 @@ screenshots: $(DEMO_DB)
 	cd web && pnpm build
 	uv run --with playwright==1.63.0 python -m playwright install chromium
 	uv run --with playwright==1.63.0 python scripts/screenshots.py $(if $(only),--only $(only))
+
+# The manual's own screenshots, annotated, in both languages (docs/contributing.md, "The
+# manual"). `only=dashboard` takes one. Not a prerequisite on the demo library, which would
+# run `migrate` over this checkout's own database: the script says so when there is none.
+manual-shots:
+	cd web && pnpm build
+	uv run --with playwright==1.63.0 python -m playwright install chromium
+	uv run --with playwright==1.63.0 --with pillow==13.0.0 python scripts/manual_shots.py $(if $(only),--only $(only))
 
 # The manual (mkdocs.yml at the root): markdown under manual/en and manual/de, a static
 # site in manual-site/. `--strict` is the point of the target — it fails on a cross-link

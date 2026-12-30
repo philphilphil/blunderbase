@@ -224,6 +224,7 @@ export function EvalGraph({
 
   return (
     <section
+      data-shot="graph-pane"
       className={cn(
         // A pane, not a card: the workspace bounds it with rules (`GamePage` draws the one
         // above it), and like every other pane on the screen it is a chrome strip over a

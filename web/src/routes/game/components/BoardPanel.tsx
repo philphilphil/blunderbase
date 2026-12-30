@@ -1046,7 +1046,14 @@ function PlayerRow({
       {tools ? (
         <>
           <span className="min-w-2 flex-1" />
-          <span className="flex flex-none items-center gap-1.5">{tools}</span>
+          {/* `data-shot`: what the manual's screenshots point at (`scripts/manual_shots.py`). */}
+          <span
+            data-shot="player-row-tools"
+            data-side={side}
+            className="flex flex-none items-center gap-1.5"
+          >
+            {tools}
+          </span>
         </>
       ) : null}
     </div>

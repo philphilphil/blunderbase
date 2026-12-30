@@ -18,7 +18,7 @@ They take effect on the next thing you click, not on the next restart. See
 | Variable | Default | What it does |
 |---|---|---|
 | `BLUNDERBASE_ROOT` | The installation directory | What every relative path below is resolved against |
-| `BLUNDERBASE_DATA_DIR` | `<root>/data` | Everything written that is not the database: uploaded PGN files, downloaded engines and weights. `/data` in the Docker image |
+| `BLUNDERBASE_DATA_DIR` | `<root>/data` | The folder for the database and for temporary files while a download is prepared. `/data` in the Docker image |
 | `BLUNDERBASE_DB_PATH` | `<data dir>/blunderbase.db` | The SQLite file. `/data/blunderbase.db` in the Docker image |
 | `BLUNDERBASE_WEB_DIST` | `<root>/web/dist` | The built web app, served by the same process. A directory that is not there is simply not served |
 | `BLUNDERBASE_MANUAL_DIR` | `<root>/manual-site` | This manual, served at `/manual` without a login so it matches the version that is running and works with no way out to the internet. A directory that is not there is simply not served |

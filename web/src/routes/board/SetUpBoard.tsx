@@ -78,7 +78,7 @@ export function SetUpBoard({ disabled, disabledTitle }: { disabled?: boolean; di
       </Button>
 
       {open ? (
-        <div className="bb-pop-in absolute top-[calc(100%+0.375rem)] right-0 z-30 flex w-[22rem] flex-col gap-2 rounded-lg border border-edge bg-elevated p-2.5 shadow-[0_1.125rem_2.5rem_-1.125rem_var(--bb-shadow)] max-md:w-[16rem]">
+        <div data-shot="set-up-board" className="bb-pop-in absolute top-[calc(100%+0.375rem)] right-0 z-30 flex w-[22rem] flex-col gap-2 rounded-lg border border-edge bg-elevated p-2.5 shadow-[0_1.125rem_2.5rem_-1.125rem_var(--bb-shadow)] max-md:w-[16rem]">
           <span className="text-label font-medium text-dim">
             <Trans>A FEN, or a PGN</Trans>
           </span>

@@ -28,6 +28,7 @@ make engines          # this machine's Stockfish/Maia as local engine rows, hold
 make test             # uv run pytest + pnpm test
 make docs             # build the manual (mkdocs.yml, manual/) into manual-site/, --strict
 make docs-serve       # the manual with live reload on :8000
+make manual-shots     # retake the manual's screenshots, en + de (only=<name> for one)
 uv run ruff check backend tests           # what CI lints
 cd web && pnpm lint && pnpm typecheck     # what CI checks on the frontend
 uv run pytest -m engine                   # tests that want a real Stockfish/Maia binary (not in CI)
@@ -126,15 +127,22 @@ Full reasoning in `docs/ARCHITECTURE.md`. The short version:
 - **Anything a person can see or configure updates the manual in the same change.** A
   screen, a setting, a keyboard shortcut, a CLI flag, a yaml key, an environment variable:
   if the change alters what someone sees or how they run it, `manual/` moves with it.
-  The Guide mirrors the app's rail one to one: one chapter per rail entry, in the rail's
-  order, and a chapter's H2s follow that screen's sections in the order they appear on it.
+  The Guide mirrors the app's rail: one chapter per rail entry, under the sidebar headings in
+  `mkdocs.yml`. A chapter's headings follow that screen's sections in the order they appear on
+  it; a long chapter groups them under a few H2s by what a person wants to do.
   Every page is written in both languages, as German rather than as translated English,
   with the same headings in the same order and every German heading pinned to the English
   slug (`{ #slug }`) so anchors work in both. `docs/` says how the code is built and never
   how the app is used.
+  Keep it short: one or two sentences per section, and longer only for what a click does not
+  tell you or what has to be set up first, with a link to where that is done. If a control
+  needs a paragraph, say so in the reply: the control may be the problem.
   `tests/test_manual_content.py` fails when a setting or a command is undocumented, and
   `make docs` (`--strict`) fails on a broken link. A page also carries a `manual` on its
   `SetPageChrome`, which the rail's Manual link opens — a new screen names its chapter.
+- **A UI change that shows in one of the manual's screenshots retakes it in the same change**
+  (`make manual-shots only=<name>`; the table is `SHOTS` in `scripts/manual_shots.py`). No
+  test notices an outdated picture. Look at the result in both languages.
 - Edit files with the Edit tool; never rewrite an existing file with a script. Development
   is mostly on macOS and sometimes on a Windows checkout with `core.autocrlf=true`, where a
   whole-file rewrite flips line endings and shows up as a bogus diff. `*.sh` is forced to

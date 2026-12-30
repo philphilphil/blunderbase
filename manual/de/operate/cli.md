@@ -1,7 +1,7 @@
 # Kommandozeile
 
 Installiert werden zwei Befehle: `blunderbase`, die Anwendung, und `blunderbase-runner`, der
-[Remote Runner](runners.md).
+[Externe Runner](runners.md).
 
 Unter Docker stell allem hier unten `docker exec -it blunderbase` voran oder führ es einmalig
 aus:
@@ -77,7 +77,7 @@ trägt Farbe, Gegner und Wertungen bei einem Archiv nach, das importiert wurde, 
 
 ## runners { #runners }
 
-Die Maschinen, die Engine-Arbeit rechnen dürfen. Ausführlich: [Remote Runner](runners.md).
+Die Maschinen, die Engine-Arbeit rechnen dürfen. Ausführlich: [Externe Runner](runners.md).
 
 ```console
 $ blunderbase runners list
@@ -224,7 +224,7 @@ nie etwas rechnen.
 ## blunderbase-runner { #blunderbase-runner }
 
 Betreibt auf dieser Maschine Schach-Engines für einen Blunderbase-Server. Die
-Konfigurationsdatei und jeder Schlüssel darin stehen unter [Remote Runner](runners.md).
+Konfigurationsdatei und jeder Schlüssel darin stehen unter [Externe Runner](runners.md).
 
 ```console
 $ blunderbase-runner --config runner.yaml --check

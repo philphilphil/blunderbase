@@ -508,7 +508,7 @@ function CorrespondenceGameView() {
   )
 
   const treeColumn = (
-    <div className="flex min-h-0 flex-col border-r border-edge-strong bg-surface max-md:border-r-0">
+    <div data-shot="correspondence-tree" className="flex min-h-0 flex-col border-r border-edge-strong bg-surface max-md:border-r-0">
       <PaneTitle
         title={<Trans>Tree</Trans>}
         detail={t`${countNodes(tree)} positions · ${countEvaluated(tree)} evaluated`}
@@ -585,7 +585,7 @@ function CorrespondenceGameView() {
   )
 
   const enginesColumn = (
-    <div className="flex min-h-0 flex-col bg-surface">
+    <div data-shot="correspondence-search" className="flex min-h-0 flex-col bg-surface">
       <PaneTitle
         title={<Trans>Engines</Trans>}
         detail={node.san ? `· ${node.san}` : undefined}
