@@ -82,6 +82,11 @@ function Failures({ job, columns }: { job: ImportJob; columns: number }) {
  * that carries them — `ImportJob.errors` is the only place a game that did not make it in
  * is recorded.
  *
+ * Why a whole sync failed is a sentence, so it stands in full on a line of its own under the
+ * row. In the Status column it was cut at 24 characters, and in German, whose column heads
+ * are longer, it pushed the table past the card and itself out of view. The account's name,
+ * which every other sync carries there, moves under the state when the row is short of room.
+ *
  * A page at a time, because this list only grows: every sync of every account writes a row,
  * and an installation that syncs on a schedule reaches hundreds of them in a month. The
  * pager appears only when there is a second page — one press of Sync all on a fresh
@@ -154,11 +159,13 @@ export function SyncHistory({
           </p>
         </div>
       ) : (
-        <Table>
+        // Closer columns than the library table's: ten of them have to fit the card in German
+        // at 1280px.
+        <Table className="[&_td]:px-1.5 [&_th]:px-1.5">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="w-8" />
-              <TableHead className="w-28">
+              <TableHead className="w-24">
                 <Trans>Source</Trans>
               </TableHead>
               <TableHead className="w-32">
@@ -180,14 +187,17 @@ export function SyncHistory({
                   never deleted a game is a column that only takes width from the ones
                   people read. */}
               {anyBlocked ? (
-                <TableHead className="w-24 text-right">
+                <TableHead className="w-20 text-right">
                   <Trans>Deleted</Trans>
                 </TableHead>
               ) : null}
               <TableHead className="w-16 text-right">
-                <Trans>Failed</Trans>
+                {/* Its own message, apart from the state of the same name in the Status
+                    column: over a count, German has a far shorter word than "Fehlgeschlagen". */}
+                <Trans context="games in a sync">Failed</Trans>
               </TableHead>
-              <TableHead>
+              {/* All the room the other columns leave: it is the one with a name in it. */}
+              <TableHead className="w-full">
                 <Trans>Status</Trans>
               </TableHead>
             </TableRow>
@@ -196,9 +206,16 @@ export function SyncHistory({
             {jobs.map((job) => {
               const expandable = job.errors.length > 0
               const expanded = open === job.id
+              const state = expanded ? 'selected' : undefined
+              // Of a failed sync the message is why it failed; of any other, the account's name.
+              const reason = job.status === 'failed' ? job.message : null
               return [
-                <TableRow key={job.id} data-state={expanded ? 'selected' : undefined}>
-                  <TableCell className="pr-0">
+                <TableRow
+                  key={job.id}
+                  data-state={state}
+                  className={reason ? 'border-b-0' : undefined}
+                >
+                  <TableCell className="pr-0!">
                     {expandable ? (
                       <Button
                         type="button"
@@ -241,23 +258,28 @@ export function SyncHistory({
                   <TableCell className="text-right">
                     <Count value={job.games_failed} tone="text-blunder" />
                   </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
+                  <TableCell className="py-1">
+                    <div className="flex flex-wrap items-center gap-x-2">
                       <StatusWord status={job.status} />
-                      {job.message ? (
-                        <span
-                          title={job.message}
-                          className={cn(
-                            'max-w-[24ch] truncate font-mono text-label',
-                            job.status === 'failed' ? 'text-blunder' : 'text-dim',
-                          )}
-                        >
+                      {job.message && !reason ? (
+                        <span className="min-w-[12ch] font-mono text-label wrap-anywhere whitespace-normal text-dim">
                           {job.message}
                         </span>
                       ) : null}
                     </div>
                   </TableCell>
                 </TableRow>,
+                reason ? (
+                  <TableRow key={`${job.id}-reason`} data-state={state} className="hover:bg-transparent">
+                    <TableCell className="h-auto p-0" />
+                    <TableCell
+                      colSpan={columns - 1}
+                      className="h-auto pt-0 pb-2 font-mono text-label wrap-anywhere whitespace-normal text-blunder"
+                    >
+                      {reason}
+                    </TableCell>
+                  </TableRow>
+                ) : null,
                 expandable && expanded ? <Failures key={`${job.id}-errors`} job={job} columns={columns} /> : null,
               ]
             })}

@@ -8542,6 +8542,11 @@ msgid "Deleted"
 msgstr "Gelöscht"
 
 #: src/routes/import/SyncHistory.tsx
+msgctxt "games in a sync"
+msgid "Failed"
+msgstr "Fehler"
+
+#: src/routes/import/SyncHistory.tsx
 msgid "Status"
 msgstr "Status"
 

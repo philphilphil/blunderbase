@@ -170,7 +170,11 @@ describe('ImportPage', () => {
     })
     renderPage(<ImportPage />)
 
-    const row = (await screen.findByText('Import interrupted by a restart.')).closest('tr')!
+    // The reason has a line of its own under the row, across the table and in full.
+    const reason = (await screen.findByText('Import interrupted by a restart.')).closest('td')!
+    expect(reason.colSpan).toBe(8)
+    const row = reason.closest('tr')!.previousElementSibling as HTMLElement
+    expect(within(row).getByText('Failed')).toBeInTheDocument()
     expect(within(row).getByText('—')).toBeInTheDocument()
     expect(screen.getByText(/^synced 3h ago$/)).toBeInTheDocument()
   })
