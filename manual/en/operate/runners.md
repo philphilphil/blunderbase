@@ -41,8 +41,8 @@ connects to your server by itself, so that computer needs no open port. Put
 ![The form for a new remote runner](../assets/shots/engines-runner.webp){ width=583 }
 
 1. Any name.
-2. How many engine jobs and analysis boards the runner may run at the same time. You can change it later in
-   the app, without restarting the runner.
+2. How many engine jobs and analysis boards the runner may run at the same time, 1 to 64. You can change it
+   later in the app, without restarting the runner.
 
 Press **Remote runner** below the list of machines, or run this on the server:
 

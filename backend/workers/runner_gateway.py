@@ -470,21 +470,25 @@ class RunnerGateway:
         state = self._states.get(runner_id)
         return None if state is None else state.live()
 
-    def retune(self, runner_id: int, name: str, slots: int) -> None:
+    async def retune(self, runner_id: int) -> None:
         """The owner renamed the runner or changed its number: tell the live link at once.
 
-        `slots` is the number in force, worked out by `runners_service.effective_slots` like
-        the one in the welcome. Called on the loop. The frame goes out on a task of its own,
-        because the owner's click must not wait for a runner that has stopped reading; if a
-        run overtakes it, that run waits on the other side until there is room. A polling
-        link reads the number in its next answer instead.
+        Called once the edit is on the row. The row is read here, under the runner's lock,
+        rather than handed in: a runner announcing itself at the same moment reads it too, and
+        without the lock the older of the two numbers could be the one that stays.
+
+        The frame goes out on a task of its own, because the owner's click must not wait for a
+        runner that has stopped reading; if a run overtakes it, the runner makes room for that
+        run by itself. A polling link reads the number in its next answer instead.
         """
-        state = self._states.get(runner_id)
-        if state is None:
-            return
-        changed = slots != state.slots
-        state.name = name
-        state.slots = slots
+        async with self._runner_lock(runner_id):
+            state = self._states.get(runner_id)
+            if state is None:
+                return
+            name, slots = await self._db(self._tuning, runner_id)
+            changed = slots != state.slots
+            state.name = name
+            state.slots = slots
         if changed and protocol.FEATURE_SET_SLOTS in state.features:
             self._spawn(self._send(state, protocol.set_slots(slots)))
         if state.free_slots:
@@ -1087,7 +1091,11 @@ class RunnerGateway:
                 state.engines = registration.engines
                 state.engine_ids = registration.engine_ids
                 # Announced again means started again, perhaps with another limit in its yaml.
-                state.slots = await self._db(self._report_slots, runner.id, request.get("slots"))
+                # Under the lock `retune` takes, so an edit landing meanwhile is not undone.
+                async with self._runner_lock(runner.id):
+                    state.slots = await self._db(
+                        self._report_slots, runner.id, request.get("slots")
+                    )
             resumed, cancel = await self._db(
                 self._reconcile, _active_runs(request.get("active_runs") or ()), dict(state.runs)
             )
@@ -1340,6 +1348,11 @@ class RunnerGateway:
                 engines=engines,
                 engine_ids=tuple(engines_service.runner_engine_ids(session, runner_id)),
             )
+
+    def _tuning(self, runner_id: int) -> tuple[str, int]:
+        with self.sessions() as session:
+            runner = runners_service.require_runner(session, runner_id)
+            return runner.name, runners_service.effective_slots(runner)
 
     def _report_slots(self, runner_id: int, slots: int | None) -> int:
         with self.sessions() as session:

@@ -9,6 +9,8 @@ import { useCreateRunner } from '@/lib/api/queries'
 import type { RunnerCreated } from '@/lib/api/types'
 import { copyText } from '@/lib/clipboard'
 
+import { MAX_AT_ONCE } from './runners'
+
 /**
  * Register a remote machine and hand over its token.
  *
@@ -35,8 +37,8 @@ export function CreateRunnerForm({ onCancel }: { onCancel: () => void }) {
       setInvalid(t`a runner needs a name`)
       return
     }
-    if (!Number.isFinite(count) || count < 1) {
-      setInvalid(t`a runner has to run at least one job`)
+    if (!(count >= 1 && count <= MAX_AT_ONCE)) {
+      setInvalid(t`a runner takes 1 to ${MAX_AT_ONCE} jobs at once`)
       return
     }
     setInvalid(null)

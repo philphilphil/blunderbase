@@ -150,6 +150,18 @@ def test_a_second_runner_of_the_same_name_is_refused(api: TestClient) -> None:
     assert refused.json()["error"] == "duplicate_runner"
 
 
+def test_a_number_no_machine_could_mean_is_refused_with_the_bound(api: TestClient) -> None:
+    """A runner with no limit of its own follows the number at once, and one longer than the
+    column holds used to be a 500."""
+    runner_id = create(api, "gpu-box")["runner"]["id"]
+
+    for slots in (65, 10**20):
+        refused = api.patch(f"/runners/{runner_id}", json={"slots": slots})
+        assert refused.status_code == 422, refused.text
+        assert "at most 64 jobs at once" in refused.text
+    assert api.patch(f"/runners/{runner_id}", json={"slots": 64}).status_code == 200
+
+
 def test_the_name_this_host_answers_to_is_not_available(api: TestClient) -> None:
     refused = api.post("/runners", json={"name": "local"})
 
@@ -229,7 +241,7 @@ def test_renaming_a_runner_keeps_its_link_and_says_so_on_the_socket(
     with connect(api, token, slots=None) as runner, api.websocket_connect(
         "/events", headers=socket_headers(api)
     ) as events:
-        renamed =api.patch(f"/runners/{runner_id}", json={"name": "the-big-one", "slots": 4})
+        renamed = api.patch(f"/runners/{runner_id}", json={"name": "the-big-one", "slots": 4})
         announced = until(events, runners_service.EVENT_RUNNER_UPDATED)
 
         assert renamed.status_code == 200, renamed.text

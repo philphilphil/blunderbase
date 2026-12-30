@@ -420,7 +420,7 @@ describe('EnginesPage — the list', () => {
     expect(pane.getByLabelText('Runs at once')).toHaveValue('8')
   })
 
-  it('writes a new number for a runner, and refuses none at all', async () => {
+  it('writes a new number for a runner, and refuses none at all or too many', async () => {
     const fetchMock = stubFetch({
       ...ROUTES,
       '/api/runners/status': runnersStatus([
@@ -437,8 +437,11 @@ describe('EnginesPage — the list', () => {
     await userEvent.clear(box)
     const save = pane.getByRole('button', { name: 'Save' })
     expect(save).toBeDisabled()
-    expect(save).toHaveAttribute('title', 'A runner has to run at least one job')
+    expect(save).toHaveAttribute('title', 'A runner takes 1 to 64 jobs at once')
+    await userEvent.type(box, '65')
+    expect(save).toBeDisabled()
 
+    await userEvent.clear(box)
     await userEvent.type(box, '6')
     await userEvent.click(save)
     await waitFor(() =>
@@ -448,6 +451,21 @@ describe('EnginesPage — the list', () => {
           .map(([, init]) => JSON.parse(String(init?.body))),
       ).toEqual([{ slots: 6 }]),
     )
+  })
+
+  it('still renames a runner whose number was set before there was a most', async () => {
+    stubFetch({
+      ...ROUTES,
+      '/api/runners/status': runnersStatus([
+        runner({ id: 3, name: 'gpu-box', slots: 100, slots_configured: 100 }),
+      ]),
+    })
+    renderPage(<EnginesPage />, '/settings/engines?machine=3')
+
+    const pane = within(await screen.findByTestId('runner-pane'))
+    await userEvent.click(pane.getByRole('button', { name: 'Edit gpu-box' }))
+    await userEvent.type(pane.getByLabelText('Name'), '-2')
+    expect(pane.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
 
   it('falls back to the local machine for an item that does not exist', async () => {

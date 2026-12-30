@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { MachineEngineList } from './MachineEngineList'
 import { PaneHeader } from './PaneHeader'
 import { runnerDot } from './machines'
-import { canStream, slotShares, statusLabel } from './runners'
+import { MAX_AT_ONCE, canStream, slotShares, statusLabel } from './runners'
 
 /**
  * A remote runner's pane on Settings › Engines: its connection and how much it runs, the
@@ -61,10 +61,11 @@ export function RunnerPane({
   }
 
   const count = Number.parseInt(slots, 10)
+  // A number set before there was a most must not stand in the way of a new name.
   const invalid = !name.trim()
     ? t`A runner needs a name`
-    : !(count >= 1)
-      ? t`A runner has to run at least one job`
+    : count !== configured && !(count >= 1 && count <= MAX_AT_ONCE)
+      ? t`A runner takes 1 to ${MAX_AT_ONCE} jobs at once`
       : undefined
 
   /**

@@ -2629,14 +2629,14 @@ class RunnerResponse(Payload):
 
 class RunnerCreate(Input):
     name: str = Field(min_length=1, max_length=64)
-    slots: int = Field(default=1, ge=1, description="engine jobs and boards at once")
+    slots: int = Field(default=1, ge=1, description="engine jobs and boards at once, 1 to 64")
 
 
 class RunnerUpdate(Input):
     """Only the fields that are present are changed."""
 
     name: str | None = Field(default=None, min_length=1, max_length=64)
-    slots: int | None = Field(default=None, ge=1)
+    slots: int | None = Field(default=None, ge=1, description="1 to 64")
 
 
 class RunnerCreated(BaseModel):

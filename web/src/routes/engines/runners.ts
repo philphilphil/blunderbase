@@ -9,6 +9,9 @@ import { t } from '@lingui/core/macro'
 
 import type { RunnerResponse } from '@/lib/api/types'
 
+/** The most any machine may be set to run at once, this host included. The server refuses more. */
+export const MAX_AT_ONCE = 64
+
 export type RunnerTone = 'connected' | 'degraded' | 'away'
 
 export interface RunnerStatusLabel {

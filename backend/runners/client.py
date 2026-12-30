@@ -475,6 +475,19 @@ class RunnerClient:
         if slots > self.pool.concurrency:
             self.pool.resize(slots)
 
+    def _make_room_for_one_more(self) -> None:
+        """Let the pool hold what the server is handing over now, beside what it already has.
+
+        A server from before `set_slots` does not say that its number was raised, it only
+        hands out more, and the extra job or board would wait behind the first until this
+        runner reconnected. A parked board counts for nothing, its process is out of the
+        pool. A runner with a limit of its own has had room for all of it from the start, and
+        never makes more.
+        """
+        if self.config.slots is None:
+            boards = sum(stream.held is None for stream in self._streams.values())
+            self._make_room(len(self._runs) + boards + 1)
+
     @property
     def ads(self) -> tuple[protocol.EngineAd, ...]:
         return self._ads
@@ -919,6 +932,7 @@ class RunnerClient:
             interval=max(0.0, float(frame.get("interval_ms") or 500) / 1000.0),
             root_moves=_root_moves(frame.get("root_moves")),
         )
+        self._make_room_for_one_more()
         self._streams[session_id] = stream
         stream.task = asyncio.ensure_future(self._serve_stream(stream))
         logger.info(
@@ -1173,6 +1187,7 @@ class RunnerClient:
             played = adapter.engine.play(standard, chess.engine.Limit(time=movetime))
             return None if played.move is None else standard.uci(played.move)
 
+        self._make_room_for_one_more()
         try:
             uci = await self.pool.run(spec, work)
         except Exception as exc:
@@ -1227,6 +1242,7 @@ class RunnerClient:
 
         maia = self.config.maia_named(frame.get("maia_engine"))
         job = Job(run_id=run_id, attempt_token=token, plan=plan, engine=engine, maia=maia)
+        self._make_room_for_one_more()
         self._runs[run_id] = job
         job.task = asyncio.ensure_future(self._execute(job))
         logger.info(

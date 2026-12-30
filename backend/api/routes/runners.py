@@ -143,10 +143,10 @@ async def update_runner(
     already running: taking a search away to enforce a number nobody is waiting on would
     spend an attempt for nothing."""
     changes = body.model_dump(exclude_unset=True)
-    name, slots = await asyncio.to_thread(_update, settings, runner_id, changes)
+    await asyncio.to_thread(_update, settings, runner_id, changes)
     gateway = getattr(request.app.state, "gateway", None)
     if gateway is not None:
-        gateway.retune(runner_id, name, slots)
+        await gateway.retune(runner_id)
     # The live picture is read again on the far side of the retune, so the answer and the
     # event both carry the free slots the new cap actually leaves.
     row = await asyncio.to_thread(_one, settings, runner_id, live_picture(request))
@@ -220,10 +220,9 @@ def _create(
         )
 
 
-def _update(settings: Settings, runner_id: int, changes: dict[str, Any]) -> tuple[str, int]:
+def _update(settings: Settings, runner_id: int, changes: dict[str, Any]) -> None:
     with session_scope(settings) as session:
-        runner = runners_service.update_runner(session, runner_id, **changes)
-        return runner.name, runners_service.effective_slots(runner)
+        runners_service.update_runner(session, runner_id, **changes)
 
 
 def _require(settings: Settings, runner_id: int) -> None:

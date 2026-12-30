@@ -43,8 +43,8 @@ meldet sich selbst bei deinem Server, der andere Rechner braucht also keinen off
 ![Das Formular für einen neuen externen Runner](../assets/shots/engines-runner.webp){ width=583 }
 
 1. Ein beliebiger Name.
-2. Wie viele Engine-Aufträge und Analysebretter auf dem Runner zugleich laufen dürfen. Das kannst du später
-   in der App ändern, ohne den Runner neu zu starten.
+2. Wie viele Engine-Aufträge und Analysebretter auf dem Runner zugleich laufen dürfen, 1 bis 64. Das kannst
+   du später in der App ändern, ohne den Runner neu zu starten.
 
 Drück unter der Liste der Maschinen auf **Externer Runner**, oder führ auf dem Server das hier aus:
 

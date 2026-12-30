@@ -830,6 +830,28 @@ async def test_a_runner_without_a_limit_makes_room_for_the_servers_number(
         assert client.pool.concurrency == 5
 
 
+async def test_a_runner_makes_room_for_what_an_older_server_hands_it(tmp_path: Path) -> None:
+    """A server from before `set_slots` says nothing when its number is raised. It hands over
+    more, and a second run or a board left waiting for the first reads as running forever."""
+    sockets = Sockets()
+    limited = scripted_client(tmp_path, sockets, go_default={"hold": True, "bestmove": "e2e4"})
+    client = RunnerClient(replace(limited.config, slots=None), connect=sockets)
+
+    async with running(client):
+        socket = await sockets.latest(0)
+        await socket.wait_for(protocol.HELLO)
+        socket.push(welcome(slots=1))
+        socket.push(dispatch(12, "9f3c1a"))
+        socket.push(dispatch(13, "77b0de"))
+        await eventually(lambda: client.pool.active == 2, "both runs are searching")
+        socket.push(
+            protocol.stream_open(
+                session_id="str_7f3c", engine="sf-remote", fen=STARTING_FEN, interval_ms=1
+            )
+        )
+        await socket.wait_for(protocol.STREAM_STARTED)
+
+
 async def test_a_polling_runner_makes_room_for_the_number_in_the_answer(tmp_path: Path) -> None:
     posted: list[dict[str, Any]] = []
 

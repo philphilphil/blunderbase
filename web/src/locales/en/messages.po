@@ -4939,8 +4939,8 @@ msgid "a runner needs a name"
 msgstr "a runner needs a name"
 
 #: src/routes/engines/CreateRunnerForm.tsx
-msgid "a runner has to run at least one job"
-msgstr "a runner has to run at least one job"
+msgid "a runner takes 1 to {MAX_AT_ONCE} jobs at once"
+msgstr "a runner takes 1 to {MAX_AT_ONCE} jobs at once"
 
 #: src/routes/engines/CreateRunnerForm.tsx
 msgid "{runnerName} is registered"
@@ -5530,8 +5530,8 @@ msgid "A runner needs a name"
 msgstr "A runner needs a name"
 
 #: src/routes/engines/RunnerPane.tsx
-msgid "A runner has to run at least one job"
-msgstr "A runner has to run at least one job"
+msgid "A runner takes 1 to {MAX_AT_ONCE} jobs at once"
+msgstr "A runner takes 1 to {MAX_AT_ONCE} jobs at once"
 
 #: src/routes/engines/RunnerPane.tsx
 msgid "Edit {runnerName}"

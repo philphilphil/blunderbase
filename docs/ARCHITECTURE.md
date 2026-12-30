@@ -645,9 +645,10 @@ computes what the server would have, but the database is the server's business a
 probes every binary once at startup — which is what replaces the server-side probe for a
 remote engine, so a bad UCI option is a rejected advertisement with a reason rather than a
 run that fails on another machine an hour later — and owns an `EnginePool` with room for as
-many jobs as the server hands it at once. Progress doubles as the run's heartbeat: `analyse_plan` reports every few
-positions, and a reporter task sends one at least every heartbeat interval anyway, because
-a single very deep position is otherwise a silence the stale sweep collects.
+many jobs as the server hands it at once. Progress doubles as the run's heartbeat:
+`analyse_plan` reports every few positions, and a reporter task sends one at least every
+heartbeat interval anyway, because a single very deep position is otherwise a silence the
+stale sweep collects.
 
 **One run, one machine.** A run's evaluation and its human-move passes share a process, so
 both engines have to be on one host. There is no field in an analysis request that could

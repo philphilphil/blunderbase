@@ -57,6 +57,12 @@ TOKEN_BYTES = 32
 
 MAX_NAME_LENGTH = 64
 LOCAL_NAME = "local"
+# The same bound as this host's own number: past it is a typing slip, and a runner with no
+# limit of its own would follow it at once.
+MAX_SLOTS = app_settings_service.MAX_ANALYSIS_CONCURRENCY
+# What the column holds. A runner's own limit is whatever its yaml says, and one too long to
+# store would end the handshake.
+MAX_REPORTED_SLOTS = 2**63 - 1
 
 # Ten wrong presentations of the same token and that token's door shuts for a second,
 # doubling to a minute. Higher than the owner's threshold and shorter than its cap on
@@ -352,7 +358,9 @@ def disconnect_all(session: Session) -> int:
 
 def report_slots(session: Session, runner: Runner, reported: int | None) -> int:
     """Keep the limit a runner put on itself, and answer with the number now in force."""
-    runner.reported_slots = None if reported is None else max(0, int(reported))
+    runner.reported_slots = (
+        None if reported is None else min(max(0, int(reported)), MAX_REPORTED_SLOTS)
+    )
     session.commit()
     if effective_slots(runner) < runner.slots:
         logger.info(
@@ -710,4 +718,6 @@ def _valid_slots(slots: Any) -> int:
         raise RunnerValidationError("a slot count is a whole number") from exc
     if value < 1:
         raise RunnerValidationError("a runner needs at least one slot")
+    if value > MAX_SLOTS:
+        raise RunnerValidationError(f"a runner takes at most {MAX_SLOTS} jobs at once")
     return value
