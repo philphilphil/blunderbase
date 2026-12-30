@@ -57,8 +57,8 @@ beenden, sonst laufen sie weiter.
    als er aussah, grün, wenn er besser ist.
 3. [**Erweitern …**](#quick-looks-and-expansion) lässt die Engine Züge für dich ergänzen.
 
-Spiel einen Zug auf dem Brett, und er steht im Baum; mit den Pfeiltasten gehst du hindurch. Was du mit
-einem Zug alles machen kannst, zeigt ein Rechtsklick darauf. **≠** heißt, dass zwei Engines mehr als einen
+Spiel einen Zug auf dem Brett, und er steht im Baum; mit den Pfeiltasten gehst du hindurch. Unter
+**⋯** an einem Zug steht alles, was du mit ihm machen kannst. **≠** heißt, dass zwei Engines mehr als einen
 halben Bauern auseinanderliegen; zeig darauf, und du siehst, was jede sagt. Eine gelbe Tiefe stammt von
 einer älteren Version der Engine.
 
@@ -107,7 +107,7 @@ gespeichert: Lies es ab, solange die Suche läuft.
 
 ### Kurzanalysen und Erweitern { #quick-looks-and-expansion }
 
-**Kurzanalyse …** im Rechtsklick-Menü lässt eine Engine eine Stellung ansehen. **Erweitern …** legt die
+**⋯ › Kurzanalyse …** an einem Zug lässt eine Engine seine Stellung ansehen. **Erweitern …** legt die
 besten Züge als neue Äste an und startet für jeden eine Kurzanalyse; mit mehr **Ebenen** geht es von dort
 von selbst weiter, auch bei geschlossenem Browser. Das summiert sich: Drei Züge pro Stellung und drei Ebenen sind
 39 Stellungen.
@@ -118,9 +118,9 @@ Deine Zeichen steuern das Erweitern:
 - `?` schlecht: höchstens eine Ebene.
 - `!` gut und `!?` interessant: eine Ebene mehr und ein Zug mehr.
 
-**Teilbaum auffrischen …** im Rechtsklick-Menü lässt von einem Zug abwärts alles neu rechnen, was noch
-nicht tief genug ist. Du sagst, was tief genug ist und wie lange jede Stellung dauern darf; auf einmal
-gehen bis zu 50 Stellungen.
+**⋯ › Teilbaum auffrischen …** an einem Zug lässt von dort abwärts alles neu rechnen, was noch nicht tief
+genug ist. Du sagst, was tief genug ist und wie lange jede Stellung dauern darf; auf einmal gehen bis zu
+50 Stellungen.
 
 Kurzanalysen warten in derselben Warteschlange wie deine importierten Partien, kommen aber vor ihnen dran,
 die Partie mit der nächsten Frist zuerst. **Warteschlange leeren** unter

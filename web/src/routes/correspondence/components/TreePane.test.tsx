@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -276,8 +276,86 @@ describe('the tree pane', () => {
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('tree-node-4') })
     const menu = screen.getByTestId('tree-menu')
     // Pressing the mark a node already carries takes it off again.
-    await userEvent.click(within(menu).getByRole('button', { name: 'Dubious' }))
+    const dubious = within(menu).getByRole('menuitemcheckbox', { name: 'Dubious' })
+    expect(dubious).toBeChecked()
+    await userEvent.click(dubious)
     expect(props.onMark).toHaveBeenCalledWith(4, null)
+    expect(screen.queryByTestId('tree-menu')).not.toBeInTheDocument()
+  })
+
+  it('opens and closes the same menu with the ⋯ on a move, and selects the move', async () => {
+    const props = draw({ selectedId: 4 })
+    const more = within(screen.getByTestId('tree-node-4')).getByRole('button', {
+      name: 'More for this move',
+    })
+    await userEvent.click(more)
+    expect(within(screen.getByTestId('tree-menu')).getByText('Delete subtree')).toBeEnabled()
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+    // Once: the click on the ⋯ is not one on the row as well.
+    expect(props.onSelect).toHaveBeenCalledExactlyOnceWith(4)
+    await userEvent.click(more)
+    expect(screen.queryByTestId('tree-menu')).not.toBeInTheDocument()
+
+    await userEvent.click(more)
+    const other = within(screen.getByTestId('tree-node-3')).getByLabelText('More for this move')
+    await userEvent.click(other)
+    expect(props.onSelect).toHaveBeenLastCalledWith(3)
+    expect(within(screen.getByTestId('tree-menu')).getByText('Delete subtree')).toBeDisabled()
+  })
+
+  it('is worked with the keyboard from the ⋯ of the selected move, the one Tab stop of the rows', async () => {
+    const props = draw({ selectedId: 4, onExpand: vi.fn() })
+    const more = within(screen.getByTestId('tree-node-4')).getByLabelText('More for this move')
+    await userEvent.tab()
+    expect(more).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    const item = (name: string) =>
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name })
+    // Without a search handler the first entry that can be chosen is this one.
+    expect(item('Expand…')).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByTestId('tree-menu')).not.toBeInTheDocument()
+    expect(more).toHaveFocus()
+
+    await userEvent.keyboard('{Enter}{ArrowDown}{ArrowDown}')
+    expect(item('Comment…')).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(props.onComment).toHaveBeenCalledWith(expect.objectContaining({ id: 4 }))
+
+    more.focus()
+    await userEvent.keyboard('{Enter}{Enter}')
+    expect(props.onExpand).toHaveBeenCalledWith(expect.objectContaining({ id: 4 }))
+  })
+
+  it('takes the focus along when the arrow keys select another move', () => {
+    const pane = (selectedId: number) => (
+      <I18nProvider>
+        <TreePane tree={sample()} selectedId={selectedId} onSelect={vi.fn()} onMark={vi.fn()} onComment={vi.fn()} onPromote={vi.fn()} onDelete={vi.fn()} />
+      </I18nProvider>
+    )
+    const { rerender } = render(pane(4))
+    const more = (id: number) =>
+      within(screen.getByTestId(`tree-node-${id}`)).getByLabelText('More for this move')
+    // Nothing takes the focus that did not have it.
+    rerender(pane(2))
+    expect(document.body).toHaveFocus()
+    more(2).focus()
+    rerender(pane(3))
+    expect(more(3)).toHaveFocus()
+  })
+
+  it('opens the menu on a long press', () => {
+    vi.useFakeTimers()
+    try {
+      const props = draw()
+      const row = screen.getByTestId('tree-node-4')
+      fireEvent.pointerDown(row, { pointerType: 'touch', clientX: 10, clientY: 10 })
+      act(() => void vi.advanceTimersByTime(600))
+      expect(screen.getByTestId('tree-menu')).toBeInTheDocument()
+      expect(props.onSelect).toHaveBeenCalledWith(4)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('refuses to delete a move the game played, and the root', async () => {
@@ -289,7 +367,8 @@ describe('the tree pane', () => {
   })
 
   it('opens no menu at all on a finished game', async () => {
-    draw({ readOnly: true })
+    draw({ readOnly: true, selectedId: 4 })
+    expect(screen.queryByLabelText('More for this move')).not.toBeInTheDocument()
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('tree-node-4') })
     expect(screen.queryByTestId('tree-menu')).not.toBeInTheDocument()
   })

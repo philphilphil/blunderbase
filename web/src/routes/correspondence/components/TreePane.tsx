@@ -46,14 +46,27 @@
  * thing hovering an engine line does, so a variation can be read by running the pointer
  * down it and the selection, with its engines and notes, stays where it was.
  *
- * The context menu carries the whole verb set the design names. A verb is disabled with the
- * reason in its title rather than left out — an excluded move is never given engine time,
- * and a menu that hid the item would leave the reader wondering where it went.
+ * The menu on a move carries the whole verb set the design names, and half of it is nowhere
+ * else, so it is not left to a right-click that nothing on the screen mentions and that a
+ * finger and a keyboard do not have: the selected row, and the one under the pointer, end in a
+ * `⋯` that opens it. One per row all the way down would be a column of dots saying nothing. A
+ * verb is disabled with the reason in its title rather than left out — an excluded move is
+ * never given engine time, and a menu that hid the item would leave the reader wondering where
+ * it went.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Pin, StickyNote } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { MoreHorizontal, Pin, StickyNote } from 'lucide-react'
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
 
+import { MoveMenu, MoveMenuItem, MoveMenuRule } from '@/components/move-menu/MoveMenu'
+import { anchorAtButton, useMoveMenu, type MenuAnchor } from '@/components/move-menu/useMoveMenu'
 import { Button } from '@/components/ui/button'
 import { COLUMN_HEAD, ROW } from '@/components/ui/row'
 import type { CorrespondenceMark, CorrespondenceTreeNode } from '@/lib/api/types'
@@ -70,10 +83,19 @@ import {
 import { isActive, isLive, isWarm, taskCounts, weakNodes, type TaskProgress } from '../searches'
 import { backedDirection, countNodes, inWhiteFrame, isLeftBehind, sortSiblings } from '../tree'
 
-export interface TreeMenu {
+interface TreeMenu {
   nodeId: number
-  x: number
-  y: number
+  anchor: MenuAnchor
+}
+
+/** What a row needs to open the menu, or to say that it is open. */
+interface RowMenu {
+  /** The right-click, the long press and the menu key, for the move with this id. */
+  bind: NonNullable<ReturnType<typeof useMoveMenu>>
+  /** The move the menu is open on. */
+  openOn: number | null
+  /** The `⋯` was pressed: the menu opens, or closes where it is open already. */
+  onButton: (id: number, anchor: MenuAnchor) => void
 }
 
 export interface TreePaneProps {
@@ -119,11 +141,10 @@ function moveNumber(node: CorrespondenceTreeNode): string {
  * One column template for every row and for the heading, so the numbers line up down the
  * whole tree whatever a variation's depth: move (with the indentation inside it),
  * evaluation (wide enough for two numbers and the arrow), depth, nodes, and the state glyphs.
+ * Where the pane has the room, the last is wide enough for the `⋯` after the glyphs.
  */
-const COLUMNS = 'grid-cols-[minmax(0,1fr)_7.5rem_2.5rem_3.5rem_4.5rem]'
-
-/** The context menu's width (`w-56`), so it can be kept inside the pane. */
-const MENU_WIDTH_REM = 14
+const COLUMNS =
+  'grid-cols-[minmax(0,1fr)_7.5rem_2.5rem_3.5rem_4.5rem] @min-[29rem]:grid-cols-[minmax(0,1fr)_7.5rem_2.5rem_3.5rem_6rem]'
 
 /** How far a variation's rows step in per level of nesting. */
 function indent(level: number): string {
@@ -167,6 +188,49 @@ function Evaluation({ node }: { node: CorrespondenceTreeNode }) {
   )
 }
 
+/**
+ * The `⋯` of a row: a ghost, like every action inside a row, on the row's own fill so that it
+ * covers what it stands over.
+ *
+ * It is in view however far the tree is scrolled sideways: it sticks to the right edge of the
+ * pane, inside the columns it is laid over. Where the pane is wide that is all of them, and it
+ * stands behind the glyphs. In a narrower one it is all but the glyphs, so it ends up in the
+ * place of the node count, which the row gives up for it (`Row`) — the one number of a row that
+ * the engine's own pane prints as well.
+ */
+function MoreButton({
+  selected,
+  open,
+  ...props
+}: Pick<ComponentProps<'button'>, 'onClick'> & { selected: boolean; open: boolean }) {
+  const { t } = useLingui()
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      data-tree-more
+      aria-haspopup="menu"
+      aria-expanded={open}
+      aria-label={t`More for this move`}
+      title={t`More for this move`}
+      // One stop for the Tab key, on the move that everything else on the page is about.
+      tabIndex={selected ? 0 : -1}
+      // Lower than the size's own square, or a row would grow under the pointer.
+      className={cn(
+        'sticky right-0 col-start-1 col-end-5 row-start-1 h-[1.125rem] w-[1.375rem] self-center justify-self-end rounded-sm bg-inherit @min-[29rem]:col-end-6 pointer-coarse:w-9',
+        // Not `hidden`: the browser takes the focus off a button that is gone before it can be
+        // handed on to the next selected row. A tap on its empty place is one on the row.
+        !selected &&
+          'pointer-events-none opacity-0 group-hover/row:pointer-events-auto group-hover/row:opacity-100',
+      )}
+      {...props}
+    >
+      <MoreHorizontal aria-hidden />
+    </Button>
+  )
+}
+
 function Row({
   node,
   level,
@@ -175,9 +239,9 @@ function Row({
   behind,
   progress,
   fold,
+  menu,
   onSelect,
   onHover,
-  onMenu,
 }: {
   node: CorrespondenceTreeNode
   /** How many variations deep this row sits; the spine is 0. */
@@ -191,9 +255,10 @@ function Row({
   progress?: TaskProgress
   /** The `−`/`+` at the row's end: present only where there are lines to fold. */
   fold?: { collapsed: boolean; hidden: number; onToggle: () => void }
+  /** Null on a finished game, which has no menu. */
+  menu: RowMenu | null
   onSelect: () => void
   onHover?: (id: number | null) => void
-  onMenu: (event: MouseEvent) => void
 }) {
   const { t } = useLingui()
   const notate = useNotation()
@@ -217,6 +282,10 @@ function Row({
   // came with one prints both — `docs/correspondence.md`, decision 5.
   const nodeCount = node.own?.nodes ?? null
   const mark = node.mark ?? null
+  // The `⋯` stands on the node count where the pane is too narrow for all the columns, and half
+  // a count reads as another one.
+  const nodesYield =
+    menu && (selected ? '@max-[29rem]:invisible' : '@max-[29rem]:group-hover/row:invisible')
 
   return (
     <div
@@ -224,14 +293,17 @@ function Row({
       tabIndex={-1}
       data-testid={`tree-node-${node.id}`}
       data-level={level}
+      data-line
       data-selected={selected ? 'true' : undefined}
       onClick={onSelect}
-      onContextMenu={onMenu}
+      {...menu?.bind(node.id)}
       onMouseEnter={() => onHover?.(node.id)}
       onMouseLeave={() => onHover?.(null)}
       className={cn(
         COLUMNS,
-        'grid cursor-pointer items-baseline gap-x-2 rounded-sm py-px pr-1 whitespace-nowrap',
+        // The cells name their columns, because the `⋯` lies over several of them and the grid
+        // would otherwise deal the others around it.
+        'group/row grid cursor-pointer items-baseline gap-x-2 rounded-sm py-px pr-1 whitespace-nowrap',
         // The move list's current move: the blue fill and its inset ring, and no hover of
         // its own, so it stays put under the pointer. A tree row is a move, so it is marked
         // the way a move is; every other row is the app's clickable row.
@@ -240,7 +312,7 @@ function Row({
         behind && 'opacity-55',
       )}
     >
-      <span className="flex min-w-0 items-baseline gap-1" style={{ paddingLeft: indent(level) }}>
+      <span className="col-start-1 row-start-1 flex min-w-0 items-baseline gap-1" style={{ paddingLeft: indent(level) }}>
         <span className={cn(level > 0 && 'border-l border-hairline pl-2', 'flex items-baseline gap-1')}>
           <span className="text-faint">{moveNumber(node)}</span>
           <span className={cn('text-ink', node.played && 'font-semibold')}>
@@ -253,11 +325,14 @@ function Row({
           ) : null}
         </span>
       </span>
-      <span className="text-right text-label text-body tabular-nums">
+      <span className="col-start-2 row-start-1 text-right text-label text-body tabular-nums">
         <Evaluation node={node} />
       </span>
       <span
-        className={cn('text-right text-meta tabular-nums', node.stale ? 'text-inaccuracy' : 'text-dim')}
+        className={cn(
+          'col-start-3 row-start-1 text-right text-meta tabular-nums',
+          node.stale ? 'text-inaccuracy' : 'text-dim',
+        )}
         title={node.stale ? t`From an older version of this engine` : undefined}
       >
         {depth !== null ? (
@@ -268,10 +343,15 @@ function Row({
           ''
         )}
       </span>
-      <span className="text-right text-meta text-body tabular-nums">
+      <span
+        className={cn(
+          'col-start-4 row-start-1 text-right text-meta text-body tabular-nums',
+          nodesYield,
+        )}
+      >
         {nodeCount ? formatNodes(nodeCount) : ''}
       </span>
-      <span className="flex items-baseline gap-1">
+      <span className="col-start-5 row-start-1 flex items-baseline gap-1">
       {fold ? (
         <button
           type="button"
@@ -361,6 +441,16 @@ function Row({
         </span>
       ) : null}
       </span>
+      {menu ? (
+        <MoreButton
+          selected={selected}
+          open={menu.openOn === node.id}
+          onClick={(event) => {
+            event.stopPropagation()
+            menu.onButton(node.id, anchorAtButton(event))
+          }}
+        />
+      ) : null}
     </div>
   )
 }
@@ -416,9 +506,9 @@ function Line({
   selectedId,
   weak,
   progress,
+  menu,
   onSelect,
   onHover,
-  onMenu,
   onFold,
   leftBehind,
 }: {
@@ -428,9 +518,9 @@ function Line({
   selectedId: number | null
   weak: Set<number>
   progress: Map<number, TaskProgress>
+  menu: RowMenu | null
   onSelect: (id: number) => void
   onHover?: (id: number | null) => void
-  onMenu: (node: CorrespondenceTreeNode, event: MouseEvent) => void
   onFold?: (id: number, collapsed: boolean) => void
   leftBehind: boolean
 }) {
@@ -477,9 +567,9 @@ function Line({
           behind={leftBehind}
           progress={progress.get(current.id)}
           fold={fold}
+          menu={menu}
           onSelect={() => onSelect(current.id)}
           onHover={onHover}
-          onMenu={(event) => onMenu(current, event)}
         />,
       )
     }
@@ -498,9 +588,9 @@ function Line({
             selectedId={selectedId}
             weak={weak}
             progress={progress}
+            menu={menu}
             onSelect={onSelect}
             onHover={onHover}
-            onMenu={onMenu}
             onFold={onFold}
             leftBehind={behind}
           />
@@ -519,39 +609,6 @@ function contains(node: CorrespondenceTreeNode, id: number | null): boolean {
   if (id === null) return false
   if (node.id === id) return true
   return node.children.some((child) => contains(child, id))
-}
-
-function MenuItem({
-  children,
-  onClick,
-  disabled,
-  title,
-  danger,
-}: {
-  children: ReactNode
-  onClick?: () => void
-  disabled?: boolean
-  title?: string
-  danger?: boolean
-}) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      disabled={disabled}
-      title={title}
-      onClick={onClick}
-      // A menu item lifts to `raised` under the pointer like every row; blue is a choice,
-      // never a hover. A disabled one keeps the pointer so its title can say why.
-      className={cn(
-        'w-full rounded-sm px-2 py-1 text-left text-data transition-colors focus-visible:outline-offset-[-0.125rem]',
-        disabled ? 'cursor-not-allowed text-faint-2' : 'text-body hover:bg-raised hover:text-ink',
-        danger && !disabled && 'text-blunder hover:text-blunder',
-      )}
-    >
-      {children}
-    </button>
-  )
 }
 
 export function TreePane({
@@ -581,16 +638,33 @@ export function TreePane({
   // the whole tree, because every chip asks.
   const progress = useMemo(() => taskCounts(tree), [tree])
 
-  useEffect(() => {
-    if (!menu) return
-    const close = () => setMenu(null)
-    document.addEventListener('click', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('click', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [menu])
+  /** Opening it selects the move, so what an entry does is done to the move on the board. */
+  const openMenu = (nodeId: number, anchor: MenuAnchor) => {
+    setMenu({ nodeId, anchor })
+    onSelect(nodeId)
+  }
+  const bind = useMoveMenu(
+    readOnly
+      ? undefined
+      : (id, anchor) => {
+          // The focus goes back to the row's `⋯` and not to the row, which is no stop of its own.
+          const more = anchor.trigger.querySelector<HTMLElement>('[data-tree-more]')
+          openMenu(id, { ...anchor, trigger: more ?? anchor.trigger })
+        },
+  )
+  const rowMenu: RowMenu | null = bind && {
+    bind,
+    openOn: menu?.nodeId ?? null,
+    onButton: (id, anchor) => (menu?.nodeId === id ? setMenu(null) : openMenu(id, anchor)),
+  }
+
+  // The arrow keys walk the tree wherever the focus is. When it is on a row's `⋯` it goes along,
+  // so that Enter opens the menu of the move that is selected now and not of the one left behind.
+  useLayoutEffect(() => {
+    const held = document.activeElement
+    if (!host.current?.contains(held) || !held?.matches('[data-tree-more]')) return
+    host.current.querySelector<HTMLElement>('[data-selected] [data-tree-more]')?.focus()
+  }, [selectedId])
 
   if (!tree) {
     return (
@@ -607,11 +681,12 @@ export function TreePane({
       ref={host}
       // A row that unmounts under the pointer (a fold, a delete) never fires its own leave.
       onMouseLeave={() => onHover?.(null)}
-      className="relative min-h-0 flex-1 overflow-auto px-3 pb-2"
+      className="@container relative min-h-0 flex-1 overflow-auto pb-2"
     >
       {/* Never narrower than the number columns and a readable move: in a narrow pane the
-          tree scrolls sideways rather than laying the moves over the numbers. */}
-      <div className="min-w-[26rem] font-mono text-data leading-[1.5]">
+          tree scrolls sideways rather than laying the moves over the numbers. The gutter is in
+          here and not on the pane, so that the `⋯` reaches the edge of the pane. */}
+      <div className="min-w-[27.5rem] px-3 font-mono text-data leading-[1.5]">
         <Heading />
         <Line
           start={tree}
@@ -619,169 +694,138 @@ export function TreePane({
           selectedId={selectedId}
           weak={weak}
           progress={progress}
+          menu={rowMenu}
           onFold={onFold}
           onSelect={onSelect}
           onHover={onHover}
-          onMenu={(node, event) => {
-            if (readOnly) return
-            event.preventDefault()
-            const pane = host.current
-            const box = pane?.getBoundingClientRect()
-            // Kept inside the pane: a right-click near its right edge would otherwise open
-            // the menu half under the engine column, where the pane clips it.
-            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-            const scrollLeft = pane?.scrollLeft ?? 0
-            const right = scrollLeft + (pane?.clientWidth || Infinity) - MENU_WIDTH_REM * rem - 4
-            setMenu({
-              nodeId: node.id,
-              x: Math.max(scrollLeft, Math.min(event.clientX - (box?.left ?? 0) + scrollLeft, right)),
-              y: event.clientY - (box?.top ?? 0) + (pane?.scrollTop ?? 0),
-            })
-            onSelect(node.id)
-          }}
           leftBehind={false}
         />
       </div>
 
       {menu && menuNode ? (
-        <div
-          role="menu"
-          data-testid="tree-menu"
-          style={{ left: menu.x, top: menu.y }}
-          onClick={(event) => event.stopPropagation()}
-          className="bb-pop-in absolute z-30 w-56 rounded-md border border-edge-strong bg-panel p-1 shadow-[0_0.375rem_1.125rem_var(--bb-shadow)]"
+        <MoveMenu
+          anchor={menu.anchor}
+          label={t`More for this move`}
+          testId="tree-menu"
+          onClose={() => setMenu(null)}
         >
-          <MenuItem
-            disabled={!onSearch}
-            onClick={() => {
-              onSearch?.(menuNode)
-              setMenu(null)
-            }}
-          >
-            <Trans>Search with…</Trans>
-          </MenuItem>
-          <MenuItem
-            disabled={!onQueueTask || menuNode.mark === 'excluded' || Boolean(menuNode.task)}
-            title={
-              menuNode.mark === 'excluded'
-                ? t`An excluded move is never given engine time`
-                : menuNode.task
-                  ? t`This position is already getting a quick look`
-                  : t`A short look at this position, with a fixed limit, in the analysis queue`
-            }
-            onClick={() => {
-              onQueueTask?.(menuNode)
-              setMenu(null)
-            }}
-          >
-            <Trans>Quick look…</Trans>
-          </MenuItem>
-          <MenuItem
-            disabled={!onExpand || menuNode.mark === 'excluded'}
-            title={
-              menuNode.mark === 'excluded'
-                ? t`An excluded move is never expanded`
-                : t`Add the best moves here as branches, with a quick look at each`
-            }
-            onClick={() => {
-              onExpand?.(menuNode)
-              setMenu(null)
-            }}
-          >
-            <Trans>Expand…</Trans>
-          </MenuItem>
-          <MenuItem
-            disabled={!onRefresh}
-            title={t`Search the shallow positions from here down again`}
-            onClick={() => {
-              onRefresh?.(menuNode)
-              setMenu(null)
-            }}
-          >
-            <Trans>Refresh subtree…</Trans>
-          </MenuItem>
-          {menuNode.task && menuNode.task.status === 'queued' ? (
-            <MenuItem
-              disabled={!onCancelTask}
-              title={t`Take it back out of the analysis queue`}
-              onClick={() => {
-                onCancelTask?.(menuNode.task?.search_id as number)
-                setMenu(null)
-              }}
-            >
-              <Trans>Cancel quick look</Trans>
-            </MenuItem>
-          ) : null}
-          <hr className="my-1 border-0 border-t border-line" />
-          <div className="flex items-center gap-1 px-2 py-1">
-            <span className="text-meta text-dim">
-              <Trans>Mark</Trans>
-            </span>
-            <div className="flex flex-1 justify-end gap-0.5">
-              {(Object.keys(MARK_GLYPHS) as CorrespondenceMark[]).map((mark) => (
-                // Toggles in a menu: ghost squares whose on state is the pressed fill. The
-                // glyph keeps its mark colour, which is data, not state.
-                <Button
-                  key={mark}
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-pressed={menuNode.mark === mark}
-                  // The glyph is the whole button, so the name it would have read has to be
-                  // said some other way or the control has none at all.
-                  aria-label={i18n._(MARK_LABELS[mark])}
-                  title={i18n._(MARK_LABELS[mark])}
-                  onClick={() => {
-                    onMark(menuNode.id, menuNode.mark === mark ? null : mark)
-                    setMenu(null)
-                  }}
-                  className={cn('font-mono text-label', MARK_CLASS[mark])}
+          {(choose) => (
+            <>
+              <MoveMenuItem disabled={!onSearch} onClick={choose(() => onSearch?.(menuNode))}>
+                <Trans>Search with…</Trans>
+              </MoveMenuItem>
+              <MoveMenuItem
+                disabled={!onQueueTask || menuNode.mark === 'excluded' || Boolean(menuNode.task)}
+                title={
+                  menuNode.mark === 'excluded'
+                    ? t`An excluded move is never given engine time`
+                    : menuNode.task
+                      ? t`This position is already getting a quick look`
+                      : t`A short look at this position, with a fixed limit, in the analysis queue`
+                }
+                onClick={choose(() => onQueueTask?.(menuNode))}
+              >
+                <Trans>Quick look…</Trans>
+              </MoveMenuItem>
+              <MoveMenuItem
+                disabled={!onExpand || menuNode.mark === 'excluded'}
+                title={
+                  menuNode.mark === 'excluded'
+                    ? t`An excluded move is never expanded`
+                    : t`Add the best moves here as branches, with a quick look at each`
+                }
+                onClick={choose(() => onExpand?.(menuNode))}
+              >
+                <Trans>Expand…</Trans>
+              </MoveMenuItem>
+              <MoveMenuItem
+                disabled={!onRefresh}
+                title={t`Search the shallow positions from here down again`}
+                onClick={choose(() => onRefresh?.(menuNode))}
+              >
+                <Trans>Refresh subtree…</Trans>
+              </MoveMenuItem>
+              {menuNode.task && menuNode.task.status === 'queued' ? (
+                <MoveMenuItem
+                  disabled={!onCancelTask}
+                  title={t`Take it back out of the analysis queue`}
+                  onClick={choose(() => onCancelTask?.(menuNode.task?.search_id as number))}
                 >
-                  {MARK_GLYPHS[mark]}
-                </Button>
-              ))}
-            </div>
-          </div>
-          <MenuItem
-            onClick={() => {
-              onComment(menuNode)
-              setMenu(null)
-            }}
-          >
-            <Trans>Comment…</Trans>
-          </MenuItem>
-          <MenuItem
-            disabled={menuNode.parent_id === null}
-            onClick={() => {
-              onPromote(menuNode.id)
-              setMenu(null)
-            }}
-          >
-            <Trans>Promote to first</Trans>
-          </MenuItem>
-          <hr className="my-1 border-0 border-t border-line" />
-          <MenuItem
-            danger
-            disabled={
-              menuNode.parent_id === null ||
-              menuNode.played ||
-              (menuNode.searches ?? []).some(isActive)
-            }
-            title={
-              menuNode.played
-                ? t`A move the game played cannot be deleted`
-                : (menuNode.searches ?? []).some(isActive)
-                  ? t`An engine is still on this line`
-                  : undefined
-            }
-            onClick={() => {
-              onDelete(menuNode.id)
-              setMenu(null)
-            }}
-          >
-            <Trans>Delete subtree</Trans>
-          </MenuItem>
-        </div>
+                  <Trans>Cancel quick look</Trans>
+                </MoveMenuItem>
+              ) : null}
+              <MoveMenuRule />
+              {/* One line for the arrow keys too: up and down pass it, left and right walk it. */}
+              <div
+                role="group"
+                aria-label={t`Mark`}
+                className="flex items-center gap-1 px-2 py-1"
+              >
+                <span aria-hidden className="text-meta text-dim">
+                  <Trans>Mark</Trans>
+                </span>
+                <div className="flex flex-1 justify-end gap-0.5">
+                  {(Object.keys(MARK_GLYPHS) as CorrespondenceMark[]).map((mark) => (
+                    // Toggles in a menu: ghost squares whose on state is the pressed fill, said
+                    // with `aria-checked` because these are entries of a menu. The glyph keeps
+                    // its mark colour, which is data, not state.
+                    <Button
+                      key={mark}
+                      type="button"
+                      role="menuitemcheckbox"
+                      tabIndex={-1}
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-checked={menuNode.mark === mark}
+                      // The glyph is the whole button, so the name it would have read has to be
+                      // said some other way or the control has none at all.
+                      aria-label={i18n._(MARK_LABELS[mark])}
+                      title={i18n._(MARK_LABELS[mark])}
+                      onClick={choose(() =>
+                        onMark(menuNode.id, menuNode.mark === mark ? null : mark),
+                      )}
+                      // On stays on under the pointer, as it does on every pressed button.
+                      className={cn(
+                        'font-mono text-label aria-checked:bg-selected! pointer-coarse:h-8',
+                        MARK_CLASS[mark],
+                      )}
+                    >
+                      {MARK_GLYPHS[mark]}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              <MoveMenuItem onClick={choose(() => onComment(menuNode))}>
+                <Trans>Comment…</Trans>
+              </MoveMenuItem>
+              <MoveMenuItem
+                disabled={menuNode.parent_id === null}
+                onClick={choose(() => onPromote(menuNode.id))}
+              >
+                <Trans>Promote to first</Trans>
+              </MoveMenuItem>
+              <MoveMenuRule />
+              <MoveMenuItem
+                danger
+                disabled={
+                  menuNode.parent_id === null ||
+                  menuNode.played ||
+                  (menuNode.searches ?? []).some(isActive)
+                }
+                title={
+                  menuNode.played
+                    ? t`A move the game played cannot be deleted`
+                    : (menuNode.searches ?? []).some(isActive)
+                      ? t`An engine is still on this line`
+                      : undefined
+                }
+                onClick={choose(() => onDelete(menuNode.id))}
+              >
+                <Trans>Delete subtree</Trans>
+              </MoveMenuItem>
+            </>
+          )}
+        </MoveMenu>
       ) : null}
     </div>
   )

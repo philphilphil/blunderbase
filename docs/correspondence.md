@@ -497,8 +497,9 @@ the thing in the middle. Three columns on a wide screen:
   that names the engines when two disagree beyond a threshold, a spinner while a search runs, a queue
   mark while a task waits, a note mark (`✎`) when the position has notes, greyed when it
   hangs off a position the game has left. Arrow keys walk it: left and right along the
-  line, up and down across siblings. A node's context menu is the whole verb set: search
-  with…, quick look, expand, promote, comment, delete.
+  line, up and down across siblings. A node's menu is the whole verb set: search with…, quick
+  look, expand, refresh, mark, comment, promote, delete. The `⋯` on the selected row and on the
+  one under the pointer opens it, and so do a right-click, a long press and the menu key.
 - **Engines**, the right column: one pane per engine that is searching or has a verdict on
   the selected node, stacked — the `InfiniteAnalysisPanel` shape each, live while its
   search runs, the stored lines and the eval history sparkline otherwise, its own

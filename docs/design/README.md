@@ -430,6 +430,9 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
       "Speed: Blitz, Rapid" over a checklist, on the Dashboard, Stats and the Explorer.
     - **`ActionMenu`** (`action-menu.tsx`): a list of commands, a labelled face ending in
       `ChevronDown` (⌄, never ⇅) or the `⋯` square; `role=menu`, arrows, Escape.
+    - **`MoveMenu`** (`components/move-menu/`): the menu on a move, in a game's variation and
+      in the correspondence tree. `useMoveMenu` opens it with a right-click, a long press and
+      the menu key; where it holds what is nowhere else, a ghost `⋯` on the row opens it too.
     - **`Switch`** (`switch.tsx`): a mode or setting that persists (Hide engine, vs
       previous window, Sync automatically). Muted on purpose: a pale accent track and an
       accent thumb, never the saturated iOS pill. `routes/engines/Toggle.tsx` renders it.

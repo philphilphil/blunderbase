@@ -54,8 +54,8 @@ they carry on.
    tree. It shows only when it differs: orange if the move turned out worse than it looked, green if better.
 3. [**Expand…**](#quick-looks-and-expansion) has the engine add moves for you.
 
-Play a move on the board to add it to the tree, and walk through it with the arrow keys. Right-click a
-move for everything you can do with it. **≠** means two engines are more than half a pawn apart; point at
+Play a move on the board to add it to the tree, and walk through it with the arrow keys. **⋯** on a move
+has everything you can do with it. **≠** means two engines are more than half a pawn apart; point at
 it to see what each one says. A yellow depth comes from an older version of the engine.
 
 **Mark** gives a move your own verdict, from `!` to `✕` for excluded. Marks also decide where the
@@ -101,7 +101,7 @@ while the search is running.
 
 ### Quick looks and expansion
 
-**Quick look…**, on a right-click, has an engine look at one position. **Expand…** adds the best moves as
+**⋯ › Quick look…** on a move has an engine look at its position. **Expand…** adds the best moves as
 new branches and takes a quick look at each; with more **Levels** it goes on from those by itself, even
 with the browser closed. It adds up: three moves per position and three levels are 39 positions.
 
@@ -111,8 +111,8 @@ Your marks steer an expansion:
 - `?` bad: one level at most.
 - `!` good and `!?` interesting: one level more, and one move more.
 
-**Refresh subtree…**, on a right-click, has everything from a move down that is not deep enough looked at
-again. You say how deep is enough and how long each position may take; it takes up to 50 positions at a time.
+**⋯ › Refresh subtree…** on a move has everything from there down that is not deep enough looked at again.
+You say how deep is enough and how long each position may take; it takes up to 50 positions at a time.
 
 Quick looks wait in the same queue as your imported games but go first, the game with the nearest deadline
 before the others. **Clear the queue** under [Analysis](analysis.md#what-is-left-to-analyse) removes

@@ -4337,6 +4337,10 @@ msgid "The engine says {own}. With best play in the lines below it is {below}."
 msgstr "Die Engine sagt {own}. Bei bestem Spiel in den Varianten darunter sind es {below}."
 
 #: src/routes/correspondence/components/TreePane.tsx
+msgid "More for this move"
+msgstr "Mehr zu diesem Zug"
+
+#: src/routes/correspondence/components/TreePane.tsx
 msgid "Unfold the lines under this move"
 msgstr "Die Linien unter diesem Zug ausklappen"
 
