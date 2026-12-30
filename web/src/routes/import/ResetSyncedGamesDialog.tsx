@@ -99,7 +99,7 @@ export function ResetSyncedGamesDialog({
             </p>
             <p>
               <Trans>
-                PGN imports, correspondence games, reference games and position notes stay.
+                PGN imports, correspondence games, model games and position notes stay.
               </Trans>
             </p>
             <p>

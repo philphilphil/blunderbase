@@ -99,7 +99,7 @@ describe('LibraryManagement', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Reset synced games' })
     expect(dialog).toHaveTextContent(/your 1,234 games from Lichess, Chess.com and FICS/)
-    expect(dialog).toHaveTextContent(/PGN imports, correspondence games, reference games .* stay/)
+    expect(dialog).toHaveTextContent(/PGN imports, correspondence games, model games .* stay/)
     expect(dialog).toHaveTextContent(/brings its games back and analyses them again/)
   })
 

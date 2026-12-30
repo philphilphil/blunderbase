@@ -8450,8 +8450,8 @@ msgid "{games, plural, one {This deletes your # game from Lichess, Chess.com and
 msgstr "{games, plural, one {This deletes your # game from Lichess, Chess.com and FICS, with its analysis, pinned lines, symbols and notes about the whole game. There is no undo.} other {This deletes your # games from Lichess, Chess.com and FICS, with their analysis, pinned lines, symbols and notes about a whole game. There is no undo.}}"
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
-msgid "PGN imports, correspondence games, reference games and position notes stay."
-msgstr "PGN imports, correspondence games, reference games and position notes stay."
+msgid "PGN imports, correspondence games, model games and position notes stay."
+msgstr "PGN imports, correspondence games, model games and position notes stay."
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
 msgid "The next sync of each account brings its games back and analyses them again."

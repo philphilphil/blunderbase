@@ -2501,7 +2501,7 @@ describe('GamePage retry mistakes', () => {
     })
   }
 
-  it('asks for a better move without giving anything away, then shows the answer', async () => {
+  it('asks for a good move without giving anything away, then shows the answer', async () => {
     const user = await begin()
 
     expect(bar()).toHaveTextContent('You played 1…d5 here. Find a good move for Black.')

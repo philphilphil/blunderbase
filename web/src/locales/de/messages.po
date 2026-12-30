@@ -8450,8 +8450,8 @@ msgid "{games, plural, one {This deletes your # game from Lichess, Chess.com and
 msgstr "{games, plural, one {Das löscht deine # Partie von Lichess, Chess.com und FICS samt Analyse, angehefteten Varianten, Symbolen und Notizen zur ganzen Partie. Rückgängig machen lässt es sich nicht.} other {Das löscht deine # Partien von Lichess, Chess.com und FICS samt Analysen, angehefteten Varianten, Symbolen und Notizen zu ganzen Partien. Rückgängig machen lässt es sich nicht.}}"
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
-msgid "PGN imports, correspondence games, reference games and position notes stay."
-msgstr "PGN-Importe, Fernpartien, Referenzpartien und Stellungsnotizen bleiben."
+msgid "PGN imports, correspondence games, model games and position notes stay."
+msgstr "PGN-Importe, Fernschachpartien, Musterpartien und Stellungsnotizen bleiben."
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
 msgid "The next sync of each account brings its games back and analyses them again."

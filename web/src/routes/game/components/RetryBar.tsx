@@ -156,25 +156,28 @@ export function RetryBar(props: RetryBarProps) {
       {/* One row where it all fits, and the settings on a second one where it does not. They
           used to push the numbers out of sight, all of them in German on a small laptop. */}
       <div className="flex min-h-[2.1875rem] flex-none flex-wrap items-center gap-x-2.5 border-b border-line bg-panel pr-2.5 pl-3.5 select-none">
-        {/* The phone's tab over this strip already says it. */}
-        <span className="flex-none text-data font-medium text-ink max-md:hidden">
-          <Trans>Retry mistakes</Trans>
-        </span>
-        {/* A long game can hold more mistakes than even a row of its own is wide; then the
+        {/* The title and its numbers wrap as one, so the title never has a row to itself. A
+            long game can hold more mistakes than the rest of the row is wide; then the
             numbers scroll. */}
-        <div
-          ref={pips}
-          className="relative flex min-w-0 flex-auto items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none]"
-        >
-          {asked.map((index, position) => (
-            <Pip
-              key={index}
-              number={position + 1}
-              outcome={round.answers[index]?.outcome}
-              current={position === current}
-              onOpen={() => onOpen(index)}
-            />
-          ))}
+        <div className="flex max-w-full min-w-0 flex-auto items-center gap-x-2.5">
+          {/* The phone's tab over this strip already says it. */}
+          <span className="flex-none text-data font-medium text-ink max-md:hidden">
+            <Trans>Retry mistakes</Trans>
+          </span>
+          <div
+            ref={pips}
+            className="relative flex min-w-0 flex-auto items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none]"
+          >
+            {asked.map((index, position) => (
+              <Pip
+                key={index}
+                number={position + 1}
+                outcome={round.answers[index]?.outcome}
+                current={position === current}
+                onOpen={() => onOpen(index)}
+              />
+            ))}
+          </div>
         </div>
         <div className="ml-auto flex max-w-full flex-none flex-wrap items-center justify-end gap-x-2.5 gap-y-1 py-1">
           {/* Beside the numbers it changes, and there at every step: it is a setting for the

@@ -181,6 +181,8 @@ export function LibraryManagement() {
           type="button"
           variant="destructive-outline"
           size="sm"
+          // Without its glyph on the phone: the German label is as wide as the card there.
+          className="max-md:[&_svg]:hidden"
           disabled={total === 0}
           title={total === 0 ? t`No synced games to delete` : undefined}
           onClick={() => {

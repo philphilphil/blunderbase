@@ -58,7 +58,7 @@ restore it [from the command line](../operate/backup.md#restore).
 ### Reset synced games
 
 This [deletes](games.md#delete-games) your games from Lichess, Chess.com and FICS, and the next sync fetches
-and analyses them all again. PGN imports, correspondence games, reference games and notes on positions stay.
+and analyses them all again. PGN imports, correspondence games, model games and notes on positions stay.
 There is no undo, so download a backup first. It does not work while a sync is running.
 
 ### Deleted games
