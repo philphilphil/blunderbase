@@ -3,12 +3,14 @@
 Installiert werden zwei Befehle: `blunderbase`, die Anwendung, und `blunderbase-runner`, der
 [Externe Runner](runners.md).
 
-Unter Docker stell allem hier unten `docker exec -it blunderbase` voran oder führ es einmalig
-aus:
+Unter Docker stell allem hier unten `docker exec -it blunderbase` voran:
 
 ```bash
 docker exec -it blunderbase blunderbase engines list
 ```
+
+Nur für `db restore` muss Blunderbase gestoppt sein, deshalb läuft dieser Befehl
+[in einem eigenen Container](backup.md#with-docker).
 
 Beide lesen dieselbe [Konfiguration](configuration.md) wie der Server, `BLUNDERBASE_DB_PATH`
 entscheidet also, welche Bibliothek ein Befehl anfasst.
@@ -183,9 +185,9 @@ $ blunderbase db restore /safe/place/blunderbase-2026-09-01.db --force
 
 | Befehl | Wirkung |
 |---|---|
-| `blunderbase db upgrade` | Ausstehende Migrationen anwenden. Auch beim Zurückgehen auf eine ältere Version sicher, und auf dem aktuellen Stand passiert nichts |
+| `blunderbase db upgrade` | Ausstehende Migrationen anwenden. Auf dem aktuellen Stand passiert nichts |
 | `blunderbase db backup <output>` | Eine auf Integrität geprüfte Kopie der vollständigen Datenbank schreiben. `--force` ersetzt eine vorhandene Ausgabedatei |
-| `blunderbase db restore <input>` | Die Datenbank durch eine auf Integrität geprüfte Sicherung ersetzen. `--force` ist Pflicht, um eine vorhandene Datenbank zu ersetzen |
+| `blunderbase db restore <input>` | Die Datenbank durch eine Sicherung ersetzen, die vorher geprüft und auf den aktuellen Stand gebracht wird. `-` liest sie von der Standardeingabe. `--force` ist Pflicht, um eine vorhandene Datenbank zu ersetzen; sie bleibt als `blunderbase-before-restore.db` erhalten |
 | `blunderbase db rebuild-cards` | Die gespeicherte Karte jeder analysierten Partie neu berechnen |
 | `blunderbase db rebuild-stats` | Die gespeicherte Statistik-Zusammenfassung jeder analysierten Partie neu berechnen |
 | `blunderbase db rebuild-book` | Das vorberechnete Eröffnungsbuch des Explorers über alle Stellungen neu berechnen |

@@ -4,8 +4,10 @@ import argparse
 import asyncio
 import getpass
 import os
+import signal
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -13,7 +15,7 @@ from typing import Any
 from backend import __version__
 from backend.config import Settings, get_settings
 from backend.db.enums import EngineKind, EngineRole, JobStatus, Platform
-from backend.db.migrate import upgrade_to_head
+from backend.db.migrate import head_revision, upgrade_to_head
 from backend.db.session import reset_engines, session_scope
 from backend.services import accounts as accounts_service
 from backend.services import analysis as analysis_service
@@ -241,7 +243,7 @@ def build_parser(settings: Settings | None = None) -> argparse.ArgumentParser:
     restore = db_commands.add_parser(
         "restore", help="replace the database with an integrity-checked backup"
     )
-    restore.add_argument("input", type=Path, help="backup .db file to restore")
+    restore.add_argument("input", help="backup .db file to restore, or - for standard input")
     restore.add_argument(
         "--force", action="store_true", help="replace the configured database"
     )
@@ -676,6 +678,20 @@ def command_set_password(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+@contextmanager
+def _terminate_like_an_exit() -> Iterator[None]:
+    """Let SIGTERM unwind the stack, which deletes the unfinished copy of a library.
+
+    By default it ends the process on the spot, and `docker stop` sends it: the hidden copy,
+    as large as the library, would stay in the volume.
+    """
+    previous = signal.signal(signal.SIGTERM, lambda *_: sys.exit(128 + signal.SIGTERM))
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
 def command_db(args: argparse.Namespace, settings: Settings) -> int:
     if args.db_command == "backup":
         try:
@@ -691,21 +707,35 @@ def command_db(args: argparse.Namespace, settings: Settings) -> int:
         )
         return 0
     if args.db_command == "restore":
-        # The CLI normally runs in its own process, but disposing here also makes repeated
-        # `main()` calls and embedded use stop holding the old database inode open.
+        if args.input == "-" and sys.stdin.isatty():
+            print("db restore: - reads standard input, and nothing is piped in. Add < backup.db")
+            return 1
+        # The CLI normally runs in its own process, but an earlier `main()` call in this one
+        # still holds the database open, and the restore would take it for a running server.
         reset_engines()
         try:
-            copied = backups_service.restore_database(
-                args.input, settings.database_path, overwrite=args.force
-            )
+            with _terminate_like_an_exit():
+                restored = backups_service.restore_database(
+                    sys.stdin.buffer if args.input == "-" else Path(args.input),
+                    settings.database_path,
+                    overwrite=args.force,
+                )
         except backups_service.BackupError as exc:
             print(f"db restore: {exc}")
             return 1
-        reset_engines()
-        print(f"restored: {copied.path}")
+        print(f"restored: {restored.path}")
         print(
-            f"{copied.bytes} bytes, schema {copied.schema_revision}, sha256 {copied.sha256}"
+            f"{restored.bytes} bytes, schema {restored.schema_revision}, sha256 {restored.sha256}"
         )
+        if restored.schema_revision != head_revision():
+            print(f"upgraded to schema {head_revision()}")
+        if restored.kept is not None:
+            print(f"the library it replaced: {restored.kept}")
+        if not restored.known_stopped:
+            print(
+                "that library is damaged, so there was no telling whether Blunderbase was running. "
+                "If it is, restart it now."
+            )
         return 0
     if args.db_command == "upgrade":
         upgrade_to_head(settings)

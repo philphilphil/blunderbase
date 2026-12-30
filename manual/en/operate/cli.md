@@ -3,11 +3,13 @@
 Two commands are installed: `blunderbase`, the application, and `blunderbase-runner`, the
 [remote runner](runners.md).
 
-In Docker, prefix anything below with `docker exec -it blunderbase`, or run it as a one-off:
+In Docker, prefix anything below with `docker exec -it blunderbase`:
 
 ```bash
 docker exec -it blunderbase blunderbase engines list
 ```
+
+Only `db restore` needs Blunderbase stopped, so it [runs in a container of its own](backup.md#with-docker).
 
 Both read the same [configuration](configuration.md) as the server, so
 `BLUNDERBASE_DB_PATH` decides which library a command touches.
@@ -180,9 +182,9 @@ $ blunderbase db restore /safe/place/blunderbase-2026-09-01.db --force
 
 | Command | What it does |
 |---|---|
-| `blunderbase db upgrade` | Apply pending migrations. Safe when restoring an older release, and a no-op at the current revision |
+| `blunderbase db upgrade` | Apply pending migrations. A no-op at the current revision |
 | `blunderbase db backup <output>` | Write an integrity-checked copy of the complete database. `--force` replaces an existing output file |
-| `blunderbase db restore <input>` | Replace the database with an integrity-checked backup. `--force` is required to replace an existing database |
+| `blunderbase db restore <input>` | Replace the database with a backup, checked and upgraded first. `-` reads it from standard input. `--force` is required to replace an existing database, which is kept as `blunderbase-before-restore.db` |
 | `blunderbase db rebuild-cards` | Recompute the stored card of every analysed game |
 | `blunderbase db rebuild-stats` | Recompute the stored stat summary of every analysed game |
 | `blunderbase db rebuild-book` | Recompute the explorer's precomputed opening book over every position |
