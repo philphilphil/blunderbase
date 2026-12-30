@@ -178,7 +178,7 @@ enough.
 | `N` | Write a note about this position |
 | `⇧N` | Write a note about the whole game |
 | `1` – `6` | Mark the move `!`, `!!`, `!?`, `?!`, `?` or `??`, or take the mark off |
-| `A` | Analyse — ask for a deeper look |
+| `A` | Analyse game: ask for a deeper look |
 | `P` | Practise from this position against the computer, or stop |
 | `R` | Retry your mistakes in this game, or stop |
 | `C` | Copy the PGN |

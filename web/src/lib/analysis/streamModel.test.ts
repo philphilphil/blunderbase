@@ -7,6 +7,7 @@ import { whiteWinPercent } from '@/lib/chess/evaluation'
 import {
   formatNps,
   formatVariation,
+  isFinished,
   liveBest,
   liveScore,
   liveTop,
@@ -18,6 +19,23 @@ import {
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 /** After 1.e4 c5 2.Nf3 — Black to move, ply 3. */
 const SICILIAN = 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2'
+
+describe('isFinished', () => {
+  it.each([
+    ['mate', 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3'],
+    ['stalemate', '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'],
+    ['bare kings', '7k/8/6K1/8/8/8/8/8 b - - 0 1'],
+    ['75 moves without progress', '7k/8/6K1/8/8/8/8/R7 b - - 150 200'],
+  ])('is over at %s', (_name, fen) => {
+    expect(isFinished(fen)).toBe(true)
+  })
+
+  it('is not over while there is something to search, or in a FEN nobody can read', () => {
+    expect(isFinished(SICILIAN)).toBe(false)
+    expect(isFinished('7k/8/6K1/8/8/8/8/R7 b - - 149 200')).toBe(false)
+    expect(isFinished('not a position')).toBe(false)
+  })
+})
 
 describe('sanLine', () => {
   it('replays a UCI variation from a mid-game position', () => {

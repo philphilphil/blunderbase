@@ -2,7 +2,7 @@
  * The live search the titlebar reports, handed across from the page that runs it.
  *
  * A session belongs to the page that opened it (`useStreamSession` closes it on unmount),
- * and its own readout is where that page put it: behind the engine pane's Live tab on the
+ * and its own readout is where that page put it: in the engine pane's title strip on the
  * game, in the workspace's foot on the live board. Neither is where a glance goes while a
  * search is left to run for minutes. The shell cannot reach the page's hook, so the hook
  * posts what is worth the glance here and `LiveSearchReadout` reads it back.

@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RuntimeCapabilitiesContext } from '@/lib/runtime/capabilities'
@@ -31,9 +31,15 @@ vi.mock('@/lib/api/endpoints', () => ({
   }] }),
 }))
 
-function Harness({ resume }: { resume: (id: number) => void }) {
+const DESKTOP = { password_auth: false, mcp: true, remote_runners: false, read_only: false }
+
+function Harness({ resume, dismiss }: { resume: (id: number) => void; dismiss?: () => void }) {
   const setup = useEngineSetup()
-  return <><button onClick={() => setup.show(resume)}>Analyse</button>{setup.dialog}</>
+  return <><button onClick={() => setup.show(resume, dismiss)}>Analyse</button>{setup.dialog}</>
+}
+function Where() {
+  const location = useLocation()
+  return <span data-testid="where">{`${location.pathname}${location.search}`}</span>
 }
 function mount(resume = vi.fn()) {
   const view = render(<Providers><MemoryRouter><Harness resume={resume} /></MemoryRouter></Providers>)
@@ -59,6 +65,31 @@ describe('engine setup', () => {
     </MemoryRouter></Providers>)
     await user.click(screen.getByText('Analyse'))
     expect(screen.getByRole('button', { name: 'Set up browser engine' })).toBeEnabled()
+  })
+
+  it('leads the desktop app to a download and the add form, not to a browser engine', async () => {
+    const user = userEvent.setup()
+    const dismiss = vi.fn()
+    render(<Providers><MemoryRouter>
+      <RuntimeCapabilitiesContext value={DESKTOP}>
+        <Harness resume={vi.fn()} dismiss={dismiss} />
+        <Where />
+      </RuntimeCapabilitiesContext>
+    </MemoryRouter></Providers>)
+    await user.click(screen.getByText('Analyse'))
+    expect(screen.getByRole('dialog')).toHaveTextContent('The desktop app comes without an engine.')
+    // That server has no runner routes, so this button could only answer "Not Found".
+    expect(screen.queryByRole('button', { name: 'Set up browser engine' })).not.toBeInTheDocument()
+
+    // A new-tab link is what the shell opens in the system browser (`lib/desktop/links.ts`).
+    const download = screen.getByRole('link', { name: 'Get Stockfish' })
+    expect(download).toHaveAttribute('href', 'https://stockfishchess.org/download/')
+    expect(download).toHaveAttribute('target', '_blank')
+
+    await user.click(screen.getByRole('link', { name: 'Add an engine' }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/settings/engines?open=add-engine')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(dismiss).toHaveBeenCalledOnce()
   })
 
   it('waits for registration, assigns the empty analysis role, then resumes without navigation', async () => {

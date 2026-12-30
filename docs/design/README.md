@@ -75,16 +75,20 @@ directory are local snapshots pulled 2026-08-25.
     26×18 bordered toggle that sat beside the label and that nobody could name: "which
     level" and "all of them" answer one question, and folding it in gave the Maia column
     its width back. A level the position has no data for is offered disabled.
-  - **Live is started from its own pane.** An idle Live tab offers Start in the pane, and
-    while the search runs a Stop tool stands *beside* the tabs, never in one: a tab only
-    shows a pane and never starts or stops anything.
-  - **The engine strip's order is tabs │ facts … │ tools.** The facts (engine, MPV, the
+  - **Live is a switch, not a tab** (issue #81; it was Run | Live). Off, the engine pane has
+    the stored lines; on, the live lines take their place. A tab only shows a pane and never
+    starts or stops anything, and Live starts an engine. A search that is refused or ends by
+    itself says why over the stored lines. The button beside it is **Analyse game…**, since
+    it works on the game and Live on the position.
+  - **The engine strip's order is switch │ facts … │ tools.** The facts (engine, MPV, the
     limit) say what the pane shows and are the only part that yields; the tools after the
-    rule (Arrows, **Analyse…**) keep their place. Under 22rem of strip (the pane at 1280)
-    the Arrows picker drops its word and then the MPV readout goes, so **Analyse…** is
-    never the thing pushed off.
+    rule (Arrows, **Analyse game…**) keep their place. Under 24rem of strip (the pane up to
+    1536) the Arrows picker drops its word, and a fact without room for all of it goes whole,
+    MPV before the engine's name (at 1280 both), never cut to a letter: **Analyse game…** is
+    not the thing pushed off. "Not analysed yet" is said in the pane, where a sentence fits.
+    With Live on, the machine is named in the engine picker's list and not on the strip.
   - **The game's dialogs end in `DialogFooter`** (`components/engine-dialog/DialogFrame`:
-    Analyse…, Practise…, Collections): Cancel as a tool button, then the one filled
+    Analyse game…, Practise…, Collections): Cancel as a tool button, then the one filled
     primary, last. Cancel had been an outline in one dialog and a ghost in the next.
   - **"Add to library" is the control row's one filled button** on a model game's screen
     (a game opened from the explorer's references, `StudioActions`): it is the one
@@ -107,7 +111,7 @@ directory are local snapshots pulled 2026-08-25.
     folds into cards on a phone): the Games table and the explorer's move tables.
   - **Speeds are names**, capitalised and in one order, bullet to correspondence, on every
     picker and chip; the Dashboard's list carries each speed's game count.
-  - **German writes an ellipsis after a word with a space** ("Analysieren …"), in the
+  - **German writes an ellipsis after a word with a space** ("Löschen …"), in the
     catalog and the manual alike.
 - **Game collections: named, coloured groups of games** (issue #37,
   `prototypes/organize-collections.html`, chosen 2026-09-26 over
@@ -216,18 +220,20 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
   the queue's concurrency joins it as a setting with the env var as an override. (Since
   issue #50 the two pages are rows under **Settings**, `/settings/engines` and
   `/settings/machines`, and the `Compute` entry is gone; its addresses redirect.)
-- **Notes screen: a flat list, in one of two views**
+- **Notes screen: a flat list, in one of three views**
   (`prototypes/notes-screen.html`, chosen 2026-09-02). The grouping by game is gone —
   a game is where a note was *written*, not what it is about, `/games` is already the
   index of games, and at 1.5 notes per noted game the headings forced a row break each
   and left the columns two-thirds empty, which is what made the screen look wrong. Time
-  orders it instead, cut into date rules that cost a line rather than a row. Two views
-  behind a segmented control at the head of the filter row: **Stream**, two notes to a row
-  with the board beside the words and every note whole, and **Sheet**, a denser grid with
-  the board on top and the text clamped. The stream's cap is on the column (46rem, about
-  ninety characters) and not on the page, so a wide monitor buys a second column rather
-  than a longer line. Both write, and the choice is a per-browser preference rather than
-  a URL parameter. The prototype's third and fourth options — a two-pane reading desk, and
+  orders it instead, cut into date rules that cost a line rather than a row. Three views
+  behind a segmented control at the head of the filter row: **Full**, two notes to a row
+  with the board beside the words and every note whole, **Grid**, denser tiles with the
+  board on top and the text clamped, and **List**, one line per note with the game it was
+  written on. (The first two were called Stream and Sheet until issue #81; the code and the
+  stored preference still say so. Grid is the word Collections uses for the same icon.) The
+  full view's cap is on the column (46rem, about ninety characters) and not on the page, so
+  a wide monitor buys a second column rather than a longer line. All three write, and the
+  choice is a per-browser preference rather than a URL parameter. The prototype's third and fourth options — a two-pane reading desk, and
   shelves grouped by tag — are not built; the desk is the answer to a note count this
   library does not have yet.
 - **Visual direction: the restrained desktop-tool pass**
@@ -434,8 +440,8 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
       in the correspondence tree. `useMoveMenu` opens it with a right-click, a long press and
       the menu key; where it holds what is nowhere else, a ghost `⋯` on the row opens it too.
     - **`Switch`** (`switch.tsx`): a mode or setting that persists (Hide engine, vs
-      previous window, Sync automatically). Muted on purpose: a pale accent track and an
-      accent thumb, never the saturated iOS pill. `routes/engines/Toggle.tsx` renders it.
+      previous window, Sync automatically, the game's Live). Muted on purpose: a pale accent
+      track and an accent thumb, never the saturated iOS pill.
     - **`Checkbox`** (`checkbox.tsx`): drawn as a field (an outlined `bg-field` box on the
       strong edge), on and mixed as the accent fill with a glyph.
     - **`FilterChip`** (`chip.tsx`, h-6): "any of these" for a few short values (rating

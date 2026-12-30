@@ -15,8 +15,8 @@
  * What orders it now is time, cut by `ageBuckets` into rules that cost a line rather than a
  * row. Nothing is re-sorted here — the API answers newest-first and the rules follow it.
  *
- * **Three views, and the reader picks.** *Stream* is two notes to a row, board beside the
- * words, with the whole of every note and no clipping; *Sheet* is a denser grid of tiles,
+ * **Three views, and the reader picks.** *Full* is two notes to a row, board beside the
+ * words, with the whole of every note and no clipping; *Grid* is a denser grid of tiles,
  * board on top, text clamped, for finding a note by seeing its position; *List* is one line
  * per note with where it came from beside it — the move, the opponent, how the game went —
  * for finding a note by its game (`NoteRow`). All three are the same notes under the same
@@ -65,7 +65,7 @@ import { setNoteView, useNoteView, type NoteView } from './viewMode'
 const LIMIT = 120
 
 /**
- * The stream: two notes to a row above `lg`, one below it.
+ * The full view: two notes to a row above `lg`, one below it.
  *
  * The cap is on the *column*, not on the page. 46rem is about ninety characters at the
  * app's scale — the outside of comfortable, and enough to leave the board beside the words
@@ -86,7 +86,7 @@ const STREAM =
   'grid grid-cols-1 items-start gap-2.5 max-w-[46rem] lg:max-w-[93rem] lg:grid-cols-2'
 
 /**
- * The sheet's columns. Sized so a tile holds a board at a legible size with four or five
+ * The grid's columns. Sized so a tile holds a board at a legible size with four or five
  * lines of text under it, and so nothing is left alone in a row at the widths the app is
  * actually read at.
  */
@@ -261,11 +261,17 @@ export function NotesPage() {
   )
 }
 
+/** Each word says what you get. Grid is the collections' word too, for the same icon. */
 const VIEWS: readonly ViewOption<NoteView>[] = [
-  { id: 'stream', label: msg`Stream`, icon: Rows3, hint: msg`One column, every note in full` },
+  {
+    id: 'stream',
+    label: msg`Full`,
+    icon: Rows3,
+    hint: msg`Every note in full, the board beside the text`,
+  },
   {
     id: 'sheet',
-    label: msg`Sheet`,
+    label: msg`Grid`,
     icon: LayoutGrid,
     hint: msg`A grid of positions, text clamped`,
   },

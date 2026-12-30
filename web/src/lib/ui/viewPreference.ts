@@ -1,5 +1,5 @@
 /**
- * A per-browser choice of how a screen lays out its list — the notes' stream / sheet / list,
+ * A per-browser choice of how a screen lays out its list — the notes' full / grid / list,
  * the collections' grid / table.
  *
  * A reading preference, not a filter, which is why it is not in the URL: a filter says

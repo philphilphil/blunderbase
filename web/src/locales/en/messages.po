@@ -27,11 +27,6 @@ msgid "Back to the dashboard"
 msgstr "Back to the dashboard"
 
 #: src/components/analysis/AnalyseButton.tsx
-#: src/components/analysis/AnalyseDialog.tsx
-msgid "Analyse…"
-msgstr "Analyse…"
-
-#: src/components/analysis/AnalyseButton.tsx
 #: src/components/badges/RunBadge.tsx
 #: src/routes/import/SyncHistory.tsx
 msgid "Queued"
@@ -271,10 +266,6 @@ msgstr "{nodes} nodes"
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "Analyse this position continuously."
 msgstr "Analyse this position continuously."
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "Start live analysis (E)"
-msgstr "Start live analysis (E)"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 #: src/routes/board/BoardPage.tsx
@@ -2385,10 +2376,6 @@ msgstr "Mark the move ?"
 #: src/lib/ui/shortcuts.ts
 msgid "Mark the move ??"
 msgstr "Mark the move ??"
-
-#: src/lib/ui/shortcuts.ts
-msgid "Analyse this game…"
-msgstr "Analyse this game…"
 
 #: src/lib/ui/shortcuts.ts
 msgid "Practise from this position against the computer, or stop"
@@ -5037,10 +5024,6 @@ msgid "Browser Stockfish"
 msgstr "Browser Stockfish"
 
 #: src/routes/engines/DemoEngines.tsx
-msgid "The analysis pass, Analyse… and continuous analysis, all in this tab. Nothing is saved."
-msgstr "The analysis pass, Analyse… and continuous analysis, all in this tab. Nothing is saved."
-
-#: src/routes/engines/DemoEngines.tsx
 msgid "Stockfish is ready in this browser."
 msgstr "Stockfish is ready in this browser."
 
@@ -5140,10 +5123,6 @@ msgstr "ID <0>{engineId}</0> — what the command line knows it by. Leave the na
 #: src/routes/engines/EngineDetail.tsx
 msgid "Assigned to <0>{assignment}</0>."
 msgstr "Assigned to <0>{assignment}</0>."
-
-#: src/routes/engines/EngineDetail.tsx
-msgid "Assigned to nothing, so it runs only when it is picked by name — in a game’s Analyse dialog, a test run or an analysis board."
-msgstr "Assigned to nothing, so it runs only when it is picked by name — in a game’s Analyse dialog, a test run or an analysis board."
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Which engine runs what is chosen under <0>What runs what</0> at the top of this page."
@@ -5510,10 +5489,6 @@ msgstr "Reset {optionName}"
 #: src/routes/engines/OptionsEditor.tsx
 msgid "Already the engine's default"
 msgstr "Already the engine's default"
-
-#: src/routes/engines/RolesForm.tsx
-msgid "Goes over every imported game, and is what Analyse opens on."
-msgstr "Goes over every imported game, and is what Analyse opens on."
 
 #: src/routes/engines/RolesForm.tsx
 msgid "Says what a player at your level would have played."
@@ -6516,10 +6491,6 @@ msgid "Reading this position…"
 msgstr "Reading this position…"
 
 #: src/routes/game/components/MaiaPanel.tsx
-msgid "No engine run"
-msgstr "No engine run"
-
-#: src/routes/game/components/MaiaPanel.tsx
 msgid "The rest of the line this run gave, from where the board now stands"
 msgstr "The rest of the line this run gave, from where the board now stands"
 
@@ -6533,24 +6504,8 @@ msgid "{0}s a move"
 msgstr "{0}s a move"
 
 #: src/routes/game/components/MaiaPanel.tsx
-msgid "Run"
-msgstr "Run"
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "What the engine finds in this position now"
-msgstr "What the engine finds in this position now"
-
-#: src/routes/game/components/MaiaPanel.tsx
 msgid "Live"
 msgstr "Live"
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "Stop live analysis"
-msgstr "Stop live analysis"
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "Stop live analysis (E)"
-msgstr "Stop live analysis (E)"
 
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "human moves"
@@ -8733,18 +8688,6 @@ msgid "These are the newest {LIMIT} notes. Narrow the filters to reach older one
 msgstr "These are the newest {LIMIT} notes. Narrow the filters to reach older ones."
 
 #: src/routes/notes/NotesPage.tsx
-msgid "Stream"
-msgstr "Stream"
-
-#: src/routes/notes/NotesPage.tsx
-msgid "One column, every note in full"
-msgstr "One column, every note in full"
-
-#: src/routes/notes/NotesPage.tsx
-msgid "Sheet"
-msgstr "Sheet"
-
-#: src/routes/notes/NotesPage.tsx
 msgid "A grid of positions, text clamped"
 msgstr "A grid of positions, text clamped"
 
@@ -9547,10 +9490,6 @@ msgid "Maia on the analysis pass"
 msgstr "Maia on the analysis pass"
 
 #: src/routes/settings/AnalysisSettings.tsx
-msgid "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse…"
-msgstr "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse…"
-
-#: src/routes/settings/AnalysisSettings.tsx
 msgid "Ask about both sides"
 msgstr "Ask about both sides"
 
@@ -9570,10 +9509,6 @@ msgstr "Engine passes"
 #: src/routes/settings/AnalysisSettings.tsx
 msgid "Analysis pass"
 msgstr "Analysis pass"
-
-#: src/routes/settings/AnalysisSettings.tsx
-msgid "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse…, which starts from these numbers."
-msgstr "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse…, which starts from these numbers."
 
 #: src/routes/settings/AnalysisSettings.tsx
 msgid "Move classification"
@@ -10095,3 +10030,65 @@ msgstr "Failed"
 #: src/routes/import/SyncHistory.tsx
 msgid "{first}–{last} of {runs}"
 msgstr "{first}–{last} of {runs}"
+
+#: src/components/analysis/AnalyseButton.tsx
+#: src/components/analysis/AnalyseDialog.tsx
+#: src/lib/ui/shortcuts.ts
+msgid "Analyse game…"
+msgstr "Analyse game…"
+
+#: src/components/analysis/AnalysisControls.tsx
+msgid "Analyse this position continuously (E)"
+msgstr "Analyse this position continuously (E)"
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "The engine on this machine stopped mid-search."
+msgstr "The engine on this machine stopped mid-search."
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "Search on {engine}"
+msgstr "Search on {engine}"
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "The game is over here, so there is nothing to search."
+msgstr "The game is over here, so there is nothing to search."
+
+#: src/components/analysis/useEngineSetup.tsx
+msgid "The desktop app comes without an engine. Download Stockfish, then add it on the Engines page."
+msgstr "The desktop app comes without an engine. Download Stockfish, then add it on the Engines page."
+
+#: src/components/analysis/useEngineSetup.tsx
+msgid "Get Stockfish"
+msgstr "Get Stockfish"
+
+#: src/routes/engines/DemoEngines.tsx
+msgid "The analysis pass, Analyse game… and continuous analysis, all in this tab. Nothing is saved."
+msgstr "The analysis pass, Analyse game… and continuous analysis, all in this tab. Nothing is saved."
+
+#: src/routes/engines/EngineDetail.tsx
+msgid "Assigned to nothing, so it runs only when it is picked by name — in the Analyse game dialog, a test run or an analysis board."
+msgstr "Assigned to nothing, so it runs only when it is picked by name — in the Analyse game dialog, a test run or an analysis board."
+
+#: src/routes/engines/RolesForm.tsx
+msgid "Goes over every imported game, and is what Analyse game opens on."
+msgstr "Goes over every imported game, and is what Analyse game opens on."
+
+#: src/routes/game/components/MaiaPanel.tsx
+msgid "Not analysed yet"
+msgstr "Not analysed yet"
+
+#: src/routes/notes/NotesPage.tsx
+msgid "Full"
+msgstr "Full"
+
+#: src/routes/notes/NotesPage.tsx
+msgid "Every note in full, the board beside the text"
+msgstr "Every note in full, the board beside the text"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse game…"
+msgstr "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse game…"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse game…, which starts from these numbers."
+msgstr "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse game…, which starts from these numbers."

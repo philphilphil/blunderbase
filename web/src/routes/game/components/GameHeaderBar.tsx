@@ -221,7 +221,7 @@ export function GameHeaderBar({
           about the game: it is about the app's work, not about the game. */}
       <div className="flex-1" />
 
-      {/* No chip for a finished run: what it searched is the engine pane's Run tab's to
+      {/* No chip for a finished run: what it searched is the engine pane's title strip's to
           say, and "analysed …" beside this already says one happened. */}
       {active ? (
         <RunStatusBadge status={active.status} className="flex-none" />

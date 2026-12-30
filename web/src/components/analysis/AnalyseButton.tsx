@@ -1,24 +1,25 @@
 /**
- * **Analyse…**, which opens the dialog where a run is shaped (engine, lines, limit, moves)
- * rather than queueing one outright — there is no single "right" run to put behind a bare
- * button. It stays pressable once a run has finished: re-analysis is always a new run.
+ * **Analyse game…**, which opens the dialog where a run is shaped (engine, lines, limit,
+ * moves) rather than queueing one outright — there is no single "right" run to put behind a
+ * bare button. The name says "game" because the Live switch beside it is the one that works
+ * on the position. It stays pressable once a run has finished: re-analysis is always a new
+ * run.
  *
  * While a run somebody asked for is queued or running it disables and carries a spinner and
  * the progress, with the run's own description (`d24 · 2 lines`) in the tooltip. An import
  * pass waiting over the game neither disables nor spins it: a requested run goes ahead of
  * that pass, which is the point of asking.
  *
- * It lives at the end of the engine pane's title strip, on the Run tab, among the tools
- * after the strip's rule: it is the Run tab's one command, a labelled `xs` face, since it
- * queues a run of this game. `variant="strip"` is that placement. `variant="row"` is the
+ * It lives at the end of the engine pane's title strip while Live is off, among the tools
+ * after the strip's rule: it is the stored lines' one command, a labelled `xs` face, since
+ * it queues a run of this game. `variant="strip"` is that placement. `variant="row"` is the
  * board's control row, where it stands in only while ⇧E has taken the engine pane off the
  * screen — the one moment a reader most wants to ask, having written their own verdict
  * down; there it carries the scan icon (`ScanIcons`) like the row's other commands.
  *
  * **Held, it can be stopped.** A depth-40 look that turns out to take an hour is a run the
  * reader has to be able to take back, so while a requested run holds the button a stop
- * square stands beside it — the Live search's Stop (`EnginePaneTabs`), because it is the
- * same act on the other claim.
+ * square stands beside it.
  *
  * **Paused, it says so.** A run queued while the queue is paused is not about to move, and a
  * spinner would say it is: the pause icon and "Paused" stand in until the queue is resumed.
@@ -66,7 +67,7 @@ export function AnalyseButton({
       ? Math.round((progress.done / progress.total) * 100)
       : null
   // The ellipsis says it opens a dialog, like every dialog opener (the clarity pass).
-  const name = t`Analyse…`
+  const name = t`Analyse game…`
   const strip = variant === 'strip'
 
   const waiting = busy && queuePaused && activeRun?.status === 'queued'
@@ -112,7 +113,14 @@ export function AnalyseButton({
             className={cn('flex-none', !strip && 'max-md:h-auto max-md:py-1.5')}
           >
             {glyph}
-            <span className={cn(strip && busy && '@max-[24rem]:sr-only')}>
+            <span
+              className={cn(
+                strip && busy && '@max-[24rem]:sr-only',
+                // The control row's last word to go, after Practise and the others gave up
+                // theirs (`GamePage`'s `ICONS_ON_GAME`): a second row would come off the board.
+                !strip && !busy && '@min-[30rem]/panel:@max-[45rem]/panel:sr-only',
+              )}
+            >
               {waiting ? t`Paused` : percent !== null ? `${percent}%` : name}
             </span>
           </Button>
@@ -120,7 +128,7 @@ export function AnalyseButton({
         <TooltipContent>{tooltip}</TooltipContent>
       </Tooltip>
       {/* Beside the held button, not inside it: the held button is disabled, and a button
-          cannot hold a button. The same ghost square as the Live search's Stop. */}
+          cannot hold a button. */}
       {stoppable ? (
         <button
           type="button"

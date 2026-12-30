@@ -182,7 +182,7 @@ Buchstaben genügen.
 | `N` | Eine Notiz zu dieser Stellung schreiben |
 | `⇧N` | Eine Notiz zur ganzen Partie schreiben |
 | `1` – `6` | Den Zug mit `!`, `!!`, `!?`, `?!`, `?` oder `??` bewerten oder die Bewertung wegnehmen |
-| `A` | Analysieren – genauer hinsehen lassen |
+| `A` | Partie analysieren: genauer hinsehen lassen |
 | `P` | Diese Stellung gegen den Computer ausspielen, oder aufhören |
 | `R` | Deine Fehler in dieser Partie verbessern, oder aufhören |
 | `C` | PGN kopieren |

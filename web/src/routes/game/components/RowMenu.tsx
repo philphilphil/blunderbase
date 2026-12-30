@@ -3,7 +3,7 @@
  *
  * The row under the board had grown to a dozen controls of the same weight, and the ones a
  * reader presses once a session — the way back to the explorer they came from, the tree
- * behind a correspondence game — were taking the same width as Analyse… and Note. They are
+ * behind a correspondence game — were taking the same width as Analyse game… and Note. They are
  * in here instead. Nothing that is pressed every game is: a menu is the wrong shape for a
  * control the hand goes to without looking, and the whole point of the row is that the hand
  * can.

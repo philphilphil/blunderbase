@@ -53,7 +53,7 @@ Tick the games, and the commands appear below the table:
 
 1. **Add to** puts them in a [collection](collections.md#add-games-by-hand) or takes them out.
 2. **Queue analysis** gives them the [same analysis as an import](analysis.md#which-pass-does-a-game-get).
-   To go deeper, open a game and use [Analyse…](game.md#ask-for-a-deeper-look)
+   To go deeper, open a game and use [Analyse game…](game.md#ask-for-a-deeper-look)
 3. **Delete…** [removes them](#delete-games).
 
 In a narrow window the page buttons make room for these commands. They are back when you clear the

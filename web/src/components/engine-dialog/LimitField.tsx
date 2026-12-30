@@ -3,7 +3,7 @@
  *
  * One component because two dialogs ask the same question with different kinds: a
  * correspondence search stops at minutes, depth, nodes or nothing at all, and the game's
- * Analyse… stops *each move* at seconds, depth or nodes. The kinds, their labels and what
+ * Analyse game… stops *each move* at seconds, depth or nodes. The kinds, their labels and what
  * switching kind resets the value to are the caller's; the shape — the one-of-N `Segmented`
  * (a sunken track with the chosen kind raised), then a box that disappears for a kind with
  * no number — is the same everywhere, so a reader who learned it in one dialog knows it in

@@ -2,7 +2,7 @@
  * The frame every engine dialog wears, and the labelled field inside it.
  *
  * The correspondence dialogs — new game, import PGN, the opponent's move, search with…,
- * expand… — and the game's Analyse… all stand on it, and they must not each invent their
+ * expand… — and the game's Analyse game… all stand on it, and they must not each invent their
  * own overlay: a reader who has learned that Escape closes one, that the backdrop closes
  * it, and that the title is what the screen reader announces has learned it for all of
  * them. It lives outside either screen because both use it.

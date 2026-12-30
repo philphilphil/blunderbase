@@ -37,6 +37,23 @@ export interface StreamSnapshot {
   at: string
 }
 
+/** 75 moves each without a capture or a pawn move, which ends a game without a claim. */
+const SEVENTY_FIVE_MOVES = 150
+
+/**
+ * Whether the game is over in `fen`: mate, stalemate, too little material, or 75 moves without
+ * progress. These are the positions `adapters/infinite.py` answers itself, since an engine has
+ * nothing to search in them. A FEN that will not parse is not one of them: what is wrong with
+ * it is the server's to say.
+ */
+export function isFinished(fen: string): boolean {
+  const setup = parseFen(fen)
+  if (setup.isErr) return false
+  const position = Chess.fromSetup(setup.value)
+  if (position.isErr) return false
+  return position.value.isEnd() || position.value.halfmoves >= SEVENTY_FIVE_MOVES
+}
+
 /**
  * A UCI variation as SAN, played out from `fen`. Stops at the first move the position
  * rejects, so a PV that runs past what we can replay shows what it can.

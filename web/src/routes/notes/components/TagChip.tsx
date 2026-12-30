@@ -1,6 +1,6 @@
 /**
- * A note's tag, which narrows the list to that tag when pressed: in the stream and sheet
- * cards and in the list's rows alike, so the three views cannot disagree about what a tag
+ * A note's tag, which narrows the list to that tag when pressed: on the cards of Full
+ * and Grid and in the list's rows alike, so the three views cannot disagree about what a tag
  * looks like or does.
  *
  * A chip (docs/design/README.md, "Controls"): a border with no face, lighter than a button

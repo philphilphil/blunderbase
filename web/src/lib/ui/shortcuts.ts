@@ -368,7 +368,7 @@ export const BOARD_SHORTCUTS: BoardShortcut[] = [
     action: 'analyse',
     press: ['a', 'A'],
     keys: ['A'],
-    label: msg`Analyse this game…`,
+    label: msg`Analyse game…`,
   },
   // One key both ways: it opens the practice dialog, and while a practice game is on it
   // ends it, so the hand that started one has one thing to press to stop.

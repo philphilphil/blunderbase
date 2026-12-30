@@ -2,7 +2,7 @@
  * The two engine verbs of the game view, drawn as one family.
  *
  * Both are the same four corner brackets — the position is in the engine's frame — and
- * differ only in what sits inside: a solid block for **Analyse…**, a snapshot taken once
+ * differ only in what sits inside: a solid block for **Analyse game…**, a snapshot taken once
  * and kept, and a line for the live search, a look that goes on and keeps nothing. Side by
  * side in the engine pane's title strip they have to read as related and as different in
  * kind at once; a separate icon for each read as two ways of doing one thing.
@@ -40,7 +40,7 @@ function Frame({ className, children, ...props }: IconProps & { children: React.
   )
 }
 
-/** Analyse…: the position framed and a solid result inside — bounded, and kept. */
+/** Analyse game…: the position framed and a solid result inside — bounded, and kept. */
 export function AnalyseIcon(props: IconProps) {
   return (
     <Frame {...props}>

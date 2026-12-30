@@ -197,7 +197,7 @@ export interface BoardPanelProps {
   /** The analysis queue is paused, which a queued run's button says. */
   queuePaused?: boolean
   /**
-   * Open the Analyse… dialog. Only passed while ⇧E has taken the engine pane away: the
+   * Open the Analyse game… dialog. Only passed while ⇧E has taken the engine pane away: the
    * button lives in that pane's title strip, and this row is where it stands in when the
    * pane is not on the screen (`AnalyseButton`).
    */
@@ -692,7 +692,7 @@ export function BoardPanel({
         have gone down to the bottom one. Both rows were already there and two-thirds empty,
         so the controls cost the board nothing where they are and were the reason the row
         under the board wrapped onto a second line on an ordinary window. What is left here
-        is Analyse… (only while ⇧E has taken the engine pane away), Note, Practise, whatever
+        is Analyse game… (only while ⇧E has taken the engine pane away), Note, Practise, whatever
         exists only in a state (Back to game, Show the engine, Add to library), the ⋯ for
         what a game rarely needs, and hard right the transport and the flagged jumps.
 
@@ -812,7 +812,7 @@ export function BoardPanel({
                   !inLine
                     ? undefined
                     : onAnalyse && !readOnly
-                      ? '@min-[30rem]/panel:@max-[47rem]/panel:sr-only'
+                      ? '@min-[30rem]/panel:@max-[50rem]/panel:sr-only'
                       : '@min-[30rem]/panel:@max-[40rem]/panel:sr-only'
                 }
               >

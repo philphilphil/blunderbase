@@ -4,3 +4,6 @@
  */
 export const REPO_URL = 'https://github.com/philphilphil/blunderbase'
 export const SITE_URL = 'https://blunderbase.org'
+
+/** Where the desktop app, which comes without an engine, sends somebody to get one. */
+export const STOCKFISH_DOWNLOAD_URL = 'https://stockfishchess.org/download/'

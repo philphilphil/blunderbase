@@ -84,10 +84,11 @@ seiner `runner.yaml`.
 
 ## Die Engine im Browser { #the-engine-in-your-browser }
 
-Gibt es noch keine Engine, bieten **Analysieren …** und **Live** an: **Browser-Engine einrichten**.
+Gibt es noch keine Engine, bieten **Partie analysieren …** und **Live** an: **Browser-Engine einrichten**.
 Stockfish läuft dann in diesem Browser, etwa 15 MB groß, und nur solange Blunderbase darin offen ist.
 Installieren und entfernen kannst du es auch auf der Engines-Seite unter **Dieser Browser**. In der
-Desktop-App gibt es das nicht.
+Desktop-App gibt es das nicht: Dort bekommst du einen Link zum Stockfish-Download und das Formular, mit
+dem du [die Engine hinzufügst](#adding-an-engine).
 
 Nötig ist HTTPS oder `localhost`, und ein Proxy darf
 [zwei Header](deploy.md#settings-worth-knowing) nicht anfassen.

@@ -70,14 +70,15 @@ export function useDemoStream({ fen, surface, gameId, ply, defaultMultipv = 3 }:
   // Stable, because `AnalysisControls` keeps them in an effect's dependency list and this
   // hook re-renders on every frame the search hands over.
   const resume = useCallback(() => setEnabled(true), [setEnabled])
-  const dismissOffer = useCallback(() => setError(null), [])
+  const dismiss = useCallback(() => setError(null), [])
 
   return {
-    enabled, setEnabled, phase: error ? 'error' : !enabled ? 'off' : snapshot ? 'running' : 'opening',
+    // Without a position nothing is searched, so the panel must not wait for lines.
+    enabled, setEnabled, phase: error ? 'error' : !enabled || !fen ? 'off' : snapshot ? 'running' : 'opening',
     session, snapshot: snapshot?.fen === fen ? snapshot : null, error, note: null, offer: null,
     // One engine, no choice to make: the tab's own, and only once it is actually installed.
     engines: state.ready ? [HOST] : [], engineId: state.ready ? DEMO_ENGINE_ID : null,
-    setEngineId: NO_PICK, multipv, setMultipv, resume, dismissOffer,
+    setEngineId: NO_PICK, multipv, setMultipv, resume, dismiss,
   }
 }
 
