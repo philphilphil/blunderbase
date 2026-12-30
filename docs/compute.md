@@ -98,8 +98,7 @@ with" needs a page to link to.
 
 1. **`correspondence_slots`** leaves Analysis → Correspondence for this server's machine
    card. Same key, same restart note. The correspondence settings page keeps `multipv`,
-   task nodes, task multipv and stale depth — the numbers about *a search*, not about the
-   machine.
+   task nodes and task multipv — the numbers about *a search*, not about the machine.
 2. **`analysis_concurrency` becomes an app setting** (`analysis_concurrency`, default cores
    minus two as now) read at boot like `correspondence_slots`. The environment variable
    stays as an override for Docker and CI: when it is set the field is read-only and says

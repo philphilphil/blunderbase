@@ -298,4 +298,10 @@ export const queryKeys = {
   correspondenceSearches: (active = true): QueryKey => ['correspondence', 'searches', active],
   /** Slots, parked processes, hosts and the engines the picker offers. */
   correspondenceStatus: (): QueryKey => ['correspondence', 'status'],
+  /** The threads and hash one engine may be given for a search, and what the last one had. */
+  correspondenceSearchOptions: (engineId: number | null): QueryKey => [
+    'correspondence',
+    'search-options',
+    engineId,
+  ],
 } as const

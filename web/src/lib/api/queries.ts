@@ -2360,7 +2360,7 @@ export function useExpandCorrespondenceNode(
 }
 
 /**
- * A task on every stale position under one node. A 409
+ * A task on every position under one node that is not deep enough. A 409
  * `correspondence_refresh_too_large` names how many were found and is a sentence to show
  * rather than an error to swallow.
  */
@@ -2418,6 +2418,25 @@ export function useCorrespondenceStatus(
     queryKey: queryKeys.correspondenceStatus(),
     queryFn: api.getCorrespondenceStatus,
     ...options,
+  })
+}
+
+/**
+ * What a search on this engine may set for itself; null for no engine asks nothing.
+ *
+ * Not retried: the server may have to start the binary to answer, and one that does not start
+ * is the search's failure to report, not something to ask three times while a dialog waits.
+ *
+ * Nor kept once the dialog is gone: the engine may be edited before the next one opens, here or
+ * in another window, and the search would then run on other numbers than the dialog showed.
+ */
+export function useCorrespondenceSearchOptions(engineId: number | null) {
+  return useQuery({
+    queryKey: queryKeys.correspondenceSearchOptions(engineId),
+    queryFn: () => api.getCorrespondenceSearchOptions(engineId as number),
+    enabled: engineId !== null,
+    retry: false,
+    gcTime: 0,
   })
 }
 

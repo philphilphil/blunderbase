@@ -2,6 +2,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { Check, Copy, Pin, PinOff, X } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 
+import { useMoveMenu, type MenuAnchor } from '@/components/move-menu/useMoveMenu'
 import { SymbolMarks } from '@/components/notes/SymbolMarks'
 import { Segmented } from '@/components/ui/segmented'
 import type { MoveRow } from '@/lib/api/types'
@@ -22,7 +23,6 @@ import {
 import type { MoveFigure } from '../moveFigure'
 import { usePlyNumbering, usePlyOffset } from '../plyNumbering'
 import { isPrefix } from '../sessionVariations'
-import { useMoveMenu, type MenuAnchor } from '../useMoveMenu'
 import { PANE_TOOL, STRIP_FACTS, STRIP_RULE, TAB_ROW } from './paneTabs'
 import { VariationMenu, type Removal } from './VariationMenu'
 

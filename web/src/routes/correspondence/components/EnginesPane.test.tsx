@@ -144,7 +144,7 @@ describe('EnginesPane', () => {
     expect(within(pane).queryByText(/^searching/)).not.toBeInTheDocument()
   })
 
-  it('falls back to the stored lines for a search that is parked', () => {
+  it('falls back to the stored lines for a search that is paused', () => {
     draw(
       node({
         evals: [
@@ -156,13 +156,13 @@ describe('EnginesPane', () => {
             best_lines: [{ multipv: 1, cp: -18, pv: ['c7c5'] }],
           },
         ],
-        searches: [search({ status: 'paused', warm: true })],
+        searches: [search({ status: 'paused', warm: true, hash_mb: 1024 })],
       }),
     )
 
     const pane = screen.getByTestId('engine-pane-1')
     expect(pane).not.toHaveAttribute('data-live')
-    expect(within(pane).getByText(/parked, warm/)).toBeInTheDocument()
+    expect(within(pane).getByText('paused · keeps 1 GB')).toBeInTheDocument()
     expect(within(pane).getAllByText('+0.18').length).toBeGreaterThan(0)
   })
 
@@ -182,7 +182,36 @@ describe('EnginesPane', () => {
     expect(panes[0]).toHaveAttribute('data-testid', 'engine-pane-2')
   })
 
-  it('hands Pause, Stop and the pin back with the search’s id', async () => {
+  it('says on Pause and End search what each does with the memory and the results', () => {
+    draw(node({ searches: [search({ hash_mb: 1024 })] }))
+    expect(screen.getByRole('button', { name: 'Pause' })).toHaveAttribute(
+      'title',
+      'Pause: frees the slot, keeps 1 GB of memory so it can go on at once',
+    )
+    expect(screen.getByRole('button', { name: 'End search' })).toHaveAttribute(
+      'title',
+      'End search: the results stay, the engine is let go',
+    )
+  })
+
+  it('does not promise to keep what a search on chosen moves found', () => {
+    // The server never stores a verdict on a shortlist, so for this one nothing stays.
+    draw(node({ searches: [search({ root_moves: ['e7e5'] })] }))
+    expect(screen.getByRole('button', { name: 'End search' })).toHaveAttribute(
+      'title',
+      expect.stringContaining('is not saved'),
+    )
+  })
+
+  it('offers no Resume while a search waits for a slot: it goes on by itself', () => {
+    draw(node({ searches: [search({ status: 'queued' })] }))
+    const pane = screen.getByTestId('engine-pane-1')
+    expect(within(pane).getByText('waiting for a slot')).toBeInTheDocument()
+    expect(within(pane).queryByRole('button', { name: 'Resume' })).not.toBeInTheDocument()
+    expect(within(pane).getByRole('button', { name: 'End search' })).toBeEnabled()
+  })
+
+  it('hands Pause, End search and the pin back with the search’s id', async () => {
     const user = userEvent.setup()
     const onPause = vi.fn()
     const onStop = vi.fn()
@@ -196,7 +225,7 @@ describe('EnginesPane', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Pause' }))
-    await user.click(screen.getByRole('button', { name: 'Stop' }))
+    await user.click(screen.getByRole('button', { name: 'End search' }))
     await user.click(screen.getByRole('button', { name: 'Pin' }))
     expect(onPause).toHaveBeenCalledWith(9)
     expect(onStop).toHaveBeenCalledWith(9)
@@ -221,7 +250,7 @@ describe('the engine column and the tasks in it', () => {
       { onCancel },
     )
     const pane = screen.getByTestId('engine-pane-1')
-    expect(within(pane).getByText('task waiting in the queue')).toBeInTheDocument()
+    expect(within(pane).getByText('quick look · waiting in the queue')).toBeInTheDocument()
     expect(within(pane).queryByRole('button', { name: 'Pause' })).not.toBeInTheDocument()
     await userEvent.click(within(pane).getByRole('button', { name: 'Cancel' }))
     expect(onCancel).toHaveBeenCalledWith(21)
@@ -243,7 +272,7 @@ describe('the engine column and the tasks in it', () => {
       }),
     )
     const pane = screen.getByTestId('engine-pane-1')
-    expect(within(pane).getByText('task stopped')).toBeInTheDocument()
+    expect(within(pane).getByText('quick look · stopped')).toBeInTheDocument()
     expect(within(pane).getByRole('alert')).toHaveTextContent('no such file or directory')
   })
 
@@ -253,11 +282,11 @@ describe('the engine column and the tasks in it', () => {
       { onCancel: vi.fn() },
     )
     const pane = screen.getByTestId('engine-pane-1')
-    expect(within(pane).getByText('task running')).toBeInTheDocument()
+    expect(within(pane).getByText('quick look · running')).toBeInTheDocument()
     expect(within(pane).getByRole('button', { name: 'Cancel' })).toBeDisabled()
   })
 
-  it('marks a stored verdict that is stale, and says which of the two reasons applies', () => {
+  it('colours the depth of a verdict from an older version of the engine, and says so', () => {
     draw(
       node({
         evals: [
@@ -272,9 +301,64 @@ describe('the engine column and the tasks in it', () => {
         ],
       }),
     )
-    expect(screen.getByTestId('engine-pane-stale')).toHaveAttribute(
-      'title',
-      expect.stringContaining('stale'),
+    const depth = screen.getByText('depth 18')
+    expect(depth).toHaveAttribute('title', 'From an older version of this engine')
+    expect(depth).toHaveClass('text-inaccuracy')
+  })
+
+  it('draws the trend from White’s side, climbing when its words do', () => {
+    // Black to move: −10 → −40 is Black's reading of a number that rises for White.
+    draw(
+      node({
+        evals: [
+          {
+            engine_id: 1,
+            engine_name: 'Stockfish 17',
+            cp: -40,
+            depth: 30,
+            best_lines: [{ multipv: 1, cp: -40, pv: ['e7e5'] }],
+            history: [
+              { depth: 20, cp: -10, best: 'e7e5' },
+              { depth: 30, cp: -40, best: 'e7e5' },
+            ],
+          },
+        ],
+      }),
     )
+    const pane = screen.getByTestId('engine-pane-1')
+    expect(pane).toHaveTextContent('+0.10 at depth 20 → +0.40 at depth 30')
+    const [from, to] = pane
+      .querySelector('polyline')!
+      .getAttribute('points')!
+      .split(' ')
+      .map((point) => Number(point.split(',')[1]))
+    // Down the box is up in SVG: a smaller y is a higher point.
+    expect(to).toBeLessThan(from)
+  })
+
+  it('keeps the evaluation out of the row that runs out of room', () => {
+    // Depth, nodes and speed of a running search fill their row, and the evaluation at the
+    // end of it was the part that fell off the pane at 1280 px.
+    draw(
+      node({
+        searches: [
+          search({
+            snapshot: {
+              search_id: 9,
+              seq: 4,
+              depth: 48,
+              nodes: 7_200_000_000,
+              nps: 41_000_000,
+              lines: [{ multipv: 1, cp: -34, pv: ['e7e5'] }],
+            },
+          }),
+        ],
+      }),
+    )
+    const pane = screen.getByTestId('engine-pane-1')
+    const figures = within(pane).getByTestId('engine-figures')
+    expect(figures).toHaveTextContent('depth 48')
+    expect(figures).not.toHaveTextContent('+0.34')
+    expect(within(pane).getAllByText('+0.34')).toHaveLength(2)
   })
 })

@@ -544,6 +544,22 @@ def test_a_put_is_the_whole_of_the_settings_rather_than_a_patch(api: TestClient)
     }
 
 
+def test_a_setting_that_went_is_neither_answered_nor_in_the_way(api: TestClient) -> None:
+    """The stale depth is asked by a refresh now. A page from before the upgrade still sends
+    it with every save, and the row it once stored is still in the database."""
+    with get_sessionmaker()() as session:
+        session.add(AppSetting(key="correspondence_stale_depth", value=25))
+        session.commit()
+    assert "correspondence_stale_depth" not in api.get("/api/settings").json()
+
+    saved = api.put(
+        "/api/settings", json={"analysis_nodes": 60_000, "correspondence_stale_depth": 25}
+    )
+
+    assert saved.status_code == 200, saved.text
+    assert saved.json() == {**UNCONFIGURED, "analysis_nodes": 60_000}
+
+
 def test_an_out_of_range_value_is_clamped_rather_than_refused(api: TestClient) -> None:
     """The answer is what is in force, which is not always what was sent."""
     answered = api.put(

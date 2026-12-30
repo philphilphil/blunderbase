@@ -20,6 +20,7 @@ import type {
   CorrespondenceEval,
   CorrespondenceSearch,
   CorrespondenceSearchStatus,
+  CorrespondenceStatus,
   CorrespondenceTreeNode,
   EngineResponse,
 } from '@/lib/api/types'
@@ -123,6 +124,49 @@ export function taskCounts(
 /** Parked with its process and its hash still in memory — the amber dot. */
 export function isWarm(search: CorrespondenceSearch): boolean {
   return search.status === 'paused' && search.warm === true
+}
+
+/**
+ * `8 GB` over a gigabyte, `512 MB` under it — the unit the number is readable in.
+ *
+ * The global `t` rather than the hook's, because this is a helper with no React in it and
+ * it is exported and tested as one; the unit is still a word a person reads, so it comes
+ * out of the catalog.
+ */
+export function formatMemory(mb: number): string {
+  if (mb >= 1024) {
+    const gb = (mb / 1024).toFixed(mb % 1024 === 0 ? 0 : 1)
+    return t`${gb} GB`
+  }
+  return t`${mb} MB`
+}
+
+/**
+ * What a search's process holds while it is paused, in MB: the `Hash` it was started with.
+ *
+ * The status names it for the processes that are parked already. For one that is still
+ * running, where Pause wants to say what it would cost, it is the same rule read off the
+ * search and then its engine. Null when nobody set a Hash: no figure beats an invented one.
+ */
+export function heldMegabytes(
+  search: CorrespondenceSearch,
+  status: CorrespondenceStatus | undefined,
+): number | null {
+  const parked = status?.parked?.find((one) => one.search_id === search.id)
+  const engine = status?.engines?.find((one) => one.engine_id === search.engine_id)
+  return parked?.hash_mb ?? search.hash_mb ?? engine?.hash_mb ?? null
+}
+
+/**
+ * How a paused search reads, everywhere one is named. The memory is the point: it is what
+ * Pause costs and ending the search gives back. Without a process behind it (after a
+ * restart, or on a runner that went away) it is only paused.
+ */
+export function pausedWords(search: CorrespondenceSearch, megabytes: number | null): string {
+  if (!isWarm(search)) return t`paused`
+  if (megabytes === null) return t`paused · still in memory`
+  const memory = formatMemory(megabytes)
+  return t`paused · keeps ${memory}`
 }
 
 /**

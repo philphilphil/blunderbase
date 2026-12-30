@@ -215,17 +215,11 @@ export interface AppSettings {
   /**
    * The bounded half of the mode. A *task* is one `AnalysisRun` over one node's position,
    * so these two are its budget in the sense `analysis_nodes` is a pass's: read when the task
-   * is queued and copied onto its run. The line count doubles as how wide an expansion can
-   * be, because the children come from those lines.
+   * is queued and copied onto its run. The line count doubles as how wide an expansion is
+   * that names no width, because the children come from those lines.
    */
   correspondence_task_nodes?: number | null
   correspondence_task_multipv?: number | null
-  /**
-   * Below this depth a stored verdict is marked stale on the tree, whatever engine wrote
-   * it — the other half of stale being an engine that has since been upgraded, which is a
-   * comparison and needs no setting.
-   */
-  correspondence_stale_depth?: number | null
 }
 
 /**
@@ -2329,9 +2323,9 @@ export interface CorrespondenceEval extends Extra {
   history?: { depth?: number | null; nodes?: number | null; cp?: number | null; mate?: number | null; best?: string | null }[]
   tablebase?: { wdl?: number | null; dtz?: number | null; source?: string | null } | null
   /**
-   * This verdict is one to ask again: shallower than `correspondence_stale_depth`, or
-   * written by a build of the engine that is no longer installed. Per verdict rather than
-   * per node, so a pane can mark one engine's number old while another's is current.
+   * This verdict was written by a build of the engine that is no longer installed. Per
+   * verdict rather than per node, so a pane can mark one engine's number old while
+   * another's is current.
    */
   stale?: boolean
   updated_at?: string | null
@@ -2365,6 +2359,13 @@ export interface CorrespondenceSearch extends Extra {
   id: number
   node_id: number
   game_id?: number | null
+  /** The move into the position, null on the game's first one. In the list of searches only. */
+  san?: string | null
+  /**
+   * Whose move it is there: the snapshot's numbers are from this side's point of view. In the
+   * list of searches only; on a tree node the node says it.
+   */
+  turn?: Color
   engine_id?: number | null
   engine_name?: string | null
   kind: CorrespondenceSearchKind
@@ -2383,6 +2384,9 @@ export interface CorrespondenceSearch extends Extra {
   limit_nodes?: number | null
   limit_seconds?: number | null
   root_moves?: string[] | null
+  /** This search's own `Threads` and `Hash`; null is the engine's. */
+  threads?: number | null
+  hash_mb?: number | null
   created_at?: string | null
   started_at?: string | null
   paused_at?: string | null
@@ -2422,6 +2426,29 @@ export interface CorrespondenceSearchCreate {
   limit_seconds?: number | null
   /** UCI `searchmoves`, legal in the node's position; null searches everything. */
   root_moves?: string[] | null
+  /** For this search only; null is the engine's own, and a runner's engine takes no other. */
+  threads?: number | null
+  hash_mb?: number | null
+}
+
+/** One engine option a search may set for itself. */
+export interface CorrespondenceSearchOption {
+  /** The engine's own value. */
+  own?: number | null
+  /** What the last search on this engine was given; null where it took the engine's own. */
+  last?: number | null
+  /** The bounds the binary declares. */
+  min?: number | null
+  max?: number | null
+}
+
+/** What a search on one engine may set: null for an option that engine does not have. */
+export interface CorrespondenceSearchOptions extends Extra {
+  engine_id: number
+  /** This machine's CPU count. */
+  cores?: number | null
+  threads?: CorrespondenceSearchOption | null
+  hash_mb?: CorrespondenceSearchOption | null
 }
 
 /**
@@ -2440,15 +2467,20 @@ export interface CorrespondenceExpand {
   engine_id?: number | null
 }
 
-/** Which engine a refresh queues its tasks on; null is the analysis role's engine. */
+/** What a refresh asks again, for how long, and which engine it asks. */
 export interface CorrespondenceRefresh {
+  /** Null is the analysis role's engine. */
   engine_id?: number | null
+  /** Every position that has not reached this depth gets a task; the server's default is 30. */
+  below_depth?: number
+  /** How long each task may take; null is the deployment's `correspondence_task_nodes`. */
+  seconds?: number | null
 }
 
 /**
- * What an expansion or a refresh did. `stale` is a refresh's own number — how many stale
- * positions were found under the node — and null from an expansion, which was not looking
- * for any; `queued` and it differ when some of them already had an engine on them.
+ * What an expansion or a refresh did. `stale` is a refresh's own number — how many
+ * positions under the node were below its depth — and null from an expansion, which was not
+ * looking for any.
  */
 export interface CorrespondenceExpansion {
   game_id: number
@@ -2464,6 +2496,7 @@ export interface CorrespondenceParked extends Extra {
   node_id: number
   engine_id?: number | null
   engine_name?: string | null
+  /** The search's own `Hash` in MB, else its engine's. */
   hash_mb?: number | null
 }
 
@@ -2594,9 +2627,9 @@ export interface CorrespondenceTreeNode extends CorrespondenceNode {
   /** Two engines more than 50 cp apart on this position. */
   disagree: boolean
   /**
-   * The verdict this node *shows* — the pinned engine's, else the deepest — is too shallow
-   * or from an engine version that has since been upgraded. False when nothing has
-   * evaluated the node: there is no number to be old.
+   * The verdict this node *shows* — the pinned engine's, else the deepest — is from an
+   * engine version that has since been upgraded. False when nothing has evaluated the node:
+   * there is no number to be old.
    */
   stale?: boolean
   /** The task waiting on, or running over, this position: the queue mark and the spinner. */

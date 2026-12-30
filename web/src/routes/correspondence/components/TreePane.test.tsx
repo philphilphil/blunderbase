@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -191,6 +191,50 @@ describe('the tree pane', () => {
     expect(screen.queryByTestId('tree-fold-2')).not.toBeInTheDocument()
   })
 
+  it('prints both numbers in one cell where the lines below change the engine’s', () => {
+    draw()
+    // 1…e5 is Black's move, so its mover-frame +0.34 prints as White's −0.34, and the −0.12
+    // the lines below make of it is the refutation, in amber.
+    const cell = screen.getByTestId('tree-below-3')
+    expect(cell).toHaveTextContent('−0.34 ↳ −0.12')
+    expect(within(cell).getByText('−0.12')).toHaveClass('text-mistake')
+    expect(cell).toHaveAttribute(
+      'title',
+      'The engine says −0.34. With best play in the lines below it is −0.12.',
+    )
+  })
+
+  it('prints one number where the lines below agree with the engine', () => {
+    const tree = sample()
+    tree.children[0].children[0].backed = { cp: 34 }
+    draw({ tree })
+    expect(screen.queryByTestId('tree-below-3')).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('tree-node-3')).getByText('−0.34')).toBeInTheDocument()
+  })
+
+  it('gives a move only its lines have a value for that value, and leaves the moves already played blank', () => {
+    const tree = sample()
+    const e4 = tree.children[0]
+    e4.backed = { cp: -12 }
+    e4.children[1].backed = { cp: 41 }
+    draw({ tree })
+    expect(screen.getByTestId('tree-below-4')).toHaveTextContent('↳ −0.41')
+    expect(screen.queryByTestId('tree-below-2')).not.toBeInTheDocument()
+  })
+
+  it('names the engines that disagree and what each says', () => {
+    const tree = sample()
+    tree.children[0].children[0].evals = [
+      { engine_id: 1, engine_name: 'Stockfish 18', cp: -41, depth: 40 },
+      { engine_id: 2, engine_name: 'Lc0', cp: 20, depth: 12 },
+    ]
+    draw({ tree })
+    expect(screen.getByText('≠')).toHaveAttribute(
+      'title',
+      'Engines disagree: Stockfish 18 +0.41, Lc0 −0.20',
+    )
+  })
+
   it('draws a mark as its glyph', () => {
     draw()
     expect(within(screen.getByTestId('tree-node-4')).getByText('?!')).toBeInTheDocument()
@@ -205,21 +249,6 @@ describe('the tree pane', () => {
       expect.stringContaining('2 notes'),
     )
     expect(screen.queryByTestId('tree-notes-3')).not.toBeInTheDocument()
-  })
-
-  it('shows the backed number with the arrow that says the engine was refuted', () => {
-    draw()
-    // 1…e5 is Black's move, so its mover-frame +0.34 prints as White's −0.34, and the
-    // backed −0.12 beside it is the refutation, in amber.
-    const refuted = screen.getByTestId('tree-node-3')
-    expect(within(refuted).getByText('−0.34')).toBeInTheDocument()
-    expect(within(refuted).getByText(/↳/)).toHaveTextContent('−0.12')
-    expect(within(refuted).getByText(/↳/)).toHaveClass('text-mistake')
-  })
-
-  it('marks a position two engines disagree on', () => {
-    draw()
-    expect(within(screen.getByTestId('tree-node-3')).getByText('≠')).toBeInTheDocument()
   })
 
   it('carries the node comment under the move it belongs to', () => {
@@ -247,8 +276,96 @@ describe('the tree pane', () => {
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('tree-node-4') })
     const menu = screen.getByTestId('tree-menu')
     // Pressing the mark a node already carries takes it off again.
-    await userEvent.click(within(menu).getByRole('button', { name: 'Dubious' }))
+    const dubious = within(menu).getByRole('menuitemcheckbox', { name: 'Dubious' })
+    expect(dubious).toBeChecked()
+    await userEvent.click(dubious)
     expect(props.onMark).toHaveBeenCalledWith(4, null)
+    expect(screen.queryByTestId('tree-menu')).not.toBeInTheDocument()
+  })
+
+  it('opens and closes the same menu with the ⋯ on a move, and selects the move', async () => {
+    const props = draw({ selectedId: 4 })
+    const more = within(screen.getByTestId('tree-node-4')).getByRole('button', {
+      name: 'More for this move',
+    })
+    await userEvent.click(more)
+    expect(within(screen.getByTestId('tree-menu')).getByText('Delete subtree')).toBeEnabled()
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+    // Once: the click on the ⋯ is not one on the row as well.
+    expect(props.onSelect).toHaveBeenCalledExactlyOnceWith(4)
+    await userEvent.click(more)
+    expect(screen.queryByTestId('tree-menu')).not.toBeInTheDocument()
+
+    await userEvent.click(more)
+    const other = within(screen.getByTestId('tree-node-3')).getByLabelText('More for this move')
+    await userEvent.click(other)
+    expect(props.onSelect).toHaveBeenLastCalledWith(3)
+    expect(within(screen.getByTestId('tree-menu')).getByText('Delete subtree')).toBeDisabled()
+  })
+
+  it('is worked with the keyboard from the ⋯ of the selected move, the one Tab stop of the rows', async () => {
+    const props = draw({ selectedId: 4, onExpand: vi.fn() })
+    const more = within(screen.getByTestId('tree-node-4')).getByLabelText('More for this move')
+    await userEvent.tab()
+    expect(more).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    const item = (name: string) =>
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name })
+    // Without a search handler the first entry that can be chosen is this one.
+    expect(item('Expand…')).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByTestId('tree-menu')).not.toBeInTheDocument()
+    expect(more).toHaveFocus()
+
+    await userEvent.keyboard('{Enter}{ArrowDown}{ArrowDown}')
+    expect(item('Comment…')).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(props.onComment).toHaveBeenCalledWith(expect.objectContaining({ id: 4 }))
+
+    more.focus()
+    await userEvent.keyboard('{Enter}{Enter}')
+    expect(props.onExpand).toHaveBeenCalledWith(expect.objectContaining({ id: 4 }))
+  })
+
+  it('takes the focus along when the arrow keys select another move', () => {
+    const pane = (selectedId: number) => (
+      <I18nProvider>
+        <TreePane tree={sample()} selectedId={selectedId} onSelect={vi.fn()} onMark={vi.fn()} onComment={vi.fn()} onPromote={vi.fn()} onDelete={vi.fn()} />
+      </I18nProvider>
+    )
+    const { rerender } = render(pane(4))
+    const more = (id: number) =>
+      within(screen.getByTestId(`tree-node-${id}`)).getByLabelText('More for this move')
+    // Nothing takes the focus that did not have it.
+    rerender(pane(2))
+    expect(document.body).toHaveFocus()
+    more(2).focus()
+    rerender(pane(3))
+    expect(more(3)).toHaveFocus()
+    // The start position has no row and no `⋯`: none keeps the focus, and the next move gets it.
+    rerender(pane(1))
+    expect(document.body).toHaveFocus()
+    rerender(pane(2))
+    expect(more(2)).toHaveFocus()
+  })
+
+  it('keeps a resting finger from selecting the row, where there is a menu to rest for', () => {
+    draw()
+    expect(screen.getByTestId('tree-node-4')).toHaveClass('pointer-coarse:select-none')
+  })
+
+  it('opens the menu on a long press', () => {
+    vi.useFakeTimers()
+    try {
+      const props = draw()
+      const row = screen.getByTestId('tree-node-4')
+      fireEvent.pointerDown(row, { pointerType: 'touch', clientX: 10, clientY: 10 })
+      act(() => void vi.advanceTimersByTime(600))
+      expect(screen.getByTestId('tree-menu')).toBeInTheDocument()
+      expect(props.onSelect).toHaveBeenCalledWith(4)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('refuses to delete a move the game played, and the root', async () => {
@@ -260,15 +377,16 @@ describe('the tree pane', () => {
   })
 
   it('opens no menu at all on a finished game', async () => {
-    draw({ readOnly: true })
+    draw({ readOnly: true, selectedId: 4 })
+    expect(screen.queryByLabelText('More for this move')).not.toBeInTheDocument()
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('tree-node-4') })
     expect(screen.queryByTestId('tree-menu')).not.toBeInTheDocument()
   })
 })
 
 /**
- * A move with a task waiting on it, one child being worked on, and a stale verdict — the
- * three marks step 3 adds, on one tree.
+ * A move with a task waiting on it, one child being worked on, and a verdict from an older
+ * version of the engine, on one tree.
  */
 function tasked(): CorrespondenceTreeNode {
   const grandchild = node({
@@ -311,12 +429,11 @@ describe('the tree pane and the tasks under it', () => {
     expect(chip).toHaveTextContent('2 of 2')
   })
 
-  it('marks a stale verdict, and says why', () => {
+  it('colours the depth an older version of the engine reached, and says so', () => {
     draw({ tree: tasked() })
-    expect(screen.getByTestId('tree-stale-10')).toHaveAttribute(
-      'title',
-      expect.stringContaining('stale'),
-    )
+    expect(
+      within(screen.getByTestId('tree-node-10')).getByTitle('From an older version of this engine'),
+    ).toHaveTextContent('d18')
   })
 
   it('queues a task from the menu, and refuses one where a task is already going', async () => {
@@ -324,7 +441,7 @@ describe('the tree pane and the tasks under it', () => {
     draw({ tree: tasked(), onQueueTask })
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('tree-node-10') })
     expect(
-      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Queue task…' }),
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Quick look…' }),
     ).toBeDisabled()
 
     await userEvent.keyboard('{Escape}')
@@ -332,7 +449,7 @@ describe('the tree pane and the tasks under it', () => {
     draw({ tree: node({ id: 1, uci: null, san: null, children: [plain] }), onQueueTask })
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('tree-node-4') })
     await userEvent.click(
-      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Queue task…' }),
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Quick look…' }),
     )
     expect(onQueueTask).toHaveBeenCalledWith(expect.objectContaining({ id: 4 }))
   })
@@ -346,7 +463,7 @@ describe('the tree pane and the tasks under it', () => {
     })
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('tree-node-5') })
     const menu = screen.getByTestId('tree-menu')
-    expect(within(menu).getByRole('menuitem', { name: 'Queue task…' })).toBeDisabled()
+    expect(within(menu).getByRole('menuitem', { name: 'Quick look…' })).toBeDisabled()
     expect(within(menu).getByRole('menuitem', { name: 'Expand…' })).toBeDisabled()
   })
 
@@ -355,13 +472,13 @@ describe('the tree pane and the tasks under it', () => {
     draw({ tree: tasked(), onExpand: vi.fn(), onRefresh: vi.fn(), onCancelTask })
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('tree-node-11') })
     expect(
-      within(screen.getByTestId('tree-menu')).queryByRole('menuitem', { name: 'Cancel task' }),
+      within(screen.getByTestId('tree-menu')).queryByRole('menuitem', { name: 'Cancel quick look' }),
     ).not.toBeInTheDocument()
 
     await userEvent.keyboard('{Escape}')
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('tree-node-12') })
     await userEvent.click(
-      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Cancel task' }),
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Cancel quick look' }),
     )
     expect(onCancelTask).toHaveBeenCalledWith(31)
   })

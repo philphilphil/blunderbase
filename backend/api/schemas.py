@@ -197,12 +197,8 @@ class AppSettings(BaseModel):
     )
     correspondence_task_multipv: int | None = Field(
         default=None,
-        description="how many lines a task keeps, 1 to 5 — and how wide an "
-        "expansion can be, since the children come from those lines",
-    )
-    correspondence_stale_depth: int | None = Field(
-        default=None,
-        description="below this depth a stored verdict is marked stale, 1 to 100",
+        description="how many lines a task keeps, 1 to 5, and how wide an expansion is "
+        "that names no width, since the children come from those lines",
     )
 
 
@@ -273,7 +269,10 @@ class AppSettingsUpdate(Input):
         default=None, description="1 to 5 lines per task"
     )
     correspondence_stale_depth: int | None = Field(
-        default=None, description="1 to 100; below this depth a verdict is stale"
+        default=None,
+        deprecated=True,
+        description="ignored: a refresh asks for its depth instead (`below_depth`). Still "
+        "taken, so that a client which sends back what it once read can save",
     )
 
 
@@ -2161,8 +2160,7 @@ class CorrespondenceEvalRow(Payload):
     tablebase: dict[str, Any] | None = None
     stale: bool = Field(
         default=False,
-        description="the verdict is shallower than `correspondence_stale_depth`, or came "
-        "from a version of the engine that is no longer installed",
+        description="the verdict came from a version of the engine that is no longer installed",
     )
     updated_at: str | None = None
 
@@ -2179,6 +2177,16 @@ class CorrespondenceSearchRow(Payload):
     id: int
     node_id: int
     game_id: int | None = None
+    san: str | None = Field(
+        default=None,
+        description="the move into the position, in the list of searches only; null on the "
+        "game's first position",
+    )
+    turn: str | None = Field(
+        default=None,
+        description="whose move it is there, in the list of searches only: the snapshot's "
+        "numbers are from this side's point of view",
+    )
     engine_id: int | None = None
     engine_name: str | None = None
     kind: str
@@ -2191,6 +2199,12 @@ class CorrespondenceSearchRow(Payload):
     limit_nodes: int | None = None
     limit_seconds: int | None = None
     root_moves: list[str] | None = None
+    threads: int | None = Field(
+        default=None, description="this search's own `Threads`; null is the engine's"
+    )
+    hash_mb: int | None = Field(
+        default=None, description="this search's own `Hash` in MB; null is the engine's"
+    )
     created_at: str | None = None
     started_at: str | None = None
     paused_at: str | None = None
@@ -2255,6 +2269,36 @@ class CorrespondenceSearchCreate(Input):
     root_moves: list[str] | None = Field(
         default=None, description="UCI `searchmoves`; null searches everything"
     )
+    threads: int | None = Field(
+        default=None,
+        description="the engine's `Threads` for this search only; null is the engine's own "
+        "value, and a runner's engine takes no other",
+    )
+    hash_mb: int | None = Field(
+        default=None, description="the engine's `Hash` in MB, under the same rules"
+    )
+
+
+class CorrespondenceSearchOption(Payload):
+    """One engine option a search may set for itself, and what is known about it."""
+
+    own: int | None = Field(default=None, description="the engine's own value")
+    last: int | None = Field(
+        default=None,
+        description="what the last search on this engine was given; null where it was given "
+        "nothing and took the engine's own",
+    )
+    min: int | None = None
+    max: int | None = None
+
+
+class CorrespondenceSearchOptions(Payload):
+    """What a search on one engine may set: null for an option that engine does not have."""
+
+    engine_id: int
+    cores: int | None = Field(default=None, description="this machine's CPU count")
+    threads: CorrespondenceSearchOption | None = None
+    hash_mb: CorrespondenceSearchOption | None = None
 
 
 class CorrespondenceSearchList(Payload):
@@ -2270,7 +2314,9 @@ class CorrespondenceParked(Payload):
     node_id: int
     engine_id: int | None = None
     engine_name: str | None = None
-    hash_mb: int | None = Field(default=None, description="the engine's `Hash` option, in MB")
+    hash_mb: int | None = Field(
+        default=None, description="the search's own `Hash` in MB, else its engine's"
+    )
 
 
 class CorrespondenceHost(Payload):
@@ -2368,8 +2414,8 @@ class CorrespondenceTreeNode(CorrespondenceNodeResponse):
     disagree: bool = False
     stale: bool = Field(
         default=False,
-        description="the verdict this node shows is one to ask again — too shallow, or "
-        "from an engine version that has since been upgraded",
+        description="the verdict this node shows is from an engine version that has since "
+        "been upgraded",
     )
     task: CorrespondenceTask | None = Field(
         default=None, description="the task queued or running on this position, if there is one"
@@ -2473,15 +2519,27 @@ class CorrespondenceExpansion(Payload):
     created: int = 0
     queued: int = 0
     stale: int | None = Field(
-        default=None, description="how many stale positions a refresh found under the node"
+        default=None,
+        description="how many positions under the node a refresh found below its depth",
     )
     searches: list[CorrespondenceSearchRow] = Field(default_factory=list)
 
 
 class CorrespondenceRefresh(Input):
-    """Which engine a refresh queues its tasks on. Null is the analysis role's engine."""
+    """What a refresh asks again, for how long, and which engine it asks."""
 
-    engine_id: int | None = None
+    engine_id: int | None = Field(default=None, description="null is the analysis role's engine")
+    below_depth: int = Field(
+        default=30,
+        ge=1,
+        description="every position whose verdict has not reached this depth gets a task, "
+        "and every one that has none",
+    )
+    seconds: int | None = Field(
+        default=None,
+        ge=1,
+        description="how long each task may take; null is `correspondence_task_nodes`",
+    )
 
 
 # --- runner gateway -------------------------------------------------------

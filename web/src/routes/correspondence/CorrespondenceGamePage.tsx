@@ -24,6 +24,7 @@
  * whole — the tree, the move list and the deadlines are one document, so there is nothing
  * to patch in place and nothing that can be half-updated.
  */
+import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   ChevronsLeft,
@@ -32,6 +33,7 @@ import {
   ChevronRight,
   Download,
   FlipVertical2,
+  Scissors,
   Trash2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -123,7 +125,7 @@ function PaneTitle({
   end?: ReactNode
 }) {
   return (
-    <div className="flex h-[2.1875rem] flex-none items-center gap-2 border-b border-line bg-panel px-2.5 text-label">
+    <div className="@container flex h-[2.1875rem] flex-none items-center gap-2 border-b border-line bg-panel px-2.5 text-label">
       {/* Only the detail gives way on a narrow column: it is a count the pane itself shows,
           while the title names the pane and the actions at the end are the only way to them. */}
       <strong className="flex-none font-semibold text-ink">{title}</strong>
@@ -188,6 +190,8 @@ function CorrespondenceGameView() {
   const resumeSearch = useResumeCorrespondenceSearch()
   const stopSearch = useStopCorrespondenceSearch()
   const cancelTask = useCancelCorrespondenceTask()
+  const queuedWords = (count: number) =>
+    t`${plural(count, { one: '# position queued for an engine.', other: '# positions queued for an engine.' })}`
   // The counts are worth saying out loud: an expansion over moves that were already in the
   // tree makes nothing and still queues the engines, and a page that stayed silent would
   // read as a button that did nothing. The tree itself arrives on `correspondence.updated`.
@@ -196,13 +200,13 @@ function CorrespondenceGameView() {
       setDialog(null)
       toast.success(
         answer.created > 0 && answer.queued > 0
-          ? t`${answer.created} positions added, ${answer.queued} queued for an engine.`
+          ? t`${plural(answer.created, { one: '# position added', other: '# positions added' })}, ${answer.queued} queued for an engine.`
           : answer.created > 0
-            ? t`${answer.created} positions added.`
+            ? t`${plural(answer.created, { one: '# position added.', other: '# positions added.' })}`
             : answer.queued > 0
               ? // The fresh-branch case: nothing could be made yet, and one task carries
                 // the whole expansion until it answers.
-                t`${answer.queued} positions queued for an engine.`
+                queuedWords(answer.queued)
               : t`Those moves were already in the tree.`,
       )
     },
@@ -212,8 +216,8 @@ function CorrespondenceGameView() {
       setDialog(null)
       toast.success(
         answer.queued > 0
-          ? t`${answer.queued} stale positions queued for an engine.`
-          : t`Nothing under there is stale.`,
+          ? queuedWords(answer.queued)
+          : t`There is nothing to search again there.`,
       )
     },
   })
@@ -540,6 +544,8 @@ function CorrespondenceGameView() {
             >
               <Trans>Expand…</Trans>
             </Button>
+            {/* The one that gives up its words in a narrow column: beside "Erweitern …" the
+                German ones pushed the export out of the strip at 1280. */}
             <Button
               type="button"
               variant="secondary"
@@ -554,7 +560,10 @@ function CorrespondenceGameView() {
               }
               onClick={() => setDialog('prune')}
             >
-              <Trans>Prune weak…</Trans>
+              <Scissors aria-hidden />
+              <span className="@max-[20rem]:sr-only">
+                <Trans>Prune weak…</Trans>
+              </span>
             </Button>
             <Button
               type="button"
@@ -618,6 +627,7 @@ function CorrespondenceGameView() {
       />
       <EnginesPane
         node={node}
+        status={status.data}
         previewLine={preview.line}
         onHover={setHover}
         onPause={(id) => pauseSearch.mutate(id)}
@@ -810,10 +820,13 @@ function CorrespondenceGameView() {
               ? (startSearch.error?.message ?? null)
               : (refresh.error?.message ?? null)
           }
-          onQueue={(engineId) =>
+          onQueue={(engineId, { depth, minutes }) =>
             dialog === 'task'
               ? startSearch.mutate({ node_id: searchNode.id, kind: 'task', engine_id: engineId })
-              : refresh.mutate({ id: searchNode.id, body: { engine_id: engineId } })
+              : refresh.mutate({
+                  id: searchNode.id,
+                  body: { engine_id: engineId, below_depth: depth, seconds: minutes * 60 },
+                })
           }
           onClose={() => setDialog(null)}
         />

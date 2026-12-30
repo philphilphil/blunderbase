@@ -47,6 +47,7 @@ import type {
   CorrespondenceSearchCreate,
   CorrespondenceSearchEngine,
   CorrespondenceSearchList,
+  CorrespondenceSearchOptions,
   CorrespondenceState,
   CorrespondenceStatus,
   DimensionList,
@@ -1022,7 +1023,7 @@ export const expandCorrespondenceNode = (id: number, body: CorrespondenceExpand)
   http.post<CorrespondenceExpansion>(`/correspondence/nodes/${id}/expand`, { body })
 
 /**
- * A task on every stale position from this node down. 409
+ * A task on every position from this node down that is not deep enough. 409
  * `correspondence_refresh_too_large` when there are more than one press may queue, and the
  * message names how many were found.
  */
@@ -1082,3 +1083,7 @@ export const resumeAllCorrespondenceSearches = () =>
 /** Slots, what is in them, what is parked, and the engines the picker offers. */
 export const getCorrespondenceStatus = () =>
   http.get<CorrespondenceStatus>('/correspondence/status')
+
+/** The threads and hash a search on this engine may be given. 404 on an engine that is gone. */
+export const getCorrespondenceSearchOptions = (engineId: number) =>
+  http.get<CorrespondenceSearchOptions>(`/correspondence/engines/${engineId}/search-options`)

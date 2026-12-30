@@ -194,6 +194,7 @@ beforeEach(() => {
         if (refuseSearch && path.includes('/correspondence/searches')) {
           return json({ error: 'engine_unavailable', detail: refuseSearch }, 422)
         }
+        if (path.endsWith('/refresh')) return json({ game_id: 7, queued: 1 })
         // A node create answers with the node it walked to, not with the game.
         if (path.includes('/correspondence/nodes')) {
           return json({ game_id: 7, created: 1, tip: node({ id: 9, parent_id: 1, ply: 1 }) })
@@ -428,14 +429,14 @@ describe('the correspondence game view: tasks and expansion', () => {
       target: await screen.findByTestId('tree-node-2'),
     })
     await userEvent.click(
-      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Queue task…' }),
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Quick look…' }),
     )
     // The engine picker is the one-of-N `Segmented`: the engine it opened on is the checked radio.
     expect(screen.getByRole('radio', { name: 'Stockfish 17' })).toHaveAttribute(
       'aria-checked',
       'true',
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Queue task' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Start quick look' }))
 
     await waitFor(() => expect(posted).toHaveLength(1))
     expect(posted[0].path).toContain('/correspondence/searches')
@@ -452,9 +453,9 @@ describe('the correspondence game view: tasks and expansion', () => {
       target: await screen.findByTestId('tree-node-2'),
     })
     await userEvent.click(
-      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Queue task…' }),
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Quick look…' }),
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Queue task' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Start quick look' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('no engine holds the analysis role')
   })
@@ -467,9 +468,9 @@ describe('the correspondence game view: tasks and expansion', () => {
       target: await screen.findByTestId('tree-node-2'),
     })
     await userEvent.click(
-      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Queue task…' }),
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Quick look…' }),
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Queue task' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Start quick look' }))
     await screen.findByRole('alert')
     await userEvent.keyboard('{Escape}')
 
@@ -498,11 +499,34 @@ describe('the correspondence game view: tasks and expansion', () => {
     await userEvent.click(
       within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Refresh subtree…' }),
     )
+    await userEvent.clear(screen.getByLabelText('Minutes'))
+    await userEvent.type(screen.getByLabelText('Minutes'), '10')
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
 
     await waitFor(() => expect(posted).toHaveLength(1))
     expect(posted[0].path).toContain('/correspondence/nodes/3/refresh')
-    expect(posted[0].body).toEqual({ engine_id: 1 })
+    // Minutes on the screen, seconds on the wire.
+    expect(posted[0].body).toEqual({ engine_id: 1, below_depth: 30, seconds: 600 })
+    // One is what a refresh of a single move queues, so it is counted as one.
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('1 position queued for an engine.'),
+    )
+  })
+
+  it('takes the keyboard from the ⋯ of a move into the dialog it opens, and back', async () => {
+    const user = userEvent.setup()
+    draw()
+    await user.click(await screen.findByTestId('tree-node-2'))
+    const more = within(screen.getByTestId('tree-node-2')).getByLabelText('More for this move')
+    more.focus()
+    await user.keyboard('{Enter}{Enter}')
+    expect(screen.getByRole('dialog', { name: 'Search with…' })).toHaveFocus()
+    // What had opened the menu over the dialog, and could delete a line from there.
+    await user.keyboard('{Enter}')
+    expect(screen.queryByTestId('tree-menu')).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(more).toHaveFocus()
   })
 
   it('cancels a waiting task from the engine pane', async () => {
@@ -527,7 +551,7 @@ describe('the correspondence game view: tasks and expansion', () => {
     }
     draw()
     await userEvent.click(await screen.findByTestId('tree-node-2'))
-    expect(await screen.findByText('task waiting in the queue')).toBeInTheDocument()
+    expect(await screen.findByText('quick look · waiting in the queue')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     await waitFor(() => expect(posted).toHaveLength(1))

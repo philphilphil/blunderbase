@@ -3,6 +3,8 @@ import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
 /** Where a menu asked for on a move goes, and what gets the focus back when it closes. */
 export interface MenuAnchor {
   x: number
+  /** `x` is where the menu ends and not where it starts: it hangs off a button at a line's end. */
+  alignEnd?: boolean
   /** The top and the bottom of what the menu stands beside: the line the move is in. */
   top: number
   bottom: number
@@ -18,6 +20,19 @@ export interface MenuAnchor {
 function beside(trigger: HTMLElement): { top: number; bottom: number } {
   const { top, bottom } = (trigger.closest('[data-line]') ?? trigger).getBoundingClientRect()
   return { top, bottom }
+}
+
+/** The place for a menu opened with the `⋯` at the end of a move's line. */
+export function anchorAtButton(event: MouseEvent<HTMLElement>): MenuAnchor {
+  const trigger = event.currentTarget
+  return {
+    x: trigger.getBoundingClientRect().right,
+    alignEnd: true,
+    ...beside(trigger),
+    trigger,
+    // A click made with Enter or the space bar counts no presses.
+    byPointer: event.detail > 0,
+  }
 }
 
 /** How long a finger rests on a move before it means the menu: what the platforms use. */
@@ -55,14 +70,15 @@ function swallowClick(): void {
 
 /**
  * The three ways of asking for the menu of a move: a right-click, a long press, and the menu
- * key (or Shift+F10) on the focused move. Hands back the handlers for the `index`-th move, or
- * null where there is no menu to open, and then the browser keeps its own.
+ * key (or Shift+F10) on the focused move. Hands back the handlers for one move, by whatever
+ * number its list knows it (its place in a line, its id in a tree), or null where there is no
+ * menu to open, and then the browser keeps its own.
  *
  * The long press is timed here because iOS sends no `contextmenu` at all. Android and Windows
  * do, Android while the finger is down and Windows when it is lifted, so whichever of the two
  * comes first opens the menu and the other is ignored.
  */
-export function useMoveMenu(open: ((index: number, anchor: MenuAnchor) => void) | undefined) {
+export function useMoveMenu(open: ((move: number, anchor: MenuAnchor) => void) | undefined) {
   const press = useRef<Press | null>(null)
   const forget = () => {
     if (press.current) clearTimeout(press.current.timer)
@@ -71,12 +87,12 @@ export function useMoveMenu(open: ((index: number, anchor: MenuAnchor) => void) 
   useEffect(() => forget, [])
   if (!open) return null
 
-  return (index: number) => {
+  return (move: number) => {
     const openHeld = (held: Press, trigger: HTMLElement) => {
       clearTimeout(held.timer)
       held.opened = true
       swallowClick()
-      open(index, { x: held.x, ...beside(trigger), trigger, byPointer: true })
+      open(move, { x: held.x, ...beside(trigger), trigger, byPointer: true })
     }
     const release = () => {
       const held = press.current
@@ -123,7 +139,7 @@ export function useMoveMenu(open: ((index: number, anchor: MenuAnchor) => void) 
         const { clientX: x, clientY: y } = event
         const box = trigger.getBoundingClientRect()
         const onMove = x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
-        open(index, {
+        open(move, {
           x: byPointer && onMove ? x : box.left,
           ...beside(trigger),
           trigger,

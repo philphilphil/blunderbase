@@ -7,7 +7,7 @@
  * verdicts that disagree, and the disagreement is the most valuable thing on the screen; a
  * column that showed one engine at a time would hide it behind a tab.
  *
- * The order is `searches.ts`'s: running first, then parked and queued, then the stored
+ * The order is `searches.ts`'s: running first, then paused and queued, then the stored
  * verdicts nothing is working on. What a pane draws is `EnginePane`'s business; this decides
  * only which panes there are and what a node with none of them says instead.
  *
@@ -16,21 +16,23 @@
  * re-render per tick instead of one per engine.
  */
 import { Trans } from '@lingui/react/macro'
-import type { CorrespondenceTreeNode } from '@/lib/api/types'
+import type { CorrespondenceStatus, CorrespondenceTreeNode } from '@/lib/api/types'
 import type { HoveredLine } from '@/lib/board/useLinePreview'
 
-import { enginePanes, isLive } from '../searches'
+import { enginePanes, heldMegabytes, isLive } from '../searches'
 import { useSearchClock } from '../useSearchClock'
 import { EnginePane } from './EnginePane'
 
 export interface EnginesPaneProps {
   node: CorrespondenceTreeNode | null
+  /** Says how much memory each search's process holds. */
+  status?: CorrespondenceStatus
   previewLine?: string | null
   onHover: (line: HoveredLine | null) => void
   onPause: (id: number) => void
   onResume: (id: number) => void
   onStop: (id: number) => void
-  /** A waiting task out of the queue; a search has no such verb. */
+  /** A waiting quick look out of the queue; a search has no such verb. */
   onCancel?: (id: number) => void
   onPin?: (engineId: number | null) => void
   busy?: boolean
@@ -38,6 +40,7 @@ export interface EnginesPaneProps {
 
 export function EnginesPane({
   node,
+  status,
   previewLine,
   onHover,
   onPause,
@@ -75,6 +78,7 @@ export function EnginesPane({
           pane={pane}
           node={node}
           now={now}
+          memory={pane.search ? heldMegabytes(pane.search, status) : null}
           previewLine={previewLine}
           onHover={onHover}
           onPause={onPause}
