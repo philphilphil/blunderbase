@@ -121,7 +121,10 @@ def test_the_limit_stops_reading_early(fixtures_dir: Path) -> None:
 
 
 def test_a_time_control_that_is_not_a_clock_stays_unparsed() -> None:
+    assert pgn_import.read_time_control(None) == (None, None)
     assert pgn_import.read_time_control("-") == (None, None)
+    # Chess.com's daily games: a pace, not a clock to store.
+    assert pgn_import.read_time_control("1/259200") == (None, None)
     assert pgn_import.read_time_control("40/9000:1800") == (None, None)
     assert pgn_import.read_time_control("9" * 30) == (None, None)
     assert pgn_import.read_time_control("600") == (600, 0)

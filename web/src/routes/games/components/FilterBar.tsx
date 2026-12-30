@@ -21,7 +21,7 @@ import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Bookmark, FolderPlus } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
@@ -70,8 +70,30 @@ const COLOR_LABELS: Record<Color, MessageDescriptor> = { white: msg`White`, blac
 
 export function FilterBar({ filters, onChange, trailing, clear }: FilterBarProps) {
   const { i18n } = useLingui()
-  const patch = (next: Partial<LibraryFilters>) => onChange(prune({ ...filters, ...next }))
   const collectionName = useCollectionNames()
+
+  // The filters as last asked for. `filters` follows a render later, and one press can change
+  // two of them: going from the clock field to a speed first hands the typed clock on, then
+  // sets the speed, which must not be built on the filters from before the clock.
+  const latest = useRef(filters)
+  useLayoutEffect(() => {
+    latest.current = filters
+  }, [filters])
+  // A field hands on what was typed when it goes away, which is right when its panel closes
+  // and wrong when the whole page does: by then the address belongs to another page.
+  const leaving = useRef(false)
+  useLayoutEffect(() => {
+    leaving.current = false
+    return () => {
+      leaving.current = true
+    }
+  }, [])
+  const change = (next: LibraryFilters) => {
+    if (leaving.current) return
+    latest.current = next
+    onChange(next)
+  }
+  const patch = (next: Partial<LibraryFilters>) => change(prune({ ...latest.current, ...next }))
 
   return (
     // `max-md:relative` is what a `FilterPopover` anchors its panel to on a phone; see the
@@ -93,7 +115,7 @@ export function FilterBar({ filters, onChange, trailing, clear }: FilterBarProps
           key={group}
           label={i18n._(GROUP_LABELS[group])}
           value={groupSummary(group, filters, collectionName)}
-          onClear={() => onChange(clearGroup(filters, group))}
+          onClear={() => change(clearGroup(latest.current, group))}
           width={
             group === 'date' ? DATE_PANEL_WIDTH : group === 'collection' ? '15rem' : '14.5rem'
           }

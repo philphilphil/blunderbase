@@ -2,7 +2,8 @@
  * The two spellings of a clock. The store, links, saved filters and rules keep the base in
  * seconds, as the sources send it (`600+5`); a person reads and types it in minutes, the way
  * every chess site writes it (`10+5`). `formatClock` and `parseClock` are the only two places
- * that convert, and each undoes the other, so whatever a list shows can be typed into a filter.
+ * that convert, and up to three hours each undoes the other, so what a list shows can be typed
+ * into a filter. From there up `180+0` is read as seconds instead (`SECONDS_FROM`).
  */
 
 /** From here up a typed base is seconds: pasting a stored `600+5` works, and 180 is 3 minutes. */

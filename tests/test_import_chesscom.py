@@ -511,13 +511,6 @@ def test_the_source_id_falls_back_to_the_archive_uuid() -> None:
     assert chesscom.source_id({}) is None
 
 
-def test_a_time_control_is_a_clock_only_when_it_is_one() -> None:
-    assert chesscom.read_time_control("300+5") == (300, 5)
-    assert chesscom.read_time_control("600") == (600, 0)
-    assert chesscom.read_time_control("1/259200") == (None, None)
-    assert chesscom.read_time_control(None) == (None, None)
-
-
 def test_thematic_game_without_json_eco_falls_back_to_pgn_ecourl() -> None:
     payload = {
         "url": "https://www.chess.com/game/daily/1050755778",
