@@ -63,6 +63,10 @@ MAX_IMPORT_MOVES = 20_000
 # its end again from each of them.
 _COMMENT_COMMAND = re.compile(r"\[%[^\[\]]*\]")
 
+# The one command `export_pgn` writes itself: a move's place among the moves of its position,
+# where the order of the variations around it does not already say it.
+_RANK_COMMAND = re.compile(r"\[%rank\s+(\d{1,5})\s*\]")
+
 
 class RepertoireError(ValueError):
     """A line that could not be played, or one with no moves in it."""
@@ -206,6 +210,10 @@ def export_pgn(session: Session, color: Color) -> str:
     move is the mainline and its alternatives follow in rank order, which is also the order
     `import_pgn` reads them back in. Comments travel as PGN comments. An empty repertoire
     is a game with no moves, which is still a file a board program opens.
+
+    Where two branches share out the moves of one position, neither can show which of them
+    all is the main one. Such a move carries its rank as a `[%rank …]` command in its
+    comment, the PGN way of saying something to the program that wrote it.
     """
     import chess
     import chess.pgn
@@ -218,16 +226,24 @@ def export_pgn(session: Session, color: Color) -> str:
     game.headers["Black"] = "Repertoire" if color == Color.BLACK else "?"
     game.headers["Result"] = "*"
 
-    _nodes, roots = _assemble(_rows(session, color))
+    rows = _rows(session, color)
+    _nodes, roots = _assemble(rows)
+    epds = {row.id: row.epd for row in rows}
+    ranks: dict[str, dict[str, int]] = {}
+    for row in rows:
+        moves = ranks.setdefault(START_EPD if row.parent_id is None else epds[row.parent_id], {})
+        moves.setdefault(row.move_uci, len(moves))
     # Iterative: a line can be longer than Python likes to recurse.
-    stack: list[tuple[Any, list[dict[str, Any]]]] = [(game, roots)]
+    stack: list[tuple[Any, str, list[dict[str, Any]]]] = [(game, START_EPD, roots)]
     while stack:
-        parent, children = stack.pop()
-        for child in children:
-            node = parent.add_variation(
-                chess.Move.from_uci(child["uci"]), comment=child["comment"]
-            )
-            stack.append((node, child["children"]))
+        parent, position, children = stack.pop()
+        for index, child in enumerate(children):
+            rank = ranks[position][child["uci"]]
+            comment = child["comment"]
+            if rank != index:
+                comment = f"{comment} [%rank {rank}]".strip()
+            node = parent.add_variation(chess.Move.from_uci(child["uci"]), comment=comment)
+            stack.append((node, child["epd"], child["children"]))
 
     exporter = chess.pgn.StringExporter(headers=True, variations=True, comments=True)
     return game.accept(exporter) + "\n"
@@ -244,9 +260,11 @@ def import_pgn(session: Session, color: Color, pgn: str) -> dict[str, Any]:
 
     Every game in the file is read and they are merged into one tree, so a file of one
     game per line works as well as one game with variations. Order is kept: the first move
-    seen at a position is its main move. Comments are kept without the `[%eval …]` /
-    `[%clk …]` commands other programs write into them; of two comments on the same move
-    the first one wins. Returns how many moves were stored and how many were replaced.
+    seen at a position is its main move, by whichever move order the file gets there, unless
+    an export of ours says otherwise (`_imported_ranks`). Comments are kept without the
+    `[%eval …]` / `[%clk …]` commands other programs write into them; of two comments on the
+    same move the first one wins. Returns how many moves were stored and how many were
+    replaced.
     """
     import io
 
@@ -295,6 +313,7 @@ def import_pgn(session: Session, color: Color, pgn: str) -> dict[str, Any]:
                         "san": board.san(move),
                         "epd": epd,
                         "comment": "",
+                        "rank": None,
                         "children": {},
                     }
                     siblings[uci] = entry
@@ -306,16 +325,21 @@ def import_pgn(session: Session, color: Color, pgn: str) -> dict[str, Any]:
                         )
                 if not entry["comment"]:
                     entry["comment"] = _plain_comment(variation.comment)
+                said = _RANK_COMMAND.search(variation.comment)
+                if said and entry["rank"] is None:
+                    entry["rank"] = int(said[1])
                 stack.append((variation, entry["children"]))
     if count == 0:
         raise RepertoireError("the PGN holds no moves")
 
     replaced = len(_rows(session, color))
     session.execute(delete(RepertoireMove).where(RepertoireMove.color == color))
-    pending: list[tuple[int | None, dict[str, dict[str, Any]]]] = [(None, roots)]
+    ranks = _imported_ranks(roots)
+    pending: list[tuple[int | None, str, dict[str, dict[str, Any]]]] = [(None, START_EPD, roots)]
     while pending:
-        parent_id, siblings = pending.pop()
-        for rank, entry in enumerate(siblings.values()):
+        parent_id, position, siblings = pending.pop()
+        below: list[tuple[int | None, str, dict[str, dict[str, Any]]]] = []
+        for entry in siblings.values():
             row = RepertoireMove(
                 color=color,
                 parent_id=parent_id,
@@ -323,11 +347,13 @@ def import_pgn(session: Session, color: Color, pgn: str) -> dict[str, Any]:
                 move_san=entry["san"],
                 epd=entry["epd"],
                 comment=entry["comment"],
-                rank=rank,
+                rank=ranks[position][entry["uci"]],
             )
             session.add(row)
             session.flush()
-            pending.append((row.id, entry["children"]))
+            below.append((row.id, entry["epd"], entry["children"]))
+        # The main line's moves first: of two branches into one position the older row leads.
+        pending.extend(reversed(below))
     session.commit()
     return {"color": str(color), "moves": count, "replaced": replaced}
 
@@ -386,6 +412,35 @@ def _replay(ucis: Sequence[str]) -> list[tuple[str, str, str]]:
 def _plain_comment(comment: str) -> str:
     """A PGN comment as the owner's words: no embedded commands, whitespace collapsed."""
     return " ".join(_COMMENT_COMMAND.sub(" ", comment or "").split())
+
+
+def _imported_ranks(roots: dict[str, dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """The rank of every move a PGN holds, by position and UCI.
+
+    Counted over all the branches that reach a position, in reading order: main line before
+    alternatives. A position where `export_pgn` wrote a rank is ordered by the ranks instead;
+    a move without one there stands where its rank puts it already.
+    """
+    places: dict[str, dict[str, int]] = {}
+    told: set[str] = set()
+    stack = [(START_EPD, roots)]
+    while stack:
+        position, siblings = stack.pop()
+        moves = places.setdefault(position, {})
+        for index, entry in enumerate(siblings.values()):
+            if entry["rank"] is not None:
+                told.add(position)
+            moves.setdefault(entry["uci"], index if entry["rank"] is None else entry["rank"])
+        stack.extend((entry["epd"], entry["children"]) for entry in reversed(siblings.values()))
+    return {
+        position: {
+            uci: rank
+            for rank, uci in enumerate(
+                sorted(moves, key=moves.__getitem__) if position in told else moves
+            )
+        }
+        for position, moves in places.items()
+    }
 
 
 def _rows(session: Session, color: Color) -> list[RepertoireMove]:

@@ -9246,6 +9246,15 @@ msgstr "hat einen Kommentar"
 msgid "{hidden, plural, one {# line folded} other {# lines folded}}"
 msgstr "{hidden, plural, one {# Variante zugeklappt} other {# Varianten zugeklappt}}"
 
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Goes on in another line that reaches this position"
+msgstr "Geht in einer anderen Variante weiter, die diese Stellung erreicht"
+
+#. After the last move of a line that runs into another prepared line
+#: src/routes/repertoire/LinesTree.tsx
+msgid "transposes"
+msgstr "Zugumstellung"
+
 #: src/routes/repertoire/PgnTransfer.tsx
 msgid "The file could not be read."
 msgstr "Die Datei ließ sich nicht lesen."

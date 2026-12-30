@@ -9246,6 +9246,15 @@ msgstr "has a comment"
 msgid "{hidden, plural, one {# line folded} other {# lines folded}}"
 msgstr "{hidden, plural, one {# line folded} other {# lines folded}}"
 
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Goes on in another line that reaches this position"
+msgstr "Goes on in another line that reaches this position"
+
+#. After the last move of a line that runs into another prepared line
+#: src/routes/repertoire/LinesTree.tsx
+msgid "transposes"
+msgstr "transposes"
+
 #: src/routes/repertoire/PgnTransfer.tsx
 msgid "The file could not be read."
 msgstr "The file could not be read."

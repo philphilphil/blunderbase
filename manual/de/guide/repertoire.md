@@ -48,6 +48,9 @@ vorbereitet** findest du deine Lücken. Ein Klick auf so einen Zug nimmt ihn auf
 1. Such nach einem Zug (`Nf3`) oder einem Wort aus einem Kommentar.
 2. Zeigt alle Varianten, in denen dir noch ein eigener Zug fehlt.
 
+**Zugumstellung** am Ende einer Variante heißt: Sie geht in einer anderen weiter, die dieselbe Stellung
+erreicht. Auch im exportierten PGN hört sie dort auf.
+
 ## Exportieren und importieren { #export-and-import }
 
 Beides steckt oben im Menü **PGN** und betrifft die Farbe, die du gerade siehst. **Als PGN exportieren**

@@ -761,6 +761,100 @@ describe('RepertoirePage', () => {
       vi.unstubAllGlobals()
     })
 
+    /** The French with 3.Nc3 not in it yet, or with it as a write has just added it. */
+    const french = (...ucis: string[]): RepertoireTree => ({
+      color: 'white',
+      moves: buildLine(['e2e4', 'e7e6', 'd2d4', 'd7d5', ...ucis]).steps.reduceRight<
+        RepertoireNode[]
+      >(
+        (children, { uci, san, epd }, index) => [
+          { id: index + 1, uci, san, epd, rank: 0, comment: '', children },
+        ],
+        [],
+      ),
+    })
+
+    it('stores a move played before the tree has caught up under that way too', async () => {
+      const stored = french()
+      const seen = stubApi(stored)
+      const isPost = (call: { method: string }) => call.method === 'POST'
+      const answer = fetch
+      let open = () => {}
+      const gate = new Promise<void>((resolve) => {
+        open = resolve
+      })
+      // The refetch after the first write is held back, so the page still draws the tree
+      // without 3.Nc3 when 3…Nf6 is played.
+      vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'POST') stored.moves = french('b1c3').moves
+        else if (String(input).includes('/repertoire/') && seen.some(isPost)) await gate
+        return answer(input, init)
+      })
+      renderPage(BY_D4)
+      const posts = () => seen.filter(isPost)
+      const board = await screen.findByTestId('board')
+      await screen.findByLabelText('Comment on d5')
+
+      act(() => playMove?.('b1', 'c3'))
+      await waitFor(() => expect(posts()).toHaveLength(1))
+      await waitFor(() => expect(board).toHaveAttribute('data-last-move', 'b1c3'))
+      act(() => playMove?.('g8', 'f6'))
+      await waitFor(() => expect(board).toHaveAttribute('data-last-move', 'g8f6'))
+      act(() => open())
+
+      await waitFor(() => expect(posts()).toHaveLength(2))
+      expect(posts()[1].body).toEqual({
+        ucis: ['e2e4', 'e7e6', 'd2d4', 'd7d5', 'b1c3', 'g8f6'],
+      })
+
+      vi.unstubAllGlobals()
+    })
+
+    it('waits for the tree when a move is played on a link before it has loaded', async () => {
+      const seen = stubApi(french())
+      const answer = fetch
+      let open = () => {}
+      const gate = new Promise<void>((resolve) => {
+        open = resolve
+      })
+      vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).includes('/repertoire/')) await gate
+        return answer(input, init)
+      })
+      renderPage(BY_D4)
+      const board = await screen.findByTestId('board')
+
+      act(() => playMove?.('b1', 'c3'))
+      await waitFor(() => expect(board).toHaveAttribute('data-last-move', 'b1c3'))
+      act(() => open())
+
+      await waitFor(() => expect(seen.some((call) => call.method === 'POST')).toBe(true))
+      expect(seen.find((call) => call.method === 'POST')?.body).toEqual({
+        ucis: ['e2e4', 'e7e6', 'd2d4', 'd7d5', 'b1c3'],
+      })
+
+      vi.unstubAllGlobals()
+    })
+
+    it('says in the whole tree that a line which stops there goes on elsewhere', async () => {
+      const user = userEvent.setup()
+      const byD4 = buildLine(['d2d4', 'e7e6', 'e2e4']).steps.reduceRight<RepertoireNode[]>(
+        (children, { uci, san, epd }, index) => [
+          { id: index + 11, uci, san, epd, rank: index === 0 ? 1 : 0, comment: '', children },
+        ],
+        [],
+      )
+      stubApi({ color: 'white', moves: [...FRENCH_TREE.moves, ...byD4] })
+      renderPage('/repertoire')
+
+      await user.click(await screen.findByRole('radio', { name: 'All lines' }))
+      // Once: the French itself ends for good at 3.Nc3.
+      const mark = screen.getByText('transposes')
+      expect(mark.parentElement).toHaveTextContent('1.d4e62.e4transposes')
+
+      vi.unstubAllGlobals()
+    })
+
     it('comments on the position and deletes nothing the board does not show', async () => {
       const user = userEvent.setup()
       const seen = stubApi(FRENCH_TREE)

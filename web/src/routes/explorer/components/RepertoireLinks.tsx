@@ -28,7 +28,7 @@ import type { Color, PositionRepertoire, RepertoireNode } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { byPosition, holds } from '@/routes/repertoire/tree'
 
-import { formatLineParam, plyLabel, type LineStep } from '../line'
+import { START_EPD, formatLineParam, plyLabel, type LineStep } from '../line'
 import { OWN_LENS_PARAMS } from '../useOwnLens'
 
 /** Which repertoires hold a move, by its UCI. */
@@ -100,7 +100,8 @@ export interface Departure {
  * Where `steps` leaves the tree, or null when it never entered it or never left. Asked of
  * the positions passed, so a line that joins the repertoire by its own move order counts as
  * in it from there. A line that is nowhere in the tree is not a departure: nothing was
- * followed.
+ * followed. Nor is the start position, which every repertoire holds, when the pieces go back
+ * to it.
  */
 export function departure(
   color: Color,
@@ -109,7 +110,8 @@ export function departure(
 ): Departure | null {
   if (!roots) return null
   const book = byPosition(roots)
-  const kept = steps.findLastIndex((step) => holds(book, step.epd)) + 1
+  const kept =
+    steps.findLastIndex((step) => step.epd !== START_EPD && holds(book, step.epd)) + 1
   if (kept === 0 || kept === steps.length) return null
   return { color, kept: steps.slice(0, kept).map((step) => step.uci), step: steps[kept] }
 }

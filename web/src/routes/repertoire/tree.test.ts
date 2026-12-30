@@ -14,10 +14,12 @@ import {
   movesAt,
   nextFork,
   nodeAt,
+  ownWay,
   pathOf,
   pruneTree,
   type RepertoireRun,
   sortSiblings,
+  transposes,
 } from './tree'
 
 let nextId = 0
@@ -168,6 +170,37 @@ describe('pathOf', () => {
 
   it('is null for an id no branch holds', () => {
     expect(pathOf(repertoire(), 999)).toBeNull()
+  })
+})
+
+describe('ownWay', () => {
+  const way = (roots: RepertoireNode[], ...ucis: string[]) => ownWay(roots, buildLine(ucis).steps)
+  const main = [...FRENCH, 'd7d5', 'b1c3']
+
+  it('is the line itself where the repertoire is written that way, or not at all', () => {
+    expect(way(french(), ...FRENCH_BY_D4)).toEqual(FRENCH_BY_D4)
+    expect(way(french(), 'c2c4')).toEqual(['c2c4'])
+    expect(way([], ...FRENCH)).toEqual(FRENCH)
+  })
+
+  it('is the branch that holds the position a line transposes into', () => {
+    expect(way(french(), ...FRENCH_BY_D4, 'd7d5', 'b1c3')).toEqual(main)
+    expect(way(treeOf(main), ...FRENCH_BY_D4)).toEqual(FRENCH)
+  })
+
+  it('is no move at all at the start, however the pieces got back there', () => {
+    expect(way(french())).toEqual([])
+    expect(way(french(), 'g1f3', 'g8f6', 'f3g1', 'f6g8')).toEqual([])
+  })
+})
+
+describe('transposes', () => {
+  it('tells a line that goes on in another branch from one that ends', () => {
+    const roots = french()
+    const book = byPosition(roots)
+    expect(transposes(book, nodeAt(roots, FRENCH_BY_D4)!)).toBe(true)
+    expect(transposes(book, nodeAt(roots, FRENCH)!)).toBe(false)
+    expect(transposes(book, nodeAt(roots, [...FRENCH, 'd7d5', 'b1c3'])!)).toBe(false)
   })
 })
 

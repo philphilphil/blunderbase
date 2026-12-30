@@ -54,6 +54,10 @@ describe('departure', () => {
     expect(departure('black', BLACK, buildLine(['e2e4', 'c7c5']).steps)).toBeNull()
     expect(departure('black', BLACK, buildLine(['d2d4']).steps)).toBeNull()
     expect(departure('black', undefined, buildLine(['e2e4', 'e7e5']).steps)).toBeNull()
+    // Back at the start position, which no repertoire can be left from.
+    const shuffled = buildLine(['g1f3', 'g8f6', 'f3g1', 'f6g8', 'a2a3']).steps
+    expect(departure('black', [], shuffled)).toBeNull()
+    expect(departure('black', BLACK, shuffled)).toBeNull()
   })
 
   it('follows a line into the repertoire by another move order, and out again', () => {

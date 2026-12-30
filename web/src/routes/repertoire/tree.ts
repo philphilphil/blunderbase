@@ -22,7 +22,7 @@
  * screen.
  */
 import type { RepertoireNode } from '@/lib/api/types'
-import { START_EPD } from '@/routes/explorer/line'
+import { START_EPD, type LineStep } from '@/routes/explorer/line'
 
 /** Siblings in printing order: `rank` first, `id` as the tie-break. */
 export function sortSiblings(nodes: readonly RepertoireNode[]): RepertoireNode[] {
@@ -119,6 +119,50 @@ export function pathOf(roots: readonly RepertoireNode[], id: number): string[] |
     if (deeper) return [node.uci, ...deeper]
   }
   return null
+}
+
+/**
+ * The last move of a walked line, as the repertoire holds it: in the branch written the way
+ * the line was walked, else in the one that reaches the position before it. Null where the
+ * position may be prepared but not by this move, and at the start.
+ */
+export function playedNode(
+  roots: readonly RepertoireNode[],
+  book: PositionBook,
+  steps: readonly LineStep[],
+): RepertoireNode | null {
+  const last = steps.at(-1)
+  if (!last) return null
+  const before = steps.at(-2)?.epd ?? START_EPD
+  return (
+    nodeAt(roots, steps.map((step) => step.uci)) ??
+    movesAt(book, before).find((move) => move.uci === last.uci) ??
+    null
+  )
+}
+
+/**
+ * The repertoire's own way to where a walked line stands, which is what a move played there
+ * is stored under; the line itself where the repertoire does not hold the position.
+ *
+ * Walked by another order, the line would bring moves along that nobody chose: a new answer
+ * to the French reached by 1.d4 says nothing about opening with 1.d4.
+ */
+export function ownWay(roots: readonly RepertoireNode[], steps: readonly LineStep[]): string[] {
+  const book = byPosition(roots)
+  const epd = steps.at(-1)?.epd ?? START_EPD
+  const node = playedNode(roots, book, steps) ?? book.arrivals.get(epd)?.[0]
+  if (node) return pathOf(roots, node.id) ?? []
+  // In the repertoire with no move that gets there is the start position alone.
+  return holds(book, epd) ? [] : steps.map((step) => step.uci)
+}
+
+/**
+ * Whether a move with nothing stored under it goes on all the same, in another branch that
+ * reaches its position: a line that transposes is stored only as far as this move.
+ */
+export function transposes(book: PositionBook, node: RepertoireNode): boolean {
+  return childrenOf(node).length === 0 && movesAt(book, node.epd).length > 0
 }
 
 /** How many moves the tree holds in total — what the empty state is decided on. */

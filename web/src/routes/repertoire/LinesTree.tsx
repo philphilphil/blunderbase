@@ -10,6 +10,9 @@
  * and a move with a comment carries the speech-bubble mark, with the text on hover: the
  * text itself lives under the board, beside the position it is about.
  *
+ * A line that transposes is stored only as far as the move that gets there, so its row stops
+ * in the middle of an opening; **transposes** at its end says that it goes on elsewhere.
+ *
  * A fork folds (the chevron before its run), and a folded fork says how many lines it is
  * hiding, so an opening the owner is not looking at takes one row.
  *
@@ -43,6 +46,7 @@ import {
   collapseTree,
   movesAt,
   pruneTree,
+  transposes,
   type PositionBook,
   type RepertoireRun,
 } from './tree'
@@ -186,6 +190,7 @@ export function LinesTree({
             <Run
               key={run.moves[0].node.id}
               run={run}
+              book={book}
               depth={0}
               selected={selected?.id ?? null}
               needle={needle}
@@ -217,6 +222,7 @@ function matches(node: RepertoireNode, needle: string): boolean {
  */
 function Run({
   run,
+  book,
   depth,
   selected,
   needle,
@@ -225,6 +231,7 @@ function Run({
   onJump,
 }: {
   run: RepertoireRun
+  book: PositionBook
   depth: number
   selected: number | null
   needle: string
@@ -296,6 +303,16 @@ function Run({
               <Plural value={hidden} one="# line folded" other="# lines folded" />
             </span>
           ) : null}
+          {transposes(book, run.moves[run.moves.length - 1].node) ? (
+            <span
+              title={t`Goes on in another line that reaches this position`}
+              className="pl-1.5 font-sans text-label text-dim"
+            >
+              <Trans comment="After the last move of a line that runs into another prepared line">
+                transposes
+              </Trans>
+            </span>
+          ) : null}
         </div>
       </div>
       {shut
@@ -304,6 +321,7 @@ function Run({
             <Run
               key={branch.moves[0].node.id}
               run={branch}
+              book={book}
               depth={depth + 1}
               selected={selected}
               needle={needle}

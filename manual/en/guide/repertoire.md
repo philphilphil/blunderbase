@@ -46,6 +46,9 @@ prepared** shows your gaps. A click on such a move adds it.
 1. Search for a move (`Nf3`) or a word from a comment.
 2. Shows every line that still needs a move of yours.
 
+**transposes** at the end of a line means it goes on in another line that reaches the same position. In an
+exported PGN such a line stops there too.
+
 ## Export and import
 
 Both are in the **PGN** menu at the top and concern the colour you are looking at. **Export as PGN** saves

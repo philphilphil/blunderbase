@@ -79,6 +79,7 @@ import { ViewToggle, type ViewOption } from '@/components/ui/view-toggle'
 import {
   useAddRepertoireLine,
   useDeleteRepertoireMove,
+  useReadRepertoire,
   useRepertoire,
   useUpdateRepertoireMove,
 } from '@/lib/api/queries'
@@ -110,8 +111,8 @@ import {
   holds,
   movesAt,
   nextFork,
-  nodeAt,
-  pathOf,
+  ownWay,
+  playedNode,
 } from './tree'
 import { setRepertoireView, useRepertoireView, type RepertoireView } from './viewMode'
 
@@ -165,6 +166,7 @@ export function RepertoirePage() {
   const trail = useRef<string[]>(ucis)
 
   const tree = useRepertoire(color)
+  const readTree = useReadRepertoire()
   const add = useAddRepertoireLine()
   const update = useUpdateRepertoireMove()
   const remove = useDeleteRepertoireMove()
@@ -178,12 +180,9 @@ export function RepertoirePage() {
   const onBook = holds(book, here)
   const continuations = movesAt(book, here)
   const fork = useMemo(() => nextFork(book, here, walked), [book, here, walked])
-  // The moves the last one was chosen from, and that move itself where the repertoire has
-  // it: in the branch written the way the line was walked, else in the one that reaches the
-  // position before it. Null where the position is prepared but not by this last move.
+  // The moves the last one was chosen from, and that move itself where the repertoire has it.
   const alternatives = walked.length > 0 ? movesAt(book, line.steps.at(-2)?.epd ?? START_EPD) : []
-  const current =
-    nodeAt(roots, walked) ?? alternatives.find((move) => move.uci === walked.at(-1)) ?? null
+  const current = playedNode(roots, book, line.steps)
   // Whose comment the box holds, and which move the tree marks: at the start there is
   // neither, since no move has been played to have one.
   const commented = walked.length > 0 ? commentedAt(book, here, current) : null
@@ -287,39 +286,35 @@ export function RepertoirePage() {
    * two of them, so both requests would create the `e4` node and the tree would store the
    * move twice. Chaining them means the second walk finds what the first wrote, which is
    * also what makes the write idempotent the way it is meant to be.
+   *
+   * Which line it is, is decided when its turn comes (`lineIn`), on the tree the write before
+   * it left: the one on the screen may not hold the position that write has just added.
    */
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   const store = useCallback(
-    (path: readonly string[]) => {
-      if (path.length === 0) return
+    (lineIn: (roots: readonly RepertoireNode[]) => string[]) => {
       setWrites((count) => count + 1)
       // A failed write must not stop the next one, and the failure is already on screen
-      // through the mutation's own error — the catches are only so a rejection is handled.
+      // through the mutation's own error, or the tree's when it could not be read — the
+      // catches are only so a rejection is handled.
       queue.current = queue.current
         .catch(() => {})
-        .then(() => add.mutateAsync({ color, body: { ucis: [...path] } }))
+        .then(() => readTree(color))
+        .then(({ moves }) => add.mutateAsync({ color, body: { ucis: lineIn(moves) } }))
         .finally(() => setWrites((count) => count - 1))
       queue.current.catch(() => {})
     },
-    [add, color],
+    [add, color, readTree],
   )
 
-  /**
-   * Go one move further and store it if the repertoire does not have it here.
-   *
-   * It is stored under the repertoire's own way to the position. Walked by another order,
-   * the line would bring moves along that nobody chose: a new answer to the French reached
-   * by 1.d4 says nothing about opening with 1.d4.
-   */
+  /** Go one move further and store it (`ownWay`) if the repertoire does not have it here. */
   const extend = useCallback(
     (uci: string) => {
       setLine([...walked, uci])
       if (continuations.some((move) => move.uci === uci)) return
-      // In the repertoire with no move that gets there is the start position alone.
-      const way = marked ? pathOf(roots, marked.id) : onBook ? [] : walked
-      store([...(way ?? walked), uci])
+      store((roots) => [...ownWay(roots, line.steps), uci])
     },
-    [continuations, marked, onBook, roots, setLine, store, walked],
+    [continuations, line, setLine, store, walked],
   )
 
   /** A move played on the board. */
@@ -478,7 +473,7 @@ export function RepertoirePage() {
                 variant="secondary"
                 size="sm"
                 className="flex-none"
-                onClick={() => store(walked)}
+                onClick={() => store(() => walked)}
               >
                 <Plus aria-hidden />
                 <Trans>Add this line</Trans>

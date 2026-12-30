@@ -238,6 +238,8 @@ def test_subtrees_at_refuses_a_position_that_is_not_one(session: Session) -> Non
 FRENCH = ["e2e4", "e7e6", "d2d4", "d7d5"]
 FRENCH_BY_D4 = ["d2d4", "e7e6", "e2e4", "d7d5"]
 FRENCH_EPD = "rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq -"
+# A move earlier: both pawns are up, and Black has not answered.
+AFTER_BOTH_PAWNS = "rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq -"
 
 
 def _lines(session: Session, color: Color = Color.WHITE) -> list[str]:
@@ -313,9 +315,7 @@ def test_deleting_one_move_order_keeps_what_the_other_still_reaches(session: Ses
     repertoire_service.update_move(session, main["id"], comment="the Winawer is fine")
     repertoire_service.add_line(session, Color.WHITE, ["e2e4", "e7e5"])
     repertoire_service.add_line(session, Color.WHITE, FRENCH_BY_D4)
-    arrival = repertoire_service.subtrees_at(
-        session, Color.WHITE, "rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq -"
-    )
+    arrival = repertoire_service.subtrees_at(session, Color.WHITE, AFTER_BOTH_PAWNS)
     by_e4 = next(hit for hit in arrival if hit["path"][0]["san"] == "e4")
     repertoire_service.update_move(session, by_e4["node"]["id"], comment="the French")
     king_pawn = next(
@@ -426,6 +426,42 @@ def test_an_export_imports_back_as_the_same_tree(session: Session) -> None:
 
     assert done == {"color": "black", "moves": 8, "replaced": 0}
     assert _shape(repertoire_service.tree(session, Color.BLACK)["moves"]) == before
+
+
+@pytest.mark.parametrize("promoted", [None, "c5", "d4"])
+def test_an_export_keeps_the_main_move_two_branches_share(
+    session: Session, promoted: str | None
+) -> None:
+    # 2…d5 stands in the 1.e4 branch and 2…c5 in the 1.d4 one, both in one position.
+    repertoire_service.add_line(session, Color.WHITE, [*FRENCH, "b1c3"])
+    repertoire_service.add_line(session, Color.WHITE, [*FRENCH_BY_D4[:3], "c7c5"])
+    if promoted:
+        move = session.scalars(
+            select(RepertoireMove)
+            .where(RepertoireMove.move_san == promoted)
+            .order_by(RepertoireMove.parent_id.is_not(None))
+        ).first()
+        assert move is not None
+        # Promoting 1.d4 puts the branch with the alternative first in the file.
+        repertoire_service.update_move(session, move.id, promote=True)
+    before = _prepared(session, AFTER_BOTH_PAWNS)
+    shape = _shape(repertoire_service.tree(session, Color.WHITE)["moves"])
+
+    pgn = repertoire_service.export_pgn(session, Color.WHITE)
+    repertoire_service.import_pgn(session, Color.WHITE, pgn)
+
+    assert before == ([("c5", 0), ("d5", 1)] if promoted == "c5" else [("d5", 0), ("c5", 1)])
+    assert _prepared(session, AFTER_BOTH_PAWNS) == before
+    # The rank is for the import and never becomes the owner's comment.
+    assert _shape(repertoire_service.tree(session, Color.WHITE)["moves"]) == shape
+    assert repertoire_service.export_pgn(session, Color.WHITE) == pgn
+
+
+def test_the_first_move_a_file_has_in_a_position_is_the_main_one(session: Session) -> None:
+    repertoire_service.import_pgn(
+        session, Color.WHITE, "1. e4 (1. d4 e6 2. e4 c5 (2... d5)) e6 2. d4 d5 *"
+    )
+    assert _prepared(session, AFTER_BOTH_PAWNS) == [("d5", 0), ("c5", 1)]
 
 
 def test_an_import_replaces_what_the_colour_held_and_leaves_the_other(session: Session) -> None:
