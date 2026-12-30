@@ -229,6 +229,7 @@ import manual_library
 
 folder = Path(sys.argv[1])
 os.environ.update(manual_library.environment(folder))
+manual_library.install_dummies(folder, folder / "started")
 
 from backend.config import get_settings
 from backend.db.migrate import upgrade_to_head
