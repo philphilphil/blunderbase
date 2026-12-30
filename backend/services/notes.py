@@ -71,6 +71,7 @@ EVENT_LINE_DELETED = "line.deleted"
 EMPTY_NOTE = "a note needs text, a symbol or something drawn on the board"
 SYMBOLS_NEED_A_MOVE = "symbols belong to a move: name the game and the ply after the move"
 SHAPES_NEED_A_POSITION = "arrows and circles need a position to be drawn on"
+LINE_NEEDS_A_GAME = "a line needs the game_id it branches off"
 STRAY_NOTE = "this note's move is no longer in its game; write a new note on the move you mean"
 
 # What "worth re-reading" means. A position note whose position turned up in a game
@@ -325,10 +326,10 @@ def save_note(
 
     `from_live` snapshots the board the coach and the owner are looking at: the FEN, the
     game it is following, and the moves played beyond it as a line. It fills in only what
-    the caller did not name. Where the board follows no game there is none to keep a line
-    with, and `live_moves` writes the moves under the text instead. It is the caller's to ask
-    for, because the Board's own form shows them to the owner first, who may have taken them
-    out.
+    the caller did not name. Where the note is not on the game the board follows, or there is
+    none, no line keeps the moves, and `live_moves` writes them under the text instead. It is
+    the caller's to ask for, because the Board's own form shows them to the owner first, who
+    may have taken them out.
 
     `symbols` (`services.note_symbols`) judge a move, so they need a game or a line and a
     `ply` after a move of it. `shapes` are drawn on a position, so they need one. With
@@ -343,10 +344,9 @@ def save_note(
 
     kind = NoteSource(source)
     if from_live:
-        named = game_id is not None or fen is not None or line_id is not None
-        game_id, fen, ply, line, kind, movetext = _from_live(game_id, fen, ply, line)
-        if live_moves and game_id is None and not named:
-            body = f"{body}\n\n{movetext}".strip()
+        game_id, fen, ply, line, kind, unkept = _from_live(game_id, fen, ply, line)
+        if live_moves:
+            body = f"{body}\n\n{unkept}".strip()
     if not (body or marks or drawn):
         raise ValueError(EMPTY_NOTE)
 
@@ -1224,8 +1224,8 @@ def _from_live(
     ply: int | None,
     line: dict[str, Any] | None,
 ) -> tuple[int | None, str | None, int | None, dict[str, Any] | None, NoteSource, str]:
-    """The live board as a note's anchors, and the moves on it in words. Read-only, and
-    fills only what is missing."""
+    """The live board as a note's anchors, and in words the moves on it that those do not
+    keep. Read-only, and fills only what is missing."""
     # Imported here rather than at the top: the live board reads games, and a note is
     # written from far more places than the one that is watching one.
     from backend.services import live as live_service
@@ -1234,19 +1234,38 @@ def _from_live(
     if not state.get("active"):
         raise live_service.NoLivePositionError("there is nothing on the live board")
 
-    board_ply = state.get("ply")
-    moves = list(state.get("moves") or ())
-    if fen is None and game_id is None:
-        fen = state.get("fen")
-        game_id = state.get("game_id")
+    if game_id is None and line is not None:
+        game_id = line["game_id"]
+    # Naming the position that is on the board is still pointing at the board: an assistant
+    # that has just read it hands its FEN back.
+    if game_id is None and (
+        fen is None or normalize_fen(fen)[0] == normalize_fen(state["fen"])[0]
+    ):
+        game_id = state["game_id"]
+        # A line of the caller's own leads to a position of its own.
+        fen = state["fen"] if line is None else None
+    if line is not None and line["game_id"] is None:
+        if game_id is None:
+            raise ValueError(LINE_NEEDS_A_GAME)
+        line = {**line, "game_id": game_id}
+
+    unkept = state["movetext"]
     # A ply is only an anchor in the stored game the board follows: a pasted PGN carries one
     # too, and the caller may have named another game.
-    if game_id is not None and game_id == state.get("game_id"):
-        if line is None and moves:
-            line = {"game_id": game_id, "base_ply": int(board_ply), "moves": moves}
-        if ply is None:
-            ply = int(board_ply) + len(moves)
-    return game_id, fen, ply, line, NoteSource.LIVE, state["movetext"]
+    if game_id is not None and game_id == state["game_id"]:
+        board_ply, moves = int(state["ply"]), list(state["moves"])
+        if line is None:
+            if moves:
+                line = {"game_id": game_id, "base_ply": board_ply, "moves": moves}
+            if ply is None:
+                ply = board_ply + len(moves)
+            unkept = ""
+        elif not moves or (
+            int(line.get("base_ply") or 0) == board_ply
+            and list(line["moves"])[: len(moves)] == moves
+        ):
+            unkept = ""
+    return game_id, fen, ply, line, NoteSource.LIVE, unkept
 
 
 def _line_ply(line: Line, ply: int | None) -> int:

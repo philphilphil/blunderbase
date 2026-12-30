@@ -138,9 +138,26 @@ def test_the_rest_of_a_clicked_engine_line_goes_when_another_move_is_played() ->
     assert drawn() == {"e4": None, "c5": "e4", "Nf3": "c5"}
 
 
-def test_the_rest_of_an_engine_line_stays_once_it_was_walked() -> None:
-    live.play_line(["e2e4", "e7e5", "g1f3"], stand=1)
-    live.go_to(2)
+def test_the_rest_of_an_engine_line_goes_after_a_step_back_too() -> None:
+    """The engine's move, back, another one: nobody ever saw the moves behind the first."""
+    live.play_line(["e2e4", "e7e5", "g1f3", "b8c6"], stand=1)
+    live.go_to(0)
+    # Trying the same move again is still being in that line.
+    assert drawn(play("e2e4")) == {"e4": None, "e5": "e4", "Nf3": "e5", "Nc6": "Nf3"}
+    live.go_to(0)
+    assert drawn(play("d2d4")) == {"e4": None, "d4": None}
+    # Beside a line that was walked, too, however far up the other move is played.
+    play("d7d5")
+    live.play_line(["c2c4", "e7e6", "b1c3"], stand=2)
+    live.go_to(1)
+    assert drawn(play("g8f6")) == {
+        "e4": None, "d4": None, "d5": "d4", "c4": "d5", "e6": "c4", "Nf6": "d4",
+    }
+
+
+def test_an_engine_line_stays_as_far_as_it_was_walked() -> None:
+    live.play_line(["e2e4", "e7e5", "g1f3", "b8c6"], stand=1)
+    live.go_to(3)
     live.go_to(1)
     play("c7c5")
     assert drawn() == {"e4": None, "e5": "e4", "Nf3": "e5", "c5": "e4"}
@@ -231,6 +248,15 @@ def test_a_pasted_pgn_keeps_its_side_lines() -> None:
     assert state["line_cursor"] == 4 and state["ply"] == 4
     assert [move["san"] for move in state["tree"] if move["given"]] == ["e4", "e6", "d4", "d5"]
     assert live.go_to_move(named("Nf3"))["moves"] == ["c7c5", "g1f3"]
+
+
+def test_a_side_line_that_opens_with_the_main_move_is_a_side_line() -> None:
+    state = live.set_up("1. e4 ( 1. e4 c5 2. Nf3 ) 1... e5 2. d4 *")
+    assert drawn(state) == {"e4": None, "e5": "e4", "d4": "e5", "c5": "e4", "Nf3": "c5"}
+    assert [move["san"] for move in state["tree"] if move["given"]] == ["e4", "e5", "d4"]
+    beside = live.go_to_move(named("c5"))
+    assert beside["ply"] == 1 and beside["moves"] == ["c7c5"]
+    assert drawn(live.remove_moves(named("c5"))) == {"e4": None, "e5": "e4", "d4": "e5"}
 
 
 def test_the_pgn_that_comes_out_goes_back_in() -> None:
@@ -350,4 +376,52 @@ def test_the_boards_moves_are_not_put_on_another_game(session: Session, game: Ga
     note = notes.save_note(session, "compare", from_live=True, live_moves=True, game_id=game.id)
     assert note.game_id == game.id
     assert note.line is None and note.ply is None
-    assert note.text == "compare"
+    # No line of that game can hold them, and they are not dropped either.
+    assert note.text == "compare\n\n1. e4 e6 2. d4 d5"
+
+
+def test_naming_the_boards_own_position_is_still_the_board(session: Session, game: Game) -> None:
+    """An assistant that has just read the board hands its FEN back with the note."""
+    fen = play("e2e4", "e7e6")["fen"]
+    note = notes.save_note(session, "T", from_live=True, live_moves=True, fen=fen)
+    assert note.text == "T\n\n1. e4 e6"
+    assert note.position is not None
+
+    live.show_game(session, game.id, ply=2)
+    fen = live.make_move("a2a3")["fen"]
+    note = notes.save_note(session, "slow", from_live=True, live_moves=True, fen=fen)
+    assert note.text == "slow"
+    assert note.game_id == game.id and note.ply == 3
+    assert note.line is not None and note.line.moves == ["a2a3"]
+
+
+def test_the_moves_are_written_under_a_note_on_another_position(session: Session) -> None:
+    play("e2e4", "e7e6")
+    elsewhere = chess.STARTING_FEN
+    note = notes.save_note(session, "T", from_live=True, live_moves=True, fen=elsewhere)
+    assert note.text == "T\n\n1. e4 e6"
+    assert note.position is not None
+    assert note.position.fen == chess.Board(elsewhere).epd()
+
+
+def test_a_line_given_with_the_board_is_one_of_its_game(session: Session, game: Game) -> None:
+    live.show_game(session, game.id, ply=2)
+    live.make_move("a2a3")
+    # The board's own moves, as `moves` and `ply` say them: nothing is left to write down.
+    own = {"game_id": None, "base_ply": 2, "moves": ["a2a3"]}
+    note = notes.save_note(session, "slow", from_live=True, live_moves=True, line=own)
+    assert note.text == "slow"
+    assert note.game_id == game.id and note.ply == 3
+    # Another line: the note is on that one, so its position is too, and it says the board's.
+    other = {"game_id": None, "base_ply": 2, "moves": ["h2h3"]}
+    note = notes.save_note(session, "or this", from_live=True, live_moves=True, line=other)
+    assert note.line is not None and note.line.moves == ["h2h3"]
+    assert note.position is not None and note.position.fen != live.get_state()["fen"]
+    assert note.text.startswith("or this\n\n1. ") and note.text.endswith("2. a3")
+
+
+def test_a_line_given_with_a_board_without_a_game_is_refused(session: Session) -> None:
+    play("e2e4")
+    line = {"game_id": None, "base_ply": 1, "moves": ["e7e6"]}
+    with pytest.raises(ValueError, match="needs the game_id"):
+        notes.save_note(session, "T", from_live=True, live_moves=True, line=line)

@@ -1001,7 +1001,8 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
         that game — it is kept as a real line, so the note has something to point at.
         `from_live` writes the note against the board you and the owner are looking at
         right now, moves played on it included; nothing else needs to be given. They are kept
-        as a line of the game the board follows, or, without one, written under the text.
+        as a line of the game the board follows, or, where the note is not on that game,
+        written under the text.
         `symbols` annotate the move that led to `ply`, so they need a game and a ply above
         0 — a move get_game lists at ply 4 is reached at 5 here. One of `!` `!!` `!?` `?!`
         `?` `??` `□` (only move), one of `=` `∞` (unclear) `⩲` `⩱` `±`
@@ -1019,17 +1020,19 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
                     UNKNOWN_GAME, f"no game with id {game_id}", game_id=int(game_id)
                 )
             if moves and game_id is None and not from_live:
-                raise CoachError(BAD_ARGUMENT, "a line needs the game_id it branches off")
+                raise CoachError(BAD_ARGUMENT, notes_service.LINE_NEEDS_A_GAME)
+            game = int(game_id) if game_id is not None else None
             note = notes_service.save_note(
                 session,
                 text,
                 args.tags(tags),
-                game_id=int(game_id) if game_id is not None else None,
+                game_id=game,
                 fen=position,
                 ply=int(ply) if ply is not None else None,
+                # Without a game it is one of the game on the board, with `from_live`.
                 line=(
-                    {"game_id": int(game_id), "base_ply": int(base_ply), "moves": moves}
-                    if moves and game_id is not None
+                    {"game_id": game, "base_ply": int(base_ply), "moves": moves}
+                    if moves
                     else None
                 ),
                 source=NoteSource.MCP,

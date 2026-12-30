@@ -126,17 +126,11 @@ class MoveTree:
 
     def play(self, move: chess.Move, *, given: bool = False, seen: bool = True) -> int:
         """Play a legal move from where the board stands, and stand after it."""
-        came_from = self.moves[self.at]
         key = self._add(self.at, move, self.board, given=given, seen=seen)
-        # The rest of an engine line goes when something else is played from where the board
-        # left it. Nobody has walked those moves, and playing the engine's move a few times
-        # over would leave a side line of fifteen of them behind at every step.
-        for other in list(came_from.children):
-            if other != key and not self.moves[other].seen:
-                self._forget(other)
-        came_from.ahead = key
+        self.moves[self.at].ahead = key
         self.board.push(move)
         self.at = key
+        self._forget_unseen()
         return key
 
     def go(self, key: int) -> None:
@@ -171,19 +165,22 @@ class MoveTree:
         many moves to replay from the start for each of them.
         """
         board = self.start.copy()
-        waiting = [(ROOT, iter(game.variations))]
+        # Whether a node is on the main line goes along with the walk. The move it became does
+        # not say so: a side line may open with the main line's own moves, and is then one with
+        # them for as long as it does.
+        waiting = [(ROOT, True, iter(game.variations))]
         while waiting:
-            parent, rest = waiting[-1]
+            parent, on_main, rest = waiting[-1]
             node = next(rest, None)
             if node is None:
                 waiting.pop()
                 if waiting:
                     board.pop()
                 continue
-            main = self.moves[parent].given and node is node.parent.variations[0]
+            main = on_main and node is node.parent.variations[0]
             key = self._add(parent, node.move, board, given=main, seen=True)
             board.push(node.move)
-            waiting.append((key, iter(node.variations)))
+            waiting.append((key, main, iter(node.variations)))
 
     # --- internals -------------------------------------------------------------
 
@@ -201,6 +198,22 @@ class MoveTree:
         self.moves[added.id] = added
         siblings.append(added.id)
         return added.id
+
+    def _forget_unseen(self) -> None:
+        """Drop the rest of every engine line the board has left.
+
+        Nobody has walked those moves, and trying the engine's move and then another one would
+        leave a side line of fifteen of them behind each time, wherever the other one was
+        played from. What is still ahead of the board stays: that is the line it is in.
+        """
+        unseen = [move.id for move in self.moves.values() if not move.seen]
+        if not unseen:
+            return
+        kept = {move.id for move in self.line()}
+        for key in unseen:
+            # The one before it may have taken it along.
+            if key not in kept and key in self.moves:
+                self._forget(key)
 
     def _forget(self, key: int) -> None:
         parent = self.moves[self.moves[key].parent or ROOT]

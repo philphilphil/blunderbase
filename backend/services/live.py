@@ -321,8 +321,8 @@ def play_line(
     `stand` is how many of the moves the board stands after: the move that was clicked.
     The rest of the line is not thrown away — it becomes the line ahead, so ▶ walks on
     through it — but it is not a line the owner has walked either, so it does not outlive
-    another move played in its place (`MoveTree.play`). Left out, the board stands at the end
-    of the line.
+    another move played anywhere before it (`MoveTree.play`). Left out, the board stands at
+    the end of the line.
     The line is replayed on a copy first: a move that is not legal where it stands is an
     `IllegalMoveError` and the board has not moved at all, not even by the legal moves
     before it. Each move is played the way `make_move` plays one, so a line that happens

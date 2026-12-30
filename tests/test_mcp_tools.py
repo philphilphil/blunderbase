@@ -1288,6 +1288,14 @@ async def test_a_note_from_the_live_board_includes_the_moves_without_a_game(
     assert note["text"] == "your French\n\n1. e4 e6"
     assert "game_id" not in note
 
+    # The FEN it has just read is the board too, and no reason to lose them.
+    fen = (await call(coach, "get_live_state"))["fen"]
+    note = await call(coach, "save_note", text="T", from_live=True, fen=fen)
+    assert note["text"] == "T\n\n1. e4 e6"
+    # A line belongs to a game: refused out loud, where it used to be left out in silence.
+    refused = await failure(coach, "save_note", text="T", from_live=True, line=["d2d4"])
+    assert refused["error"] == "bad_argument"
+
 
 async def test_the_live_board_needs_no_arguments_to_be_read(coach: MCPServer) -> None:
     listing = await tools_of(coach)
