@@ -120,10 +120,7 @@ describe('CollectionDialog — making one', () => {
 
   it('takes the rule from the filter that was open, counts the matches and adds them', async () => {
     const user = userEvent.setup()
-    draw({
-      initialRule: { source: 'lichess', time_control: '2700+45', rated: true },
-      addExistingByDefault: true,
-    })
+    draw({ initialRule: { source: 'lichess', time_control: '2700+45', rated: true } })
     expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByLabelText('Source')).toHaveValue('lichess')
     expect(screen.getByLabelText('Time control')).toHaveValue('45+45')
@@ -160,13 +157,31 @@ describe('CollectionDialog — making one', () => {
     expect(writes[0]!.body).toMatchObject({ rule: { time_control: '600+5' } })
   })
 
+  it('adds the games already there to a rule written from nothing, unless it is unticked', async () => {
+    const user = userEvent.setup()
+    draw()
+    await user.type(screen.getByLabelText('Name'), 'Season')
+    expect(screen.queryByText('Unticked, only new games join.')).toBeNull()
+    await user.click(screen.getByRole('switch'))
+    await user.type(screen.getByLabelText('Opening (ECO)'), 'b1')
+    const addNow = await screen.findByRole('checkbox', {
+      name: 'Also add the 8 games you already have that match',
+    })
+    expect(addNow).toBeChecked()
+    expect(screen.getByText('Unticked, only new games join.')).toBeInTheDocument()
+
+    await user.click(addNow)
+    // The choice is the owner's from here on, whatever else changes in the rule.
+    await user.type(screen.getByLabelText('Opening (ECO)'), '2')
+    await user.click(screen.getByRole('button', { name: 'Create collection' }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0]!.body).toMatchObject({ rule: { eco: 'B12' }, apply_to_existing: false })
+  })
+
   it('keeps a ticked "add the games already there" when saved before the count lands', async () => {
     countHangs = true
     const user = userEvent.setup()
-    draw({
-      initialRule: { source: 'lichess', time_control: '2700+45', rated: true },
-      addExistingByDefault: true,
-    })
+    draw({ initialRule: { source: 'lichess', time_control: '2700+45', rated: true } })
     expect(screen.getByText('Counting the games you already have…')).toBeInTheDocument()
 
     await user.type(screen.getByLabelText('Name'), 'League')
@@ -271,6 +286,27 @@ describe('CollectionDialog — editing one', () => {
     expect(counts.some((asked) => asked.get('collection') === '7')).toBe(true)
     expect(addNow).not.toBeChecked()
     await user.click(addNow)
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(writes).toHaveLength(2))
+    expect(writes.map((write) => write.call)).toEqual([
+      'PATCH /api/collections/7',
+      'POST /api/collections/7/apply-rule',
+    ])
+  })
+
+  it('ticks the box once the rule is changed, and unticks it when it is changed back', async () => {
+    const user = userEvent.setup()
+    draw({ collection: LEAGUE })
+    const addNow = () =>
+      screen.findByRole('checkbox', { name: 'Also add the 8 games that match and are not in it yet' })
+    expect(await addNow()).not.toBeChecked()
+
+    await user.selectOptions(screen.getByLabelText('Rated'), 'false')
+    expect(await addNow()).toBeChecked()
+    await user.selectOptions(screen.getByLabelText('Rated'), 'true')
+    expect(await addNow()).not.toBeChecked()
+
+    await user.selectOptions(screen.getByLabelText('Rated'), 'false')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(writes).toHaveLength(2))
     expect(writes.map((write) => write.call)).toEqual([

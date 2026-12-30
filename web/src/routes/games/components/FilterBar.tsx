@@ -200,9 +200,7 @@ function CollectionPanel({
  * Design 5's "Make a collection", beside Save filter: the same cut, kept as a set of games
  * on the server rather than a query in this browser. The dialog opens with the rule taken
  * from the filter that is open — only the keys that describe a game as it arrives, so a date
- * range or "has blunders" is left behind — and with "Also add the games you already have"
- * ticked, since someone who filtered the library down to the league wants the league's
- * games in it now, not only the next ones.
+ * range or "has blunders" is left behind.
  *
  * Only there when the filter has something a rule can hold. With nothing rule-able set the
  * Collections screen's "New collection" and a selection's Add to… are the doors, and a link
@@ -234,7 +232,6 @@ function MakeCollection({ filters }: { filters: LibraryFilters }) {
       {open ? (
         <CollectionDialog
           initialRule={rule}
-          addExistingByDefault
           onClose={() => setOpen(false)}
           onSaved={(collection) => {
             setOpen(false)

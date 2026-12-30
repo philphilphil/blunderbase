@@ -34,7 +34,8 @@ The quickest way starts in [Games](games.md): filter the list until it shows the
 press **Make a collection…**. The filter becomes a rule, and the rule adds new games by itself as they
 arrive. You can also start with an empty one here, with **New collection…**.
 
-**Also add the games you already have** fills the collection now. Without it, only new games join.
+The box under the rule also adds the games you already have that match. Untick it for a collection that
+starts now, such as a new season.
 
 ## Add games by hand
 
@@ -43,10 +44,11 @@ use **⋯ › Collections…** [on its page](game.md#collections).
 
 ## When a rule runs
 
-Once per game, when it is imported or entered. Changing a rule therefore moves none of the games you
-already have. A rule only takes your own games; add model games by hand.
+Once per game, when it is imported. Only a correspondence game is looked at again when a move changes its
+opening. If you change a rule, the box under it adds the older games that match, and none is taken out.
+A rule only takes your own games; add model games by hand.
 
 ## Take games out
 
-Untick the collection under **Add to**. The game stays out, even if the rule matches it. Only ticking
-**Also add the games…** in the collection's dialog brings it back.
+Untick the collection under **Add to**. The game stays out, even if the rule matches it. Only the box
+under the rule brings it back, and it ticks itself when you change the rule.

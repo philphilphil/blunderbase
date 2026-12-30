@@ -123,7 +123,8 @@ directory are local snapshots pulled 2026-08-25.
   filter chip — no title, score line or Clear of its own — and the rail fold and the
   "collection page" mode of the library are gone. Games get in by hand or by a rule, and a
   rule is a subset of the library's own filter vocabulary (plus `rated`, which the library
-  gained for it) matched against new imports only, so taking a game out by hand sticks.
+  gained for it) matched against new imports; the dialog's box that also adds the games
+  already there is ticked for a new or changed rule. Taking a game out by hand sticks.
   **Set apart was deliberately not built.** The prototype's per-collection switch that hid a
   collection's games from the library, the dashboard and Stats, and the Stats strip that
   announced it, are left out: a collection never hides games, and it is a filter dimension
