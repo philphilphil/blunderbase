@@ -54,7 +54,7 @@ dazu unter [Bibliothek](library.md#import).
 
 ## Einschalten, was du sonst brauchst { #switch-on-what-else-you-need }
 
-[Fernschach](correspondence.md), der [KI-Assistent](coach.md) und das [Repertoire](repertoire.md) sind anfangs
+[Fernschach](correspondence.md), der [KI-Assistent](assistant.md) und das [Repertoire](repertoire.md) sind anfangs
 aus. Du schaltest sie unter [Einstellungen › Allgemein › Funktionen](settings.md#features) ein. Schaltest du
 etwas davon wieder aus, geht nichts verloren.
 

@@ -2860,13 +2860,28 @@ class LiveLineMove(BaseModel):
     san: str
 
 
+class LiveTreeMove(BaseModel):
+    """One move on the board, main line or side line."""
+
+    id: int
+    # The move it was played after, or null where it was played from `root_fen`. Of several
+    # with the same one, the first leads the line on and the others are side lines.
+    parent: int | None = None
+    uci: str
+    san: str
+    # Part of the game or the main line the board was set up with, so not to be removed.
+    given: bool = False
+
+
 class LiveState(Payload):
     """`services.live.get_state`: the board the owner and the coach share, whole.
 
     The page fetches this once on load or reconnect and follows `live.updated` from there,
     which is why every field the socket carries is documented here too. `line_moves` is the
-    whole line from `root_fen`, the moves ahead of the board included, and `line_cursor` is
-    how many of them the board has played.
+    whole line the board is in, from `root_fen` and with the moves ahead of the board, and
+    `line_cursor` is how many of them the board has played. `movetext` is those as written
+    down ("1. e4 e6 2. d4"). `tree` is every line on the board, a move always after the one
+    it follows, and `at` the move the board stands after.
     """
 
     position_index: int = 0
@@ -2880,6 +2895,9 @@ class LiveState(Payload):
     root_fen: str | None = None
     line_moves: list[LiveLineMove] = Field(default_factory=list)
     line_cursor: int = 0
+    movetext: str = ""
+    tree: list[LiveTreeMove] = Field(default_factory=list)
+    at: int | None = None
     moves: list[str] = Field(default_factory=list)
     last_move: str | None = None
     arrows: list[LiveArrow] = Field(default_factory=list)

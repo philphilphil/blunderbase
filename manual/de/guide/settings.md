@@ -24,7 +24,7 @@ dir das nicht, wähl ein Format aus der Liste.
 ![Die vier Funktionen, jede mit ihrem Schalter](../assets/shots/settings-features.webp)
 
 1. **Fernschach**: für [Partien, die noch laufen](correspondence.md), mit Tagen für jeden Zug.
-2. **KI-Assistent**: Ein [Assistent, den du schon benutzt](coach.md), etwa Claude, kann deine Partien
+2. **KI-Assistent**: Ein [Assistent, den du schon benutzt](assistant.md), etwa Claude, kann deine Partien
    lesen und dir etwas auf dem [Brett](board.md#with-the-ai-assistant) zeigen.
 3. **Repertoire**: [die Eröffnungen, die du spielen willst](repertoire.md), mit Weiß und mit Schwarz.
 4. **Notizen teilen**: gibt [deinen Notizen](notes.md#share-a-note) ein Link-Symbol. Zum Öffnen des Links
@@ -92,7 +92,7 @@ Die Engine wählst du nicht hier, sondern jedes Mal, wenn du eine Suche oder Kur
 ## KI / MCP { #ai-mcp }
 
 Die Schlüssel und Befehle, mit denen du deinen Assistenten verbindest. Die Seite ist da, solange
-**KI-Assistent** unter [Funktionen](#features) eingeschaltet ist; [Dein KI-Assistent](coach.md) führt
+**KI-Assistent** unter [Funktionen](#features) eingeschaltet ist; [Dein KI-Assistent](assistant.md) führt
 dich hindurch.
 
 ## Einstellen, wo du es brauchst { #set-where-you-use-it }
@@ -211,6 +211,7 @@ gespeicherte Partie dahinter Sinn ergeben.
 | `E` | Die Engine auf dieser Stellung rechnen lassen |
 | `Leertaste` | Den Zug der Engine aufs Brett spielen |
 | `S` | Bretteinstellungen |
+| `C` | PGN kopieren |
 
 ### Im Explorer und im Repertoire eine Variante entlanggehen { #walking-a-line-in-the-explorer-and-the-repertoire }
 

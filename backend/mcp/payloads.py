@@ -264,6 +264,11 @@ def line_row(line: Mapping[str, Any]) -> dict[str, Any]:
     return {**line, "notes": [_without_empty_marks(note) for note in line.get("notes") or ()]}
 
 
+def live_state(state: Mapping[str, Any]) -> dict[str, Any]:
+    """The live board without what only a page can use: the ids a click on a move names."""
+    return {key: value for key, value in state.items() if key not in ("tree", "at")}
+
+
 def _without_empty_marks(note: Mapping[str, Any]) -> dict[str, Any]:
     """`NOTE_MARKS` only where there are some: most notes are words alone, on their move."""
     return {key: value for key, value in note.items() if value or key not in NOTE_MARKS}

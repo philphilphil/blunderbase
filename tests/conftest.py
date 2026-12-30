@@ -154,7 +154,7 @@ def assistant_on_for(settings: Settings) -> None:
 
 
 def minted_key(session: Session, name: str = "assistant") -> str:
-    """The secret of a key minted on the Assistant page, the only thing `/mcp` accepts.
+    """The secret of a key minted on the AI / MCP page, the only thing `/mcp` accepts.
 
     The assistant is switched on first, as the owner has to before the page mints one.
     """

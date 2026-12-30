@@ -892,6 +892,13 @@ export const createMcpKey = (body: McpKeyCreate) =>
 
 export const deleteMcpKey = (id: number) => http.delete<void>(`/mcp-keys/${id}`)
 
+/**
+ * The extension for the Claude app, with this server's address in it and no key. A POST, so
+ * that the backend can take the address from the browser's `Origin`.
+ */
+export const downloadClaudeExtension = () =>
+  requestDownload('/claude-extension', { body: {}, fallbackName: 'blunderbase.mcpb' })
+
 // --- streams --------------------------------------------------------------
 
 export const listStreams = () => http.get<StreamResponse[]>('/streams')
@@ -945,6 +952,14 @@ export const playLiveLine = (ucis: string[], stand: number) =>
   http.post<LiveState>('/live/line', { body: { ucis, stand } })
 /** Step along the board's line to `cursor` moves from its start. */
 export const stepLiveLine = (cursor: number) => http.post<LiveState>(`/live/cursor/${cursor}`)
+/** Stand after any move on the board, by its id in `LiveState.tree`. */
+export const goToLiveMove = (id: number) => http.post<LiveState>(`/live/moves/${id}`)
+/** Take a move away with everything after it, or with `after` only what follows it. */
+export const removeLiveMoves = (id: number, after: boolean) =>
+  http.delete<LiveState>(`/live/moves/${id}`, { query: { after } })
+/** Everything on the board as PGN, side lines included. */
+export const getLivePgn = async (): Promise<string> =>
+  (await requestDownload('/live/pgn')).blob.text()
 /** Set the board up from a pasted FEN or PGN; `422` says what is wrong with it. */
 export const setUpLive = (text: string) => http.post<LiveState>('/live/setup', { body: { text } })
 

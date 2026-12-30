@@ -5,3 +5,7 @@
 # The Live chapter became the Board chapter in v1.14.0; old links keep working.
 /manual/guide/live/ /manual/guide/board/ 301
 /manual/de/guide/live/ /manual/de/guide/board/ 301
+# The assistant's chapter had the address guide/coach. The copy inside the app has no redirect
+# rules, so `manual/*/guide/coach/index.html` does the same there.
+/manual/guide/coach/ /manual/guide/assistant/ 301
+/manual/de/guide/coach/ /manual/de/guide/assistant/ 301

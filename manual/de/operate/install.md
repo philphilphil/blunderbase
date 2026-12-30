@@ -46,7 +46,7 @@ Deine Bibliothek liegt in dieser Datei. Startet die App nicht, sieh in `desktop.
 | macOS | `~/Library/Application Support/app.blunderbase.desktop/blunderbase.db` |
 | Windows | `%APPDATA%\app.blunderbase.desktop\blunderbase.db` |
 
-Ein KI-Assistent erreicht sie [nur von demselben Computer aus](../guide/coach.md#in-the-desktop-app) und
+Ein KI-Assistent erreicht sie [nur von demselben Computer aus](../guide/assistant.md#in-the-desktop-app) und
 nur, solange die App offen ist.
 
 ### Aktualisierungen { #updates }
@@ -100,7 +100,7 @@ Dein Passwort gilt dort nicht. **Ein Schlüssel wird nur einmal angezeigt**; Blu
 einen Hash davon. Widerrufst du einen, betrifft das nur diesen Client; schaltest du den KI-Assistenten
 aus, sind alle gesperrt.
 
-Wie du einen Client verbindest, steht unter [Dein KI-Assistent](../guide/coach.md).
+Wie du einen Client verbindest, steht unter [Dein KI-Assistent](../guide/assistant.md).
 
 ## Aktualisieren { #upgrading }
 

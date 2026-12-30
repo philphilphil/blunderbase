@@ -12,8 +12,8 @@ import { formatScore, type Score } from '@/lib/chess/evaluation'
 import { cn } from '@/lib/utils'
 
 import { formatResult } from '../gameModel'
-import { PgnButton, type PgnSource } from './MoveList'
 import { PaneTab, PaneTabList } from './PaneTabList'
+import { PgnButton, type PgnSource } from './PgnButton'
 
 /**
  * The phone's tabs. `moves` is the move list, whose own title strip is switched off here

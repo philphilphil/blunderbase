@@ -27,6 +27,12 @@ msgid "Back to the dashboard"
 msgstr "Zurück zur Übersicht"
 
 #: src/components/analysis/AnalyseButton.tsx
+#: src/components/analysis/AnalyseDialog.tsx
+#: src/lib/ui/shortcuts.ts
+msgid "Analyse game…"
+msgstr "Partie analysieren …"
+
+#: src/components/analysis/AnalyseButton.tsx
 #: src/components/badges/RunBadge.tsx
 #: src/routes/import/SyncHistory.tsx
 msgid "Queued"
@@ -72,14 +78,12 @@ msgstr "Eine Analyse dieser Partie, vor jedem Import in der Warteschlange. Wo si
 
 #: src/components/analysis/AnalyseDialog.tsx
 #: src/components/analysis/AnalysisControls.tsx
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
 #: src/components/engine-dialog/EnginePicker.tsx
 #: src/routes/correspondence/components/ExpandDialog.tsx
 #: src/routes/correspondence/components/RunningNow.tsx
 #: src/routes/correspondence/components/SearchDialog.tsx
 #: src/routes/correspondence/components/TaskDialog.tsx
 #: src/routes/engines/EngineBadges.tsx
-#: src/routes/game/components/MaiaPanel.tsx
 #: src/routes/game/components/MobileGameView.tsx
 msgid "Engine"
 msgstr "Engine"
@@ -164,7 +168,7 @@ msgstr "Von {moveName} bis zum Ende der Partie."
 #: src/lib/desktop/PgnDropOverlay.tsx
 #: src/routes/auth/ChangePasswordDialog.tsx
 #: src/routes/board/PromotionChooser.tsx
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 #: src/routes/board/SetUpBoard.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 #: src/routes/correspondence/components/EnginePane.tsx
@@ -208,13 +212,16 @@ msgid "analysis engine — {name}"
 msgstr "Analyse-Engine – {name}"
 
 #: src/components/analysis/AnalysisControls.tsx
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "analysis engine"
 msgstr "Analyse-Engine"
 
 #: src/components/analysis/AnalysisControls.tsx
 msgid "{lines, plural, one {# line} other {# lines}}"
 msgstr "{lines, plural, one {# Variante} other {# Varianten}}"
+
+#: src/components/analysis/AnalysisControls.tsx
+msgid "Live"
+msgstr "Live"
 
 #: src/components/analysis/AnalysisControls.tsx
 msgid "Analyse this position continuously"
@@ -225,7 +232,10 @@ msgid "nothing is on the board"
 msgstr "auf dem Brett steht nichts"
 
 #: src/components/analysis/AnalysisControls.tsx
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "Analyse this position continuously (E)"
+msgstr "Diese Stellung fortlaufend analysieren (E)"
+
+#: src/components/analysis/AnalysisControls.tsx
 msgid "Nothing is on the board to analyse"
 msgstr "Auf dem Brett ist nichts zu analysieren"
 
@@ -238,8 +248,16 @@ msgid "Lines"
 msgstr "Varianten"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "The search ended."
+msgstr "Die Suche ist beendet."
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "{where} went away mid-search."
 msgstr "{where} ist mitten in der Suche verschwunden."
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "The engine on this machine stopped mid-search."
+msgstr "Die Engine auf diesem Rechner hat mitten in der Suche aufgehört."
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "The engine on {where} stopped mid-search."
@@ -248,10 +266,6 @@ msgstr "Die Engine auf {where} hat mitten in der Suche aufgehört."
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "The search was closed for sitting idle."
 msgstr "Die Suche wurde wegen Untätigkeit beendet."
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "The search ended."
-msgstr "Die Suche ist beendet."
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "Live analysis"
@@ -264,27 +278,24 @@ msgid "{nodes} nodes"
 msgstr "{nodes} Knoten"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "Analyse this position continuously."
-msgstr "Diese Stellung fortlaufend analysieren."
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-#: src/routes/board/BoardPage.tsx
-#: src/routes/engines/BrowserRunnerPane.tsx
-msgid "Start"
-msgstr "Starten"
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-#: src/routes/correspondence/components/RunningNow.tsx
-msgid "this machine"
-msgstr "dieser Rechner"
+msgid "Dismiss"
+msgstr "Ausblenden"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "Resume on {engine}"
 msgstr "Auf {engine} fortsetzen"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "Dismiss"
-msgstr "Ausblenden"
+msgid "Search on {engine}"
+msgstr "Mit {engine} rechnen"
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "The game is over here, so there is nothing to search."
+msgstr "Hier ist die Partie zu Ende, es gibt nichts mehr zu rechnen."
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "Analyse this position continuously."
+msgstr "Diese Stellung fortlaufend analysieren."
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
 #: src/routes/game/components/PeekBoard.tsx
@@ -452,8 +463,16 @@ msgid "Set up browser Stockfish to start this analysis without leaving the page.
 msgstr "Richte Stockfish im Browser ein, um diese Analyse zu starten, ohne die Seite zu verlassen."
 
 #: src/components/analysis/useEngineSetup.tsx
+msgid "The desktop app comes without an engine. Download Stockfish, then add it on the Engines page."
+msgstr "Die Desktop-App bringt keine Engine mit. Lade Stockfish herunter und füge es dann auf der Engines-Seite hinzu."
+
+#: src/components/analysis/useEngineSetup.tsx
 msgid "Go to Engines"
 msgstr "Zu Engines"
+
+#: src/components/analysis/useEngineSetup.tsx
+msgid "Get Stockfish"
+msgstr "Stockfish holen"
 
 #: src/components/analysis/useEngineSetup.tsx
 #: src/routes/engines/DemoEngines.tsx
@@ -464,6 +483,12 @@ msgstr "Stockfish wird eingerichtet …"
 #: src/routes/engines/DemoEngines.tsx
 msgid "Set up browser engine"
 msgstr "Browser-Engine einrichten"
+
+#: src/components/analysis/useEngineSetup.tsx
+#: src/routes/engines/AddEngineForm.tsx
+#: src/routes/engines/EnginesPage.tsx
+msgid "Add an engine"
+msgstr "Engine hinzufügen"
 
 #: src/components/badges/RunBadge.tsx
 #: src/routes/games/components/FilterBar.tsx
@@ -864,7 +889,7 @@ msgstr "Lichess konnte die Anmeldung nicht abschließen. Versuch es noch einmal.
 
 #: src/components/notes/CopyNoteLink.tsx
 #: src/routes/game/GamePage.tsx
-#: src/routes/game/components/MoveList.tsx
+#: src/routes/game/components/PgnButton.tsx
 msgid "No clipboard to copy to"
 msgstr "Keine Zwischenablage zum Kopieren"
 
@@ -2789,24 +2814,24 @@ msgid "connecting"
 msgstr "verbindet"
 
 #: src/routes/board/BoardPage.tsx
-msgid "The coach's previous position"
-msgstr "Die vorige Stellung des Trainers"
+msgid "The assistant's previous position"
+msgstr "Die vorige Stellung des Assistenten"
 
 #: src/routes/board/BoardPage.tsx
-msgid "Already on the coach's first position"
-msgstr "Schon auf der ersten Stellung des Trainers"
+msgid "Already on the assistant's first position"
+msgstr "Schon auf der ersten Stellung des Assistenten"
 
 #: src/routes/board/BoardPage.tsx
 msgid "Prev"
 msgstr "Zurück"
 
 #: src/routes/board/BoardPage.tsx
-msgid "Already on the coach's last position"
-msgstr "Schon auf der letzten Stellung des Trainers"
+msgid "Already on the assistant's last position"
+msgstr "Schon auf der letzten Stellung des Assistenten"
 
 #: src/routes/board/BoardPage.tsx
-msgid "The coach's next position"
-msgstr "Die nächste Stellung des Trainers"
+msgid "The assistant's next position"
+msgstr "Die nächste Stellung des Assistenten"
 
 #: src/routes/board/BoardPage.tsx
 msgid "Back to the starting position"
@@ -2874,12 +2899,18 @@ msgid "Game moves"
 msgstr "Züge der Partie"
 
 #: src/routes/board/BoardPage.tsx
+#: src/routes/engines/BrowserRunnerPane.tsx
+msgid "Start"
+msgstr "Starten"
+
+#: src/routes/board/BoardPage.tsx
 msgid "The followed game could not be read — {followedError}"
 msgstr "Die verfolgte Partie konnte nicht gelesen werden – {followedError}"
 
 #: src/routes/board/CoachComment.tsx
-msgid "Coach"
-msgstr "Trainer"
+#: src/routes/notes/filters.ts
+msgid "Assistant"
+msgstr "Assistent"
 
 #: src/routes/board/CoachComment.tsx
 #: src/routes/notes/components/NoteItem.tsx
@@ -2887,8 +2918,8 @@ msgid "via MCP"
 msgstr "über MCP"
 
 #: src/routes/board/CoachComment.tsx
-msgid "Nothing said yet. Whatever your assistant writes with <0>annotate</0> appears here as it types it."
-msgstr "Noch nichts gesagt. Was dein Assistent mit <0>annotate</0> schreibt, erscheint hier, während er es tippt."
+msgid "Nothing yet. What your assistant writes about the position appears here."
+msgstr "Noch nichts. Was dein Assistent zur Stellung schreibt, erscheint hier."
 
 #: src/routes/board/LineCard.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
@@ -2962,48 +2993,48 @@ msgstr "Springer"
 msgid "Promote to"
 msgstr "Umwandeln in"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Saved"
 msgstr "Gespeichert"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "open it"
 msgstr "öffnen"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Write a note about the position on the board"
 msgstr "Eine Notiz zur Stellung auf dem Brett schreiben"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Play a move or set up a position first"
 msgstr "Erst ziehen oder eine Stellung aufstellen"
 
-#: src/routes/board/SaveMoment.tsx
-msgid "Save this moment…"
-msgstr "Diesen Moment speichern …"
+#: src/routes/board/SaveAsNote.tsx
+msgid "Save as note…"
+msgstr "Als Notiz speichern …"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "About this position"
 msgstr "Zu dieser Stellung"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Note about this position"
 msgstr "Notiz zu dieser Stellung"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "What is worth remembering here?"
 msgstr "Was ist hier erinnernswert?"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "Write something first"
 msgstr "Schreib zuerst etwas"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 #: src/routes/game/components/NoteComposer.tsx
 msgid "Save note"
 msgstr "Notiz speichern"
 
-#: src/routes/board/SaveMoment.tsx
+#: src/routes/board/SaveAsNote.tsx
 msgid "The board's position is taken on the server, along with the game it is following and any line it has wandered into."
 msgstr "Die Stellung des Bretts wird auf dem Server festgehalten, zusammen mit der Partie, der es folgt, und jeder Variante, in die es abgebogen ist."
 
@@ -3085,8 +3116,8 @@ msgid "Paste a position or a game"
 msgstr "Eine Stellung oder eine Partie einfügen"
 
 #: src/routes/board/SetUpBoard.tsx
-msgid "A PGN lands on its last move, with its main line to step back through."
-msgstr "Ein PGN landet auf seinem letzten Zug; durch seine Hauptvariante gehst du zurück."
+msgid "The board goes to the end of the main line. Side lines are kept, comments are not."
+msgstr "Das Brett springt ans Ende der Hauptvariante. Nebenvarianten bleiben erhalten, Kommentare nicht."
 
 #: src/routes/board/SetUpBoard.tsx
 msgid "Paste something first"
@@ -3138,6 +3169,7 @@ msgid "Ad-hoc position"
 msgstr "Freie Stellung"
 
 #: src/routes/collections/CollectionsPage.tsx
+#: src/routes/notes/NotesPage.tsx
 msgid "Grid"
 msgstr "Raster"
 
@@ -4224,6 +4256,10 @@ msgid "starting position"
 msgstr "Ausgangsstellung"
 
 #: src/routes/correspondence/components/RunningNow.tsx
+msgid "this machine"
+msgstr "dieser Rechner"
+
+#: src/routes/correspondence/components/RunningNow.tsx
 msgid "No engine is on a correspondence position right now."
 msgstr "Gerade sitzt keine Engine auf einer Fernschach-Stellung."
 
@@ -4855,11 +4891,6 @@ msgid "an engine needs a name and a path"
 msgstr "eine Engine braucht einen Namen und einen Pfad"
 
 #: src/routes/engines/AddEngineForm.tsx
-#: src/routes/engines/EnginesPage.tsx
-msgid "Add an engine"
-msgstr "Engine hinzufügen"
-
-#: src/routes/engines/AddEngineForm.tsx
 #: src/routes/engines/EngineDetail.tsx
 msgid "Path"
 msgstr "Pfad"
@@ -5024,6 +5055,10 @@ msgid "Browser Stockfish"
 msgstr "Browser-Stockfish"
 
 #: src/routes/engines/DemoEngines.tsx
+msgid "The analysis pass, Analyse game… and continuous analysis, all in this tab. Nothing is saved."
+msgstr "Der Analysedurchlauf, „Partie analysieren …“ und die fortlaufende Analyse, alles in diesem Tab. Nichts wird gespeichert."
+
+#: src/routes/engines/DemoEngines.tsx
 msgid "Stockfish is ready in this browser."
 msgstr "Stockfish ist in diesem Browser bereit."
 
@@ -5123,6 +5158,10 @@ msgstr "ID <0>{engineId}</0> – unter dieser Kennung kennt sie die Kommandozeil
 #: src/routes/engines/EngineDetail.tsx
 msgid "Assigned to <0>{assignment}</0>."
 msgstr "Zugewiesen an <0>{assignment}</0>."
+
+#: src/routes/engines/EngineDetail.tsx
+msgid "Assigned to nothing, so it runs only when it is picked by name — in the Analyse game dialog, a test run or an analysis board."
+msgstr "Nichts zugewiesen, sie läuft also nur, wenn sie namentlich gewählt wird – im Dialog „Partie analysieren“, bei einem Testlauf oder auf einem Analysebrett."
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Which engine runs what is chosen under <0>What runs what</0> at the top of this page."
@@ -5489,6 +5528,10 @@ msgstr "{optionName} zurücksetzen"
 #: src/routes/engines/OptionsEditor.tsx
 msgid "Already the engine's default"
 msgstr "Schon der Standardwert der Engine"
+
+#: src/routes/engines/RolesForm.tsx
+msgid "Goes over every imported game, and is what Analyse game opens on."
+msgstr "Geht jede importierte Partie durch, und mit ihr öffnet „Partie analysieren“."
 
 #: src/routes/engines/RolesForm.tsx
 msgid "Says what a player at your level would have played."
@@ -6504,8 +6547,8 @@ msgid "{0}s a move"
 msgstr "{0} s pro Zug"
 
 #: src/routes/game/components/MaiaPanel.tsx
-msgid "Live"
-msgstr "Live"
+msgid "Not analysed yet"
+msgstr "Noch nicht analysiert"
 
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "human moves"
@@ -6620,22 +6663,6 @@ msgstr "Züge 1–{collapsedThrough} eingeklappt"
 #: src/routes/game/components/MoveList.tsx
 msgid "No moves — this game has an empty move list."
 msgstr "Keine Züge – diese Partie hat eine leere Zugliste."
-
-#: src/routes/game/components/MoveList.tsx
-msgid "PGN copied"
-msgstr "PGN kopiert"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "PGN not copied: {refusal}"
-msgstr "PGN nicht kopiert: {refusal}"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "Copy PGN"
-msgstr "PGN kopieren"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "Copy PGN (C)"
-msgstr "PGN kopieren (C)"
 
 #: src/routes/game/components/MoveList.tsx
 msgid "Unpin this line"
@@ -6859,6 +6886,22 @@ msgstr "Gleiche Stellung in {game}"
 #: src/routes/game/components/NotesTrack.tsx
 msgid "Note on this position"
 msgstr "Notiz zur Stellung"
+
+#: src/routes/game/components/PgnButton.tsx
+msgid "PGN copied"
+msgstr "PGN kopiert"
+
+#: src/routes/game/components/PgnButton.tsx
+msgid "PGN not copied: {refusal}"
+msgstr "PGN nicht kopiert: {refusal}"
+
+#: src/routes/game/components/PgnButton.tsx
+msgid "Copy PGN"
+msgstr "PGN kopieren"
+
+#: src/routes/game/components/PgnButton.tsx
+msgid "Copy PGN (C)"
+msgstr "PGN kopieren (C)"
 
 #: src/routes/game/components/PracticeBar.tsx
 msgid "Practice · you play White against {opponent}"
@@ -8528,6 +8571,11 @@ msgid "Deleted"
 msgstr "Gelöscht"
 
 #: src/routes/import/SyncHistory.tsx
+msgctxt "games in a sync"
+msgid "Failed"
+msgstr "Fehler"
+
+#: src/routes/import/SyncHistory.tsx
 msgid "Status"
 msgstr "Status"
 
@@ -8538,6 +8586,10 @@ msgstr "Fehlschläge ausblenden"
 #: src/routes/import/SyncHistory.tsx
 msgid "Show failures"
 msgstr "Fehlschläge anzeigen"
+
+#: src/routes/import/SyncHistory.tsx
+msgid "{first}–{last} of {runs}"
+msgstr "{first}–{last} von {runs}"
 
 #. A duration in hours and minutes, e.g. "3h 7m"
 #: src/routes/import/format.ts
@@ -8553,6 +8605,30 @@ msgstr "{mins} min {secs} s"
 #: src/routes/import/format.ts
 msgid "{secs}s"
 msgstr "{secs} s"
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "Claude app"
+msgstr "Claude-App"
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "Copy address"
+msgstr "Adresse kopieren"
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "In Claude, add a custom connector with this address, choose API key, sent as “Authorization: Bearer”, and paste your key. Claude must be able to reach the address from the internet."
+msgstr "Füg in Claude einen eigenen Connector mit dieser Adresse hinzu, wähl „API key“, gesendet als „Authorization: Bearer“, und füg deinen Schlüssel ein. Claude muss die Adresse über das Internet erreichen."
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "If it cannot, use the extension: open the file, press Install in Claude and paste your key."
+msgstr "Geht das nicht, nimm die Erweiterung: Öffne die Datei, klick in Claude auf „Installieren“ und füg deinen Schlüssel ein."
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "Open the file, press Install in Claude and paste your key. It works while this computer can reach Blunderbase."
+msgstr "Öffne die Datei, klick in Claude auf „Installieren“ und füg deinen Schlüssel ein. Das funktioniert, solange dieser Computer Blunderbase erreicht."
+
+#: src/routes/mcp/ClaudeApp.tsx
+msgid "Download extension"
+msgstr "Erweiterung herunterladen"
 
 #: src/routes/mcp/CopyButton.tsx
 msgid "Copy"
@@ -8624,12 +8700,12 @@ msgid "streamable HTTP at /mcp"
 msgstr "Streamable HTTP unter /mcp"
 
 #: src/routes/mcp/McpPage.tsx
-msgid "These carry the key you just minted; copy them before you press Done."
-msgstr "Sie tragen den Schlüssel, den du gerade erzeugt hast; kopiere sie, bevor du auf Fertig klickst."
+msgid "The commands below carry the key you just minted; copy them before you press Done."
+msgstr "Die Befehle unten tragen den Schlüssel, den du gerade erzeugt hast; kopiere sie, bevor du auf Fertig klickst."
 
 #: src/routes/mcp/McpPage.tsx
-msgid "Mint a key above and these fill in with it; until then the secret is a placeholder to replace."
-msgstr "Erzeuge oben einen Schlüssel, dann füllt er sich hier ein; bis dahin ist das Geheimnis ein Platzhalter, den du ersetzen musst."
+msgid "Mint a key above and the commands below fill in with it; until then the secret is a placeholder to replace."
+msgstr "Erzeuge oben einen Schlüssel, dann füllt er sich in die Befehle unten ein; bis dahin ist das Geheimnis ein Platzhalter, den du ersetzen musst."
 
 #: src/routes/mcp/McpPage.tsx
 msgid "Every client reads this database over the same URL your browser is on."
@@ -8686,6 +8762,14 @@ msgstr "außerhalb der Filter unten"
 #: src/routes/notes/NotesPage.tsx
 msgid "These are the newest {LIMIT} notes. Narrow the filters to reach older ones."
 msgstr "Das sind die neuesten {LIMIT} Notizen. Enger filtern, um ältere zu erreichen."
+
+#: src/routes/notes/NotesPage.tsx
+msgid "Full"
+msgstr "Ausführlich"
+
+#: src/routes/notes/NotesPage.tsx
+msgid "Every note in full, the board beside the text"
+msgstr "Jede Notiz vollständig, das Brett neben dem Text"
 
 #: src/routes/notes/NotesPage.tsx
 msgid "A grid of positions, text clamped"
@@ -8957,10 +9041,6 @@ msgstr "Remis"
 #: src/routes/notes/filters.ts
 msgid "In the app"
 msgstr "In der App"
-
-#: src/routes/notes/filters.ts
-msgid "Assistant"
-msgstr "Assistent"
 
 #: src/routes/notes/filters.ts
 msgid "games won"
@@ -9490,6 +9570,10 @@ msgid "Maia on the analysis pass"
 msgstr "Maia beim Analysedurchlauf"
 
 #: src/routes/settings/AnalysisSettings.tsx
+msgid "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse game…"
+msgstr "Ergänzt jeden Durchlauf um Vorhersagen menschlicher Züge – den, den jede importierte Partie bekommt, und die, die du mit „Partie analysieren …“ anforderst."
+
+#: src/routes/settings/AnalysisSettings.tsx
 msgid "Ask about both sides"
 msgstr "Nach beiden Seiten fragen"
 
@@ -9509,6 +9593,10 @@ msgstr "Engine-Durchläufe"
 #: src/routes/settings/AnalysisSettings.tsx
 msgid "Analysis pass"
 msgstr "Analysedurchlauf"
+
+#: src/routes/settings/AnalysisSettings.tsx
+msgid "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse game…, which starts from these numbers."
+msgstr "Läuft automatisch bei jeder importierten Partie und beim Nachtragen. Gründlichere Arbeit an einer Partie forderst du dort an, mit „Partie analysieren …“, das von diesen Zahlen ausgeht."
 
 #: src/routes/settings/AnalysisSettings.tsx
 msgid "Move classification"
@@ -10021,74 +10109,3 @@ msgstr "die Anfrage ist fehlgeschlagen"
 #: src/routes/stats/kit/states.tsx
 msgid "Nothing here for this window yet."
 msgstr "Für diesen Zeitraum gibt es hier noch nichts."
-
-#: src/routes/import/SyncHistory.tsx
-msgctxt "games in a sync"
-msgid "Failed"
-msgstr "Fehler"
-
-#: src/routes/import/SyncHistory.tsx
-msgid "{first}–{last} of {runs}"
-msgstr "{first}–{last} von {runs}"
-
-#: src/components/analysis/AnalyseButton.tsx
-#: src/components/analysis/AnalyseDialog.tsx
-#: src/lib/ui/shortcuts.ts
-msgid "Analyse game…"
-msgstr "Partie analysieren …"
-
-#: src/components/analysis/AnalysisControls.tsx
-msgid "Analyse this position continuously (E)"
-msgstr "Diese Stellung fortlaufend analysieren (E)"
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "The engine on this machine stopped mid-search."
-msgstr "Die Engine auf diesem Rechner hat mitten in der Suche aufgehört."
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "Search on {engine}"
-msgstr "Mit {engine} rechnen"
-
-#: src/components/analysis/InfiniteAnalysisPanel.tsx
-msgid "The game is over here, so there is nothing to search."
-msgstr "Hier ist die Partie zu Ende, es gibt nichts mehr zu rechnen."
-
-#: src/components/analysis/useEngineSetup.tsx
-msgid "The desktop app comes without an engine. Download Stockfish, then add it on the Engines page."
-msgstr "Die Desktop-App bringt keine Engine mit. Lade Stockfish herunter und füge es dann auf der Engines-Seite hinzu."
-
-#: src/components/analysis/useEngineSetup.tsx
-msgid "Get Stockfish"
-msgstr "Stockfish holen"
-
-#: src/routes/engines/DemoEngines.tsx
-msgid "The analysis pass, Analyse game… and continuous analysis, all in this tab. Nothing is saved."
-msgstr "Der Analysedurchlauf, „Partie analysieren …“ und die fortlaufende Analyse, alles in diesem Tab. Nichts wird gespeichert."
-
-#: src/routes/engines/EngineDetail.tsx
-msgid "Assigned to nothing, so it runs only when it is picked by name — in the Analyse game dialog, a test run or an analysis board."
-msgstr "Nichts zugewiesen, sie läuft also nur, wenn sie namentlich gewählt wird – im Dialog „Partie analysieren“, bei einem Testlauf oder auf einem Analysebrett."
-
-#: src/routes/engines/RolesForm.tsx
-msgid "Goes over every imported game, and is what Analyse game opens on."
-msgstr "Geht jede importierte Partie durch, und mit ihr öffnet „Partie analysieren“."
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "Not analysed yet"
-msgstr "Noch nicht analysiert"
-
-#: src/routes/notes/NotesPage.tsx
-msgid "Full"
-msgstr "Ausführlich"
-
-#: src/routes/notes/NotesPage.tsx
-msgid "Every note in full, the board beside the text"
-msgstr "Jede Notiz vollständig, das Brett neben dem Text"
-
-#: src/routes/settings/AnalysisSettings.tsx
-msgid "Adds human-move predictions to every pass — the one each imported game receives and the ones you ask for with Analyse game…"
-msgstr "Ergänzt jeden Durchlauf um Vorhersagen menschlicher Züge – den, den jede importierte Partie bekommt, und die, die du mit „Partie analysieren …“ anforderst."
-
-#: src/routes/settings/AnalysisSettings.tsx
-msgid "Runs automatically on every imported game and on a backfill. Deeper work on one game is asked for there, with Analyse game…, which starts from these numbers."
-msgstr "Läuft automatisch bei jeder importierten Partie und beim Nachtragen. Gründlichere Arbeit an einer Partie forderst du dort an, mit „Partie analysieren …“, das von diesen Zahlen ausgeht."

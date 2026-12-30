@@ -6,6 +6,9 @@
  * it as well. Since a reader may expect either, the entries that remove say so before they are
  * chosen: pointing at one (or reaching it with the arrow keys) strikes through the moves that
  * would go (`onPreview`), which is Lichess's idea.
+ *
+ * The Board opens it on its own moves too, without the pin: there is no game there to keep a
+ * line with.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 
@@ -17,7 +20,7 @@ export type Removal = 'after' | 'line'
 
 export function VariationMenu({
   anchor,
-  pinned,
+  pinned = false,
   last,
   onPin,
   onRemove,
@@ -26,10 +29,11 @@ export function VariationMenu({
 }: {
   anchor: MenuAnchor
   /** The line is already kept as far as this move, or further. */
-  pinned: boolean
+  pinned?: boolean
   /** Nothing comes after this move. */
   last: boolean
-  onPin: () => void
+  /** Without it the menu has no such entry. */
+  onPin?: () => void
   onRemove: (removal: Removal) => void
   /** The removal being pointed at, or null: the move list marks the moves it would take. */
   onPreview: (removal: Removal | null) => void
@@ -47,13 +51,15 @@ export function VariationMenu({
     <MoveMenu anchor={anchor} label={t`This line`} testId="variation-menu" onClose={onClose}>
       {(choose) => (
         <>
-          <MoveMenuItem
-            disabled={pinned}
-            title={pinned ? t`The line is already pinned this far` : undefined}
-            onClick={choose(onPin)}
-          >
-            <Trans>Pin up to here</Trans>
-          </MoveMenuItem>
+          {onPin ? (
+            <MoveMenuItem
+              disabled={pinned}
+              title={pinned ? t`The line is already pinned this far` : undefined}
+              onClick={choose(onPin)}
+            >
+              <Trans>Pin up to here</Trans>
+            </MoveMenuItem>
+          ) : null}
           <MoveMenuItem
             disabled={last}
             title={last ? t`This is the last move of the line` : undefined}

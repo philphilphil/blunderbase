@@ -1,4 +1,4 @@
-"""Blunderbase — a personal chess database with an AI coach as its centerpiece."""
+"""Blunderbase — a personal chess database."""
 
 from importlib.metadata import PackageNotFoundError, version
 

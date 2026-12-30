@@ -2004,6 +2004,20 @@ export interface LiveSquare {
   color: string
 }
 
+/** One move on the board, main line or side line. */
+export interface LiveTreeMove {
+  id: number
+  /**
+   * The move it was played after, or null at the start. Of several with the same one, the
+   * first leads the line on and the others are side lines.
+   */
+  parent: number | null
+  uci: string
+  san: string
+  /** Part of the game or the main line the board was set up with, so not to be removed. */
+  given: boolean
+}
+
 export interface LiveState extends Extra {
   position_index?: number
   position_count?: number
@@ -2014,13 +2028,19 @@ export interface LiveState extends Extra {
   fen?: string | null
   turn?: string | null
   /**
-   * The board's one line: where it starts, every move of it in SAN — the ones ahead of the
-   * board included, so stepping forward has somewhere to go — and how many the board has
+   * The line the board is in: where it starts, every move of it in SAN — the ones ahead of
+   * the board included, so stepping forward has somewhere to go — and how many the board has
    * played. Optional because a payload from before the Board carried none of it.
    */
   root_fen?: string | null
   line_moves?: { uci: string; san: string }[]
   line_cursor?: number
+  /** That line as far as the board, as it is written down: `1. e4 e6 2. d4`. */
+  movetext?: string
+  /** Every line on the board, a move always after the one it follows. */
+  tree?: LiveTreeMove[]
+  /** The move of `tree` the board stands after, or null at the start. */
+  at?: number | null
   moves: string[]
   last_move?: string | null
   arrows: LiveArrow[]

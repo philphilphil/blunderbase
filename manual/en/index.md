@@ -4,7 +4,7 @@ Blunderbase is a chess database for your own games. It imports them, and Stockfi
 arrives. If you like, Maia adds what a human of your rating would have played. Everything stays in one file
 that belongs to you.
 
-There is no AI inside, but you can [connect the assistant you already use](guide/coach.md).
+There is no AI inside, but you can [connect the assistant you already use](guide/assistant.md).
 
 ## Guide
 
@@ -35,7 +35,7 @@ Help menu (`?`) opens the right chapter.
 - [Library](guide/library.md): import, export, back up
 - [Analysis](guide/analysis.md): what the engines do with your games
 - [Settings](guide/settings.md): language, features, shortcuts
-- [AI assistant](guide/coach.md): connect your own
+- [AI assistant](guide/assistant.md): connect your own
 
 ## Operate
 

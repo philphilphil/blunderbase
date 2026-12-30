@@ -1001,7 +1001,9 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
         on the move it is about. `line` is a variation in UCI played from `base_ply` of
         that game — it is kept as a real line, so the note has something to point at.
         `from_live` writes the note against the board you and the owner are looking at
-        right now, moves you have played on it included; nothing else needs to be given.
+        right now, moves played on it included; nothing else needs to be given. They are kept
+        as a line of the game the board follows, or, where the note is not on that game,
+        written under the text.
         `symbols` annotate the move that led to `ply`, so they need a game and a ply above
         0 — a move get_game lists at ply 4 is reached at 5 here. One of `!` `!!` `!?` `?!`
         `?` `??` `□` (only move), one of `=` `∞` (unclear) `⩲` `⩱` `±`
@@ -1019,21 +1021,24 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
                     UNKNOWN_GAME, f"no game with id {game_id}", game_id=int(game_id)
                 )
             if moves and game_id is None and not from_live:
-                raise CoachError(BAD_ARGUMENT, "a line needs the game_id it branches off")
+                raise CoachError(BAD_ARGUMENT, notes_service.LINE_NEEDS_A_GAME)
+            game = int(game_id) if game_id is not None else None
             note = notes_service.save_note(
                 session,
                 text,
                 args.tags(tags),
-                game_id=int(game_id) if game_id is not None else None,
+                game_id=game,
                 fen=position,
                 ply=int(ply) if ply is not None else None,
+                # Without a game it is one of the game on the board, with `from_live`.
                 line=(
-                    {"game_id": int(game_id), "base_ply": int(base_ply), "moves": moves}
-                    if moves and game_id is not None
+                    {"game_id": game, "base_ply": int(base_ply), "moves": moves}
+                    if moves
                     else None
                 ),
                 source=NoteSource.MCP,
                 from_live=bool(from_live),
+                live_moves=bool(from_live),
                 symbols=args.tags(symbols),
                 shapes=shapes,
             )
@@ -1287,7 +1292,8 @@ def _register_live(server: MCPServer, coach: Coach) -> None:
         The first appears immediately; the user can browse with Next/Prev. A game reference
         also shows its moves and a smaller replay board. Invalid batches change nothing."""
         with coach.session() as session:
-            return payloads.result(live_service.show_positions(session, positions))
+            state = live_service.show_positions(session, positions)
+        return payloads.result(payloads.live_state(state))
 
     @server.tool()
     @guarded
@@ -1298,7 +1304,7 @@ def _register_live(server: MCPServer, coach: Coach) -> None:
         actually following along."""
         with coach.session() as session:
             state = live_service.show_game(session, int(game_id), int(ply))
-        return payloads.result(state)
+        return payloads.result(payloads.live_state(state))
 
     @server.tool()
     @guarded
@@ -1308,7 +1314,7 @@ def _register_live(server: MCPServer, coach: Coach) -> None:
         nothing done on it changes a stored game."""
         position = args.fen(fen)
         state = live_service.show_position(str(position))
-        return payloads.result(state)
+        return payloads.result(payloads.live_state(state))
 
     @server.tool()
     @guarded
@@ -1316,10 +1322,12 @@ def _register_live(server: MCPServer, coach: Coach) -> None:
         """Play one move on the live board, in UCI (e2e4, e7e8q for a promotion), and let
         the browser animate it. Walk a line one call at a time. An illegal move is
         refused with code illegal_move rather than being shown; playing the followed
-        game's own next move keeps the board on that game. An empty board is the initial
-        position. The owner plays on the same board, so read get_live_state first."""
+        game's own next move keeps the board on that game. Another move than the one that is
+        already there starts a side line, and the line it leaves stays on the board. An empty
+        board is the initial position. The owner plays on the same board, so read
+        get_live_state first."""
         state = live_service.make_move(str(uci))
-        return payloads.result(state)
+        return payloads.result(payloads.live_state(state))
 
     @server.tool()
     @guarded
@@ -1333,17 +1341,22 @@ def _register_live(server: MCPServer, coach: Coach) -> None:
         shown under the board. Each argument replaces what was there and an empty list
         clears it; the marks are wiped whenever the position changes."""
         state = live_service.annotate(arrows=arrows, squares=squares, text=text)
-        return payloads.result(state)
+        return payloads.result(payloads.live_state(state))
 
     @server.tool()
     @guarded
     def get_live_state() -> TextContent:
         """What the owner's board is showing right now, and whether anyone is looking:
         `viewer_count` is how many browsers are subscribed. The owner plays on this board
-        too: `line_moves` is the line on it (SAN, from `root_fen`) and `line_cursor` how
-        far into it the board is. Read this before driving the board in a new session, or
-        after being told the page was reloaded."""
-        return payloads.result(live_service.get_state())
+        too: `line_moves` is the line it is in (SAN, from `root_fen`), `line_cursor` how far
+        into it the board is, and `pgn` everything on it, the other lines the owner tried
+        included. Read this before driving the board in a new session, or after being told
+        the page was reloaded. show_game, show_position and show_positions replace all of
+        it."""
+        state = live_service.get_state()
+        if state["active"]:
+            state["pgn"] = live_service.pgn()
+        return payloads.result(payloads.live_state(state))
 
 
 def _queue_state(session: Session) -> dict[str, Any]:

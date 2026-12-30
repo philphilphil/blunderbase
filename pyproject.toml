@@ -1,7 +1,7 @@
 [project]
 name = "blunderbase"
 version = "1.18.0"
-description = "A personal chess database with an AI coach as its centerpiece"
+description = "A personal chess database"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
 requires-python = ">=3.12"

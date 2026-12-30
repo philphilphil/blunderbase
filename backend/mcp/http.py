@@ -24,14 +24,14 @@ from backend.services import mcp_keys as mcp_keys_service
 logger = logging.getLogger(__name__)
 
 # MCP's one door: streamable HTTP at `/mcp` inside the serve process, with a key minted on
-# the Assistant page checked on every request in front of it.
+# the AI / MCP page checked on every request in front of it.
 MCP_PATH = "/mcp"
 SCHEME = "bearer"
 # What the SDK answers a Host it does not know with.
 MISDIRECTED = 421
 UNAUTHORIZED = {
     "error": "unauthorized",
-    "message": "this endpoint needs an MCP key from the Assistant page in an Authorization header",
+    "message": "this endpoint needs an MCP key from Settings › AI / MCP in an Authorization header",
 }
 ASSISTANT_DISABLED = {
     "error": "assistant_disabled",
@@ -46,7 +46,7 @@ Gate = Callable[[], bool]
 class BearerGuard:
     """ASGI middleware demanding a minted MCP key of every HTTP request.
 
-    Only keys minted on the Assistant page open it, and `verify` looks each one up in the
+    Only keys minted on the AI / MCP page open it, and `verify` looks each one up in the
     database on every request: a key minted after start-up works at once, and a revoked
     one stops on its next request. Browser passwords are never accepted.
 

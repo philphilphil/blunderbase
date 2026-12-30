@@ -1002,22 +1002,18 @@ def pgn_headers(game: Game) -> dict[str, str]:
     return {key: value for key, value in parsed.headers.items() if value}
 
 
-def rebuild_pgn(game: Game) -> str:
-    """The game's PGN written again from its headers and the moves it now has.
+def current_headers(game: Game) -> dict[str, str]:
+    """The headers a PGN written from this game today has.
 
-    The headers the game already carries are kept — `Event`, `Site` (the ICCF game's page),
+    The ones the game already carries are kept — `Event`, `Site` (the ICCF game's page),
     `Round`, `TimeControl`, `SetUp` and `FEN` among them — and the ones the database is the
-    authority on are written over the top of them, so a rebuilt PGN can never disagree with
-    the row it was built from. The movetext is the mainline and nothing else: variations
-    belong to the correspondence tree, which exports a PGN of its own.
+    authority on are written over the top of them, so a PGN written now can never disagree
+    with the row it was written from.
     """
-    import chess.pgn
-
-    out = chess.pgn.Game()
-    out.headers.update(pgn_headers(game))
-    out.headers["White"] = game.white_name
-    out.headers["Black"] = game.black_name
-    out.headers["Result"] = str(game.result)
+    headers = pgn_headers(game)
+    headers["White"] = game.white_name
+    headers["Black"] = game.black_name
+    headers["Result"] = str(game.result)
     for header, value in (
         ("WhiteElo", game.white_rating),
         ("BlackElo", game.black_rating),
@@ -1027,9 +1023,21 @@ def rebuild_pgn(game: Game) -> str:
         ("Opening", game.opening_name),
     ):
         if value is not None:
-            out.headers[header] = str(value)
+            headers[header] = str(value)
     if game.played_at is not None:
-        out.headers["Date"] = game.played_at.strftime("%Y.%m.%d")
+        headers["Date"] = game.played_at.strftime("%Y.%m.%d")
+    return headers
+
+
+def rebuild_pgn(game: Game) -> str:
+    """The game's PGN written again from its headers (`current_headers`) and the moves it now
+    has. The movetext is the mainline and nothing else: variations belong to the
+    correspondence tree, which exports a PGN of its own.
+    """
+    import chess.pgn
+
+    out = chess.pgn.Game()
+    out.headers.update(current_headers(game))
 
     board = start_board(game)
     node: Any = out

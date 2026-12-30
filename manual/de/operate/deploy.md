@@ -130,7 +130,7 @@ data: {"jsonrpc":"2.0","id":1,"result":{"serverInfo":{"name":"blunderbase",…
 | Nichts, es hängt | Der Proxy puffert die Antwort (Regel 2) |
 | `502` oder `504` nach einer Minute | Der Read-Timeout des Proxys ist zu kurz |
 
-Wie du einen Assistenten verbindest, steht unter [Dein KI-Assistent](../guide/coach.md).
+Wie du einen Assistenten verbindest, steht unter [Dein KI-Assistent](../guide/assistant.md).
 
 ## Einstellungen, die hier zählen { #settings-worth-knowing }
 
