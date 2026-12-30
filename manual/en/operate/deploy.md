@@ -184,7 +184,8 @@ In Docker that address can change, so give the network a fixed range:
           FORWARDED_ALLOW_IPS: 10.87.65.10
     ```
 
-Restart Blunderbase and sign in again. If the line no longer appears, the setting is right.
+Restart Blunderbase and sign in again. The log shows the address of every request; if it is yours and not
+the proxy's, the setting is right.
 
 **`BLUNDERBASE_CROSS_ORIGIN_ISOLATION`** is on by default and sends `Cross-Origin-Opener-Policy` and
 `Cross-Origin-Embedder-Policy`. Pass both headers through untouched, or
