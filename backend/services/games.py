@@ -214,16 +214,16 @@ def _duration_column() -> ColumnElement[Any]:
 
     The stored text cannot be sorted by ("1800+10" comes before "60+1"). A correspondence
     game is longer than any game with a clock: Chess.com's "1/86400" by its seconds per move,
-    then the ones that name no such pace. A game with no clock is NULL and so sinks.
+    then the ones that name no such pace. The pace is asked for beside the speed, because a
+    PGN file of such a game says nothing else that makes it correspondence. A game with no
+    clock is NULL and so sinks.
     """
     from backend.adapters.pgn_import import ESTIMATED_MOVES
 
-    per_move = case(
-        (Game.time_control.like("1/%"), cast(func.substr(Game.time_control, 3), Integer)),
-        else_=_CORRESPONDENCE_FLOOR,
-    )
+    per_move = cast(func.substr(Game.time_control, 3), Integer)
     return case(
-        (Game.speed == Speed.CORRESPONDENCE, _CORRESPONDENCE_FLOOR + per_move),
+        (Game.time_control.like("1/%"), _CORRESPONDENCE_FLOOR + per_move),
+        (Game.speed == Speed.CORRESPONDENCE, 2 * _CORRESPONDENCE_FLOOR),
         else_=Game.initial_clock + ESTIMATED_MOVES * func.coalesce(Game.increment, 0),
     )
 

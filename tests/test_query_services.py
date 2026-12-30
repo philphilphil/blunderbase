@@ -276,6 +276,8 @@ CLOCKS: dict[str, tuple[str | None, int | None, int | None, Speed | None]] = {
     "classical": ("1800+10", 1800, 10, Speed.CLASSICAL),
     "daily": ("1/86400", None, None, Speed.CORRESPONDENCE),
     "every third day": ("1/259200", None, None, Speed.CORRESPONDENCE),
+    # A daily game out of a PGN file, which never says that it is one.
+    "daily from a file": ("1/172800", None, None, None),
     "iccf": ("10 moves / 50 days", None, None, Speed.CORRESPONDENCE),
     "tournament": ("40/9000:1800", None, None, None),
     "no clock": (None, None, None, None),
@@ -313,7 +315,14 @@ def test_the_time_column_sorts_by_how_long_a_game_takes(clocks: Session) -> None
         )
         return [game.source_id for game in found]
 
-    longest = ["iccf", "every third day", "daily", "classical", "five and ten"]
+    longest = [
+        "iccf",
+        "every third day",
+        "daily from a file",
+        "daily",
+        "classical",
+        "five and ten",
+    ]
     tens = ["chesscom ten", "lichess ten"]
     # No clock to go by: at the end whichever way the column points.
     clockless = ["no clock", "tournament"]
