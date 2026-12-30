@@ -58,6 +58,8 @@ export interface ErrorBody {
   error: string
   detail: string
   fields?: { field: string; message: string }[]
+  /** On a search that could not be opened: the engine that was asked for one. */
+  engine_id?: number | null
 }
 
 // --- auth -----------------------------------------------------------------

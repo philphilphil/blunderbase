@@ -47,6 +47,8 @@ class ErrorResponse(BaseModel):
     detail: str
     # Per-field problems, set only when the request itself did not parse.
     fields: list[dict[str, str]] | None = None
+    # The engine that refused an analysis board, where one was asked.
+    engine_id: int | None = None
 
 
 class ApiError(HTTPException):
@@ -217,7 +219,10 @@ def install_error_handlers(app: FastAPI) -> None:
 
 def _typed_handler(status_code: int, name: str) -> Handler:
     async def handle(_request: Request, exc: Exception) -> JSONResponse:
-        response = error_response(status_code, name, str(exc) or name)
+        extra: dict[str, Any] = {}
+        if isinstance(exc, streams_service.StreamUnavailableError):
+            extra["engine_id"] = exc.engine_id
+        response = error_response(status_code, name, str(exc) or name, **extra)
         if isinstance(exc, auth_service.LockedOutError):
             response.headers["Retry-After"] = str(exc.retry_after)
         return response

@@ -300,16 +300,20 @@ export interface LiveSearchLinesProps extends Omit<InfiniteAnalysisPanelProps, '
  *
  * A refused engine comes with the others to search on. The pick is remembered and the game
  * page's picker is drawn only while Live is on, so without them an engine that cannot start
- * would be asked again on every press, with no way there to choose another.
+ * would be asked again on every press, with no way there to choose another. The one that was
+ * refused is the refusal's to name: with no pick the server took the analysis role's engine,
+ * and offering that one again would only be refused again.
  */
 export function LiveSearchNotice({ stream }: { stream: StreamSessionApi }) {
   const { i18n } = useLingui()
   const { enabled, phase, session, offer, error, note } = stream
   // Only where the engine is what was refused: the limit on open searches holds for all of them.
-  const others =
-    !enabled && error instanceof ApiError && error.error === 'stream_unavailable'
-      ? stream.engines.filter((host) => host.streams && host.engineId !== stream.engineId)
-      : []
+  const refusal =
+    !enabled && error instanceof ApiError && error.error === 'stream_unavailable' ? error : null
+  const refused = refusal?.engineId ?? stream.engineId
+  const others = refusal
+    ? stream.engines.filter((host) => host.streams && host.engineId !== refused)
+    : []
   // A face too: a ghost *text* button is not a control the grammar allows.
   const dismiss = (
     <Button variant="secondary" size="xs" onClick={stream.dismiss} className="flex-none">

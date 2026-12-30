@@ -624,6 +624,38 @@ describe('InfiniteAnalysisPanel', () => {
     expect(resume).toHaveBeenCalledWith(1)
   })
 
+  it('offers only the others when the engine the server chose was refused', () => {
+    // Nothing was ever picked, so the refusal is the only one who knows which engine it was.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ roles: [] }), {
+      status: 200, headers: { 'content-type': 'application/json' },
+    })))
+    const broken: EngineHost = { ...LOCAL, engineId: 3, name: 'Broken' }
+    const refused = {
+      phase: 'error' as const,
+      error: new ApiError(409, {
+        error: 'stream_unavailable', detail: 'could not start', engine_id: 3,
+      }),
+      engineId: null,
+    }
+    const { unmount } = render(
+      <InfiniteAnalysisPanel
+        stream={streamApi({ ...refused, engines: [broken, LOCAL] })}
+        fen={SICILIAN}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Search on stockfish' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Search on Broken' })).not.toBeInTheDocument()
+
+    unmount()
+    render(
+      <InfiniteAnalysisPanel
+        stream={streamApi({ ...refused, engines: [broken] })}
+        fen={SICILIAN}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: /^Search on/ })).not.toBeInTheDocument()
+  })
+
   it('offers no other engine where the limit on open searches refused it', () => {
     render(
       <InfiniteAnalysisPanel

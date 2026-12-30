@@ -25,6 +25,8 @@ export class ApiError extends Error {
   readonly status: number
   readonly error: string
   readonly fields?: { field: string; message: string }[]
+  /** The engine a refused search was asked of, which the caller may have left to the server. */
+  readonly engineId?: number
 
   constructor(status: number, body: ErrorBody) {
     super(body.detail || body.error)
@@ -32,6 +34,7 @@ export class ApiError extends Error {
     this.status = status
     this.error = body.error
     this.fields = body.fields
+    this.engineId = body.engine_id ?? undefined
   }
 }
 
