@@ -36,6 +36,7 @@ from backend.db.enums import (
 from backend.db.models import (
     Account,
     AnalysisRun,
+    CollectionRemoval,
     CorrespondenceNode,
     CorrespondenceSearch,
     DeletedGame,
@@ -360,6 +361,9 @@ def delete_games(session: Session, game_ids: Sequence[int]) -> Deleted:
         memberships += _deleted(
             session, delete(GameCollection).where(GameCollection.game_id.in_(present))
         )
+        _deleted(
+            session, delete(CollectionRemoval).where(CollectionRemoval.game_id.in_(present))
+        )
         _deleted(session, delete(GamePosition).where(GamePosition.game_id.in_(present)))
         deleted.games += _deleted(session, delete(Game).where(Game.id.in_(present)))
     session.commit()
@@ -620,6 +624,7 @@ def delete_all_games(session: Session) -> Wiped:
     # they are the owner's configuration, and a rule is exactly what refills one when the
     # library is imported again.
     memberships = _deleted(session, delete(GameCollection))
+    _deleted(session, delete(CollectionRemoval))
     # Every `game_positions` row names a game, and every game is going.
     _deleted(session, delete(GamePosition))
     wiped.games = _deleted(session, delete(Game))

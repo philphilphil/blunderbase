@@ -858,8 +858,8 @@ class Collection(Base):
     `rule` is an optional library filter over *new* imports, a subset of the `/games` query
     vocabulary (`services.collections.RULE_KEYS`): every game an import stores that matches
     it joins the collection as it arrives. A rule never re-runs over old games on its own;
-    that is the explicit "apply to existing", so a game taken out by hand stays out. NULL is
-    no rule, and an empty rule is stored as NULL rather than as a filter that matches all.
+    that is the explicit "apply to existing". NULL is no rule, and an empty rule is stored as
+    NULL rather than as a filter that matches all.
 
     `color` is a key into the app's palette rather than a colour (`services.collections
     .COLORS`), so a theme change recolours every collection with it. `name` is unique
@@ -890,9 +890,9 @@ class Collection(Base):
     )
     rule: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
     # When `rule` took the form it has now: set with the collection and moved by every edit
-    # that really changes the rule. A game whose side is learned after it was imported is
-    # offered to the rules that stood when it arrived, and only those — a rule written
-    # since would be reaching back into the library, which is `apply_rule`'s job alone.
+    # that really changes the rule. A game whose side or opening is learned after it was
+    # imported is offered to the rules that stood when it arrived, and only those — a rule
+    # written since would be reaching back into the library, which is `apply_rule`'s job alone.
     rule_set_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
 
@@ -903,7 +903,8 @@ class GameCollection(Base):
     `added_by` is `manual` for a game the owner put there and `rule` for one the
     collection's rule took in as it was imported (or by an explicit "apply to existing").
     The two are kept apart because they answer different questions later — which games a
-    rule is responsible for — and because a rule never takes back what a hand put in.
+    rule is responsible for — and because a rule never takes back what a hand put in
+    (`services.collections.follow_opening`).
 
     Both keys cascade: deleting a game or a collection takes the membership with it, and
     `services.games.delete_games` deletes these rows first anyway, child-first, for a
@@ -921,6 +922,27 @@ class GameCollection(Base):
     )
     added_by: Mapped[str] = mapped_column(String(16), nullable=False)
     added_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
+
+
+class CollectionRemoval(Base):
+    """One game the owner took out of one collection by hand.
+
+    A rule is asked about the same game again when something it names becomes known late: the
+    owner's side, or the opening of a correspondence game as its moves are entered. Without
+    this row that second answer would bring back what a hand took out. It goes when the owner
+    puts the game back, by hand or by asking for the matching games again.
+
+    Deleted with its game or its collection the way `GameCollection` is.
+    """
+
+    __tablename__ = "collection_removals"
+
+    game_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("games.id", ondelete="CASCADE"), primary_key=True
+    )
+    collection_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("collections.id", ondelete="CASCADE"), primary_key=True
+    )
 
 
 class SavedFilter(Base):

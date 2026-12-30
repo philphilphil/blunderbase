@@ -21,10 +21,18 @@ from backend.api.app import create_app
 from backend.config import Settings
 from backend.db.enums import Color, JobStatus, Platform, Result, Source, Speed
 from backend.db.migrate import alembic_config, upgrade_to_head
-from backend.db.models import Account, Collection, Game, GameCollection, ImportJob
+from backend.db.models import (
+    Account,
+    Collection,
+    CollectionRemoval,
+    Game,
+    GameCollection,
+    ImportJob,
+)
 from backend.db.session import get_engine, get_sessionmaker
 from backend.services import accounts as accounts_service
 from backend.services import collections as collections_service
+from backend.services import correspondence as correspondence_service
 from backend.services import events as events_service
 from backend.services import games as games_service
 from backend.services import import_service, stats
@@ -744,6 +752,159 @@ def test_a_reference_game_is_only_taken_by_the_rules_that_stood_when_it_arrived(
     assert _members(session, newer.id) == {}
 
 
+def test_learning_a_side_does_not_bring_back_a_game_taken_out_by_hand(
+    session: Session, owner: Account
+) -> None:
+    as_white = collections_service.create_collection(
+        session, name="As white", rule={"color": "white"}
+    )
+    (game_id,) = _sync(session, _game("otbname1", white="otbname"))
+    collections_service.add_games(session, as_white.id, [game_id])
+    collections_service.remove_games(session, as_white.id, [game_id])
+
+    accounts_service.register_account(session, Platform.LICHESS, "otbname")
+
+    assert session.get(Game, game_id).owner_color == Color.WHITE
+    assert _members(session, as_white.id) == {}
+
+
+# --- a correspondence game, whose opening comes a move at a time ---------------------------
+
+CARO_KANN = ("e2e4", "c7c6", "d2d4", "d7d5")
+
+
+def _correspondence_game(session: Session) -> int:
+    started = correspondence_service.create_game(
+        session, white="Opponent, One", black=OWNER, owner_color="black"
+    )
+    return int(started["game"]["game_id"])
+
+
+def _play(session: Session, game_id: int, *moves: str) -> None:
+    for uci in moves:
+        correspondence_service.play_move(session, game_id, uci)
+
+
+def _eco(session: Session, game_id: int) -> str | None:
+    return session.scalars(select(Game.eco).where(Game.id == game_id)).one()
+
+
+def test_an_opening_rule_takes_a_game_entered_move_by_move(
+    session: Session, heard: list[dict[str, Any]]
+) -> None:
+    caro = collections_service.create_collection(session, name="Caro-Kann", rule={"eco": "B1"})
+    game_id = _correspondence_game(session)
+    assert _members(session, caro.id) == {}
+    heard.clear()
+
+    _play(session, game_id, *CARO_KANN)
+
+    assert _eco(session, game_id) == "B12"
+    assert _members(session, caro.id) == {game_id: "rule"}
+    # Said once, at the move that named the opening, and not again at the ones after it.
+    assert _changed(heard) == [_moved(caro.id)]
+
+
+def test_a_game_leaves_the_openings_it_only_passed_through(session: Session) -> None:
+    kings_pawn = collections_service.create_collection(
+        session, name="King's pawn", rule={"eco": "B00"}
+    )
+    kept = collections_service.create_collection(session, name="Mine", rule={"eco": "B00"})
+    game_id = _correspondence_game(session)
+
+    _play(session, game_id, "e2e4")
+    assert _eco(session, game_id) == "B00"
+    assert _members(session, kings_pawn.id) == {game_id: "rule"}
+    # Put in by hand as well, which the rule may not undo.
+    assert collections_service.add_games(session, kept.id, [game_id]) == 0
+
+    _play(session, game_id, "c7c6")
+
+    assert _members(session, kings_pawn.id) == {}
+    assert _members(session, kept.id) == {game_id: "manual"}
+
+
+def test_a_move_taken_back_takes_the_rules_answer_back(
+    session: Session, heard: list[dict[str, Any]]
+) -> None:
+    caro = collections_service.create_collection(session, name="Caro-Kann", rule={"eco": "B1"})
+    game_id = _correspondence_game(session)
+    _play(session, game_id, "e2e4", "c7c6")
+    assert _members(session, caro.id) == {game_id: "rule"}
+    heard.clear()
+
+    correspondence_service.undo_move(session, game_id)
+
+    assert _members(session, caro.id) == {}
+    assert _changed(heard) == [_moved(caro.id)]
+
+
+def test_a_game_taken_out_by_hand_stays_out_while_its_moves_go_on(session: Session) -> None:
+    caro = collections_service.create_collection(session, name="Caro-Kann", rule={"eco": "B1"})
+    game_id = _correspondence_game(session)
+    _play(session, game_id, *CARO_KANN)
+    collections_service.remove_games(session, caro.id, [game_id])
+
+    # On through the opening, and back out of it and in again.
+    _play(session, game_id, "e4e5")
+    for _ in range(4):
+        correspondence_service.undo_move(session, game_id)
+    _play(session, game_id, *CARO_KANN[1:])
+    assert _eco(session, game_id) == "B12"
+    assert _members(session, caro.id) == {}
+
+    # Asking for the matching games brings it back, and the rule looks after it again.
+    assert collections_service.apply_rule(session, caro.id) == 1
+    for _ in range(3):
+        correspondence_service.undo_move(session, game_id)
+    assert _members(session, caro.id) == {}
+    _play(session, game_id, "c7c6")
+    assert _members(session, caro.id) == {game_id: "rule"}
+
+
+def test_an_opening_rule_written_later_does_not_reach_a_game_under_way(
+    session: Session,
+) -> None:
+    game_id = _correspondence_game(session)
+    _age(session, game_id, 60)
+    caro = collections_service.create_collection(session, name="Caro-Kann", rule={"eco": "B1"})
+
+    _play(session, game_id, *CARO_KANN)
+    assert _members(session, caro.id) == {}
+
+    # What the owner asked for by hand stays as it is, too: this rule does not manage the game.
+    assert collections_service.apply_rule(session, caro.id) == 1
+    for _ in range(3):
+        correspondence_service.undo_move(session, game_id)
+    assert _members(session, caro.id) == {game_id: "rule"}
+
+
+def test_a_removal_goes_with_its_game_and_with_its_collection(
+    session: Session, owner: Account
+) -> None:
+    first, second, third = _sync(
+        session, _game("aaaa0001"), _game("aaaa0002"), _game("aaaa0003")
+    )
+    club = collections_service.create_collection(session, name="Club", game_ids=[first, second])
+    prep = collections_service.create_collection(session, name="Prep", game_ids=[third])
+    # Only what was in it is written down.
+    collections_service.remove_games(session, club.id, [first, second, third])
+    collections_service.remove_games(session, prep.id, [third])
+
+    def removals() -> set[tuple[int, int]]:
+        rows = session.execute(select(CollectionRemoval.game_id, CollectionRemoval.collection_id))
+        return {(game_id, collection_id) for game_id, collection_id in rows}
+
+    club_id, prep_id = club.id, prep.id
+    assert removals() == {(first, club_id), (second, club_id), (third, prep_id)}
+    games_service.delete_games(session, [first])
+    assert removals() == {(second, club_id), (third, prep_id)}
+    collections_service.delete_collection(session, prep_id)
+    assert removals() == {(second, club_id)}
+    games_service.delete_all_games(session)
+    assert removals() == set()
+
+
 # --- the rules, read once per import ------------------------------------------------------
 
 
@@ -962,6 +1123,27 @@ def test_the_migration_goes_down_and_up_again(settings: Settings) -> None:
     assert ("collection_id",) in {
         tuple(index["column_names"]) for index in inspector.get_indexes("game_collections")
     }
+
+
+def test_the_upgrade_that_records_removals_keeps_every_membership(settings: Settings) -> None:
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    with get_sessionmaker(settings)() as session:
+        ids = _sync(session, _game("league01"), _game("league02"))
+        collections_service.create_collection(
+            session, name="League", rule=LEAGUE_RULE, game_ids=ids
+        )
+    command.downgrade(config, "0044_saved_filters")
+    engine = get_engine(settings)
+    assert "collection_removals" not in inspect(engine).get_table_names()
+
+    command.upgrade(config, "head")
+
+    with get_sessionmaker(settings)() as session:
+        league = collections_service.resolve_collection(session, "League")
+        assert _members(session, league.id) == {game_id: "manual" for game_id in ids}
+        assert collections_service.remove_games(session, league.id, ids[:1]) == 1
+        assert session.scalars(select(CollectionRemoval.game_id)).all() == ids[:1]
 
 
 def test_a_rule_set_before_the_stamp_existed_is_dated_by_its_collection(

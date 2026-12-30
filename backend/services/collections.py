@@ -10,9 +10,13 @@ Games get in two ways. By hand (`add_games`, `added_by="manual"`), from a select
 or from the game page. And by a rule: a subset of the `/games` vocabulary (`RULE_KEYS`)
 that every game an import stores is matched against as it arrives (`assign_on_import`,
 `added_by="rule"`). A rule never re-runs over old games on its own — that is the explicit
-`apply_rule` — so a game the owner took out by hand stays out however many syncs follow,
-and a rule written today does not reach a game imported yesterday, not even when that game's
-side is only learned later (`Collection.rule_set_at`).
+`apply_rule`.
+
+Two things a rule can name are not always known when a game arrives, and the rule answers
+again when they are: the owner's side (`accounts.reconcile_games`) and the opening of a
+correspondence game, which is entered a move at a time (`follow_opening`). Only the rules
+that stood when the game arrived are asked (`Collection.rule_set_at`), and never about a game
+the owner took out by hand (`CollectionRemoval`): that one stays out.
 
 Every write here commits and then announces itself on the service event hub as
 `collections.changed`, which is what refreshes the Collections screen's cards and the chips
@@ -30,13 +34,13 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, delete, exists, func, select
+from sqlalchemy import ColumnElement, and_, delete, exists, func, select, update
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.db.enums import Color, Source, Speed
-from backend.db.models import Collection, Game, GameCollection
+from backend.db.models import Collection, CollectionRemoval, Game, GameCollection
 from backend.db.types import utcnow
 from backend.services import events as events_service
 from backend.services import stats as stats_service
@@ -170,6 +174,7 @@ class _Rule:
 
     collection_id: int
     names_colour: bool
+    names_opening: bool
     # When the rule took the form it has now (`Collection.rule_set_at`).
     set_at: datetime
     conditions: tuple[ColumnElement[bool], ...]
@@ -229,6 +234,7 @@ class RuleBook:
                 _Rule(
                     collection_id=collection_id,
                     names_colour=bool(rule.get("color")),
+                    names_opening=bool(rule.get("eco")),
                     set_at=set_at,
                     conditions=conditions,
                 )
@@ -453,6 +459,9 @@ def delete_collection(session: Session, collection_id: int) -> None:
     emptied = session.execute(
         delete(GameCollection).where(GameCollection.collection_id == collection.id)
     )
+    session.execute(
+        delete(CollectionRemoval).where(CollectionRemoval.collection_id == collection.id)
+    )
     session.delete(collection)
     session.commit()
     _rules_changed()
@@ -462,11 +471,24 @@ def delete_collection(session: Session, collection_id: int) -> None:
 
 
 def add_games(session: Session, collection_id: int, game_ids: Sequence[int]) -> int:
-    """Put games in by hand; how many were not already there. Unknown ids are ignored."""
+    """Put games in by hand; how many were not already there. Unknown ids are ignored.
+
+    A game the rule had put in becomes the hand's, so the rule can no longer take it back out
+    when its opening moves on (`follow_opening`).
+    """
     collection = get_collection(session, collection_id)
-    added = _insert_members(
-        session, collection.id, _existing_games(session, game_ids), ADDED_MANUAL
-    )
+    ids = _existing_games(session, game_ids)
+    added = _insert_members(session, collection.id, ids, ADDED_MANUAL)
+    for chunk in _chunks(ids):
+        session.execute(
+            update(GameCollection)
+            .where(
+                GameCollection.collection_id == collection.id,
+                GameCollection.game_id.in_(chunk),
+            )
+            .values(added_by=ADDED_MANUAL)
+        )
+    _forget_removals(session, collection.id, ids)
     session.commit()
     if added:
         notify_changed(collection.id, membership=True)
@@ -476,19 +498,24 @@ def add_games(session: Session, collection_id: int, game_ids: Sequence[int]) -> 
 def remove_games(session: Session, collection_id: int, game_ids: Sequence[int]) -> int:
     """Take games out, however they got in; how many were there to take.
 
-    A game a rule put in and a hand took out stays out: rules only look at games as they
-    are imported, and this game has already been.
+    Each one is written down as taken out, because a rule may be asked about the same game
+    again once its side or its opening is known, and must not bring it back.
     """
     collection = get_collection(session, collection_id)
     removed = 0
     for chunk in _chunks(_unique(game_ids)):
-        result = session.execute(
-            delete(GameCollection).where(
-                GameCollection.collection_id == collection.id,
-                GameCollection.game_id.in_(chunk),
-            )
+        there = and_(
+            GameCollection.collection_id == collection.id, GameCollection.game_id.in_(chunk)
         )
-        removed += int(result.rowcount or 0)
+        session.execute(
+            sqlite_insert(CollectionRemoval)
+            .from_select(
+                ["game_id", "collection_id"],
+                select(GameCollection.game_id, GameCollection.collection_id).where(there),
+            )
+            .on_conflict_do_nothing()
+        )
+        removed += int(session.execute(delete(GameCollection).where(there)).rowcount or 0)
     session.commit()
     if removed:
         notify_changed(collection.id, membership=True)
@@ -504,9 +531,9 @@ def apply_rule(session: Session, collection_id: int) -> int:
     collection = get_collection(session, collection_id)
     if not collection.rule:
         raise NoRuleError(f"collection {collection.name!r} has no rule to apply")
-    added = _insert_members(
-        session, collection.id, _rule_matches(session, collection.rule), ADDED_RULE
-    )
+    matches = _rule_matches(session, collection.rule)
+    added = _insert_members(session, collection.id, matches, ADDED_RULE)
+    _forget_removals(session, collection.id, matches)
     session.commit()
     if added:
         notify_changed(collection.id, membership=True)
@@ -535,34 +562,84 @@ def assign_on_import(
     `colour_rules_only` and `as_imported` are for a game the import could not answer for
     in full (`accounts.reconcile_games`). `colour_rules_only`: its side was unknown, so only
     a rule that names a colour has not had its say. `as_imported`: a rule takes it only if
-    that rule already stood, in the form it has now, when the game was imported — this is
-    the import's answer given late, not a rule reaching back to games already in the
-    library, which only `apply_rule` does.
+    that rule already stood, in the form it has now, when the game was imported, and no hand
+    has taken it out since — this is the import's answer given late, not a rule reaching back
+    to games already in the library, which only `apply_rule` does.
     """
     ids = _unique(game_ids)
     if not ids:
         return []
     book = rules if rules is not None else RuleBook()
     wanted = [rule for rule in book.current(session) if rule.names_colour or not colour_rules_only]
-    if not wanted:
-        return []
+    touched: list[int] = []
+    matched = _matched_by_rule(session, wanted, ids, as_imported=as_imported)
+    for collection_id, found in matched.items():
+        if _insert_members(session, collection_id, found, ADDED_RULE):
+            touched.append(collection_id)
+    return touched
+
+
+def opening_rules_met(session: Session, game_id: int) -> frozenset[int]:
+    """The collections whose rule names an opening and takes this game as it stands now.
+
+    What `follow_opening` compares with, so it is asked before the game's moves change. Only
+    rules that stood when the game arrived, and no collection a hand took it out of.
+    """
+    naming = [rule for rule in RuleBook().current(session) if rule.names_opening]
+    matched = _matched_by_rule(session, naming, [game_id], as_imported=True)
+    return frozenset(collection_id for collection_id, found in matched.items() if found)
+
+
+def follow_opening(session: Session, game_id: int, met_before: frozenset[int]) -> list[int]:
+    """Give the rules' answer again for a game whose moves, and so its opening, just changed.
+
+    A correspondence game is stored before its first move, when no rule that names an opening
+    can take it, and every opening it passes through is provisional: each Ruy Lopez is a C20
+    and a C40 on its way to C60. So a game joins when a rule comes to match it and leaves
+    again when that rule stops matching, unless a hand put it in; when the game ends it is
+    where an import of the finished game would have put it.
+
+    Only a change of answer moves anything. Uncommitted and unannounced, like
+    `assign_on_import`; answers the collections whose games changed.
+    """
+    met = opening_rules_met(session, game_id)
+    touched = [
+        collection_id
+        for collection_id in sorted(met - met_before)
+        if _insert_members(session, collection_id, [game_id], ADDED_RULE)
+    ]
+    for collection_id in sorted(met_before - met):
+        left = session.execute(
+            delete(GameCollection).where(
+                GameCollection.game_id == game_id,
+                GameCollection.collection_id == collection_id,
+                GameCollection.added_by == ADDED_RULE,
+            )
+        )
+        if left.rowcount:
+            touched.append(collection_id)
+    return touched
+
+
+def _matched_by_rule(
+    session: Session, rules: Sequence[_Rule], game_ids: list[int], *, as_imported: bool
+) -> dict[int, list[int]]:
+    """Which of these games each rule takes, by collection: one query per chunk of games."""
+    matched: dict[int, list[int]] = {rule.collection_id: [] for rule in rules}
+    if not rules:
+        return matched
     columns = [
         _rule_matches_column(rule, as_imported=as_imported).label(f"rule_{index}")
-        for index, rule in enumerate(wanted)
+        for index, rule in enumerate(rules)
     ]
-    matched: list[list[int]] = [[] for _ in wanted]
-    for chunk in _chunks(ids):
+    for chunk in _chunks(game_ids):
         for game_id, *answers in session.execute(
             select(Game.id, *columns).where(Game.id.in_(chunk))
         ):
-            for found, answer in zip(matched, answers, strict=True):
+            for found, answer in zip(matched.values(), answers, strict=True):
                 if answer:
                     found.append(game_id)
-    touched: list[int] = []
-    for rule, found in zip(wanted, matched, strict=True):
-        if _insert_members(session, rule.collection_id, found, ADDED_RULE):
-            touched.append(rule.collection_id)
-    return touched
+    return matched
 
 
 def _rule_matches_column(rule: _Rule, *, as_imported: bool) -> ColumnElement[bool]:
@@ -578,6 +655,12 @@ def _rule_matches_column(rule: _Rule, *, as_imported: bool) -> ColumnElement[boo
     ]
     if as_imported:
         conditions.append(Game.imported_at >= rule.set_at)
+        conditions.append(
+            ~exists().where(
+                CollectionRemoval.game_id == Game.id,
+                CollectionRemoval.collection_id == rule.collection_id,
+            )
+        )
     return and_(*conditions)
 
 
@@ -695,6 +778,17 @@ def _insert_members(
         )
         added += int(session.execute(statement).rowcount or 0)
     return added
+
+
+def _forget_removals(session: Session, collection_id: int, game_ids: list[int]) -> None:
+    """These games were asked back in, so nothing holds them out of the collection any more."""
+    for chunk in _chunks(game_ids):
+        session.execute(
+            delete(CollectionRemoval).where(
+                CollectionRemoval.collection_id == collection_id,
+                CollectionRemoval.game_id.in_(chunk),
+            )
+        )
 
 
 def _unique(ids: Iterable[int]) -> list[int]:

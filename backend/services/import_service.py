@@ -695,12 +695,13 @@ def ingest_game(
 
 
 def announce_collections(collection_ids: Iterable[int]) -> None:
-    """Tell the screens that committed games joined these collections by rule, if any did.
+    """Tell the screens that committed games moved in these collections by rule, if any did.
 
     One call per import — a whole sync's stream, or one game added by name — and so one
     `collections.changed` and one drop of the collection-scoped stats however many games the
     rules took in: a collection's Stats is right the moment the import is over, and the
-    import never turns into a refetch per game.
+    import never turns into a refetch per game. A move of a correspondence game that changed
+    its opening is the other caller, for the one game it moved.
     """
     touched = sorted(set(collection_ids))
     if not touched:

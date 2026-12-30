@@ -1216,10 +1216,9 @@ def _register_collections(server: MCPServer, coach: Coach) -> None:
     @guarded
     def remove_from_collection(collection: str | int, game_ids: list[int]) -> TextContent:
         """Take games out of one of the owner's collections, by its name (any case) or id.
-        The games themselves stay in the library. Taking one out sticks: a collection's
-        rule only looks at games as they are imported, so the next sync does not put it
-        back. `removed` is how many were in it; answers with the collection as it now
-        reads."""
+        The games themselves stay in the library. Taking one out sticks: the
+        collection's rule does not put it back, not at the next sync either. `removed` is how
+        many were in it; answers with the collection as it now reads."""
         ref = args.collection(collection)
         wanted = args.game_ids(game_ids, MAX_COLLECTION_GAMES)
         with coach.session() as session:

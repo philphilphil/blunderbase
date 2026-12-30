@@ -74,6 +74,7 @@ from backend.db.models import (
 from backend.db.types import utcnow
 from backend.services import analysis as analysis_service
 from backend.services import app_settings as app_settings_service
+from backend.services import collections as collections_service
 from backend.services import events as events_service
 from backend.services import games as games_service
 from backend.services import import_service
@@ -486,10 +487,15 @@ def play_move(session: Session, game_id: int, uci: str) -> dict[str, Any]:
     A move that hands the turn to the opponent clears the deadline: it was the deadline for
     the move just made. A move that hands it to the owner sets none — the server the game
     is played on says when the reply is due, and the owner types that into the header.
+
+    A move can also name the opening anew, which is when a collection's rule that asks for
+    one gets to answer for this game: at the import it had no moves yet.
     """
     row, game = _load(session, game_id)
     _require_open(game)
+    met = collections_service.opening_rules_met(session, game_id)
     games_service.append_move(session, game, uci)
+    moved = collections_service.follow_opening(session, game_id, met)
     played = game.moves_uci[-1]
 
     nodes = _nodes(session, game_id)
@@ -512,6 +518,7 @@ def play_move(session: Session, game_id: int, uci: str) -> dict[str, Any]:
     verify_played_path(session, game_id)
     session.commit()
     _announce(game_id)
+    import_service.announce_collections(moved)
     return get_game(session, game_id)
 
 
@@ -526,7 +533,9 @@ def undo_move(session: Session, game_id: int) -> dict[str, Any]:
     _require_open(game)
     nodes = _nodes(session, game_id)
     tip = _tip(nodes)
+    met = collections_service.opening_rules_met(session, game_id)
     games_service.pop_move(session, game)
+    moved = collections_service.follow_opening(session, game_id, met)
     if tip.parent_id is not None:
         tip.played = False
         tip.updated_at = utcnow()
@@ -537,6 +546,7 @@ def undo_move(session: Session, game_id: int) -> dict[str, Any]:
     verify_played_path(session, game_id)
     session.commit()
     _announce(game_id)
+    import_service.announce_collections(moved)
     return get_game(session, game_id)
 
 

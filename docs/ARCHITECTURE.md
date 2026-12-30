@@ -385,9 +385,12 @@ stream (`collections.RuleBook`, read again only when a write in the process chan
 and asked in one query per game, a column per rule. The import announces
 `collections.changed` once, after its last commit (`announce_collections`: once per sync
 stream or per single game, never per game of a stream), and `accounts.reconcile_games` asks
-the rules again about games whose side it has just learned — only the rules that stood, in
+the rules again about games whose side it has just learned, as `correspondence.play_move` and
+`undo_move` do for a game whose moves have just changed its opening (`follow_opening`: a game
+joins when a rule comes to match and leaves when it stops) — only the rules that stood, in
 their current form, when the game was imported (`Collection.rule_set_at`), so a rule
-written later never reaches an old game that way. The frame carries `membership`: whether
+written later never reaches an old game that way. A game taken out by hand is written down
+(`collection_removals`), so neither of the two brings it back. The frame carries `membership`: whether
 games moved. Only a membership change drops Stats answers, and only the ones whose key names
 a collection (`stats.forget_collection_payloads`; every other key keeps serving, because a
 collection hides no game); a scoped computation already running publishes nothing
@@ -395,8 +398,8 @@ collection hides no game); a scoped computation already running publishes nothin
 membership. The tab that made a write refreshes once and drops the socket's echo of it
 (`web/src/lib/events/ownWrites.ts`), so the echo cannot cancel those refetches; the echo is
 known by its `collection_id` and `membership`, not by the query keys it names. Rules never
-re-run on their own, so a game taken out by hand stays out; `apply_rule` is the explicit
-catch-up. A page of games reads its memberships in one query
+re-run over the library on their own; `apply_rule` is the explicit catch-up, and the one way
+a rule brings back a game taken out by hand. A page of games reads its memberships in one query
 (`collections.collections_of`), never one per row.
 
 **Saved filters** (`services/saved_filters.py`) are a name and a set of the library's filters
