@@ -7898,7 +7898,6 @@ msgid "It goes from every device. The games it shows stay. There is no undo."
 msgstr "It goes from every device. The games it shows stay. There is no undo."
 
 #: src/routes/games/components/ForgetFilterDialog.tsx
-#: src/routes/import/DeletedGamesCard.tsx
 msgid "Forget"
 msgstr "Forget"
 
@@ -8163,8 +8162,16 @@ msgid "Deleted games"
 msgstr "Deleted games"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "{total, plural, one {One game is on record as deleted, so importing it again is refused — otherwise the next sync would put it straight back. Forgetting a row lets the next import store that game again, with no analysis and no notes.} other {{count} games are on record as deleted, so importing them again is refused — otherwise the next sync would put them straight back. Forgetting a row lets the next import store that game again, with no analysis and no notes.}}"
-msgstr "{total, plural, one {One game is on record as deleted, so importing it again is refused — otherwise the next sync would put it straight back. Forgetting a row lets the next import store that game again, with no analysis and no notes.} other {{count} games are on record as deleted, so importing them again is refused — otherwise the next sync would put them straight back. Forgetting a row lets the next import store that game again, with no analysis and no notes.}}"
+msgid "{total, plural, one {Syncs and imports skip this game. To get it back, press “Allow again”, then sync “From the beginning” or import its PGN. Its old analysis, symbols and pinned lines are gone.} other {Syncs and imports skip these # games. To get one back, press “Allow again”, then sync “From the beginning” or import its PGN. Its old analysis, symbols and pinned lines are gone.}}"
+msgstr "{total, plural, one {Syncs and imports skip this game. To get it back, press “Allow again”, then sync “From the beginning” or import its PGN. Its old analysis, symbols and pinned lines are gone.} other {Syncs and imports skip these # games. To get one back, press “Allow again”, then sync “From the beginning” or import its PGN. Its old analysis, symbols and pinned lines are gone.}}"
+
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "{allowed, plural, one {# game allowed again. Sync “From the beginning” or import its PGN to get it back.} other {# games allowed again. Sync “From the beginning” or import their PGN to get them back.}}"
+msgstr "{allowed, plural, one {# game allowed again. Sync “From the beginning” or import its PGN to get it back.} other {# games allowed again. Sync “From the beginning” or import their PGN to get them back.}}"
+
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "Open Import"
+msgstr "Open Import"
 
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "Hide list"
@@ -8175,28 +8182,32 @@ msgid "Show list"
 msgstr "Show list"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "Forgetting"
-msgstr "Forgetting"
+msgid "Allowing"
+msgstr "Allowing"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "Forget all"
-msgstr "Forget all"
+msgid "Allow all"
+msgstr "Allow all"
 
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "Reading the record…"
 msgstr "Reading the record…"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "and {rest} more — “Forget all” covers every one of them."
-msgstr "and {rest} more — “Forget all” covers every one of them."
+msgid "{rest, plural, one {and # more — “Allow all” covers it too.} other {and # more — “Allow all” covers every one of them.}}"
+msgstr "{rest, plural, one {and # more — “Allow all” covers it too.} other {and # more — “Allow all” covers every one of them.}}"
 
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "deleted {when}"
 msgstr "deleted {when}"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "Forget the deletion of {white} vs {black}"
-msgstr "Forget the deletion of {white} vs {black}"
+msgid "Allow again: {white} vs {black}"
+msgstr "Allow again: {white} vs {black}"
+
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "Allow again"
+msgstr "Allow again"
 
 #: src/routes/import/JobProgress.tsx
 msgid "Stopping"

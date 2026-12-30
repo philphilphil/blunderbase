@@ -67,5 +67,5 @@ eine Sicherung herunter. Solange eine Synchronisierung läuft, geht es nicht.
 ### Gelöschte Partien { #deleted-games }
 
 Eine Partie, die du [gelöscht](games.md#delete-games) hast, kommt bei der nächsten Synchronisierung nicht
-wieder. Willst du sie zurück, drück in der Liste neben ihr auf **Vergessen** und synchronisiere **Von Anfang
-an**. Ihre alten Notizen und Analysen sind weg.
+wieder. Willst du sie zurück, drück in der Liste neben ihr auf **Wieder zulassen** und synchronisiere dann
+[**Von Anfang an**](#sync-options) oder importiere ihre PGN-Datei.

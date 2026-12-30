@@ -544,7 +544,7 @@ export function useDeletedGames(query: { limit?: number; offset?: number } = {})
 }
 
 /**
- * Forget some deletions, or all of them when called with nothing.
+ * Forget some deletions, or all of them when called with nothing: "Allow again" on the page.
  *
  * Only the list itself is invalidated: forgetting brings no game back, so no games query,
  * no stat and no explorer row moved. What changed is what the *next* import will do.

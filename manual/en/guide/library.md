@@ -64,4 +64,4 @@ There is no undo, so download a backup first. It does not work while a sync is r
 ### Deleted games
 
 A game you [deleted](games.md#delete-games) does not come back with the next sync. If you want it back, press
-**Forget** next to it in the list and sync **From the beginning**. Its old notes and analysis are gone.
+**Allow again** next to it in the list, then sync [**From the beginning**](#sync-options) or import its PGN.

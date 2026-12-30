@@ -202,8 +202,8 @@ def list_deleted_games(
 ) -> DeletedGameList:
     """Deleted games, newest deletion first, with how many there are in all.
 
-    Deleting a game deletes the only record of it, so these rows are what stop the next
-    sync of a source storing it again as something new — see `db.models.DeletedGame`.
+    Deleting a game deletes the only record of it, so these rows are what stop an import
+    storing it again as something new — see `db.models.DeletedGame`.
     """
     rows, total = games_service.list_deletions(session, limit=limit, offset=offset)
     return DeletedGameList(
@@ -219,8 +219,8 @@ def list_deleted_games(
 def forget_deleted_games(session: SessionDep, body: ForgetDeletions) -> DeletionsForgotten:
     """Forget some deletions, or all of them.
 
-    No game comes back from this call: what comes back is the ability to import one. The
-    next sync of that source, or a PGN carrying the game, stores it again as a new game —
-    without the analysis and the notes, which went with the original.
+    No game comes back from this call: what comes back is the ability to import one. A sync
+    from the beginning, or a PGN carrying the game, then stores it again as a new game,
+    without the old one's analysis, lines and symbols.
     """
     return DeletionsForgotten(forgotten=games_service.forget_deletions(session, body.ids))

@@ -296,10 +296,10 @@ class DeletedGame(Base):
     """A game the owner deleted, remembered so that an import cannot quietly bring it back.
 
     Deleting a game deletes the only record of it, and the importer's deduplication is a
-    lookup in `games` (`services.games.identify`) — so without this row the next sync
-    of that source stores it again as a brand-new game. That is not a corner case:
-    `adapters.chesscom` deliberately re-reads the archive month that is still being played
-    on every sync, so a game deleted today comes back on the next one.
+    lookup in `games` (`services.games.identify`) — so without this row the next import
+    that offers it stores it again as a brand-new game. A sync from the beginning offers
+    every game there is, a PGN export all of its own, and even an ordinary Lichess sync the
+    newest game it already had.
 
     Both identities the importer matches on are kept, because the same game arrives by more
     than one route: `source` + `source_id` is what a sync offers, and `dedup_hash` is what
@@ -308,8 +308,9 @@ class DeletedGame(Base):
     left to join to, and nobody can decide anything about a bare hash.
 
     Nothing here is a foreign key and nothing cascades: the row outlives its game on
-    purpose. Forgetting one (`services.games.forget_deletions`) is the undo, and the next
-    import stores the game again like any other new one. A reset of the synced games writes
+    purpose. Forgetting one (`services.games.forget_deletions`, "Allow again" on the page)
+    is the undo, and the next import that offers the game stores it like any other new one.
+    A reset of the synced games writes
     none of these: it is there to have a sync bring them all back.
     """
 

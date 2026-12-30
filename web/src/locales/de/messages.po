@@ -7898,7 +7898,6 @@ msgid "It goes from every device. The games it shows stay. There is no undo."
 msgstr "Er verschwindet auf jedem Gerät. Die Partien, die er zeigt, bleiben. Das lässt sich nicht rückgängig machen."
 
 #: src/routes/games/components/ForgetFilterDialog.tsx
-#: src/routes/import/DeletedGamesCard.tsx
 msgid "Forget"
 msgstr "Vergessen"
 
@@ -8163,8 +8162,16 @@ msgid "Deleted games"
 msgstr "Gelöschte Partien"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "{total, plural, one {One game is on record as deleted, so importing it again is refused — otherwise the next sync would put it straight back. Forgetting a row lets the next import store that game again, with no analysis and no notes.} other {{count} games are on record as deleted, so importing them again is refused — otherwise the next sync would put them straight back. Forgetting a row lets the next import store that game again, with no analysis and no notes.}}"
-msgstr "{total, plural, one {Eine Partie ist als gelöscht vermerkt, deshalb wird ein erneuter Import abgelehnt – sonst würde die nächste Synchronisierung sie sofort zurückbringen. Vergisst du eine Zeile, darf der nächste Import diese Partie wieder speichern, ohne Analyse und ohne Notizen.} other {{count} Partien sind als gelöscht vermerkt, deshalb wird ein erneuter Import abgelehnt – sonst würde die nächste Synchronisierung sie sofort zurückbringen. Vergisst du eine Zeile, darf der nächste Import diese Partie wieder speichern, ohne Analyse und ohne Notizen.}}"
+msgid "{total, plural, one {Syncs and imports skip this game. To get it back, press “Allow again”, then sync “From the beginning” or import its PGN. Its old analysis, symbols and pinned lines are gone.} other {Syncs and imports skip these # games. To get one back, press “Allow again”, then sync “From the beginning” or import its PGN. Its old analysis, symbols and pinned lines are gone.}}"
+msgstr "{total, plural, one {Diese Partie wird beim Synchronisieren und Importieren übersprungen. Willst du sie zurück, drück auf „Wieder zulassen“ und synchronisiere dann „Von Anfang an“ oder importiere ihre PGN-Datei. Ihre alten Analysen, Symbole und angehefteten Varianten sind weg.} other {Diese # Partien werden beim Synchronisieren und Importieren übersprungen. Willst du eine zurück, drück auf „Wieder zulassen“ und synchronisiere dann „Von Anfang an“ oder importiere ihre PGN-Datei. Ihre alten Analysen, Symbole und angehefteten Varianten sind weg.}}"
+
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "{allowed, plural, one {# game allowed again. Sync “From the beginning” or import its PGN to get it back.} other {# games allowed again. Sync “From the beginning” or import their PGN to get them back.}}"
+msgstr "{allowed, plural, one {# Partie wieder zugelassen. Synchronisiere „Von Anfang an“ oder importiere ihre PGN-Datei, um sie zurückzuholen.} other {# Partien wieder zugelassen. Synchronisiere „Von Anfang an“ oder importiere ihre PGN-Dateien, um sie zurückzuholen.}}"
+
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "Open Import"
+msgstr "Import öffnen"
 
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "Hide list"
@@ -8175,28 +8182,32 @@ msgid "Show list"
 msgstr "Liste anzeigen"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "Forgetting"
-msgstr "Wird vergessen"
+msgid "Allowing"
+msgstr "Wird zugelassen"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "Forget all"
-msgstr "Alle vergessen"
+msgid "Allow all"
+msgstr "Alle zulassen"
 
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "Reading the record…"
 msgstr "Die Vermerke werden gelesen …"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "and {rest} more — “Forget all” covers every one of them."
-msgstr "und {rest} weitere – „Alle vergessen“ deckt sie alle ab."
+msgid "{rest, plural, one {and # more — “Allow all” covers it too.} other {and # more — “Allow all” covers every one of them.}}"
+msgstr "{rest, plural, one {und # weitere – „Alle zulassen“ gilt auch für sie.} other {und # weitere – „Alle zulassen“ gilt für alle.}}"
 
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "deleted {when}"
 msgstr "gelöscht {when}"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "Forget the deletion of {white} vs {black}"
-msgstr "Die Löschung von {white} gegen {black} vergessen"
+msgid "Allow again: {white} vs {black}"
+msgstr "Wieder zulassen: {white} gegen {black}"
+
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "Allow again"
+msgstr "Wieder zulassen"
 
 #: src/routes/import/JobProgress.tsx
 msgid "Stopping"
