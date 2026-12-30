@@ -454,8 +454,16 @@ msgid "Set up browser Stockfish to start this analysis without leaving the page.
 msgstr "Richte Stockfish im Browser ein, um diese Analyse zu starten, ohne die Seite zu verlassen."
 
 #: src/components/analysis/useEngineSetup.tsx
+msgid "The desktop app comes without an engine. Download Stockfish, then add it on the Engines page."
+msgstr "Die Desktop-App bringt keine Engine mit. Lade Stockfish herunter und füge es dann auf der Engines-Seite hinzu."
+
+#: src/components/analysis/useEngineSetup.tsx
 msgid "Go to Engines"
 msgstr "Zu Engines"
+
+#: src/components/analysis/useEngineSetup.tsx
+msgid "Get Stockfish"
+msgstr "Stockfish holen"
 
 #: src/components/analysis/useEngineSetup.tsx
 #: src/routes/engines/DemoEngines.tsx
@@ -466,6 +474,12 @@ msgstr "Stockfish wird eingerichtet …"
 #: src/routes/engines/DemoEngines.tsx
 msgid "Set up browser engine"
 msgstr "Browser-Engine einrichten"
+
+#: src/components/analysis/useEngineSetup.tsx
+#: src/routes/engines/AddEngineForm.tsx
+#: src/routes/engines/EnginesPage.tsx
+msgid "Add an engine"
+msgstr "Engine hinzufügen"
 
 #: src/components/badges/RunBadge.tsx
 #: src/routes/games/components/FilterBar.tsx
@@ -4830,11 +4844,6 @@ msgstr "der Durchlauf ist fehlgeschlagen"
 #: src/routes/engines/AddEngineForm.tsx
 msgid "an engine needs a name and a path"
 msgstr "eine Engine braucht einen Namen und einen Pfad"
-
-#: src/routes/engines/AddEngineForm.tsx
-#: src/routes/engines/EnginesPage.tsx
-msgid "Add an engine"
-msgstr "Engine hinzufügen"
 
 #: src/routes/engines/AddEngineForm.tsx
 #: src/routes/engines/EngineDetail.tsx

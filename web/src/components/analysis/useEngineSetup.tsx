@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useQueryClient } from '@tanstack/react-query'
+import { ArrowUpRight } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -9,9 +10,11 @@ import { demoAnalysis, DEMO_ENGINE_ID } from '@/lib/demo/analysis'
 import { Button } from '@/components/ui/button'
 import { createRunner, getRunnersStatus, listEngineRoles, setEngineRoles } from '@/lib/api/endpoints'
 import { engineHosts } from '@/lib/engines/hosts'
+import { STOCKFISH_DOWNLOAD_URL } from '@/lib/links'
 import { browserRunner, browserRunnerSupport } from '@/lib/runner'
 import { installBrowserRunner, whenBrowserEngineReady } from '@/lib/runner/install'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
+import { selectionHref } from '@/routes/engines/machines'
 
 /**
  * Keep the user's requested action until Stockfish has registered and can receive work.
@@ -20,6 +23,11 @@ import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
  * when nobody named an engine, and a browser engine cannot answer for human moves. A role
  * that already holds an engine is left alone — the owner assigned it, and a tab that set
  * up Stockfish to get past one refusal has no business overriding that.
+ *
+ * The desktop app has no runner routes, so a browser engine has nothing to register with
+ * there and its button could only answer "Not Found". That app needs a Stockfish on the
+ * computer, which takes a download and a path: the dialog leads to both, and resumes
+ * nothing, because the engine is added on another page.
  */
 export function useEngineSetup() {
   const { t } = useLingui()
@@ -34,6 +42,8 @@ export function useEngineSetup() {
   const epoch = useRef(0)
   useEffect(() => () => { epoch.current += 1 }, [])
   const support = browserRunnerSupport()
+  // The demo's engine never leaves the tab, so it does not depend on the runner routes.
+  const inBrowser = capabilities.read_only || capabilities.remote_runners
 
   // `close` and `show` are stable: callers keep them in effect dependency lists, and a
   // fresh identity every render would re-run those effects on every keystroke elsewhere.
@@ -112,23 +122,43 @@ export function useEngineSetup() {
           <Dialog.Description className="mt-2 text-heading text-dim">
             {capabilities.read_only
               ? <Trans>Stockfish will run in this tab. Analysis results stay in your browser.</Trans>
-              : <Trans>Set up browser Stockfish to start this analysis without leaving the page.</Trans>}
+              : inBrowser
+                ? <Trans>Set up browser Stockfish to start this analysis without leaving the page.</Trans>
+                : <Trans>The desktop app comes without an engine. Download Stockfish, then add it on the Engines page.</Trans>}
           </Dialog.Description>
-          {!support.supported ? <p className="mt-3 text-heading text-blunder">{support.reason}</p> : null}
+          {inBrowser && !support.supported ? <p className="mt-3 text-heading text-blunder">{support.reason}</p> : null}
           {failure ? <p role="alert" className="mt-3 text-heading text-blunder">{failure}</p> : null}
           {/* The dialog footer's order: the way elsewhere on its own at the left, then Cancel
               (secondary) and the one primary last, right-aligned. */}
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <Button asChild variant="secondary"><Link to="/settings/engines" onClick={decline}><Trans>Go to Engines</Trans></Link></Button>
+            {inBrowser ? (
+              <Button asChild variant="secondary"><Link to="/settings/engines" onClick={decline}><Trans>Go to Engines</Trans></Link></Button>
+            ) : (
+              // Leaves the dialog open: adding the engine is the next step once it is downloaded.
+              <Button asChild variant="secondary">
+                <a href={STOCKFISH_DOWNLOAD_URL} target="_blank" rel="noreferrer">
+                  <Trans>Get Stockfish</Trans>
+                  <ArrowUpRight aria-hidden />
+                </a>
+              </Button>
+            )}
             <span className="flex-1" />
             <Dialog.Close asChild><Button variant="secondary"><Trans>Cancel</Trans></Button></Dialog.Close>
-            <Button
-              disabled={busy || !support.supported}
-              title={!support.supported ? (support.reason ?? undefined) : undefined}
-              onClick={() => void install()}
-            >
-              {busy ? <Trans>Setting up Stockfish…</Trans> : <Trans>Set up browser engine</Trans>}
-            </Button>
+            {inBrowser ? (
+              <Button
+                disabled={busy || !support.supported}
+                title={!support.supported ? (support.reason ?? undefined) : undefined}
+                onClick={() => void install()}
+              >
+                {busy ? <Trans>Setting up Stockfish…</Trans> : <Trans>Set up browser engine</Trans>}
+              </Button>
+            ) : (
+              <Button asChild>
+                <Link to={selectionHref({ kind: 'view', view: 'add-engine' })} onClick={decline}>
+                  <Trans>Add an engine</Trans>
+                </Link>
+              </Button>
+            )}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

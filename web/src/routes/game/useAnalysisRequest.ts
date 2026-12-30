@@ -41,9 +41,10 @@ export interface RunProgress {
  * **A missing engine is not a refusal to report, it is a step to offer.** When the
  * deployment has no UCI engine switched on at all, the dialog would be a form with nothing
  * to pick, so the browser-Stockfish setup opens in its place and, once that engine has
- * registered, the dialog opens with it listed. Every other refusal — an engine switched
- * off, on a machine that is not connected, a limit the server will not take — is shown in
- * the dialog in the backend's own words ("'sf-nuc' runs on 'nuc', which is not
+ * registered, the dialog opens with it listed. (The desktop app has no browser engine; the
+ * setup there points to a download and the add form.) Every other refusal — an engine
+ * switched off, on a machine that is not connected, a limit the server will not take — is
+ * shown in the dialog in the backend's own words ("'sf-nuc' runs on 'nuc', which is not
  * connected"), where the choice that caused it can still be changed.
  *
  * On the demo there is no POST at all. Nothing on that server searches, so the run happens
