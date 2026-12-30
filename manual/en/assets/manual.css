@@ -205,6 +205,14 @@
   border-left: 2px solid var(--bb-edge);
 }
 
+/* The screenshots (`make manual-shots`) are dark in both schemes. The border is what gives
+   them an edge: against the light page a frame, against the dark one the only outline. */
+.md-typeset img[src*="assets/shots/"] {
+  display: block;
+  border: 1px solid var(--bb-edge-strong);
+  border-radius: 0.25rem;
+}
+
 .md-typeset hr {
   border-bottom-color: var(--bb-hairline);
 }

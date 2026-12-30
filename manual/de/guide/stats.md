@@ -138,7 +138,7 @@ sind; eine zusätzliche Analyse braucht es nicht. Das hat Grenzen:
 - Die Varianten sind nur begrenzt lang. Endet eine, bevor das Material fällt, erscheint eine
   Taktik als positionell.
 
-Die [Übersicht](dashboard.md#worst-moments) kann dir die schlimmsten Momente einer einzigen
+Die [Übersicht](dashboard.md) kann dir die schlimmsten Momente einer einzigen
 Art zeigen.
 
 ## Als CSV exportieren { #export-as-csv }

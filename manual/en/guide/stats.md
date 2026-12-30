@@ -128,7 +128,7 @@ extra analysis. That has limits:
 - The lines are only so long. If one stops before the material falls, a tactic reads as
   positional.
 
-The [Dashboard](dashboard.md#worst-moments) can show your worst moments of one kind.
+The [Dashboard](dashboard.md) can show your worst moments of one kind.
 
 ## Export as CSV
 

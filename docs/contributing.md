@@ -49,6 +49,45 @@ source, so the manual in a running container is the manual for that version.
 from the code and fails when one of them is not written down in `manual/en/operate/`. A new
 setting or command is not finished until it is in the manual.
 
+### Its screenshots
+
+The pictures in the manual are taken by a script, in English and German and in the dark
+theme only, so a changed screen is one command away from a new picture:
+
+```bash
+make manual-shots                  # every shot, both languages
+make manual-shots only=dashboard   # one shot
+```
+
+It builds the web app, copies `data/demo.db` to a temporary database, adds what the demo has
+not got (a password, connected accounts, a collection) and serves that as a normal install,
+then deletes it. Your own library is not opened, and a run in which the app tried to reach
+the network fails. The files are `manual/<language>/assets/shots/<name>.webp`.
+
+**Adding a shot.** Add an entry to `SHOTS` in `scripts/manual_shots.py`: the page, what to
+press first, the elements to crop to, and the annotations. There are three, `Marker` (a
+number beside something), `Box` (an outline around it) and `Arrow` (to it, with or without a
+number), and each names what it points at rather than where that is:
+
+- a CSS selector where something stable exists (`[data-testid="board-column"]`); a
+  `data-shot="…"` attribute in the component where nothing does;
+- `Named("button", "Sync all")` for a role and its English label, which is looked up in the
+  German catalog for the German picture. Never write the German into the script.
+
+A target that is missing, there twice or outside the picture fails the run and says which
+shot, language and target it was. A picture has no text of its own, only numbers: put it on
+the page in both languages with an ordered list under it that says what the numbers are.
+What a shot needs in the library goes into `seed`, through `backend/services/`.
+
+Look at every picture before committing it: nothing should be cut off or sit under a number,
+in either language. If the script says the demo has grown old, rebuild it
+(`rm data/demo.db && make data/demo.db`), or the dashboard shows a month without games.
+
+`tests/test_manual_shots.py` fails when a page shows a picture that does not exist, a picture
+is on no page or in one language only, the table and the files differ, or a Manual link in
+the app names a page or heading the manual does not have. It cannot tell that a picture is
+out of date: retake the shots a UI change shows up in, in the same change.
+
 ## Languages
 
 The web app speaks English and German; what that means for a reader is in the manual. This
