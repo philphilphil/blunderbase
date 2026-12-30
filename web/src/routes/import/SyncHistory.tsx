@@ -21,6 +21,7 @@ import type { ImportJob, JobStatus } from '@/lib/api/types'
 import { useDateFormat } from '@/lib/i18n/dateFormat'
 import { cn } from '@/lib/utils'
 
+import { formatCount } from '@/routes/games/format'
 import { pageRange } from '@/routes/games/paging'
 
 import { duration, stamp } from './format'
@@ -54,7 +55,7 @@ function StatusWord({ status }: { status: JobStatus }) {
 function Count({ value, tone }: { value: number; tone?: string }) {
   return (
     <span className={cn('font-mono text-data tabular', value === 0 ? 'text-faint' : tone ?? 'text-body')}>
-      {value}
+      {formatCount(value)}
     </span>
   )
 }
@@ -84,8 +85,9 @@ function Failures({ job, columns }: { job: ImportJob; columns: number }) {
  *
  * Why a whole sync failed is a sentence, so it stands in full on a line of its own under the
  * row. In the Status column it was cut at 24 characters, and in German, whose column heads
- * are longer, it pushed the table past the card and itself out of view. The account's name,
- * which every other sync carries there, moves under the state when the row is short of room.
+ * are longer, it pushed the table past the card and itself out of view. The path of a PGN
+ * imported from the command line is as long and gets the same line. The account's name, which
+ * the other syncs carry, moves under the state when the row is short of room.
  *
  * A page at a time, because this list only grows: every sync of every account writes a row,
  * and an installation that syncs on a schedule reaches hundreds of them in a month. The
@@ -122,17 +124,20 @@ export function SyncHistory({
   const columns = anyBlocked ? 10 : 9
   // The same reading the games table's footer gives, over the same helper: which slice of
   // the whole history this page is, counted off what actually came back.
-  const { first, last } = pageRange(page, pageSize, jobs?.length ?? 0, total)
+  const range = pageRange(page, pageSize, jobs?.length ?? 0, total)
+  const first = formatCount(range.first)
+  const last = formatCount(range.last)
+  const runs = formatCount(total)
 
   return (
-    <section className="flex flex-col rounded-xl border border-line bg-panel">
+    <section className="@container flex flex-col rounded-xl border border-line bg-panel">
       <div className="flex items-center gap-2.5 border-b border-hairline px-3.5 py-3">
         <span className="text-data font-semibold text-ink">
           <Trans>Sync history</Trans>
         </span>
         <div className="flex-1" />
         {jobs ? (
-          <span className="font-mono text-meta text-dim tabular">{total}</span>
+          <span className="font-mono text-meta text-dim tabular">{formatCount(total)}</span>
         ) : null}
       </div>
 
@@ -202,19 +207,19 @@ export function SyncHistory({
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {jobs.map((job) => {
-              const expandable = job.errors.length > 0
-              const expanded = open === job.id
-              const state = expanded ? 'selected' : undefined
-              // Of a failed sync the message is why it failed; of any other, the account's name.
-              const reason = job.status === 'failed' ? job.message : null
-              return [
-                <TableRow
-                  key={job.id}
-                  data-state={state}
-                  className={reason ? 'border-b-0' : undefined}
-                >
+          {jobs.map((job) => {
+            const expandable = job.errors.length > 0
+            const expanded = open === job.id
+            const state = expanded ? 'selected' : undefined
+            const failed = job.status === 'failed'
+            // Why it failed, or the path of a file imported from the command line. Any other
+            // message is the account's name, short enough to stand beside the state.
+            const line = failed || job.source === 'pgn' ? job.message : null
+            // The two rows are one entry, so the pointer on either lights both.
+            const lit = expanded ? undefined : 'group-hover/sync:bg-raised'
+            return (
+              <TableBody key={job.id} className="group/sync">
+                <TableRow data-state={state} className={cn(lit, line && 'border-b-0')}>
                   <TableCell className="pr-0!">
                     {expandable ? (
                       <Button
@@ -261,29 +266,35 @@ export function SyncHistory({
                   <TableCell className="py-1">
                     <div className="flex flex-wrap items-center gap-x-2">
                       <StatusWord status={job.status} />
-                      {job.message && !reason ? (
+                      {job.message && !line ? (
                         <span className="min-w-[12ch] font-mono text-label wrap-anywhere whitespace-normal text-dim">
                           {job.message}
                         </span>
                       ) : null}
                     </div>
                   </TableCell>
-                </TableRow>,
-                reason ? (
-                  <TableRow key={`${job.id}-reason`} data-state={state} className="hover:bg-transparent">
+                </TableRow>
+                {line ? (
+                  <TableRow data-state={state} className={lit}>
                     <TableCell className="h-auto p-0" />
-                    <TableCell
-                      colSpan={columns - 1}
-                      className="h-auto pt-0 pb-2 font-mono text-label wrap-anywhere whitespace-normal text-blunder"
-                    >
-                      {reason}
+                    <TableCell colSpan={columns - 1} className="h-auto pt-0 pb-2 whitespace-normal">
+                      {/* As wide as the card and held in place, not as wide as the table: where
+                          the columns scroll sideways, the sentence is still read in one piece. */}
+                      <div
+                        className={cn(
+                          'sticky left-9.5 max-w-[calc(100cqw-3.25rem)] font-mono text-label wrap-anywhere',
+                          failed ? 'text-blunder' : 'text-dim',
+                        )}
+                      >
+                        {line}
+                      </div>
                     </TableCell>
                   </TableRow>
-                ) : null,
-                expandable && expanded ? <Failures key={`${job.id}-errors`} job={job} columns={columns} /> : null,
-              ]
-            })}
-          </TableBody>
+                ) : null}
+                {expandable && expanded ? <Failures job={job} columns={columns} /> : null}
+              </TableBody>
+            )
+          })}
         </Table>
       )}
 
@@ -291,7 +302,7 @@ export function SyncHistory({
         <div className="flex items-center gap-2 border-t border-hairline px-3.5 py-2">
           <span className="font-mono text-label text-dim tabular">
             <Trans>
-              {first}–{last} of {total}
+              {first}–{last} of {runs}
             </Trans>
           </span>
           <div className="flex-1" />

@@ -175,6 +175,14 @@ export function formatCount(value: number): string {
   return value.toLocaleString()
 }
 
+/** `89.2`, or `89,2` in a German browser — always this many decimals, signed as the counts are. */
+export function formatDecimal(value: number, digits = 1): string {
+  return value.toLocaleString(undefined, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })
+}
+
 /**
  * A match score the way a crosstable writes it: `5`, `5½`, `½`. A half point is the only
  * fraction chess scores have, and `5.5 / 8` reads as a statistic rather than a result.

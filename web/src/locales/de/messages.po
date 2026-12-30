@@ -8559,8 +8559,8 @@ msgid "Show failures"
 msgstr "Fehlschläge anzeigen"
 
 #: src/routes/import/SyncHistory.tsx
-msgid "{first}–{last} of {total}"
-msgstr "{first}–{last} von {total}"
+msgid "{first}–{last} of {runs}"
+msgstr "{first}–{last} von {runs}"
 
 #. A duration in hours and minutes, e.g. "3h 7m"
 #: src/routes/import/format.ts

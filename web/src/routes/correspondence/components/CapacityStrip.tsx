@@ -32,6 +32,7 @@ import type { ReactNode } from 'react'
 import { StatusDot } from '@/components/badges/StatusDot'
 import { Readout } from '@/components/ui/badge'
 import type { CorrespondenceStatus } from '@/lib/api/types'
+import { formatDecimal } from '@/routes/games/format'
 
 /** MB across the parked processes, or null when none of them names a Hash. */
 export function parkedMegabytes(status: CorrespondenceStatus): number | null {
@@ -51,11 +52,7 @@ export function parkedMegabytes(status: CorrespondenceStatus): number | null {
  */
 export function formatMemory(mb: number): string {
   if (mb >= 1024) {
-    const digits = mb % 1024 === 0 ? 0 : 1
-    const gb = (mb / 1024).toLocaleString(undefined, {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    })
+    const gb = formatDecimal(mb / 1024, mb % 1024 === 0 ? 0 : 1)
     return global`${gb} GB`
   }
   return global`${mb} MB`
