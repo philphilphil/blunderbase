@@ -16,9 +16,9 @@
  * fixed element under the pointer's control, centred beneath the control or above it when
  * the window ends first, and gone on leave, on Escape, on a press, and on any scroll.
  *
- * A button that is its icon alone only where its bar is narrow (`icon-only`, index.css) has
- * its word as the title at every width, since only CSS knows which it is. While the word is
- * on the button the box would repeat it, so it stays away.
+ * A button that is its icon alone only where its bar is narrow (`icon-only`, index.css, or a
+ * word that turns `sr-only`) has its word as the title at every width, since only CSS knows
+ * which it is. While the word is on the button the box would repeat it, so it stays away.
  *
  * Touch gets nothing: there is no hover on a phone, and a box that appears under a finger
  * is a box in the way.
@@ -60,12 +60,13 @@ function takeTitle(element: Element): string | null {
   return text && text.trim() !== '' && !repeatsItsWord(element, text) ? text : null
 }
 
-/** Whether an `icon-only` button is showing the very word its title says. */
+/** Whether a button that can lose its word is showing it, and it is what the title says. */
 function repeatsItsWord(element: Element, text: string): boolean {
-  if (!element.matches('[class*="icon-only"]')) return false
   const word = element.querySelector<HTMLElement>(':scope > span')
+  if (!word) return false
+  if (!element.matches('[class*="icon-only"]') && !word.matches('[class*="sr-only"]')) return false
   // Taken off the button, the word is a 1px box kept for screen readers.
-  return word !== null && word.textContent === text && word.offsetWidth > 1
+  return word.textContent === text && word.offsetWidth > 1
 }
 
 export function TitleTooltips() {

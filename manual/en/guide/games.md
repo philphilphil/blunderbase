@@ -59,7 +59,8 @@ Tick the games, and the commands appear below the table:
    To go deeper, open a game and use [Analyse…](game.md#ask-for-a-deeper-look)
 3. **Delete…** [removes them](#delete-games).
 
-In a narrow window the page buttons make room for these commands. Press × to get them back.
+In a narrow window the page buttons make room for these commands. They are back when you clear the
+selection with ×.
 
 ## Delete games
 

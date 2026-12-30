@@ -103,12 +103,15 @@ describe('TitleTooltips', () => {
     expect(collections).toHaveAccessibleName('Collections')
   })
 
-  it('says a button’s word only while the button does not', () => {
+  it.each([
+    ['max-xl:icon-only', undefined],
+    [undefined, '@max-[28rem]:sr-only'],
+  ])('says a button’s word only while the button does not (%s, %s)', (onButton, onWord) => {
     render(
       <>
-        <button type="button" title="Clear selection" className="max-xl:icon-only">
+        <button type="button" title="Clear selection" className={onButton}>
           <svg aria-hidden />
-          <span>Clear selection</span>
+          <span className={onWord}>Clear selection</span>
         </button>
         <TitleTooltips />
       </>,

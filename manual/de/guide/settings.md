@@ -101,8 +101,8 @@ dich hindurch.
 ### Die Engine ausblenden { #hide-the-engine }
 
 **Engine ausblenden** oben rechts (in einem schmalen Fenster nur ein Schalter mit einem Auge) oder `⇧E`
-versteckt alle Bewertungen in all deinen Partien, bis du sie wieder einschaltest, und zwar in diesem Browser. Eine Analyse anfordern kannst du trotzdem. Sollen nur
-neue Partien stumm ankommen, geht das unter
+versteckt alle Bewertungen in all deinen Partien, bis du sie wieder einschaltest, und zwar in diesem
+Browser. Eine Analyse anfordern kannst du trotzdem. Sollen nur neue Partien stumm ankommen, geht das unter
 [Die Engine bei neuen Partien ausblenden](#hide-the-engine-on-new-games).
 
 ### Das Brett einstellen { #set-up-the-board }

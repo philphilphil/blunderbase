@@ -97,7 +97,8 @@ The keys and commands that connect your assistant, there while **AI assistant** 
 ### Hide the engine
 
 **Hide engine** at the top right (in a narrow window only a switch with an eye), or `⇧E` anywhere, hides
-every evaluation in all your games until you switch it back, in this browser. You can still ask for an analysis. To hide only games that are new, see
+every evaluation in all your games until you switch it back, in this browser. You can still ask for an
+analysis. To hide only games that are new, see
 [Hide the engine on new games](#hide-the-engine-on-new-games).
 
 ### Set up the board

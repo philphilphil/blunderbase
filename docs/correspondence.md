@@ -433,9 +433,9 @@ engines from it.
 sorted by due date, **Waiting for the opponent**, **Finished** (the last few, each a link
 to its game page). A row carries the opponent, the owner's colour, the event, the move
 number and last move, days left (red under two), the root evaluation, and an engine chip
-per running search with its depth. Titlebar actions: **New game**, **Import PGN**,
-**Pause all** / **Resume all**. A capacity strip under the heading: slots in use, parked
-engines, hosts. Manual: `guide/correspondence`.
+per running search with its depth. Titlebar actions: **New game**, **Import PGN**. A
+capacity strip under the heading: slots in use, parked engines, hosts, and **Pause all** /
+**Resume all** at its right end. Manual: `guide/correspondence`.
 
 **New game** dialog: White and Black, which is you, event, ICCF link, time control as
 text, optional starting FEN, due date. **Import PGN**: a textarea for the PGN the ICCF page
