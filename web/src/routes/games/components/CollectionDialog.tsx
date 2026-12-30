@@ -469,7 +469,7 @@ export function CollectionDialog({
           {/* Only with the box it is about, and true whether that is ticked or not. */}
           {rule !== null && matchCount ? (
             <span className="text-label leading-snug text-dim">
-              <Trans>Unticked, only new games join.</Trans>
+              <Trans>Without it, only new games join.</Trans>
             </span>
           ) : null}
         </div>

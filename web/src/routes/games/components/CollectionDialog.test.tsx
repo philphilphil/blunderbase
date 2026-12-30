@@ -161,14 +161,14 @@ describe('CollectionDialog — making one', () => {
     const user = userEvent.setup()
     draw()
     await user.type(screen.getByLabelText('Name'), 'Season')
-    expect(screen.queryByText('Unticked, only new games join.')).toBeNull()
+    expect(screen.queryByText('Without it, only new games join.')).toBeNull()
     await user.click(screen.getByRole('switch'))
     await user.type(screen.getByLabelText('Opening (ECO)'), 'b1')
     const addNow = await screen.findByRole('checkbox', {
       name: 'Also add the 8 games you already have that match',
     })
     expect(addNow).toBeChecked()
-    expect(screen.getByText('Unticked, only new games join.')).toBeInTheDocument()
+    expect(screen.getByText('Without it, only new games join.')).toBeInTheDocument()
 
     await user.click(addNow)
     // The choice is the owner's from here on, whatever else changes in the rule.

@@ -7623,7 +7623,7 @@ msgid "{matchCount, plural, one {Also add the # game you already have that match
 msgstr "{matchCount, plural, one {Auch die # vorhandene Partie aufnehmen, die passt} other {Auch die # vorhandenen Partien aufnehmen, die passen}}"
 
 #: src/routes/games/components/CollectionDialog.tsx
-msgid "Unticked, only new games join."
+msgid "Without it, only new games join."
 msgstr "Ohne Haken kommen nur neue Partien dazu."
 
 #: src/routes/games/components/CollectionDialog.tsx
