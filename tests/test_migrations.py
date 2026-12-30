@@ -921,8 +921,8 @@ def test_the_kinds_clear_every_stat_fold_and_the_downgrade_keeps_the_folds(
 def test_a_changed_kind_rule_clears_the_folds_the_old_one_wrote(
     settings: Settings, before: str
 ) -> None:
-    """0040 and 0045: a fold does not say which rule wrote it, so the sweep has to find them
-    all."""
+    """Both `refold` migrations: a fold does not say which rule wrote it, so the sweep has to
+    find them all."""
     upgrade_to_head(settings)
     config = alembic_config(settings)
     command.downgrade(config, before)

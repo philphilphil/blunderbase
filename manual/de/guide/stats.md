@@ -27,8 +27,9 @@ nicht nur grobe Patzer. **Wertung** ist deine letzte in der Bedenkzeit, die du a
 
 Grobe Patzer sind auf 100 Züge gerechnet. So steht die Dame nicht nur deshalb schlecht da, weil du sie oft
 ziehst, und Bullet nicht nur deshalb gut, weil die Partien kurz sind. Die Arten ergeben zusammen deinen
-Schnitt, den Strich durch die übrigen Balken. Rot ist eine Zeile, die deutlich schlechter ist; hinter
-blassen Zeilen stehen zu wenige Züge für eine klare Aussage. Die Tageszeiten sind in UTC angegeben.
+Schnitt, den Strich durch die Balken bei Phase, Restzeit und Figur. Rot ist eine Zeile, die deutlich
+schlechter ist; hinter blassen Zeilen stehen zu wenige Züge für eine klare Aussage. Die Tageszeiten sind in
+UTC angegeben.
 
 ## Die groben Patzer hinter einer Zeile öffnen { #open-the-blunders-behind-a-row }
 

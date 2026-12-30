@@ -275,7 +275,7 @@ sums one row per game and the worst-moments ranking is an index walk over
 the capped `worst` list so that a game's mildest kind is not trimmed out of it.
 
 A change to what a fold holds, or to the kind rule, needs a migration that clears the stat
-columns (0045 is one): a fold names its run and not the code that wrote it, so the sweep
+columns (0039 is one): a fold names its run and not the code that wrote it, so the sweep
 below only finds the ones that are missing or describe another run.
 
 Neither is a source of truth, and that is what keeps them safe. A missing card is computed

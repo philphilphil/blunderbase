@@ -1987,6 +1987,36 @@ def test_kinds_compare_between_two_periods(kinded: Library) -> None:
     assert payload["delta"]["total"]["analyzed_games"] == 0
 
 
+def test_a_kind_only_one_period_has_moves_from_a_rate_of_zero(kinded: Library) -> None:
+    """A window without a kind has no bucket for it, which is a rate of zero and not a gap,
+    as on the Stats page. A window with nothing analysed has no rate to move from."""
+    january = (datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 2, 1, tzinfo=UTC))
+    february = (datetime(2026, 2, 1, tzinfo=UTC), datetime(2026, 3, 1, tzinfo=UTC))
+    march = (datetime(2026, 3, 1, tzinfo=UTC), datetime(2026, 4, 1, tzinfo=UTC))
+
+    def compared(then: Any, now: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+        payload = stats.compare_periods(kinded.session, "blunders_by_kind", then, now)
+        return payload, {bucket["key"]: bucket for bucket in payload["delta"]["buckets"]}
+
+    payload, delta = compared(january, march)
+    assert "missed" not in {bucket["key"] for bucket in payload["then"]["buckets"]}
+    assert "unknown" not in {bucket["key"] for bucket in payload["now"]["buckets"]}
+    # One blunder in the seven moves of March, and one in the five of January.
+    assert delta["missed"]["blunder"] == 1
+    assert delta["missed"]["blunders_per_100_moves"] == 14.2857
+    assert delta["missed"]["per_game"] == 1.0
+    assert delta["unknown"]["blunders_per_100_moves"] == -20.0
+    assert delta["unknown"]["per_game"] == -1.0
+    # What it cost on average is still nothing to compare: there was none to cost anything.
+    assert delta["missed"]["avg_win_loss"] is None
+
+    payload, delta = compared(february, march)
+    assert payload["then"]["total"]["moves"] == 0
+    assert delta["missed"]["blunder"] == 1
+    assert delta["missed"]["blunders_per_100_moves"] is None
+    assert delta["missed"]["per_game"] is None
+
+
 def test_the_lines_behind_the_kinds_are_read_in_chunks(
     kinded: Library, monkeypatch: pytest.MonkeyPatch
 ) -> None:

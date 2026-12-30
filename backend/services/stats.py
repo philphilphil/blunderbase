@@ -2504,14 +2504,36 @@ def _delta(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
     """Bucket-for-bucket movement between two windows, keyed the way the buckets are."""
     then_buckets = {bucket["key"]: bucket for bucket in before.get("buckets", ())}
     now_buckets = {bucket["key"]: bucket for bucket in after.get("buckets", ())}
+    then_absent, now_absent = _absent_bucket(before), _absent_bucket(after)
     buckets = []
     for key in list(now_buckets) + [key for key in then_buckets if key not in now_buckets]:
         buckets.append(
-            {"key": key, **_numeric_delta(then_buckets.get(key, {}), now_buckets.get(key, {}))}
+            {
+                "key": key,
+                **_numeric_delta(
+                    then_buckets.get(key, then_absent), now_buckets.get(key, now_absent)
+                ),
+            }
         )
     return {
         "buckets": buckets,
         "total": _numeric_delta(before.get("total", {}), after.get("total", {})),
+    }
+
+
+def _absent_bucket(window: dict[str, Any]) -> dict[str, Any]:
+    """What a bucket this window does not have still says about it.
+
+    Nothing, for most dimensions: a speed nobody played has no rate. A kind's rates are over
+    all the moves and games of the window, so a kind that never happened there has a rate of
+    zero, unless nothing was analysed and the window has no rate at all.
+    """
+    if window.get("dimension") != "blunders_by_kind":
+        return {}
+    return {
+        field: 0.0
+        for field in ("per_game", "blunders_per_100_moves")
+        if window["total"][field] is not None
     }
 
 

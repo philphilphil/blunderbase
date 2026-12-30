@@ -27,8 +27,8 @@ Click a number to see how it developed. **Hung pieces per game** counts mistakes
 
 Blunders are counted per 100 moves, so the queen does not look bad only because you move it often, nor
 bullet good because its games are short. The kinds add up to your average, which is the mark through the
-other bars. Red is a row clearly worse than that; faint rows have too few moves behind them to say much.
-The times of day are in UTC.
+bars for phase, clock and piece. Red is a row clearly worse than that; faint rows have too few moves behind
+them to say much. The times of day are in UTC.
 
 ## Open the blunders behind a row
 

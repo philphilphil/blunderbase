@@ -295,8 +295,8 @@ export function DeltaText({
 
 /**
  * A number against the window before. Rounded before it is coloured, so a change too small
- * to write is not a red ±0.0. Without `lowerIsBetter` neither way is progress (more games, a
- * larger share of one kind), and it stays grey.
+ * to write is not a red ±0.0. Without `lowerIsBetter` it stays grey: neither way is progress
+ * (more games), or there are too few moves to say.
  */
 export function Movement({
   value,
