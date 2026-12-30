@@ -61,9 +61,9 @@ Tick the games, and the commands appear below the table:
 
 ## Delete games
 
-A deleted game takes its analysis, its pinned lines and every note you wrote in it along, and there is
-no undo. The next sync does not bring it back, unless you allow it under
-[Library › Manage](library.md#manage).
+A deleted game takes its analysis, pinned lines, symbols and notes about the whole game along, and there is
+no undo. [Notes on its positions](notes.md#what-does-a-note-stick-to) stay. The next sync does not bring the
+game back, unless you [allow it](library.md#deleted-games).
 
 ## Share a filtered list
 

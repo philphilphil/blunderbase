@@ -35,6 +35,7 @@ import { Button } from '@/components/ui/button'
 import { COLUMN_HEAD, ROW } from '@/components/ui/row'
 import { useNoteSymbols } from '@/lib/api/queries'
 import type { NoteResponse } from '@/lib/api/types'
+import { useNotation } from '@/lib/chess/notationPrefs'
 import { useRowContextMenu } from '@/lib/desktop/nativeMenu'
 import { useDateFormat, writeDateTime } from '@/lib/i18n/dateFormat'
 import { relative } from '@/lib/mcp/status'
@@ -155,7 +156,8 @@ export function NoteRow({
   }
 
   const scope = scopeOf(note)
-  const move = originLabel(note)
+  const notate = useNotation()
+  const move = originLabel(note, notate)
   const game = note.game
   const when = writeDateTime(new Date(note.created_at), dateFormat)
   const own = useNoteSymbols().data?.own

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Protocol
 
@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session, joinedload
 from backend.db.enums import (
     Classification,
     Color,
+    JobStatus,
     Platform,
     Result,
     RunStatus,
@@ -45,6 +46,7 @@ from backend.db.models import (
     MoveEval,
     Note,
 )
+from backend.services import events as events_service
 
 # What a game was for the owner. `None` for a game no account of theirs played in.
 WIN = "win"
@@ -251,13 +253,17 @@ def count_games(session: Session, filters: GameFilters) -> int:
 
 
 @dataclass(slots=True)
-class Wiped:
-    """What `delete_all_games` removed, in rows."""
+class SyncReset:
+    """What `reset_synced_games` removed, in rows."""
 
     games: int = 0
     runs: int = 0
     notes: int = 0
     import_jobs: int = 0
+
+
+class SyncRunningError(RuntimeError):
+    """A reset asked for while a sync is still storing the games it would remove."""
 
 
 @dataclass(slots=True)
@@ -271,51 +277,154 @@ class Deleted:
     remembered: int = 0
 
 
+@dataclass(slots=True)
+class _Removal:
+    """One delete in progress: what it took, and what has to be said once it is committed."""
+
+    deleted: Deleted = field(default_factory=Deleted)
+    memberships: int = 0
+    # One `correspondence.search` frame per engine that was searching these games.
+    searches: list[dict[str, Any]] = field(default_factory=list)
+
+
 def delete_games(session: Session, game_ids: Sequence[int]) -> Deleted:
-    """Delete some games and everything that only exists because of them.
+    """Delete some games and everything that only exists because of them (`_remove_games`).
 
-    The same child-first order `delete_all_games` spells out, and for the same three
-    reasons, narrowed to a set of ids: a queued run goes before the game it names, the
-    counts are what the statements actually took rather than a guess, and nothing here
-    depends on the foreign keys being enforced.
+    Every game deleted here leaves a `deleted_games` row behind, so an import cannot store
+    it again without the owner saying so first — see `record_deletions`. The sync history
+    stays: an owner who deleted forty games did not ask for the next sync of that source to
+    start over, and `import_service.latest_cursor` is what would send it there.
+    `reset_synced_games` is the one that wants both the other way round.
+    """
+    removal = _Removal()
+    _remove_games(session, _unique_ids(game_ids), removal, remember=True)
+    _finish_removal(session, removal)
+    return removal.deleted
 
-    Three differences from the wipe, all deliberate. Every game deleted here leaves a
-    `deleted_games` row behind, so an import cannot store it again without the owner saying
-    so first — see `record_deletions`. The sync history stays: an owner who deleted forty
-    games did not ask for the next sync of that source to start over, and
-    `import_service.latest_cursor` is what would send it there. And the explorer's fold is
-    marked dirty for these games' positions only, which has to happen while the
-    `game_positions` rows that name them are still there to be read.
 
-    A note about a position rather than about one of these games stays, as it does in a
-    wipe. A kept line belongs to the game it branches off and goes with it; a note that
-    named that line but not the game survives with its `line_id` cleared, which is what
-    that foreign key is `SET NULL` for.
+def synced_condition() -> ColumnElement[bool]:
+    """The owner's own games off a site a sync reads: what `reset_synced_games` takes.
 
-    A correspondence game's queued tasks go with it too, and they have to be found the long
+    Both halves are needed. A game added from the reference explorer carries `LICHESS` as
+    its source too, but it is somebody else's and no sync would bring it back. And only a
+    sync writes these sources for a game of the owner's: a PGN is `PGN` whatever site it was
+    exported from, and a correspondence game is `ICCF` or `MANUAL`.
+    """
+    return and_(Game.source.in_(tuple(PLATFORM_FOR_SOURCE)), Game.is_owner_game.is_(True))
+
+
+def count_synced_games(session: Session) -> int:
+    """How many games `reset_synced_games` would take, for the page that offers it."""
+    return int(session.scalar(select(func.count(Game.id)).where(synced_condition())) or 0)
+
+
+def reset_synced_games(session: Session) -> SyncReset:
+    """Take out the owner's synced games and their sync history, so a sync starts over.
+
+    Everything a sync cannot bring back stays: games from a PGN, typed in, played by
+    correspondence or added from the reference books, with all that hangs off them.
+
+    Nothing is written into `deleted_games`, unlike `delete_games`: tombstones would block
+    the very sync this is for. The ones already there stay, so a game the owner deleted by
+    hand does not come back with the rest.
+
+    The sync history goes because it is where the sites' cursors live
+    (`import_service.latest_cursor`, `latest_unfinished`): a sync that found them would
+    resume from where the games that are gone left off and import nothing.
+
+    Refused while one of the sites is being synced. That sync read its cursor before the
+    reset and writes a new one when it ends, over a history that no longer holds the games
+    before it — every later sync would then step over them for good.
+    """
+    reset = SyncReset()
+    # First, because it is a write: from here on this transaction holds SQLite's one write
+    # lock, so no sync can start, store a game or finish between the look below and the commit.
+    reset.import_jobs = _drop_sync_history(session)
+    running = select(ImportJob.id).where(
+        ImportJob.source.in_(tuple(PLATFORM_FOR_SOURCE)), ImportJob.status == JobStatus.RUNNING
+    )
+    if session.scalars(running.limit(1)).first() is not None:
+        session.rollback()
+        raise SyncRunningError("a sync is running; stop it or wait until it is done")
+
+    removal = _Removal()
+    ids = list(session.scalars(select(Game.id).where(synced_condition())))
+    _remove_games(session, ids, removal, remember=False)
+    # Again for the jobs the games that just went were still holding on to.
+    reset.import_jobs += _drop_sync_history(session)
+    _finish_removal(session, removal)
+
+    reset.games = removal.deleted.games
+    reset.runs = removal.deleted.runs
+    reset.notes = removal.deleted.notes
+    return reset
+
+
+def _drop_sync_history(session: Session) -> int:
+    """Delete the finished jobs of the synced sites that no stored game names; how many.
+
+    A job a game still names is the one a reference game was added under. It is that game's
+    provenance, holds no cursor, and stays with it.
+    """
+    named = select(Game.import_job_id).where(Game.import_job_id.is_not(None))
+    return _deleted(
+        session,
+        delete(ImportJob).where(
+            ImportJob.source.in_(tuple(PLATFORM_FOR_SOURCE)),
+            ImportJob.status != JobStatus.RUNNING,
+            ImportJob.id.not_in(named),
+        ),
+    )
+
+
+def _remove_games(
+    session: Session, ids: list[int], removal: _Removal, *, remember: bool
+) -> None:
+    """Delete these games and what hangs off them, uncommitted; the tally goes into `removal`.
+
+    The schema already cascades — `game_positions`, `analysis_runs` and a game's notes name
+    `ondelete="CASCADE"`, and `move_evals` follow their run — but the deletes are spelled
+    out child-first anyway. It is what makes the counts real rather than guessed, it is what
+    a database whose foreign keys are not enforced needs, and it is the order that drops a
+    queued run *before* its game rather than trusting a worker not to claim it in between.
+
+    The explorer's fold is marked dirty for these games' positions, which has to happen
+    while the `game_positions` rows that name them are still there to be read. The
+    positions themselves stay: they are the shared dictionary every game points into.
+
+    What becomes of the notes written in these games is `notes.release_from_games`: those
+    with something to say about a position stay without the game. A kept line belongs to the
+    game it branches off and goes with it; a note that named that line but not the game
+    survives with its `line_id` cleared, which is what that foreign key is `SET NULL` for.
+    Collections stay too, rules and all, and only lose these games.
+
+    A correspondence game's queued tasks go with it, and they have to be found the long
     way round: a task is a run over a FEN, so its `game_id` is NULL and `game_id IN (…)`
     never sees it, while the search row it belongs to cascades away with the node. Left
     behind, each one would still be claimed by a worker or a runner and would spend its
     whole node budget on a position nothing is waiting for — an expansion in flight is a
     dozen of those. So the runs are collected through the searches of the nodes about to
-    go, while those rows are still there to be read.
+    go, while those rows are still there to be read. The infinite searches are collected
+    there as well, because their engines run until somebody says stop.
     """
-    from backend.services import collections as collections_service
+    # Imported here rather than at the top because all three import this module: the
+    # explorer, the correspondence tree and the notes are built on what a game is, and a
+    # delete is the one write that has to reach back the other way.
+    from backend.services import correspondence as correspondence_service
     from backend.services import explorer as explorer_service
+    from backend.services import notes as notes_service
 
-    deleted = Deleted()
-    memberships = 0
-    ids = _unique_ids(game_ids)
-    if not ids:
-        return deleted
+    deleted = removal.deleted
     for chunk in _id_chunks(ids):
         # Only the ids that are really there, so the counts describe this call rather than
         # what it was asked about, and so an unknown id is a no-op rather than a refusal.
         present = list(session.scalars(select(Game.id).where(Game.id.in_(chunk))))
         if not present:
             continue
-        deleted.remembered += record_deletions(session, present)
+        if remember:
+            deleted.remembered += record_deletions(session, present)
         explorer_service.mark_games_dirty(session, present)
+        removal.searches += correspondence_service.closing_events(session, present)
         searches_of_these = (
             select(CorrespondenceSearch.id)
             .join(CorrespondenceNode, CorrespondenceSearch.node_id == CorrespondenceNode.id)
@@ -329,24 +438,32 @@ def delete_games(session: Session, game_ids: Sequence[int]) -> Deleted:
         )
         _deleted(session, delete(MoveEval).where(MoveEval.run_id.in_(of_these)))
         deleted.runs += _deleted(session, delete(AnalysisRun).where(AnalysisRun.id.in_(of_these)))
-        deleted.notes += _deleted(session, delete(Note).where(Note.game_id.in_(present)))
+        deleted.notes += notes_service.release_from_games(session, present)
         deleted.lines += _deleted(session, delete(Line).where(Line.game_id.in_(present)))
-        memberships += _deleted(
+        removal.memberships += _deleted(
             session, delete(GameCollection).where(GameCollection.game_id.in_(present))
         )
         _deleted(session, delete(GamePosition).where(GamePosition.game_id.in_(present)))
         deleted.games += _deleted(session, delete(Game).where(Game.id.in_(present)))
+
+
+def _finish_removal(session: Session, removal: _Removal) -> None:
+    """Commit a delete and tell whoever was still working with the games it took."""
+    from backend.services import collections as collections_service
+
     session.commit()
     # Games left collections: their cached summaries would still score them, and other
     # open screens would keep the old counts.
-    if memberships:
+    if removal.memberships:
         collections_service.notify_changed(None, membership=True)
+    # After the commit, so the worker that acts on one finds the row already gone.
+    for event in removal.searches:
+        events_service.emit(event)
     # A bulk delete does not tell the identity map what it took, so a caller that goes on
     # using this Session — a CLI, a test, anything that is not one request — would keep
     # reading the games, notes and lines it has just deleted out of memory. A request-scoped
     # session is about to be closed and does not care either way.
     session.expunge_all()
-    return deleted
 
 
 # --- what an import may not bring back ------------------------------------
@@ -486,10 +603,11 @@ def list_deletions(
 def forget_deletions(session: Session, ids: Sequence[int] | None = None) -> int:
     """Forget some deletions, or all of them; how many records went.
 
-    This is the undo, and it undoes nothing by itself: the game does not come back, the
-    refusal does. Whatever imports that game next — the source's next sync, a PGN dropped
-    on the page — stores it again as a new game, with no analysis and no notes, because
-    those went with the original.
+    The game does not come back by itself: what goes is the refusal. The next import that
+    offers the game stores it again as a new one, and that is a sync from the beginning or
+    its PGN. An ordinary sync starts where the last one stopped and usually offers it no
+    more. The new game has none of the old one's analysis, lines or symbols; the notes that
+    stayed on its positions show in it again (`notes.release_from_games`).
     """
     forgotten = 0
     if ids is None:
@@ -539,69 +657,6 @@ def note_counts(session: Session, game_ids: Iterable[int]) -> dict[int, int]:
         for game_id, count in session.execute(statement):
             found[int(game_id)] = int(count)
     return found
-
-
-def delete_all_games(session: Session) -> Wiped:
-    """Empty the library: every game, and everything that only exists because of one.
-
-    The schema already cascades — `game_positions`, `analysis_runs` and a game's notes name
-    `ondelete="CASCADE"`, and `move_evals` follow their run — but the deletes are spelled
-    out child-first anyway. It is what makes the counts real rather than guessed, it is what
-    a database whose foreign keys are not enforced needs, and it is the order that drops a
-    queued run *before* its game rather than trusting a worker not to claim it in between.
-
-    Nothing here is written into `deleted_games`, unlike `delete_games`: a reset means
-    starting over, and a library's worth of tombstones would block the re-import that
-    follows it. The records an earlier delete left behind survive the wipe, though — they
-    are about games, and this is about the library.
-
-    Three things deliberately survive. `positions` is the shared dictionary every game
-    points into, and a position note points at it too, so it stays whether or not a game
-    ever reached it again. Accounts, engines and runners are configuration, not library.
-    Notes with no `game_id` are the coach's memory about a position rather than about a
-    game, and the owner asked to lose their games, not their notes.
-
-    `import_jobs` does not survive, and that is the point rather than an oversight:
-    `import_service.latest_cursor` reads the cursor of the last finished sync off those
-    rows, so a wipe that kept them would leave the next sync resuming from where the games
-    that are gone left off — importing nothing. Dropping the history is what makes the next
-    sync a fresh one.
-    """
-    # Imported here rather than at the top because `services.explorer` imports this module:
-    # the explorer is built on what a game and an outcome mean, and this is the one write
-    # that has to reach back the other way.
-    from backend.services import collections as collections_service
-    from backend.services import explorer as explorer_service
-
-    wiped = Wiped()
-    # Before the join rows go, because it is those rows that say which positions a game
-    # touched. Every game is going, so every position's fold is wrong.
-    explorer_service.discard_position_books(session)
-    # A correspondence task is a run over a FEN with no `game_id`, and its search row hangs
-    # off a node of a game that is going — so every one of them is about to be orphaned, and
-    # a run left queued would still be claimed and still spend its budget. Every search there
-    # is belongs to a game, and every game is going: no join is needed to say which.
-    of_a_game = select(AnalysisRun.id).where(
-        or_(
-            AnalysisRun.game_id.is_not(None),
-            AnalysisRun.correspondence_search_id.is_not(None),
-        )
-    )
-    _deleted(session, delete(MoveEval).where(MoveEval.run_id.in_(of_a_game)))
-    wiped.runs = _deleted(session, delete(AnalysisRun).where(AnalysisRun.id.in_(of_a_game)))
-    wiped.notes = _deleted(session, delete(Note).where(Note.game_id.is_not(None)))
-    # Every membership names a game too. The collections themselves stay, rules and all:
-    # they are the owner's configuration, and a rule is exactly what refills one when the
-    # library is imported again.
-    memberships = _deleted(session, delete(GameCollection))
-    # Every `game_positions` row names a game, and every game is going.
-    _deleted(session, delete(GamePosition))
-    wiped.games = _deleted(session, delete(Game))
-    wiped.import_jobs = _deleted(session, delete(ImportJob))
-    session.commit()
-    if memberships:
-        collections_service.notify_changed(None, membership=True)
-    return wiped
 
 
 def _deleted(session: Session, statement: Delete) -> int:
@@ -1350,7 +1405,8 @@ def game_notes(session: Session, game_id: int) -> list[dict[str, Any]]:
     The game's own notes lose symbols and drawings where the game no longer stands in their
     position (`notes.strays`): both would land on another board. One left empty is dropped,
     and one with words says `stray`, so that no reader takes it for the note on the move the
-    game does have there.
+    game does have there. A `position` note says it too when the game it was written on never
+    stood in the position itself, and then names no move.
     """
     # Imported here rather than at the top: `explorer` imports this module, and `notes`
     # imports `explorer`, so a module-level import would close the ring.
@@ -1382,7 +1438,9 @@ def game_notes(session: Session, game_id: int) -> list[dict[str, Any]]:
         .options(joinedload(Note.game), joinedload(Note.line), joinedload(Note.position))
         .group_by(Note.id)
     )
-    for note, reached in session.execute(attached):
+    found = session.execute(attached).all()
+    gone = notes_service.off_the_board(session, [note for note, _ in found])
+    for note, reached in found:
         # `reached` and not `note.ply`: the query above excludes this game's own notes, so
         # the note's ply counts half-moves into *another* game and says nothing about where
         # this one arrived. Same-game notes carry their own ply, from the loop above.
@@ -1394,7 +1452,11 @@ def game_notes(session: Session, game_id: int) -> list[dict[str, Any]]:
         row["fen"] = note.position.fen if note.position is not None else None
         if note.game is not None:
             row["game"] = notes_service.game_brief(note.game)
-            row["move"] = notes_service.note_move(note)
+            # That game does not stand in this position, so it has no move that led here.
+            if note.id in gone:
+                row["stray"] = True
+            else:
+                row["move"] = notes_service.note_move(note)
         rows.append(_compact(row))
 
     rows.sort(key=lambda row: row["created_at"], reverse=True)

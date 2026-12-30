@@ -4,10 +4,8 @@
 
 An einer Stellung. Schreib in einer Partie mit `N` eine Notiz, und du siehst sie in jeder Partie wieder, die
 dieselbe Stellung erreicht, egal über welche Zugfolge. Nur ein [Symbol](game.md#symbols) und eine
-[Notiz zur ganzen Partie](game.md#a-note-about-the-whole-game) bleiben bei dieser einen Partie.
-
-Löschst du eine Partie, sind auch die Notizen weg, die du in ihr geschrieben hast, selbst wenn andere Partien
-sie anzeigen.
+[Notiz zur ganzen Partie](game.md#a-note-about-the-whole-game) gehören zu dieser einen Partie und werden mit
+ihr gelöscht. Eine Notiz zu einer Stellung bleibt, auch wenn du die Partie löschst.
 
 ## Wo tauchen sie auf? { #where-do-they-show-up }
 

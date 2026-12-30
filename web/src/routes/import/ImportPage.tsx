@@ -55,7 +55,7 @@ export function ImportPage() {
   const accounts = profile.data?.accounts ?? []
   const syncs = jobs.data?.total ?? 0
   const pageCount = Math.max(1, Math.ceil(syncs / HISTORY_PAGE))
-  // A history that shrank under the reader — a wipe takes the sync rows with it — must not
+  // A history that shrank under the reader — a reset takes the sync rows with it — must not
   // leave the page past the end of it. Only once something has answered: a page count read
   // off a history nobody has counted yet is 1, and every page but the first would bounce.
   if (jobs.data && page > pageCount) setPage(pageCount)

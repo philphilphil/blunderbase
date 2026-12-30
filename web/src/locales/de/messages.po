@@ -187,7 +187,7 @@ msgstr "Von {moveName} bis zum Ende der Partie."
 #: src/routes/games/components/CollectionDialog.tsx
 #: src/routes/games/components/DeleteGamesDialog.tsx
 #: src/routes/games/components/ForgetFilterDialog.tsx
-#: src/routes/import/DeleteAllGamesDialog.tsx
+#: src/routes/import/ResetSyncedGamesDialog.tsx
 #: src/routes/mcp/McpKeys.tsx
 #: src/routes/notes/components/NoteEditor.tsx
 #: src/routes/repertoire/PgnTransfer.tsx
@@ -2894,7 +2894,6 @@ msgid "Coach"
 msgstr "Trainer"
 
 #: src/routes/board/CoachComment.tsx
-#: src/routes/game/components/NotesTrack.tsx
 #: src/routes/notes/components/NoteItem.tsx
 msgid "via MCP"
 msgstr "über MCP"
@@ -6854,28 +6853,34 @@ msgid "What was this game about? Click to write."
 msgstr "Worum ging es in dieser Partie? Klicken zum Schreiben."
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "Written elsewhere, about a position this game reached"
-msgstr "Anderswo geschrieben, über eine Stellung, die diese Partie erreicht hat"
+msgid "About a position this game reached"
+msgstr "Zu einer Stellung, die diese Partie erreicht hat"
 
 #: src/routes/game/components/NotesTrack.tsx
 msgid "On a pinned variation"
 msgstr "An einer angehefteten Variante"
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "from the model game {origin}"
-msgstr "aus der Musterpartie {origin}"
+msgid "Same position in a line against {opponent}"
+msgstr "Gleiche Stellung in einer Variante gegen {opponent}"
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "from {origin}"
-msgstr "aus {origin}"
+msgid "Same position against {opponent}"
+msgstr "Gleiche Stellung gegen {opponent}"
+
+#. {game} is two players, e.g. Carlsen vs Caruana
+#: src/routes/game/components/NotesTrack.tsx
+msgid "Same position in a line of {game}"
+msgstr "Gleiche Stellung in einer Variante aus {game}"
+
+#. {game} is two players, e.g. Carlsen vs Caruana
+#: src/routes/game/components/NotesTrack.tsx
+msgid "Same position in {game}"
+msgstr "Gleiche Stellung in {game}"
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "from the Board"
-msgstr "vom Brett"
-
-#: src/routes/game/components/NotesTrack.tsx
-msgid "from the explorer"
-msgstr "aus dem Explorer"
+msgid "Note on this position"
+msgstr "Notiz zur Stellung"
 
 #: src/routes/game/components/PracticeBar.tsx
 msgid "Practice · you play White against {opponent}"
@@ -7106,12 +7111,12 @@ msgid "Back to the question"
 msgstr "Zurück zur Aufgabe"
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You played {move} here. Find a better move for White."
-msgstr "Hier hast du {move} gespielt. Finde einen besseren Zug für Weiß."
+msgid "You played {move} here. Find a good move for White."
+msgstr "Hier hast du {move} gespielt. Finde einen guten Zug für Weiß."
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You played {move} here. Find a better move for Black."
-msgstr "Hier hast du {move} gespielt. Finde einen besseren Zug für Schwarz."
+msgid "You played {move} here. Find a good move for Black."
+msgstr "Hier hast du {move} gespielt. Finde einen guten Zug für Schwarz."
 
 #: src/routes/game/components/RetryBar.tsx
 msgid "Checking {checking}…"
@@ -7165,7 +7170,7 @@ msgstr "Schau noch einmal hin"
 #. Button beside a tried move that shows the opponent's best answer to it
 #: src/routes/game/components/RetryBar.tsx
 msgid "Their reply"
-msgstr "Antwort zeigen"
+msgstr "Gegenzug zeigen"
 
 #: src/routes/game/components/RetryBar.tsx
 msgid "yours"
@@ -7205,12 +7210,12 @@ msgid "There is no mistake or blunder of yours to retry in this game."
 msgstr "In dieser Partie gibt es keinen Fehler oder groben Patzer von dir zu verbessern."
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You found a better move in {found} of {total} positions, {first} at the first try."
-msgstr "Du hast in {found} von {total} Stellungen einen besseren Zug gefunden, {first} davon im ersten Versuch."
+msgid "You found a good move in {found} of {total} positions, {first} at the first try."
+msgstr "Du hast in {found} von {total} Stellungen einen guten Zug gefunden, {first} davon im ersten Versuch."
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You found a better move in {found} of {total} positions."
-msgstr "Du hast in {found} von {total} Stellungen einen besseren Zug gefunden."
+msgid "You found a good move in {found} of {total} positions."
+msgstr "Du hast in {found} von {total} Stellungen einen guten Zug gefunden."
 
 #: src/routes/game/components/RetryBar.tsx
 msgid "You wrote a note on {noted}."
@@ -7768,8 +7773,8 @@ msgid "{count, plural, one {Delete 1 game} other {Delete # games}}"
 msgstr "{count, plural, one {1 Partie löschen} other {# Partien löschen}}"
 
 #: src/routes/games/components/DeleteGamesDialog.tsx
-msgid "{count, plural, one {The game goes with their analysis, the notes written about them and the variations kept off them. Notes about a position stay, and so does the sync history — a source you sync again will not fetch it back. There is no undo.} other {They go with their analysis, the notes written about them and the variations kept off them. Notes about a position stay, and so does the sync history — a source you sync again will not fetch them back. There is no undo.}}"
-msgstr "{count, plural, one {Die Partie geht mitsamt ihrer Analyse, den Notizen über sie und den Varianten, die an ihr hängen. Notizen zu einer Stellung bleiben, und die Synchronisierungs-Historie ebenso – eine Quelle, die du erneut synchronisierst, holt sie nicht zurück. Es gibt kein Zurück.} other {Sie gehen mitsamt ihrer Analyse, den Notizen über sie und den Varianten, die an ihnen hängen. Notizen zu einer Stellung bleiben, und die Synchronisierungs-Historie ebenso – eine Quelle, die du erneut synchronisierst, holt sie nicht zurück. Es gibt kein Zurück.}}"
+msgid "{count, plural, one {Its analysis, pinned lines, symbols and notes about the whole game go with it. Notes on its positions stay. The next sync does not bring the game back. There is no undo.} other {Their analysis, pinned lines, symbols and notes about a whole game go with them. Notes on their positions stay. The next sync does not bring the games back. There is no undo.}}"
+msgstr "{count, plural, one {Analyse, angeheftete Varianten, Symbole und Notizen zur ganzen Partie werden mitgelöscht. Notizen zu einzelnen Stellungen bleiben. Die nächste Synchronisierung holt die Partie nicht zurück. Das lässt sich nicht rückgängig machen.} other {Analysen, angeheftete Varianten, Symbole und Notizen zu ganzen Partien werden mitgelöscht. Notizen zu einzelnen Stellungen bleiben. Die nächste Synchronisierung holt die Partien nicht zurück. Das lässt sich nicht rückgängig machen.}}"
 
 #: src/routes/games/components/DeleteGamesDialog.tsx
 msgid "{count, plural, one {Delete it} other {Delete them}}"
@@ -7898,7 +7903,6 @@ msgid "It goes from every device. The games it shows stay. There is no undo."
 msgstr "Er verschwindet auf jedem Gerät. Die Partien, die er zeigt, bleiben. Das lässt sich nicht rückgängig machen."
 
 #: src/routes/games/components/ForgetFilterDialog.tsx
-#: src/routes/import/DeletedGamesCard.tsx
 msgid "Forget"
 msgstr "Vergessen"
 
@@ -8158,38 +8162,21 @@ msgstr "<0>alle</0><1/><2>Minuten</2>"
 msgid "Minutes between syncs"
 msgstr "Minuten zwischen den Synchronisierungen"
 
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Reset imported library"
-msgstr "Importierte Bibliothek zurücksetzen"
-
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Every game goes, with game analysis, game notes and sync history. Accounts, engines and position-only notes stay. There is no undo."
-msgstr "Jede Partie verschwindet, mit Partieanalysen, Partienotizen und Synchronisierungsverlauf. Konten, Engines und reine Stellungsnotizen bleiben. Das lässt sich nicht rückgängig machen."
-
-#. placeholder {0}: games ?? 0
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "{0, plural, one {{count} game goes} other {{count} games go}}, with game analysis, game notes and sync history. Accounts, engines and position-only notes stay. There is no undo."
-msgstr "{0, plural, one {{count} Partie verschwindet} other {{count} Partien verschwinden}}, mit Partieanalysen, Partienotizen und Synchronisierungsverlauf. Konten, Engines und reine Stellungsnotizen bleiben. Das lässt sich nicht rückgängig machen."
-
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Your password"
-msgstr "Dein Passwort"
-
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Type your password first"
-msgstr "Gib zuerst dein Passwort ein"
-
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Delete them"
-msgstr "Partien löschen"
-
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "Deleted games"
 msgstr "Gelöschte Partien"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "{total, plural, one {One game is on record as deleted, so importing it again is refused — otherwise the next sync would put it straight back. Forgetting a row lets the next import store that game again, with no analysis and no notes.} other {{count} games are on record as deleted, so importing them again is refused — otherwise the next sync would put them straight back. Forgetting a row lets the next import store that game again, with no analysis and no notes.}}"
-msgstr "{total, plural, one {Eine Partie ist als gelöscht vermerkt, deshalb wird ein erneuter Import abgelehnt – sonst würde die nächste Synchronisierung sie sofort zurückbringen. Vergisst du eine Zeile, darf der nächste Import diese Partie wieder speichern, ohne Analyse und ohne Notizen.} other {{count} Partien sind als gelöscht vermerkt, deshalb wird ein erneuter Import abgelehnt – sonst würde die nächste Synchronisierung sie sofort zurückbringen. Vergisst du eine Zeile, darf der nächste Import diese Partie wieder speichern, ohne Analyse und ohne Notizen.}}"
+msgid "{total, plural, one {Syncs and imports skip this game. To get it back, press “Allow again”, then sync “From the beginning” or import its PGN. Its old analysis, symbols and pinned lines are gone.} other {Syncs and imports skip these # games. To get one back, press “Allow again”, then sync “From the beginning” or import its PGN. Its old analysis, symbols and pinned lines are gone.}}"
+msgstr "{total, plural, one {Diese Partie wird beim Synchronisieren und Importieren übersprungen. Willst du sie zurück, drück auf „Wieder zulassen“ und synchronisiere dann „Von Anfang an“ oder importiere ihre PGN-Datei. Ihre alten Analysen, Symbole und angehefteten Varianten sind weg.} other {Diese # Partien werden beim Synchronisieren und Importieren übersprungen. Willst du eine zurück, drück auf „Wieder zulassen“ und synchronisiere dann „Von Anfang an“ oder importiere ihre PGN-Datei. Ihre alten Analysen, Symbole und angehefteten Varianten sind weg.}}"
+
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "{allowed, plural, one {# game allowed again. Sync “From the beginning” or import its PGN to get it back.} other {# games allowed again. Sync “From the beginning” or import their PGN to get them back.}}"
+msgstr "{allowed, plural, one {# Partie wieder zugelassen. Synchronisiere „Von Anfang an“ oder importiere ihre PGN-Datei, um sie zurückzuholen.} other {# Partien wieder zugelassen. Synchronisiere „Von Anfang an“ oder importiere ihre PGN-Dateien, um sie zurückzuholen.}}"
+
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "Open Import"
+msgstr "Import öffnen"
 
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "Hide list"
@@ -8200,28 +8187,32 @@ msgid "Show list"
 msgstr "Liste anzeigen"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "Forgetting"
-msgstr "Wird vergessen"
+msgid "Allowing"
+msgstr "Wird zugelassen"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "Forget all"
-msgstr "Alle vergessen"
+msgid "Allow all"
+msgstr "Alle zulassen"
 
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "Reading the record…"
 msgstr "Die Vermerke werden gelesen …"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "and {rest} more — “Forget all” covers every one of them."
-msgstr "und {rest} weitere – „Alle vergessen“ deckt sie alle ab."
+msgid "{rest, plural, one {and # more — “Allow all” covers it too.} other {and # more — “Allow all” covers every one of them.}}"
+msgstr "{rest, plural, one {und # weitere – „Alle zulassen“ gilt auch für sie.} other {und # weitere – „Alle zulassen“ gilt für alle.}}"
 
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "deleted {when}"
 msgstr "gelöscht {when}"
 
 #: src/routes/import/DeletedGamesCard.tsx
-msgid "Forget the deletion of {white} vs {black}"
-msgstr "Die Löschung von {white} gegen {black} vergessen"
+msgid "Allow again: {white} vs {black}"
+msgstr "Wieder zulassen: {white} gegen {black}"
+
+#: src/routes/import/DeletedGamesCard.tsx
+msgid "Allow again"
+msgstr "Wieder zulassen"
 
 #: src/routes/import/JobProgress.tsx
 msgid "Stopping"
@@ -8321,8 +8312,9 @@ msgid "Download backup"
 msgstr "Sicherung herunterladen"
 
 #: src/routes/import/LibraryManagement.tsx
-msgid "Reset imported Library"
-msgstr "Importierte Bibliothek zurücksetzen"
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "Reset synced games"
+msgstr "Synchronisierte Partien zurücksetzen"
 
 #. placeholder {0}: deleted.games
 #. placeholder {1}: deleted.runs
@@ -8332,16 +8324,20 @@ msgid "Deleted {0, plural, one {# game} other {# games}}, {1, plural, one {# ana
 msgstr "{0, plural, one {# Partie} other {# Partien}}, {1, plural, one {# Analysedurchlauf} other {# Analysedurchläufe}} und {2, plural, one {# Notiz} other {# Notizen}} gelöscht."
 
 #: src/routes/import/LibraryManagement.tsx
-msgid "Delete the imported games and everything attached to them."
-msgstr "Löscht die importierten Partien und alles, was daran hängt."
+msgid "Delete your games from Lichess, Chess.com and FICS, so that the next sync starts over. All other games stay."
+msgstr "Löscht deine Partien von Lichess, Chess.com und FICS, damit die nächste Synchronisierung von vorn beginnt. Alle anderen Partien bleiben."
 
 #: src/routes/import/LibraryManagement.tsx
-msgid "{total, plural, one {Delete # game and everything attached to it.} other {Delete # games and everything attached to them.}}"
-msgstr "{total, plural, one {Löscht # Partie und alles, was daran hängt.} other {Löscht # Partien und alles, was daran hängt.}}"
+msgid "{total, plural, =0 {There are no games from Lichess, Chess.com or FICS to reset.} one {Delete your # game from Lichess, Chess.com and FICS, so that the next sync starts over. All other games stay.} other {Delete your # games from Lichess, Chess.com and FICS, so that the next sync starts over. All other games stay.}}"
+msgstr "{total, plural, =0 {Es gibt keine Partien von Lichess, Chess.com oder FICS zum Zurücksetzen.} one {Löscht deine # Partie von Lichess, Chess.com und FICS, damit die nächste Synchronisierung von vorn beginnt. Alle anderen Partien bleiben.} other {Löscht deine # Partien von Lichess, Chess.com und FICS, damit die nächste Synchronisierung von vorn beginnt. Alle anderen Partien bleiben.}}"
 
 #: src/routes/import/LibraryManagement.tsx
-msgid "Reset imported Library…"
-msgstr "Importierte Bibliothek zurücksetzen …"
+msgid "No synced games to delete"
+msgstr "Keine synchronisierten Partien zum Löschen"
+
+#: src/routes/import/LibraryManagement.tsx
+msgid "Reset synced games…"
+msgstr "Synchronisierte Partien zurücksetzen …"
 
 #: src/routes/import/LichessLive.tsx
 msgid "Connect again to import games as soon as they end."
@@ -8440,6 +8436,38 @@ msgstr "Wähle zuerst eine Datei"
 #: src/routes/import/PgnCard.tsx
 msgid "Upload"
 msgstr "Hochladen"
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "A sync is running. Stop it or wait until it is done."
+msgstr "Gerade läuft eine Synchronisierung. Stoppe sie oder warte, bis sie fertig ist."
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "This deletes your games from Lichess, Chess.com and FICS, with their analysis, pinned lines, symbols and notes about a whole game. There is no undo."
+msgstr "Das löscht deine Partien von Lichess, Chess.com und FICS samt Analysen, angehefteten Varianten, Symbolen und Notizen zu ganzen Partien. Rückgängig machen lässt es sich nicht."
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "{games, plural, one {This deletes your # game from Lichess, Chess.com and FICS, with its analysis, pinned lines, symbols and notes about the whole game. There is no undo.} other {This deletes your # games from Lichess, Chess.com and FICS, with their analysis, pinned lines, symbols and notes about a whole game. There is no undo.}}"
+msgstr "{games, plural, one {Das löscht deine # Partie von Lichess, Chess.com und FICS samt Analyse, angehefteten Varianten, Symbolen und Notizen zur ganzen Partie. Rückgängig machen lässt es sich nicht.} other {Das löscht deine # Partien von Lichess, Chess.com und FICS samt Analysen, angehefteten Varianten, Symbolen und Notizen zu ganzen Partien. Rückgängig machen lässt es sich nicht.}}"
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "PGN imports, correspondence games, model games and position notes stay."
+msgstr "PGN-Importe, Fernschachpartien, Musterpartien und Stellungsnotizen bleiben."
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "The next sync of each account brings its games back and analyses them again."
+msgstr "Die nächste Synchronisierung jedes Kontos holt dessen Partien zurück und analysiert sie neu."
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "Your password"
+msgstr "Dein Passwort"
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "Type your password first"
+msgstr "Gib zuerst dein Passwort ein"
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "Delete them"
+msgstr "Partien löschen"
 
 #: src/routes/import/SourcesPanel.tsx
 msgid "Accounts"
@@ -9019,8 +9047,8 @@ msgid "{0, plural, one {# symbol} other {# symbols}}"
 msgstr "{0, plural, one {# Symbol} other {# Symbole}}"
 
 #: src/routes/notes/presentation.ts
-msgid "opening line"
-msgstr "Eröffnungsvariante"
+msgid "position"
+msgstr "Stellung"
 
 #: src/routes/notes/presentation.ts
 msgid "variation"

@@ -57,15 +57,15 @@ Die Analysen der Engines sind nicht dabei.
 **Sicherung herunterladen** speichert alles, auch Analysen und Einstellungen. Gib die Datei nicht weiter.
 Wiederherstellen kannst du sie nur [auf der Kommandozeile](../operate/backup.md#restore).
 
-### Die importierte Bibliothek zurücksetzen { #reset-the-imported-library }
+### Synchronisierte Partien zurücksetzen { #reset-synced-games }
 
-Das löscht **alle** Partien, auch die Fernpartien, die du gerade spielst, samt Analysen und allen Notizen, die
-du in einer Partie geschrieben hast. Rückgängig machen lässt es sich nicht, lade also vorher eine Sicherung
-herunter. Konten, Engines, Sammlungen und Notizen, die zu keiner Partie gehören, bleiben. Die nächste
-Synchronisierung holt deine Partien neu.
+Das [löscht](games.md#delete-games) deine Partien von Lichess, Chess.com und FICS. Die nächste
+Synchronisierung holt sie alle neu und analysiert sie noch einmal. PGN-Importe, Fernpartien,
+Musterpartien und Notizen zu Stellungen bleiben. Rückgängig machen lässt es sich nicht, lade also vorher
+eine Sicherung herunter. Solange eine Synchronisierung läuft, geht es nicht.
 
 ### Gelöschte Partien { #deleted-games }
 
 Eine Partie, die du [gelöscht](games.md#delete-games) hast, kommt bei der nächsten Synchronisierung nicht
-wieder. Willst du sie zurück, drück in der Liste neben ihr auf **Vergessen** und synchronisiere **Von Anfang
-an**. Ihre alten Notizen und Analysen sind weg.
+wieder. Willst du sie zurück, drück in der Liste neben ihr auf **Wieder zulassen** und synchronisiere dann
+[**Von Anfang an**](#sync-options) oder importiere ihre PGN-Datei.

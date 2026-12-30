@@ -167,6 +167,9 @@ MAPPINGS: tuple[tuple[type[Exception], int, str], ...] = (
     (games_service.GameFinishedError, 409, "correspondence_finished"),
     (games_service.IllegalMoveError, 422, "illegal_move"),
     (games_service.GameMutationError, 422, "invalid_request"),
+    # 409: a sync is storing the games the reset would take out. It ends by itself, and the
+    # page has a Stop button for it.
+    (games_service.SyncRunningError, 409, "sync_running"),
     # Collections. A name another collection has in any case is a conflict the form shows
     # against the name field; a rule or a colour the vocabulary does not have is the
     # request being wrong, and so is asking a collection with no rule to apply one.

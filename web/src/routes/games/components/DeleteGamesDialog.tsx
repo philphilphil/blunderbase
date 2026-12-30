@@ -1,11 +1,12 @@
 /**
  * The confirmation in front of deleting games from the library.
  *
- * No password, unlike `DeleteAllGamesDialog`: that one empties the library, and being
- * signed in is a session rather than a decision. This deletes what the owner picked out
+ * No password, unlike `ResetSyncedGamesDialog`: that one takes thousands of games at once,
+ * and being signed in is a session rather than a decision. This deletes what the owner picked out
  * and can see. What it does ask is that the count is read — one game and forty games are
- * the same two clicks otherwise — and it names what goes with them, because the analysis
- * and the notes are the part nobody expects to lose.
+ * the same two clicks otherwise — and it names what goes with them and what stays
+ * (`services/notes.release_from_games`), because what somebody wrote is the part they would
+ * miss.
  *
  * This is the one place the filled red belongs (docs/design/README.md, "Controls"): the
  * footer's Delete… is only red-outlined, and the confirm here is the filled destructive,
@@ -67,8 +68,8 @@ export function DeleteGamesDialog({
                 and a language with more than two forms has nowhere to put them otherwise. */}
             <Plural
               value={count}
-              one="The game goes with their analysis, the notes written about them and the variations kept off them. Notes about a position stay, and so does the sync history — a source you sync again will not fetch it back. There is no undo."
-              other="They go with their analysis, the notes written about them and the variations kept off them. Notes about a position stay, and so does the sync history — a source you sync again will not fetch them back. There is no undo."
+              one="Its analysis, pinned lines, symbols and notes about the whole game go with it. Notes on its positions stay. The next sync does not bring the game back. There is no undo."
+              other="Their analysis, pinned lines, symbols and notes about a whole game go with them. Notes on their positions stay. The next sync does not bring the games back. There is no undo."
             />
           </p>
         </div>

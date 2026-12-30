@@ -622,7 +622,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const retry = useRetry(placeForRetry)
   const { round, pending: tried, attempt: attemptMove, start: startRetry, stop: stopRetry } = retry
   const retrying = round !== null
-  /** The mistake on the board, and whether the reader is still looking for a better move. */
+  /** The mistake on the board, and whether the reader is still looking for a good move. */
   const mistake = round ? currentMistake(round) : null
   const asking = round !== null && round.at !== null && !isAnswered(round, round.at)
   /**

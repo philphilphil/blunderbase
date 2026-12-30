@@ -208,6 +208,36 @@ def test_a_runner_without_warm_pause_is_paused_cold_and_resumed_with_a_fresh_ope
         assert reopened["session_id"] == session_id
 
 
+def test_deleting_the_game_closes_its_search_on_the_runner_and_gives_the_slot_back(
+    api: TestClient, settings: Settings
+) -> None:
+    """Running there, or parked warm there: either way nobody is left to ask for a stop."""
+    runner_id, token = register(settings, slots=1)
+    with connect(api, token, slots=1) as runner:
+        engine_id = runner.engine_ids["sf-remote"]
+        for parked, opponent in ((False, "Gegner, Ein"), (True, "Andere, Eine")):
+            game = new_game(api, opponent=opponent)
+            search = api.post(
+                "/correspondence/searches",
+                json={"node_id": game["tree"]["id"], "engine_id": engine_id},
+            ).json()
+            session_id = runner.recv(protocol.STREAM_OPEN)["session_id"]
+            runner.send(protocol.stream_started(session_id=session_id, engine="sf-remote"))
+            settle(lambda search=search: status_of(api, search["id"]) == "running", "running")
+            if parked:
+                api.post(f"/correspondence/searches/{search['id']}/pause")
+                runner.recv(protocol.STREAM_PAUSE)
+                runner.send(protocol.stream_paused(session_id=session_id, warm=True))
+                settle(lambda search=search: search_row(api, search["id"])["warm"], "parked")
+
+            gone = api.post("/games/delete", json={"game_ids": [game["game"]["game_id"]]})
+
+            assert gone.json()["games"] == 1
+            assert runner.recv(protocol.STREAM_CLOSE)["session_id"] == session_id
+            runner.send(protocol.stream_closed(session_id=session_id, reason="closed"))
+            settle(lambda: runner_row(api, runner_id)["streams"] == 0, "the slot back")
+
+
 def test_a_shortlist_on_a_runner_that_cannot_take_one_fails_the_search_by_name(
     api: TestClient, settings: Settings
 ) -> None:

@@ -65,9 +65,10 @@ Hak die Partien an, dann erscheinen die Befehle unter der Tabelle:
 
 ## Partien löschen { #delete-games }
 
-Mit einer Partie verschwinden ihre Analyse, ihre angehefteten Varianten und alle Notizen, die du in ihr
-geschrieben hast. Rückgängig machen lässt sich das nicht. Die nächste Synchronisierung holt sie nicht
-zurück, es sei denn, du erlaubst es unter [Bibliothek › Verwalten](library.md#manage).
+Mit einer Partie verschwinden ihre Analyse, ihre angehefteten Varianten, ihre Symbole und die Notizen zur
+ganzen Partie. Rückgängig machen lässt sich das nicht.
+[Notizen zu ihren Stellungen](notes.md#what-does-a-note-stick-to) bleiben. Die nächste Synchronisierung holt
+die Partie nicht zurück, es sei denn, du [lässt sie wieder zu](library.md#deleted-games).
 
 ## Eine gefilterte Liste teilen { #share-a-filtered-list }
 

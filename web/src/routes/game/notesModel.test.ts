@@ -130,32 +130,58 @@ describe('noteRows', () => {
     expect(rows.map((row) => row.note.id)).toEqual([2, 1])
   })
 
-  it('names the other game’s move only where it is not the one this game played', () => {
-    const there = (id: number, ply: number, san: string, label: string) =>
+  describe('a note from another game', () => {
+    const there = (over: Partial<GameNote> = {}) =>
       note({
-        id,
         ply: 2,
         game_id: 99,
         scope: 'position',
-        move: { ply, move_number: Math.ceil(ply / 2), color: 'black', san, label },
+        game: { id: 99, white: 'phib', black: 'Clara Stein', opponent: 'Clara Stein' },
+        move: { ply: 3, move_number: 2, color: 'white', san: 'Nf3', label: '2. Nf3' },
+        ...over,
       })
-    const rows = noteRows(
-      [there(1, 2, 'd5', '1... d5'), there(2, 4, 'd5', '2... d5'), there(3, 2, 'e5', '1... e5')],
-      [],
-      MOVES,
-    )
-    const byId = new Map(rows.map((row) => [row.note.id, row.originMove]))
-    // Same half-move, same move: the row's `1…d5` label already says it.
-    expect(byId.get(1)).toBeNull()
-    // Reached a move later there — a transposition, and worth saying.
-    expect(byId.get(2)).toBe('2... d5')
-    // Same half-move, another move to the same board.
-    expect(byId.get(3)).toBe('1... e5')
-    // The link lands on the move it was written on *there*, not on where this game reached
-    // the board: `ply` on these rows is this game's, and on a transposition the two differ.
-    const links = new Map(rows.map((row) => [row.note.id, row.originHref]))
-    expect(links.get(1)).toBe('/games/99?ply=2')
-    expect(links.get(2)).toBe('/games/99?ply=4')
+    const only = (from: GameNote) => noteRows([from], [], MOVES, (san) => san.replace('N', 'S'))[0]!
+
+    it('names the move it was written on there, in the reader’s notation', () => {
+      expect(only(there()).originMove).toBe('2.Sf3')
+      const black = { ply: 4, move_number: 2, color: 'black', san: 'Nc6', label: '2... Nc6' } as const
+      expect(only(there({ move: black })).originMove).toBe('2…Sc6')
+    })
+
+    it('opens that game at its own move and not at where this game reached the board', () => {
+      expect(only(there()).originHref).toBe('/games/99?ply=3')
+    })
+
+    it('names the opponent, unless it is a model game or nobody was named', () => {
+      expect(only(there())).toMatchObject({ from: 'phib vs Clara Stein', opponent: 'Clara Stein' })
+      const model = { id: 99, white: 'Carlsen', black: 'Caruana', is_owner_game: false }
+      expect(only(there({ game: model }))).toMatchObject({
+        from: 'Carlsen vs Caruana',
+        opponent: null,
+      })
+      const unnamed = { id: 99, white: 'phib', black: '?', opponent: '?' }
+      expect(only(there({ game: unnamed })).opponent).toBeNull()
+    })
+
+    it('tells a position only analysed there from one that was played', () => {
+      expect(only(there()).inLine).toBe(false)
+      const onLine = { ...there().move!, on_line: true }
+      expect(only(there({ line_id: 3, move: onLine })).inLine).toBe(true)
+      // Its line was unpinned since: the game itself never stood here.
+      expect(only(there({ move: null, stray: true })).inLine).toBe(true)
+    })
+  })
+
+  it('leaves a note without a game with nothing but the way to its position', () => {
+    const [row] = noteRows([note({ game_id: null, ply: 2, scope: 'position', fen: 'x' })], [], MOVES)
+    expect(row).toMatchObject({
+      elsewhere: true,
+      from: null,
+      opponent: null,
+      inLine: false,
+      originMove: null,
+      originHref: '/explorer?fen=x',
+    })
   })
 
   it('puts the newer of two notes on the same position first', () => {
@@ -170,10 +196,6 @@ describe('noteRows', () => {
     expect(rows.map((row) => row.note.id)).toEqual([2, 1])
   })
 
-  it('carries the source through, so a note the coach wrote can say so', () => {
-    const [row] = noteRows([note({ ply: 1, source: 'mcp' })], [], MOVES)
-    expect(row?.source).toBe('mcp')
-  })
 })
 
 describe('notedMoveIndices', () => {

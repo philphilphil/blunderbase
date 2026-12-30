@@ -343,20 +343,6 @@ def test_deleting_games_takes_their_memberships(
     assert _changed(heard) == []
 
 
-def test_emptying_the_library_empties_every_collection_but_keeps_them(
-    session: Session, owner: Account
-) -> None:
-    ids = _sync(session, _game("aaaa0001"), _game("aaaa0002"))
-    club = collections_service.create_collection(
-        session, name="Club", game_ids=ids, rule=LEAGUE_RULE
-    )
-
-    games_service.delete_all_games(session)
-
-    assert session.scalar(select(func.count()).select_from(GameCollection)) == 0
-    assert collections_service.get_collection(session, club.id).rule == LEAGUE_RULE
-
-
 # --- filtering ---------------------------------------------------------------------
 
 

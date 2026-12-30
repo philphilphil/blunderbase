@@ -326,7 +326,7 @@ class GameColumnsUpdate(Input):
 # How many games one request may name — a batch to analyse, or a selection to delete. A
 # selection is made by hand on the games page, so the ceiling is only there to keep a stray
 # client from asking for a transaction the size of the library; `blunderbase analyze` with
-# no game is what queues everything, and `POST /games/delete-all` is what empties it.
+# no game is what queues everything.
 MAX_BATCH_GAMES = 500
 
 
@@ -433,7 +433,13 @@ class GameList(BaseModel):
     offset: int
 
 
-class GamesWipe(Input):
+class SyncedGames(BaseModel):
+    """How many games a reset would take: the owner's own from the synced sites."""
+
+    games: int = 0
+
+
+class SyncedGamesResetRequest(Input):
     """The owner's password again where password authentication is available.
 
     Desktop has a native, single-owner session and confirms the destructive action in its
@@ -443,11 +449,12 @@ class GamesWipe(Input):
     password: str | None = Field(default=None, min_length=1)
 
 
-class GamesDeleted(BaseModel):
-    """What the wipe removed, so the page can say it rather than only imply it.
+class SyncedGamesReset(BaseModel):
+    """What the reset removed, so the page can say it rather than only imply it.
 
     `import_jobs` is in the answer because it is the surprising half: the sync history goes
-    with the games, which is what makes the next sync of a source a fresh one.
+    with the games, which is what makes the next sync of a source a fresh one. `notes` counts
+    the ones that are gone, not the ones on positions that stayed without their game.
     """
 
     games: int = 0
@@ -461,8 +468,7 @@ class GameDeleteRequest(Input):
 
     The same ceiling and the same de-duplication as a batch analysis request, for the same
     reason: a selection is made by hand on the games page, and the cap is only there to
-    keep a stray client from asking for a transaction the size of the library. Emptying the
-    library is `POST /games/delete-all`, which asks for the password.
+    keep a stray client from asking for a transaction the size of the library.
     """
 
     game_ids: list[int] = Field(min_length=1, max_length=MAX_BATCH_GAMES)
@@ -476,10 +482,11 @@ class GameDeleteRequest(Input):
 class GamesRemoved(BaseModel):
     """What one delete of a selection took.
 
-    `import_jobs` has no place here, unlike in `GamesDeleted`: the sync history survives a
+    `import_jobs` has no place here, unlike in `SyncedGamesReset`: the sync history survives a
     delete of some games, so the next sync does not fetch them straight back. `lines` is the
     kept variations off those games, which go with them, and `remembered` is how many were
-    written into `deleted_games` so no import quietly brings them back.
+    written into `deleted_games` so no import quietly brings them back. `notes` counts the
+    ones that are gone, not the ones on positions that stayed without their game.
     """
 
     games: int = 0
@@ -1668,7 +1675,7 @@ class NoteResponse(Payload):
     line: LineResponse | None = None
     game: dict[str, Any] | None = None
     #: The move it was written on, labelled — `services.notes.note_move`. Null where there
-    #: is no move to name: the starting position, or a note about a game as a whole.
+    #: is no move to name: the starting position, a note about a game as a whole, or a stray.
     move: dict[str, Any] | None = None
     #: How many of the owner's games pass through the note's position, and how many model
     #: games do. Both 0 for a note on a position no stored game ever reached.

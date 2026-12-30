@@ -15,7 +15,7 @@
  */
 import { t } from '@lingui/core/macro'
 
-import type { LineResponse, MoveRow, NoteSource } from '@/lib/api/types'
+import type { LineResponse, MoveRow, NoteGameBrief } from '@/lib/api/types'
 import { notateEnglish, type Notate } from '@/lib/chess/notation'
 import { sortSymbols } from '@/lib/chess/noteSymbols'
 import { explorerHref, gameHref, gameLabel } from '@/routes/notes/presentation'
@@ -40,22 +40,24 @@ export interface NoteRow {
   /** Whether the row hangs off a variation rather than the game's own line. */
   onLine: boolean
   /**
-   * Whether the note was written somewhere else and only *applies* here, because this game
-   * reached the position it is about. The panel has to say so — advice from another game,
-   * or from the explorer, is not advice about this one — and the composer will not rewrite
-   * it, because it belongs to whoever wrote it where they wrote it (`ownNote`).
+   * Whether the note belongs to the position and not to this game: it shows here because
+   * this game reached the position it is about. The panel has to say so — advice from another
+   * game is not advice about this one — and the composer will not rewrite it (`ownNote`).
    */
   elsewhere: boolean
   /** Where it came from, when that is another game of the library's: `phib vs maia`. */
   from: string | null
-  /** The move it was written on *there*, which is not this game's move at that ply. */
+  /** Who the owner played there. Null for a model game, and where nobody knows the name. */
+  opponent: string | null
+  /** The position was only analysed there: the note hangs on a line, not on a move played. */
+  inLine: boolean
+  /** The move it was written on *there*, in the reader's notation. */
   originMove: string | null
   /**
    * The way over to where the note was written: that game at that move, or — for a note
-   * that names no game — the explorer at its position, where such a note is written.
+   * that names no game — the explorer at its position.
    */
   originHref: string | null
-  source: NoteSource | null
 }
 
 /** The half-move count a note names, or null where it names none. */
@@ -154,10 +156,9 @@ export function noteRows(
               movesOffset(moves),
             )
           : null
-    // `scope: 'position'` is the backend saying this note was written somewhere else and
-    // reached us through the position (`services/games.game_notes`). Those rows carry the
-    // game they came from; a note written in the explorer on a bare position carries none,
-    // and there is nothing to name.
+    // `scope: 'position'` is the backend saying this note reached us through the position
+    // (`services/games.game_notes`). Those rows carry the game they were written on; a note on
+    // a bare position, or one whose game was deleted, carries none.
     const elsewhere = note.scope === 'position'
     return {
       note,
@@ -169,14 +170,17 @@ export function noteRows(
         elsewhere && typeof note.game_id === 'number'
           ? gameLabel(note.game, note.game_id)
           : null,
-      originMove: elsewhere && !sameMove(note, anchor, moves) ? (note.move?.label ?? null) : null,
+      opponent: elsewhere ? opponentOf(note.game) : null,
+      // A stray's own game does not have the position: the note hung on a line that was
+      // unpinned since or a move taken back, or is about what the game could have reached.
+      inLine: elsewhere && Boolean(note.move?.on_line || note.stray),
+      originMove: elsewhere ? originMove(note, notate) : null,
       // The note's `ply` here is where *this* game reached the position (`game_notes`
       // swaps it), so the link takes the ply from the move it was written on *there* —
       // on a transposition the two differ, and the link must land on the other game's move.
       originHref: elsewhere
         ? (gameHref({ ...note, ply: note.move?.ply ?? null }) ?? explorerHref(note.fen))
         : null,
-      source: note.source ?? null,
     }
   })
 
@@ -187,16 +191,21 @@ export function noteRows(
   })
 }
 
+/** Who the owner played in the game a note was written on, where that is a name. */
+function opponentOf(game: NoteGameBrief | null | undefined): string | null {
+  if (!game || game.is_owner_game === false || !game.opponent) return null
+  // How a PGN writes a player nobody named.
+  return game.opponent === '?' ? null : game.opponent
+}
+
 /**
- * Whether the note from elsewhere was written on the very move this game played to reach
- * the position — same half-move, same SAN, on the game's own line. Then the row's label
- * already says it, and repeating it on the origin line is noise (owner's call, 2026-09-25).
- * A transposition keeps it: "· 5. Bc4" under a row labelled `3.Bc4` is news.
+ * The move a note was written on in its own game, written the way this page writes moves. The
+ * backend's `label` is not used: it is English, and numbered as `6. Bg5`.
  */
-function sameMove(note: GameNote, anchor: NoteAnchor, moves: readonly MoveRow[]): boolean {
-  const origin = note.move
-  if (!origin || origin.on_line || anchor.kind !== 'mainline') return false
-  return origin.ply === anchor.count && moves[anchor.count - 1]?.san === origin.san
+function originMove(note: GameNote, notate: Notate): string | null {
+  const { move } = note
+  if (!move) return null
+  return `${move.move_number}${move.color === 'white' ? '.' : '…'}${notate(move.san)}`
 }
 
 /** Where an anchor sits along the reading: a loose note has no position, so it sorts first. */

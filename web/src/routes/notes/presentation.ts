@@ -37,10 +37,10 @@ export function scopeOf(note: NoteResponse): NoteScope {
 
 export const SCOPE_BADGES: Record<NoteScope, MessageDescriptor> = {
   game: msg`game`,
-  // Not "position": every note is about a position, so the word said nothing about which
-  // kind this is. What this scope actually means is a note written against a position on
-  // its own rather than against a game of yours — which is the opening explorer's note.
-  position: msg`opening line`,
+  // A note on a position and on no game: written in the explorer, on the Board or by the
+  // assistant, or left behind by a game that was deleted. Any of them can be about an
+  // endgame, so the word is the filter's ("On a position") and claims nothing more.
+  position: msg`position`,
   line: msg`variation`,
   free: msg`loose`,
 }
@@ -160,10 +160,13 @@ export function explorerHref(fen: string | null | undefined): string | null {
  *
  * The move comes from the payload rather than from `ply` alone, because only the server
  * knows which SAN that ply is — and on a pinned variation, that the variation's move is not
- * the game's. `notePlyLabel` is the fallback for a note written before the field existed.
+ * the game's. `notePlyLabel` is the fallback for a note written before the field existed. A
+ * stray gets neither: its `ply` counts to a move of the game that the note is not about.
+ * `notate` is the reader's notation (`useNotation`); the server spells the move in English.
  */
-export function originLabel(note: NoteResponse): string | null {
-  return note.move?.label ?? notePlyLabel(note.ply)
+export function originLabel(note: NoteResponse, notate: Notate = notateEnglish): string | null {
+  if (note.stray) return null
+  return note.move ? notate(note.move.label) : notePlyLabel(note.ply)
 }
 
 /**

@@ -442,17 +442,8 @@ def test_deleting_the_same_game_twice_writes_one_record(
     assert games_service.list_deletions(session)[1] == 1
 
 
-def test_a_wipe_writes_no_deletion_records(library: Library) -> None:
-    """"Reset the library" means start over, and a wipe that blocked the re-import could not."""
-    session = library.session
-
-    games_service.delete_all_games(session)
-
-    assert games_service.list_deletions(session)[1] == 0
-
-
 def test_deleting_games_leaves_the_sync_history_alone(library: Library) -> None:
-    """Unlike a wipe: the next sync must not fetch back what the owner just deleted."""
+    """Unlike a reset: the next sync must not fetch back what the owner just deleted."""
     session = library.session
     before = session.scalar(select(func.count()).select_from(ImportJob))
 
@@ -1461,25 +1452,6 @@ def test_a_finished_run_sends_the_games_positions_back_to_the_sweep(
     )
 
     assert explorer.find_position(session, START_EPD).book_state == explorer.BOOK_DIRTY
-
-
-def test_emptying_the_library_throws_the_whole_book_away(
-    library: Library, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    session = library.session
-    monkeypatch.setattr(explorer, "BOOK_MIN_OCCURRENCES", 2)
-    while explorer.rebuild_position_books(session):
-        pass
-    assert session.scalar(select(func.count()).select_from(PositionMove)) > 0
-
-    games_service.delete_all_games(session)
-
-    assert session.scalar(select(func.count()).select_from(PositionMove)) == 0
-    assert session.scalar(select(func.count()).select_from(PositionTotal)) == 0
-    # The positions themselves survive a wipe, so they go back to the sweep rather than out.
-    assert {state for state in session.scalars(select(Position.book_state))} == {
-        explorer.BOOK_DIRTY
-    }
 
 
 def test_the_book_walk_counts_a_game_that_transposed_into_the_line(library: Library) -> None:
@@ -3454,7 +3426,7 @@ def test_a_note_from_another_game_says_which_game_and_which_move(session: Sessio
     assert row["move"]["label"] == "5. Bc4"
 
     # A note written on a bare position — in the explorer, on a board nobody had played —
-    # names no game at all, and the panel has to say "the explorer" rather than invent one.
+    # names no game at all, and the panel must not invent one.
     notes.save_note(session, "just the shape", fen=AFTER_E4_E5)
     loose = next(
         found
@@ -3465,6 +3437,49 @@ def test_a_note_from_another_game_says_which_game_and_which_move(session: Sessio
     assert "game_id" not in loose and "game" not in loose
     # …and carries the position, which is where the panel links it back to.
     assert loose["fen"].split()[:4] == AFTER_E4_E5.split()[:4]
+
+
+def test_a_note_from_a_line_unpinned_since_does_not_pass_for_a_move_played(
+    session: Session,
+) -> None:
+    """The other game never stood in the position, and its own move at that ply is another."""
+    run_import(session, Source.PGN, text=TRANSPOSITION_PGN, analyze=False)
+    direct, long_way = session.scalars(select(Game).order_by(Game.id)).all()
+    line = {"game_id": long_way.id, "base_ply": 0, "moves": ["e2e4"]}
+    note = notes.save_note(session, "the open game", line=line)
+
+    row = games_service.game_notes(session, direct.id)[0]
+    assert (row["move"]["label"], row["move"]["on_line"]) == ("1. e4", True)
+    assert "stray" not in row or row["stray"] is False
+
+    assert note.line_id is not None
+    notes.delete_line(session, note.line_id)
+    session.expire_all()
+
+    row = games_service.game_notes(session, direct.id)[0]
+    assert row["game_id"] == long_way.id
+    assert row["stray"] is True
+    # The long way round began with 1. Nf3.
+    assert "move" not in row
+
+
+def test_a_note_on_what_a_game_could_have_reached_does_not_pass_for_its_position(
+    session: Session,
+) -> None:
+    """A game and a FEN with no ply is how an assistant writes one, over MCP."""
+    run_import(session, Source.PGN, text=TRANSPOSITION_PGN, analyze=False)
+    direct, long_way = session.scalars(select(Game).order_by(Game.id)).all()
+    after_nf3 = "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq -"
+    never = notes.save_note(session, "or 1. Nf3", game_id=direct.id, fen=after_nf3)
+    both = notes.save_note(session, "the open game", game_id=direct.id, fen=AFTER_E4_E5)
+
+    rows = {row["id"]: row for row in games_service.game_notes(session, long_way.id)}
+    assert rows[never.id]["stray"] is True
+    assert rows[both.id]["stray"] is False
+    assert rows[both.id]["game_id"] == direct.id
+    # On its own game's page there is nothing wrong with it: it claims no move there.
+    own = {row["id"]: row for row in games_service.game_notes(session, direct.id)}
+    assert own[never.id]["stray"] is False
 
 
 def test_the_game_notes_a_line_note_shows_up_in(library: Library) -> None:

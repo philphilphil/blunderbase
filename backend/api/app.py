@@ -244,7 +244,7 @@ async def _backfill_position_books(settings: Settings) -> None:
     """Settle the positions the explorer's book does not describe yet, a chunk at a time.
 
     Unlike the stat summaries, nothing folds a position on its own: an import, a finished
-    run, a reconciliation and a wipe all mark positions dirty and leave the folding here,
+    run, a reconciliation and a delete all mark positions dirty and leave the folding here,
     because one game's positions are shared with every other game that reached them and a
     run cannot afford to refold a thousand of them inside its commit.
 

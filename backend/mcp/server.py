@@ -1141,7 +1141,7 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
         that way; `game.opponent` and `game.outcome` say it per note. With no arguments it
         returns the most recent notes and every tag in use. Each note says where it was
         written — `move` is the move, `game` the game it was on, `stray` that the game no
-        longer has the move the note was about, and `game.is_owner_game`
+        longer has the move the note was about (`move` is then missing), and `game.is_owner_game`
         false means a model game the owner only studied — and how far the position
         reaches: `position_games` is how many of their own games pass through it,
         `position_reference_games` how many model games do."""

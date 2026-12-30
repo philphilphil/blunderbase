@@ -22,6 +22,8 @@ The rules worth knowing before reading the code:
   position. So symbols are shown and exported on that move alone: never in another game
   that reaches the position, never in the explorer, and not in the note's own game once it
   no longer has the move there (`strays`).
+* For the same reason a deleted game takes its symbols along and leaves the text and the
+  drawings on its positions behind (`release_from_games`).
 * Every write announces itself on the `/events` stream after the commit, never before.
 """
 
@@ -35,7 +37,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from weakref import WeakKeyDictionary
 
-from sqlalchemy import ColumnElement, and_, case, func, or_, select, text
+from sqlalchemy import ColumnElement, and_, case, delete, func, or_, select, text, update
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session
 
@@ -566,6 +568,34 @@ def delete_note(session: Session, note_id: int) -> bool:
     return True
 
 
+def release_from_games(session: Session, game_ids: Sequence[int]) -> int:
+    """Separate the notes from games about to be deleted; how many were deleted with them.
+
+    Uncommitted, and one step of `games._remove_games`: the caller deletes the games' lines
+    and the games themselves next.
+
+    A note with text or a drawing on a position is about the position, which other games
+    reach and the explorer shows. So it stays, as a note written on the position alone, and
+    is back in the game if the game is ever imported again. What it loses is what only meant
+    something in the game: the variation, the `ply`, and the symbols, which judged a move
+    that is no longer stored anywhere. Its tags stay, and so does its `updated_at`: nobody
+    rewrote it. Everything else was about these games and is deleted: notes on a game as a
+    whole, and notes that are only symbols or tags.
+    """
+    of_these = Note.game_id.in_(game_ids)
+    # Past the identity map, like every statement of the delete: `_finish_removal` clears it.
+    unsynchronised = {"synchronize_session": False}
+    session.execute(
+        update(Note)
+        .where(of_these, Note.position_id.is_not(None), says_something_anywhere())
+        .values(game_id=None, line_id=None, ply=None, symbols=[], updated_at=Note.updated_at),
+        execution_options=unsynchronised,
+    )
+    return int(
+        session.execute(delete(Note).where(of_these), execution_options=unsynchronised).rowcount
+    )
+
+
 def update_note(
     session: Session,
     note_id: int,
@@ -882,6 +912,38 @@ def strays(session: Session, notes: Sequence[Note]) -> set[int]:
     return set(session.scalars(select(Note.id).where(Note.id.in_(anchored), ~_is_in_place())))
 
 
+def off_the_board(session: Session, notes: Sequence[Note]) -> set[int]:
+    """The ids of the notes whose game never stood in their position, pinned lines aside.
+
+    The strays, and the notes written with a game and a FEN but no `ply`: a position the game
+    could have reached. Those claim no move, so on their own game's page nothing is wrong with
+    them. But another game that has the position must not say that this one had it too.
+    """
+    unplaced = [
+        note.id
+        for note in notes
+        if note.line_id is None
+        and note.game_id is not None
+        and note.ply is None
+        and note.position_id is not None
+    ]
+    gone = strays(session, notes)
+    if not unplaced:
+        return gone
+    reached = (
+        select(Note.id)
+        .join(
+            GamePosition,
+            and_(
+                GamePosition.game_id == Note.game_id,
+                GamePosition.position_id == Note.position_id,
+            ),
+        )
+        .where(Note.id.in_(unplaced))
+    )
+    return gone | (set(unplaced) - set(session.scalars(reached)))
+
+
 def shows_on_its_game() -> ColumnElement[bool]:
     """The notes a game's own page lists, for a count beside the game to agree with it.
 
@@ -1119,7 +1181,8 @@ def _payload(
         "stray": stray,
         "source": str(note.source),
         "fen": note.position.fen if note.position is not None else None,
-        "move": note_move(note),
+        # A stray's `ply` names whatever the game played there, which the note is not about.
+        "move": None if stray else note_move(note),
         "line": line_payload(session, line) if line is not None else None,
         "game": game_brief(note.game) if note.game is not None else None,
         "position_games": through["games"] if through else 0,

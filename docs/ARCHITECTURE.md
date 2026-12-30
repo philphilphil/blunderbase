@@ -349,7 +349,7 @@ get rows (`explorer.BOOK_MIN_OCCURRENCES`): on a real library 452k of 463k posit
 reached by exactly one game and fold live in microseconds, while a thousand-odd carry the
 whole cost. `positions.book_state` says which side of that cut a position is on and is the
 sweep's work queue — every writer that can change a fold (an import, a finished run, a
-reconciliation, a wipe) marks the positions it touched dirty inside its own transaction,
+reconciliation, a delete) marks the positions it touched dirty inside its own transaction,
 and `explorer.rebuild_position_books` settles them a committed chunk at a time, in the
 background at boot and by hand as `blunderbase db rebuild-book`. A position the sweep has
 not reached folds live, so an un-swept library is slow rather than wrong.

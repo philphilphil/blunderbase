@@ -358,17 +358,17 @@ export function NotesTrack({
  * **Not every row is this game's.** A note pinned to a position turns up under every game
  * that reaches it, which is the point of pinning it — but an unmarked paragraph under a
  * game the reader is working through reads as being about the moves in front of them, and
- * for a note written on somebody else's game that is false. So those rows say where they
- * came from, on a line of their own under the words: the game and the move it was written
- * on, or, where there is no game to name, what wrote it on the bare position — the explorer,
- * the live board or MCP (`Origin`).
+ * for a note written on somebody else's game that is false. So those rows say why they are
+ * here, on a line of their own under the words (`Origin`): the same position in another game,
+ * or a note on the position itself. The line wraps rather than being cut off, since what is
+ * lost at its end is the name.
  * They are also the rows the composer will not rewrite (`notesModel.ownNote`), so the mark
  * doubles as the reason the pencil does nothing for them.
  *
- * That line is a link to where the note was written (owner's ask, 2026-09-24): the game at
- * the move, or the explorer at the position — "from phib vs maia" is exactly the moment
- * somebody wants to go and look. It sits beside the row's button, never inside it, because
- * clicking the row still means "take this board there" and the two must not be one click.
+ * That line is a link (owner's ask, 2026-09-24): to the game at the move the note was written
+ * on, which its tooltip names, or to the explorer at the position. It sits beside the row's
+ * button, never inside it, because clicking the row still means "take this board there" and
+ * the two must not be one click.
  *
  * **The first row is always the game's own**, when the game can be written on: its note on
  * the game entire, or a quiet stub offering one. That stub is how a note about the whole
@@ -462,7 +462,7 @@ function NoteList({
                 )}
                 title={
                   row.elsewhere
-                    ? t`Written elsewhere, about a position this game reached`
+                    ? t`About a position this game reached`
                     : row.onLine
                       ? t`On a pinned variation`
                       : t`On the game`
@@ -482,7 +482,7 @@ function NoteList({
             </button>
             {row.elsewhere ? (
               // Indented to the text column: the row's padding, the label's width, the gap.
-              <span className="flex min-w-0 pr-1.5 pb-1.5 pl-[4.5rem] text-meta text-dim-2">
+              <span className="min-w-0 pr-4.5 pb-1.5 pl-[4.5rem] text-meta wrap-anywhere text-dim-2">
                 {row.originHref ? (
                   <Link
                     to={row.originHref}
@@ -494,17 +494,14 @@ function NoteList({
                           : t`Open ${from}`
                         : t`Open this position in the explorer`
                     }
-                    className="flex min-w-0 items-center gap-1 transition-colors hover:text-accent-teal"
                   >
-                    <span className="truncate">
-                      <Origin row={row} />
-                    </span>
-                    <ArrowUpRight className="size-2.5 flex-none" aria-hidden />
+                    <Origin row={row} />
+                    {/* Its margin takes back its width, or it would wrap to a line of its own under
+                        a name that fills the row. It stands in the padding instead. */}
+                    <ArrowUpRight className="-mr-3 ml-0.5 inline size-2.5" aria-hidden />
                   </Link>
                 ) : (
-                  <span className="truncate">
-                    <Origin row={row} />
-                  </span>
+                  <Origin row={row} />
                 )}
               </span>
             ) : null}
@@ -555,30 +552,37 @@ function Meanings({ symbols }: { symbols: readonly string[] }) {
 }
 
 /**
- * Where a note from elsewhere was written, in a few words: the game and its move, or — for
- * a note that names no game — the surface that wrote it on the bare position. The note's
- * `source` tells those apart: a web note with no game can only have come from the explorer,
- * since every other screen that writes one writes it on a game.
+ * Why a note that is not this game's stands under it: the same position, and whose game it was
+ * written in. The opponent's name is enough for a game of the owner's; a model game needs both
+ * players. "In a line" is said because the other game never stood in the position, so opening
+ * it to look for the move would find nothing.
+ *
+ * A note without a game says only that it is about the position. Where it was written is not
+ * told: the explorer, the Board, correspondence, an assistant and a game deleted since all
+ * leave the same kind of note, and it means the same whichever it was.
  */
 function Origin({ row }: { row: NoteRow }) {
-  // Named, because it is the placeholder a translator sees in "from …".
-  const origin = row.from
-  if (origin) {
-    return (
-      <>
-        {/* A model game is somebody else's game, as the explorer's notes say too. */}
-        {row.note.game?.is_owner_game === false ? (
-          <Trans>from the model game {origin}</Trans>
-        ) : (
-          <Trans>from {origin}</Trans>
-        )}
-        {row.originMove ? <span className="font-mono"> · {row.originMove}</span> : null}
-      </>
+  // Named, because they are the placeholders a translator sees.
+  const { opponent, from: game } = row
+  if (opponent) {
+    return row.inLine ? (
+      <Trans>Same position in a line against {opponent}</Trans>
+    ) : (
+      <Trans>Same position against {opponent}</Trans>
     )
   }
-  if (row.source === 'mcp') return <Trans>via MCP</Trans>
-  if (row.source === 'live') return <Trans>from the Board</Trans>
-  return <Trans>from the explorer</Trans>
+  if (game) {
+    return row.inLine ? (
+      <Trans comment="{game} is two players, e.g. Carlsen vs Caruana">
+        Same position in a line of {game}
+      </Trans>
+    ) : (
+      <Trans comment="{game} is two players, e.g. Carlsen vs Caruana">
+        Same position in {game}
+      </Trans>
+    )
+  }
+  return <Trans>Note on this position</Trans>
 }
 
 /** A Notes-tab row's button: the label column, then the words. */

@@ -384,12 +384,17 @@ export interface GameCardList extends GameList {
   games: GameCard[]
 }
 
+/** `GET /library/synced-games` — how many games a reset would take. */
+export interface SyncedGames {
+  games: number
+}
+
 /**
- * `POST /games/delete-all` — what the wipe took. `import_jobs` is the surprising one and
- * is reported for that reason: the sync history goes with the games, which is what makes
- * the next sync of a source a fresh one.
+ * `POST /library/synced-games/reset` — what the reset took. `import_jobs` is the surprising
+ * one and is reported for that reason: the sync history goes with the games, which is what
+ * makes the next sync of a source a fresh one.
  */
-export interface GamesDeleted {
+export interface SyncedGamesReset {
   games: number
   runs: number
   notes: number
@@ -398,7 +403,7 @@ export interface GamesDeleted {
 
 /**
  * `POST /games/delete` — what one delete of a selection took. No `import_jobs`, unlike a
- * wipe: the sync history survives, so the next sync does not fetch the deleted games back.
+ * reset: the sync history survives, so the next sync does not fetch the deleted games back.
  */
 export interface GamesRemoved {
   games: number
