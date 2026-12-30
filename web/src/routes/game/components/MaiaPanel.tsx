@@ -119,7 +119,8 @@ export interface MaiaPanelProps {
   /**
    * Whether the game has a finished run at all. `run` is the position's own and is missing at
    * the last move of any game, where nothing is left to search; only a game without one is
-   * called not analysed.
+   * called not analysed. That is said in the pane and not on its strip, which has no room for
+   * a sentence at the widths most windows have.
    */
   analysed?: boolean
   /** The ply the position sits at, for numbering a rollout. */
@@ -239,9 +240,6 @@ export function MaiaPanel({
 }: MaiaPanelProps) {
   const { t } = useLingui()
   const searching = search?.enabled ? search : null
-  // What the strip says of the stored lines. At the last move of an analysed game, and over
-  // evaluations no engine is named for, there is nothing true to say, so it says nothing.
-  const runName = run ? run.engine : analysed ? null : t`Not analysed yet`
   const rollout = live?.rollout ?? []
   const nodes = formatNodes(run?.nodes)
   const comparing = showHuman && compare && comparison.length > 1
@@ -433,40 +431,40 @@ export function MaiaPanel({
             {search ? (
               <>
                 <LiveSwitch stream={search} fen={fen ?? null} named />
-                {searching || runName || run ? (
-                  <span
-                    aria-hidden
-                    className={cn(
-                      STRIP_RULE,
-                      'mx-1',
-                      // A run with no engine to name has its MPV first, and goes with it.
-                      !searching && !runName && '@max-[20rem]:hidden',
-                    )}
-                  />
+                {searching ? (
+                  <span aria-hidden className={cn(STRIP_RULE, 'mx-1 @max-[20rem]:ml-0')} />
                 ) : null}
               </>
             ) : null}
             {searching ? (
               <LiveEnginePicker stream={searching} />
-            ) : runName ? (
-              // A fact about the pane, not a heading: the run's engine in body, "Not analysed
-              // yet" in the quieter soft.
-              <span
-                className={cn(
-                  'min-w-0 shrink truncate text-label',
-                  run ? 'text-body' : 'text-soft',
-                )}
-              >
-                {runName}
-              </span>
-            ) : null}
-            {/* The run's MPV, a flat readout: a fact of the run that cannot be changed here.
-                It leaves a strip under 20rem (the pane at 1280), after the Arrows word, so
-                the Analyse button at the end is never the thing pushed off. */}
-            {!searching && run?.multipv ? (
-              <Readout num className="ml-1 flex-none @max-[20rem]:hidden">
-                MPV {run.multipv}
-              </Readout>
+            ) : run?.engine || run?.multipv ? (
+              // Which run is speaking: its engine, then its MPV, a flat readout, since neither
+              // can be changed here. A fact with no room for all of it leaves the strip instead
+              // of being cut to a letter: the row wraps, and its one line's height hides what
+              // went to the next. The empty first item is what lets the name itself wrap. The
+              // rule belongs to whichever fact comes first, so it never stands before nothing.
+              <div className="flex h-5 min-w-0 flex-wrap content-start items-center overflow-hidden">
+                <span aria-hidden className="h-5 w-0" />
+                {run.engine ? (
+                  <span className="flex h-5 flex-none items-center">
+                    {search ? <span aria-hidden className={cn(STRIP_RULE, 'mr-2 ml-1')} /> : null}
+                    <span title={run.engine} className="max-w-40 truncate text-label text-body">
+                      {run.engine}
+                    </span>
+                  </span>
+                ) : null}
+                {run.multipv ? (
+                  <span className="flex h-5 flex-none items-center">
+                    {search && !run.engine ? (
+                      <span aria-hidden className={cn(STRIP_RULE, 'ml-1')} />
+                    ) : null}
+                    <Readout num className="ml-2 flex-none">
+                      MPV {run.multipv}
+                    </Readout>
+                  </span>
+                ) : null}
+              </div>
             ) : null}
             {/* The analysis board's own purple, the colour the score chip under the board
                 takes while it is reading the same line: these rows are the tail of a line
@@ -484,8 +482,15 @@ export function MaiaPanel({
             {/* The spacer and the readouts are one element, and the only one on the strip
                 that yields: it takes what is left and clips its own contents, so when the
                 pane runs out of width the numbers go and the tools after them stay where a
-                hand expects them. */}
-            <div className="flex min-w-0 flex-1 items-center justify-end gap-2 overflow-hidden">
+                hand expects them. Under 20rem (the pane at 1280) every readout of a search is
+                gone, so the empty element goes too and the rules close up: what they gave
+                back is what the engine's name was missing. */}
+            <div
+              className={cn(
+                'flex min-w-0 flex-1 items-center justify-end gap-2 overflow-hidden',
+                searching && '@max-[20rem]:hidden',
+              )}
+            >
               {searching ? (
                 <LiveSearchMeta stream={searching} />
               ) : (
@@ -507,7 +512,14 @@ export function MaiaPanel({
               )}
             </div>
             {searching || onHoverLine || analyse ? (
-              <span aria-hidden className={cn(STRIP_RULE, 'mx-1')} />
+              <span
+                aria-hidden
+                className={cn(
+                  STRIP_RULE,
+                  'mx-1',
+                  searching && '@max-[20rem]:mr-0 @max-[20rem]:ml-auto',
+                )}
+              />
             ) : null}
             {/* The search's line count: a picker, since it can be changed. */}
             {searching ? <LiveLinesChip stream={searching} /> : null}
@@ -549,7 +561,9 @@ export function MaiaPanel({
           ) : /* Switched off, the column holds its place and says nothing at all — the same
               rule the human column beside it follows. */
           !showEngine ? null : engine.length === 0 ? (
-            <p className="px-1 py-1 text-data text-dim">–</p>
+            <p className="px-1 py-1 text-data text-dim">
+              {run || analysed ? '–' : <Trans>Not analysed yet</Trans>}
+            </p>
           ) : (
             <div className="flex flex-col gap-0.5">
               {engine.map((line) => {

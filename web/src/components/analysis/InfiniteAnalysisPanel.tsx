@@ -6,7 +6,14 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { MiniBoard } from '@/components/board/MiniBoard'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatNps, formatVariation, liveLineId, type StreamSessionApi } from '@/lib/analysis'
+import {
+  formatNps,
+  formatVariation,
+  isFinished,
+  liveLineId,
+  type StreamSessionApi,
+} from '@/lib/analysis'
+import { ApiError } from '@/lib/api/client'
 import type { StreamEndReason, StreamLine } from '@/lib/api/types'
 import { cachedReplay, canStep, peekCaption, peekFen } from '@/lib/board/linePreview'
 import { useLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
@@ -290,10 +297,19 @@ export interface LiveSearchLinesProps extends Omit<InfiniteAnalysisPanelProps, '
  * Its own component because the game's engine pane shows the stored lines while Live is off,
  * which is exactly when most of these arrive: there they stand over those lines
  * (`MaiaPanel`), and a switch that went back by itself is never left unexplained.
+ *
+ * A refused engine comes with the others to search on. The pick is remembered and the game
+ * page's picker is drawn only while Live is on, so without them an engine that cannot start
+ * would be asked again on every press, with no way there to choose another.
  */
 export function LiveSearchNotice({ stream }: { stream: StreamSessionApi }) {
   const { i18n } = useLingui()
   const { enabled, phase, session, offer, error, note } = stream
+  // Only where the engine is what was refused: the limit on open searches holds for all of them.
+  const others =
+    !enabled && error instanceof ApiError && error.error === 'stream_unavailable'
+      ? stream.engines.filter((host) => host.streams && host.engineId !== stream.engineId)
+      : []
   // A face too: a ghost *text* button is not a control the grammar allows.
   const dismiss = (
     <Button variant="secondary" size="xs" onClick={stream.dismiss} className="flex-none">
@@ -334,8 +350,23 @@ export function LiveSearchNotice({ stream }: { stream: StreamSessionApi }) {
           reads as a failure without a paragraph of red to squint through. It can be put down
           once the search is off; while it runs, the error is why the lines do not come. */}
       {phase === 'error' && error ? (
-        <div className="bb-error mx-1.5 mb-1.5 flex items-start gap-2">
-          <p className="min-w-0 flex-1 break-words">{error.message}</p>
+        <div className="bb-error mx-1.5 mb-1.5 flex flex-wrap items-start gap-2">
+          <p className={cn('min-w-0 break-words', others.length > 0 ? 'basis-full' : 'flex-1')}>
+            {error.message}
+          </p>
+          {others.map((host) => {
+            const engine = host.name
+            return (
+              <Button
+                key={host.engineId}
+                variant="secondary"
+                size="xs"
+                onClick={() => stream.resume(host.engineId)}
+              >
+                <Trans>Search on {engine}</Trans>
+              </Button>
+            )
+          })}
           {enabled ? null : dismiss}
         </div>
       ) : null}
@@ -351,8 +382,9 @@ export function LiveSearchNotice({ stream }: { stream: StreamSessionApi }) {
 }
 
 /**
- * The search's rows, with whatever it has to say over them (`LiveSearchNotice`), and the
- * idle line before anything ran.
+ * The search's rows, with whatever it has to say over them (`LiveSearchNotice`), the idle
+ * line before anything ran, and a line of its own where the game is over: there the switch
+ * stays on and nothing is searched, which must not look like an engine that says nothing.
  *
  * The scores are White-relative, like every other evaluation the app draws — the stored
  * run's rows included, which is the whole reason `streamModel` flips what the engine reports.
@@ -445,7 +477,11 @@ export function LiveSearchLines({
         <div className="flex items-center gap-2 px-3 py-2.5">
           <span className="size-1.5 flex-none rounded-full bg-edge-strong" />
           <span className="text-data text-dim">
-            <Trans>Analyse this position continuously.</Trans>
+            {stream.enabled && fen && isFinished(fen) ? (
+              <Trans>The game is over here, so there is nothing to search.</Trans>
+            ) : (
+              <Trans>Analyse this position continuously.</Trans>
+            )}
           </span>
         </div>
         <LiveSearchNotice stream={stream} />

@@ -73,7 +73,8 @@ export function useDemoStream({ fen, surface, gameId, ply, defaultMultipv = 3 }:
   const dismiss = useCallback(() => setError(null), [])
 
   return {
-    enabled, setEnabled, phase: error ? 'error' : !enabled ? 'off' : snapshot ? 'running' : 'opening',
+    // Without a position nothing is searched, so the panel must not wait for lines.
+    enabled, setEnabled, phase: error ? 'error' : !enabled || !fen ? 'off' : snapshot ? 'running' : 'opening',
     session, snapshot: snapshot?.fen === fen ? snapshot : null, error, note: null, offer: null,
     // One engine, no choice to make: the tab's own, and only once it is actually installed.
     engines: state.ready ? [HOST] : [], engineId: state.ready ? DEMO_ENGINE_ID : null,

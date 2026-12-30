@@ -82,10 +82,11 @@ directory are local snapshots pulled 2026-08-25.
     it works on the game and Live on the position.
   - **The engine strip's order is switch │ facts … │ tools.** The facts (engine, MPV, the
     limit) say what the pane shows and are the only part that yields; the tools after the
-    rule (Arrows, **Analyse game…**) keep their place. Under 22rem of strip (the pane at
-    1280) the Arrows picker drops its word and then the MPV readout goes, so
-    **Analyse game…** is never the thing pushed off. With Live on, the machine is named in
-    the engine picker's list and not on the strip.
+    rule (Arrows, **Analyse game…**) keep their place. Under 24rem of strip (the pane up to
+    1536) the Arrows picker drops its word, and a fact without room for all of it goes whole,
+    MPV before the engine's name (at 1280 both), never cut to a letter: **Analyse game…** is
+    not the thing pushed off. "Not analysed yet" is said in the pane, where a sentence fits.
+    With Live on, the machine is named in the engine picker's list and not on the strip.
   - **The game's dialogs end in `DialogFooter`** (`components/engine-dialog/DialogFrame`:
     Analyse game…, Practise…, Collections): Cancel as a tool button, then the one filled
     primary, last. Cancel had been an outline in one dialog and a ghost in the next.

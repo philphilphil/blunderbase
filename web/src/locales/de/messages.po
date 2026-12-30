@@ -285,6 +285,14 @@ msgid "Resume on {engine}"
 msgstr "Auf {engine} fortsetzen"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "Search on {engine}"
+msgstr "Mit {engine} rechnen"
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "The game is over here, so there is nothing to search."
+msgstr "Hier ist die Partie zu Ende, es gibt nichts mehr zu rechnen."
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "Analyse this position continuously."
 msgstr "Diese Stellung fortlaufend analysieren."
 
@@ -6486,10 +6494,6 @@ msgid "Retry"
 msgstr "Erneut versuchen"
 
 #: src/routes/game/components/MaiaPanel.tsx
-msgid "Not analysed yet"
-msgstr "Noch nicht analysiert"
-
-#: src/routes/game/components/MaiaPanel.tsx
 msgid "Reading this position…"
 msgstr "Stellung wird gelesen …"
 
@@ -6505,6 +6509,10 @@ msgstr "entlang seiner Variante"
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "{0}s a move"
 msgstr "{0} s pro Zug"
+
+#: src/routes/game/components/MaiaPanel.tsx
+msgid "Not analysed yet"
+msgstr "Noch nicht analysiert"
 
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "human moves"

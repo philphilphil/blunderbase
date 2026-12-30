@@ -176,6 +176,8 @@ describe('MaiaPanel', () => {
     // The column label pairs with the human column's — the run's protocol kind stays on
     // the engines page.
     expect(within(panel).queryByText('uci')).not.toBeInTheDocument()
+    // The title is for a long name, which the strip cuts.
+    expect(within(panel).getByText('stockfish')).toHaveAttribute('title', 'stockfish')
     expect(within(panel).getByText('d20')).toBeInTheDocument()
     expect(within(panel).getByText('400k nodes')).toBeInTheDocument()
     expect(within(panel).getByText('MPV 3')).toBeInTheDocument()
@@ -184,9 +186,10 @@ describe('MaiaPanel', () => {
   it('says so where no run has looked at the position', () => {
     render(<MaiaPanel rating="1700" human={HUMAN} engine={[]} ply={1} />)
 
-    const panel = screen.getByTestId('maia-panel')
-    expect(panel).toHaveTextContent('Not analysed yet')
-    expect(panel).toHaveTextContent('–')
+    // In the pane, which has a row for it, and not on the strip, which cut it to "N…".
+    const pane = screen.getByTestId('maia-engine-lines')
+    expect(within(pane).getByText('Not analysed yet')).toBeInTheDocument()
+    expect(pane.querySelector('.bb-pane-title')).not.toHaveTextContent('Not analysed yet')
   })
 
   it('says nothing of the kind where the game has a run but this position none', () => {

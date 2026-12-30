@@ -3,6 +3,7 @@ export { useLiveSearchReading, type LiveSearchReading } from './liveSearchBeacon
 export {
   formatNps,
   formatVariation,
+  isFinished,
   liveBest,
   liveLineId,
   liveScore,

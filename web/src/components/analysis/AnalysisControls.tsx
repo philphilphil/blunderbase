@@ -89,10 +89,15 @@ function useLiveSetup(stream: StreamSessionApi) {
   //
   // Saying no to the dialog puts the refusal down with it: left standing, it would open the
   // dialog again each time a switch is drawn (the phone's Engine tab comes and goes).
+  //
+  // The desktop app's dialog says to download Stockfish, which is wrong once an engine is
+  // there and only the role is empty. The refusal then stands with those engines beside it.
+  const { remote_runners: browserEngine } = useRuntimeCapabilities()
+  const enginesOffered = !browserEngine && stream.engines.some((host) => host.streams)
   useEffect(() => {
     if (!(error instanceof ApiError)) return
     if (error.error === 'browser_engine_missing') return show(resume, dismiss)
-    if (error.error !== 'stream_unavailable') return
+    if (error.error !== 'stream_unavailable' || enginesOffered) return
     let cancelled = false
     void listEngineRoles()
       .then((roles) => {
@@ -105,7 +110,7 @@ function useLiveSetup(stream: StreamSessionApi) {
     return () => {
       cancelled = true
     }
-  }, [error, resume, dismiss, show])
+  }, [error, enginesOffered, resume, dismiss, show])
   return setup.dialog
 }
 

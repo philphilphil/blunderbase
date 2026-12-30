@@ -10,6 +10,7 @@ import type { StreamSessionApi, StreamSnapshot } from '@/lib/analysis'
 import type { StreamResponse } from '@/lib/api/types'
 import { resetLinePreviewPrefs, setLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
 import type { EngineHost } from '@/lib/engines/hosts'
+import { RuntimeCapabilitiesContext } from '@/lib/runtime/capabilities'
 
 import {
   InfiniteAnalysisPanel,
@@ -218,6 +219,41 @@ describe('InfiniteAnalysisPanel', () => {
     await waitFor(() => expect(roles).toHaveBeenCalled())
     await act(async () => {})
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('offers the desktop app’s engines rather than a download when only the role is empty', async () => {
+    const roles = vi.fn(async () => new Response(JSON.stringify({ roles: [
+      { role: 'analysis', configured: false, available: false },
+    ] }), { status: 200, headers: { 'content-type': 'application/json' } }))
+    vi.stubGlobal('fetch', roles)
+    const refused = {
+      phase: 'error',
+      error: new ApiError(409, { error: 'stream_unavailable', detail: 'no engine is assigned' }),
+    } as const
+    const panel = (engines: EngineHost[]) => (
+      <RuntimeCapabilitiesContext
+        value={{ password_auth: false, mcp: true, remote_runners: false, read_only: false }}
+      >
+        <InfiniteAnalysisPanel fen={SICILIAN} ply={3} stream={streamApi({ ...refused, engines })} />
+      </RuntimeCapabilitiesContext>
+    )
+    const { unmount } = render(panel([LOCAL]))
+    await act(async () => {})
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search on stockfish' })).toBeInTheDocument()
+    unmount()
+
+    // Without an engine, the download is what is missing.
+    render(panel([]))
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Download Stockfish')
+  })
+
+  it('says the game is over where the switch is on and nothing is searched', () => {
+    const mate = 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3'
+    render(<InfiniteAnalysisPanel stream={streamApi({ enabled: true })} fen={mate} ply={4} />)
+    expect(
+      screen.getByText('The game is over here, so there is nothing to search.'),
+    ).toBeInTheDocument()
   })
 
   it('offers the search rather than starting one', async () => {
@@ -560,6 +596,47 @@ describe('InfiniteAnalysisPanel', () => {
     ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(dismiss).toHaveBeenCalled()
+  })
+
+  it('offers the other engines when the picked one was refused', async () => {
+    // The pick is remembered and the game page draws no picker while Live is off, so without
+    // these the same engine would be asked again on every press.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ roles: [] }), {
+      status: 200, headers: { 'content-type': 'application/json' },
+    })))
+    const resume = vi.fn()
+    const broken: EngineHost = { ...LOCAL, engineId: 3, name: 'Broken' }
+    render(
+      <InfiniteAnalysisPanel
+        stream={streamApi({
+          phase: 'error',
+          error: new ApiError(409, { error: 'stream_unavailable', detail: 'could not start' }),
+          engines: [broken, LOCAL, POLLING],
+          engineId: 3,
+          resume,
+        })}
+        fen={SICILIAN}
+      />,
+    )
+    // Not the refused one, and not one that cannot drive a board.
+    expect(screen.getAllByRole('button', { name: /^Search on/ })).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Search on stockfish' }))
+    expect(resume).toHaveBeenCalledWith(1)
+  })
+
+  it('offers no other engine where the limit on open searches refused it', () => {
+    render(
+      <InfiniteAnalysisPanel
+        stream={streamApi({
+          phase: 'error',
+          error: new ApiError(409, { error: 'stream_limit', detail: 'close one first' }),
+          engineId: 3,
+        })}
+        fen={SICILIAN}
+      />,
+    )
+    expect(screen.getByText('close one first')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Search on/ })).not.toBeInTheDocument()
   })
 
   it('keeps an error up while the search is still on, since it is why no lines come', () => {

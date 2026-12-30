@@ -14,6 +14,9 @@
  *   be patched onto.
  * - **close** — `DELETE /streams/{id}` from the effect cleanup. The server's idle reaper is
  *   the backstop, not the plan.
+ * - **finished position** — closed like an empty board, with the toggle left on, and opened
+ *   again on the way back. The server ends a search on a mate as `engine_failed`, so walking to
+ *   the end of a won game would switch Live off and report a crash.
  *
  * Two things the wire forces on the consumer:
  *
@@ -49,7 +52,7 @@ import type { StreamEndedEvent, StreamSnapshotEvent } from '@/lib/events/types'
 
 import { readStreamEnginePick, writeStreamEnginePick } from './enginePreference'
 import { publishLiveSearch } from './liveSearchBeacon'
-import { snapshotFrom, type StreamSnapshot } from './streamModel'
+import { isFinished, snapshotFrom, type StreamSnapshot } from './streamModel'
 
 export type { StreamSnapshot }
 
@@ -86,8 +89,8 @@ interface EndedSession {
 export interface UseStreamSessionOptions {
   surface: StreamSurface
   /**
-   * The position to analyse; null keeps the session shut. A change PATCHes the open
-   * session (debounced), never a teardown.
+   * The position to analyse; null, or a position where the game is over, keeps the session
+   * shut. Any other change PATCHes the open session (debounced), never a teardown.
    */
   fen: string | null
   /** Echo-only context, handed back on `StreamResponse`. */
@@ -147,13 +150,16 @@ function asError(value: unknown): Error {
  * contract), so calling both hooks unconditionally is safe — and it is the only way to
  * call them at all, since one of them cannot be skipped by a branch. The one that is not
  * chosen is handed `fen: null`, which is how each of them says "there is nothing to
- * analyse": no session is opened and no search is started.
+ * analyse": no session is opened and no search is started. A finished position is handed to
+ * neither, for the same reason.
  */
 export function useStreamSession(options: UseStreamSessionOptions): StreamSessionApi {
   const capabilities = useRuntimeCapabilities()
   const demo = capabilities.read_only
-  const remote = useServerStreamSession({ ...options, fen: demo ? null : options.fen })
-  const local = useDemoStream({ ...options, fen: demo ? options.fen : null })
+  const { fen } = options
+  const searchable = useMemo(() => (fen && !isFinished(fen) ? fen : null), [fen])
+  const remote = useServerStreamSession({ ...options, fen: demo ? null : searchable })
+  const local = useDemoStream({ ...options, fen: demo ? searchable : null })
   const chosen = demo ? local : remote
 
   // The titlebar's readout of a long search (`liveSearchBeacon`), from whichever board

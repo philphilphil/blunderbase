@@ -285,6 +285,14 @@ msgid "Resume on {engine}"
 msgstr "Resume on {engine}"
 
 #: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "Search on {engine}"
+msgstr "Search on {engine}"
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
+msgid "The game is over here, so there is nothing to search."
+msgstr "The game is over here, so there is nothing to search."
+
+#: src/components/analysis/InfiniteAnalysisPanel.tsx
 msgid "Analyse this position continuously."
 msgstr "Analyse this position continuously."
 
@@ -6486,10 +6494,6 @@ msgid "Retry"
 msgstr "Retry"
 
 #: src/routes/game/components/MaiaPanel.tsx
-msgid "Not analysed yet"
-msgstr "Not analysed yet"
-
-#: src/routes/game/components/MaiaPanel.tsx
 msgid "Reading this position…"
 msgstr "Reading this position…"
 
@@ -6505,6 +6509,10 @@ msgstr "along its line"
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "{0}s a move"
 msgstr "{0}s a move"
+
+#: src/routes/game/components/MaiaPanel.tsx
+msgid "Not analysed yet"
+msgstr "Not analysed yet"
 
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "human moves"

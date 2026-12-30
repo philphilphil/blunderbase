@@ -90,7 +90,7 @@ die mit der [Rolle Analyse](../operate/engines.md#the-two-roles).
 ### Die Engine live rechnen lassen { #run-the-live-engine }
 
 **Live** (`E`) lässt eine Engine an der Stellung vor dir rechnen, bis du es wieder ausschaltest. Ihre
-Varianten stehen solange an der Stelle der gespeicherten; aufgehoben wird davon nichts.
+Varianten stehen solange an der Stelle der gespeicherten; gespeichert wird davon nichts.
 
 Es rechnet die Engine mit der [Rolle Analyse](../operate/engines.md#the-two-roles), bis du währenddessen
 mit einem Klick auf ihren Namen eine andere wählst. Eingerichtet werden Engines unter

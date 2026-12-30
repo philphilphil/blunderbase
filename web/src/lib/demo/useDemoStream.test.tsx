@@ -68,6 +68,14 @@ describe('useDemoStream', () => {
     expect(api.engineId).toBe(-1)
   })
 
+  it('is off rather than opening without a position, so no panel waits for lines', () => {
+    fake.ready = true
+    render(<Harness fen={null} />)
+    act(() => api.setEnabled(true))
+    expect(api.enabled).toBe(true)
+    expect(screen.getByText('off')).toBeInTheDocument()
+  })
+
   it('searches after the board settles, and attributes frames to the position searched', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     fake.ready = true
