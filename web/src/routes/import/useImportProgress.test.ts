@@ -135,6 +135,12 @@ describe('history formatting', () => {
     expect(duration(job('2026-08-26T00:50:19Z', '2026-08-26T00:54:31Z'))).toBe('4m 12s')
   })
 
+  it('writes an hour and more in hours and minutes', () => {
+    expect(duration(job('2026-08-26T00:50:19Z', '2026-08-26T01:50:18Z'))).toBe('59m 59s')
+    expect(duration(job('2026-08-26T00:50:19Z', '2026-08-26T01:50:19Z'))).toBe('1h 0m')
+    expect(duration(job('2026-08-26T00:50:19Z', '2026-08-26T03:57:23Z'))).toBe('3h 7m')
+  })
+
   it('has an em dash for a sync that never finished', () => {
     expect(duration(job('2026-08-26T00:50:19Z', null))).toBe('—')
     expect(stamp(null, 'iso')).toBe('—')

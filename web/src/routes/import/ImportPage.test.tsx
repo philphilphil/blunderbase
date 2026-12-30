@@ -147,6 +147,34 @@ describe('ImportPage', () => {
     expect(within(row).getByText('1.9s')).toBeInTheDocument()
   })
 
+  it('claims no duration for a sync that was cut off, and dates it by its start', async () => {
+    const started = new Date(Date.now() - 3 * 3600_000).toISOString()
+    stubFetch({
+      '/api/import/jobs': {
+        jobs: [
+          {
+            ...JOB,
+            status: 'failed',
+            created_at: started,
+            started_at: started,
+            finished_at: null,
+            message: 'Import interrupted by a restart.',
+          },
+        ],
+        total: 1,
+        limit: 25,
+        offset: 0,
+      },
+      '/api/stats/profile': PROFILE,
+      '/api/games': { games: [], total: 15, limit: 1, offset: 0 },
+    })
+    renderPage(<ImportPage />)
+
+    const row = (await screen.findByText('Import interrupted by a restart.')).closest('tr')!
+    expect(within(row).getByText('—')).toBeInTheDocument()
+    expect(screen.getByText(/^synced 3h ago$/)).toBeInTheDocument()
+  })
+
   it('pages the sync history rather than growing it forever', async () => {
     const rows = (from: number) =>
       Array.from({ length: 25 }, (_, index) => ({ ...JOB, id: from + index }))

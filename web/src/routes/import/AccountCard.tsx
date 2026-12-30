@@ -94,6 +94,7 @@ export function AccountCard({
   const updateSchedule = useUpdateSyncSchedule()
   const start = useStartImport()
   const running = progress?.running === true || start.isPending
+  // A sync that was cut off has no finish time; when it began is the last thing known of it.
   const when = lastJob ? relative(lastJob.finished_at ?? lastJob.created_at) : null
 
   function submit() {

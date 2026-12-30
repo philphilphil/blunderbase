@@ -276,6 +276,7 @@ class ImportJob(Base):
     unfinished: Mapped[list[str] | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
     started_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    # Empty while the job runs, and for good on one a crash or a quit cut off.
     finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     games_seen: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     games_imported: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

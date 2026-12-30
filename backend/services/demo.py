@@ -285,11 +285,14 @@ def _seed(
     span = _span_days(total)
     curves = _rating_curves(span)
 
+    # One sync per account on the last demo day, half an hour after the newest game: the
+    # history shows a first sync that read years of games, not one that ran for years.
+    synced_at = datetime.combine(anchor, time(8, 30), tzinfo=UTC)
     jobs = {
         source_name: ImportJob(
             source=source_name,
             status=JobStatus.RUNNING,
-            started_at=datetime.combine(anchor - timedelta(days=span), time(9), tzinfo=UTC),
+            started_at=synced_at,
         )
         for source_name in (Source.LICHESS, Source.CHESSCOM)
     }
@@ -322,8 +325,9 @@ def _seed(
 
     for job in jobs.values():
         job.status = JobStatus.DONE
-        job.finished_at = datetime.combine(anchor, time(16), tzinfo=UTC)
         job.games_seen = sum(game.source is job.source for game in imported)
+        # A second for ten games, about what a real archive takes.
+        job.finished_at = synced_at + timedelta(seconds=job.games_seen / 10)
         job.games_imported = job.games_seen
         job.cursor = anchor.isoformat()
 

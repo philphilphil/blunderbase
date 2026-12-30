@@ -13,7 +13,11 @@ export function stamp(iso: string | null | undefined, format: DateFormat): strin
   return Number.isNaN(value) ? '—' : writeDateTime(new Date(value), format)
 }
 
-/** How long the sync took, as the history writes it: `1.3s`, `47s`, `4m 12s`. */
+/**
+ * How long the sync took, as the history writes it: `1.3s`, `47s`, `4m 12s`, `3h 7m`. A dash
+ * without a finish time: the sync is still running, or a crash or a quit cut it off and
+ * nobody knows when.
+ */
 export function duration(job: ImportJob): string {
   if (!job.started_at || !job.finished_at) return '—'
   const ms = Date.parse(job.finished_at) - Date.parse(job.started_at)
@@ -21,6 +25,14 @@ export function duration(job: ImportJob): string {
   if (ms < 10_000) return seconds((ms / 1000).toFixed(1))
   const whole = Math.round(ms / 1000)
   if (whole < 60) return seconds(String(whole))
+  if (whole >= 3600) {
+    const hours = Math.floor(whole / 3600)
+    const mins = Math.floor((whole % 3600) / 60)
+    return t({
+      message: `${hours}h ${mins}m`,
+      comment: 'A duration in hours and minutes, e.g. "3h 7m"',
+    })
+  }
   const mins = Math.floor(whole / 60)
   const secs = whole % 60
   return t({
