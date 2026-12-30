@@ -30,18 +30,13 @@ import { useUploadPgn } from '@/lib/api/queries'
 import { readPgnFile } from '@/lib/chess/pgnFile'
 import { cn } from '@/lib/utils'
 
+import { fileSize } from './format'
 import { JobProgress, progressChrome } from './JobProgress'
 import { SyncCheckbox } from './SyncCheckbox'
 import type { SourceProgress } from './useImportProgress'
 
 /** A PGN export is text; a `.pgn` extension is a convention, not a guarantee. */
 const ACCEPT = '.pgn,.txt,application/x-chess-pgn,text/plain'
-
-function size(bytes: number): string {
-  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`
-  if (bytes >= 1_000) return `${Math.round(bytes / 1_000)} kB`
-  return `${bytes} B`
-}
 
 export function PgnCard({ progress }: { progress?: SourceProgress }) {
   const { t } = useLingui()
@@ -133,7 +128,7 @@ export function PgnCard({ progress }: { progress?: SourceProgress }) {
                 ? files[0]!.name
                 : plural(files.length, { one: '# file', other: '# files' })}
             </span>
-            <Readout num>{size(total)}</Readout>
+            <Readout num>{fileSize(total)}</Readout>
             <Button
               type="button"
               variant="ghost"

@@ -14,14 +14,8 @@ import { useLocale } from '@/lib/i18n/I18nProvider'
 import { manualUrl } from '@/lib/manual'
 
 import { DeletedGamesCard } from './DeletedGamesCard'
+import { fileSize } from './format'
 import { ResetSyncedGamesDialog } from './ResetSyncedGamesDialog'
-
-function fileSize(bytes: number): string {
-  if (bytes >= 1_000_000_000) return `${(bytes / 1_000_000_000).toFixed(1)} GB`
-  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`
-  if (bytes >= 1_000) return `${Math.round(bytes / 1_000)} kB`
-  return `${bytes} B`
-}
 
 /**
  * The database-wide actions, separated by what their files mean and by consequence. PGN is

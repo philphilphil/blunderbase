@@ -51,7 +51,11 @@ export function parkedMegabytes(status: CorrespondenceStatus): number | null {
  */
 export function formatMemory(mb: number): string {
   if (mb >= 1024) {
-    const gb = (mb / 1024).toFixed(mb % 1024 === 0 ? 0 : 1)
+    const digits = mb % 1024 === 0 ? 0 : 1
+    const gb = (mb / 1024).toLocaleString(undefined, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    })
     return global`${gb} GB`
   }
   return global`${mb} MB`

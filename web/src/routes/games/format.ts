@@ -170,9 +170,9 @@ export const OUTCOME_LABELS: Record<Outcome, MessageDescriptor> = {
   draw: msg`Draw`,
 }
 
-/** `1,284` — every count in the design is grouped. */
+/** `1,284`, or `1.284` in a German browser — every count in the design is grouped. */
 export function formatCount(value: number): string {
-  return value.toLocaleString('en-US')
+  return value.toLocaleString()
 }
 
 /**
