@@ -25,6 +25,21 @@ export interface LineStep {
   ply: number
   uci: string
   san: string
+  /** The position after the move, as the backend keys one (`epdOf`). */
+  epd: string
+}
+
+/** The initial array as an EPD: `services.explorer.START_EPD`. */
+export const START_EPD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -'
+
+/**
+ * A FEN written here as the EPD the backend keys a position by: the FEN without its two
+ * counters, which are the part that differs when two move orders meet. Good only for a FEN
+ * chessops wrote, which names an en passant square only when it can be taken, as the
+ * backend's does.
+ */
+export function epdOf(fen: string): string {
+  return fen.split(' ').slice(0, 4).join(' ')
 }
 
 export interface LinePosition {
@@ -88,7 +103,12 @@ export function buildLine(ucis: readonly string[], rootFen?: string | null): Lin
     }
     // `makeSanAndPlay` needs the position *before* the move to disambiguate, and plays it.
     const san = makeSanAndPlay(position, move)
-    steps.push({ ply: basePly + steps.length, uci: makeUci(move), san })
+    steps.push({
+      ply: basePly + steps.length,
+      uci: makeUci(move),
+      san,
+      epd: epdOf(makeFen(position.toSetup())),
+    })
   }
 
   return {

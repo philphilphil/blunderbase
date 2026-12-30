@@ -134,5 +134,6 @@ from the side to move.
 
 ### Pause all
 
-**Pause all** pauses every search in every game, and **Resume all** starts them again. Tasks carry on;
-to hold those, pause the analysis queue in the bar at the top.
+**Pause all**, beside the places for engines above the list, pauses every search in every game, and
+**Resume all** starts them again. Tasks carry on; to hold those, pause the analysis queue in the bar at
+the top.

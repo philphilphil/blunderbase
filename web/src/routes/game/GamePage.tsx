@@ -3019,9 +3019,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // than a share of the row: the row above it is the one that should take the slack,
       // because a move table is a list and a curve is a shape — a taller curve is the same
       // handful of turning points drawn bigger.
-      // While annotating on a window under about 1000 pixels tall it gives up what it can to
-      // that table, which the note box has taken rows from; 9.5rem is what the two players'
-      // tallies need.
+      // A low window takes its height from the curve first, or the table is down to two rows:
+      // under about 800 pixels, and under about 1000 while annotating, when the note box has
+      // taken rows from the table too. 9.5rem is what the two players' tallies need.
       //
       // Phone: a compact box, since the rest of the Eval tab goes to `FlaggedMoments`,
       // which is the part of "the story of the game" a finger can actually hit. 10rem so
@@ -3034,7 +3034,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
               'col-span-2 border-t border-edge-strong',
               noteBox
                 ? 'h-[clamp(9.5rem,50dvh-14rem,11.5rem)] xl:h-[clamp(9.5rem,50dvh-14rem,12.75rem)]'
-                : 'h-[11.5rem] xl:h-[12.75rem]',
+                : 'h-[clamp(9.5rem,100dvh-29rem,11.5rem)] xl:h-[clamp(9.5rem,100dvh-29rem,12.75rem)]',
             )
       }
       // A drag along the curve walks the game. Only here: see `EvalGraph`'s own note.

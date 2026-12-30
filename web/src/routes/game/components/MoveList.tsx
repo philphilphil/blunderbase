@@ -238,6 +238,9 @@ export function MoveList({
   const [expanded, setExpanded] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   const activeRow = useRef<HTMLDivElement>(null)
+  const table = useRef<HTMLDivElement>(null)
+  /** Whether the list keeps the current move in view: until the reader scrolls it out of view. */
+  const follows = useRef(true)
 
   const offset = usePlyOffset()
   const cursorMove = cursor < 0 ? 0 : moveNumberOf(cursor, offset)
@@ -409,36 +412,39 @@ export function MoveList({
   // columns and the window, so stepping through a game dragged the whole screen about.
   // The scroller is the row's offset parent (it is `relative`), so the arithmetic is local.
   useEffect(() => {
-    const box = scroller.current
-    const row = activeRow.current
-    if (!box || !row) return
-    const top = row.offsetTop
-    const bottom = top + row.offsetHeight
-    if (top < box.scrollTop) box.scrollTop = top
-    // With what stands under it, but never so far that the move itself goes out at the top.
-    else if (bottom > box.scrollTop + box.clientHeight)
-      box.scrollTop = Math.min(top, bottom - box.clientHeight)
+    follows.current = true
+    if (scroller.current && activeRow.current) reveal(scroller.current, activeRow.current)
     // Walking a variation moves nothing in the table, but the line itself has to stay in view
     // while it does.
   }, [cursor, walkedTo, walked?.entry.sans.length])
 
-  // The box also gets shorter under the reader, when the note box opens below it. A row that
-  // was in view stays in view; one that had been scrolled away from is left alone.
+  // The row also moves with the cursor standing still: the pinned lines load after the game and
+  // push it down, and the box gets shorter when the engine is shown again or the note box opens.
+  // It is kept in view then too, unless the reader has scrolled away from it.
   useEffect(() => {
     const box = scroller.current
-    if (!box || typeof ResizeObserver === 'undefined') return
-    let height = box.clientHeight
+    const content = table.current
+    if (!box || !content) return
+    let boxHeight = box.clientHeight
+    let contentHeight = content.offsetHeight
     const observer = new ResizeObserver(() => {
-      const before = height
-      height = box.clientHeight
-      const row = activeRow.current
-      if (!row || height >= before) return
-      const bottom = row.offsetTop + row.offsetHeight
-      const wasInView = row.offsetTop >= box.scrollTop && bottom <= box.scrollTop + before
-      if (wasInView && bottom > box.scrollTop + height) box.scrollTop = bottom - height
+      boxHeight = box.clientHeight
+      contentHeight = content.offsetHeight
+      if (follows.current && activeRow.current) reveal(box, activeRow.current)
     })
+    const onScroll = () => {
+      // The browser scrolls too, to fit a layout that has just changed. That says nothing about
+      // the reader, and the observer has yet to answer the change.
+      if (box.clientHeight !== boxHeight || content.offsetHeight !== contentHeight) return
+      if (activeRow.current) follows.current = inView(box, activeRow.current)
+    }
     observer.observe(box)
-    return () => observer.disconnect()
+    observer.observe(content)
+    box.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      observer.disconnect()
+      box.removeEventListener('scroll', onScroll)
+    }
   }, [])
 
   return (
@@ -507,7 +513,11 @@ export function MoveList({
         {folded ? (
           <button
             type="button"
-            onClick={() => setExpanded(true)}
+            onClick={() => {
+              // Opened to read the opening, so the list stays there.
+              follows.current = false
+              setExpanded(true)
+            }}
             className="flex w-full items-center gap-2 px-3 pb-1 pt-2.5 text-left"
           >
             <div className="h-px flex-1 bg-hairline" />
@@ -524,7 +534,7 @@ export function MoveList({
           </p>
         ) : null}
 
-        <div className="flex flex-col font-mono text-lead">
+        <div ref={table} className="flex flex-col font-mono text-lead">
           {orphans.length > 0 ? <Lines>{orphans}</Lines> : null}
           {rows.map((pair) => {
             const cell = (move: MoveRow | undefined, black = false) => (
@@ -602,6 +612,29 @@ export function MoveList({
       ) : null}
     </div>
   )
+}
+
+/**
+ * Scroll the list as little as brings a row into view with the lines under it. Where the two do
+ * not fit, the move stays at the top and the lines are cut off.
+ */
+function reveal(box: HTMLElement, row: HTMLElement) {
+  const top = row.offsetTop
+  const bottom = top + row.offsetHeight
+  if (top < box.scrollTop) box.scrollTop = top
+  else if (bottom > box.scrollTop + box.clientHeight)
+    box.scrollTop = Math.min(top, bottom - box.clientHeight)
+}
+
+/**
+ * Whether the reader can still see a row's move, its first line, by at least half. The lines
+ * under it do not count: scrolled on to those, the move has been left. In a box lower than one
+ * line, half the box is enough.
+ */
+function inView(box: HTMLElement, row: HTMLElement): boolean {
+  const half = ((row.firstElementChild as HTMLElement | null) ?? row).offsetHeight / 2
+  const from = row.offsetTop - box.scrollTop
+  return from + half > 0 && from + Math.min(half, box.clientHeight / 2) < box.clientHeight
 }
 
 /**

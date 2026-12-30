@@ -170,9 +170,8 @@ SHOTS: tuple[Shot, ...] = (
     Shot(
         "game-moves",
         BLUNDER,
-        # Away from the move and back: the list scrolls when the cursor moves, and on opening
-        # that can be before the line under the move is there to be scrolled to.
-        steps=(Wait(BETTER_LINE), Press("ArrowLeft"), Press("ArrowRight")),
+        # The pinned line loads after the game.
+        steps=(Wait(KEPT_LINE), Wait(BETTER_LINE)),
         crop='[data-testid="move-list"]',
         # Its left edge is the gutter between the board and the column.
         margin=(0, 0, 0, 28),

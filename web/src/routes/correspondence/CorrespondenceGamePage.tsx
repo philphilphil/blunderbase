@@ -421,7 +421,17 @@ function CorrespondenceGameView() {
   const boardColumn = (
     <div className="flex min-h-0 flex-col bg-surface">
       <div className="flex min-h-0 flex-1 items-center justify-center p-3">
-        <div className="flex w-full max-w-[34rem] gap-2">
+        {/* The height left to the board is the column's less the 10rem the notes keep and
+            2.4375rem: what stands around the board (the padding, the transport), less the
+            eval bar and its gap, which are in this row's width and not in its height. */}
+        <div
+          className={cn(
+            'flex gap-2',
+            mobile
+              ? 'w-full max-w-[34rem]'
+              : 'w-[min(100%,34rem,max(12rem,100cqh-12.4375rem))]',
+          )}
+        >
           <EvalBar win={win} score={boardScore} orientation={orientation} />
           <Board
             className="min-w-0 flex-1"
@@ -738,15 +748,17 @@ function CorrespondenceGameView() {
         </div>
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.15fr)_minmax(18rem,0.95fr)] bg-void">
-          {/* The board keeps its square and the notes take what is left under it, never
-              less than a heading and a few lines: on a short window the board gives way,
-              not the writing.
+          {/* The board is as big as the column is wide and the notes take what is left under
+              it, never less than a heading and a few lines: on a short window the board gives
+              way, not the writing. It is measured against the column's own height (`cqh`), and
+              under about 640 px, where it would be too small to play on, the column scrolls
+              instead.
 
               The three minimums fit the 1200 px a 1440 window leaves beside the rail. They
               had added up to more than that, so the engine column was cut off at the right
               and the tree's move column squeezed to nothing; now the tree takes what is
               left and scrolls sideways inside its own pane when that is too little. */}
-          <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_minmax(12rem,0.8fr)] border-r border-edge-strong">
+          <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[max-content_minmax(10rem,1fr)] overflow-x-hidden overflow-y-auto border-r border-edge-strong [container-type:size]">
             {boardColumn}
             {notesColumn}
           </div>

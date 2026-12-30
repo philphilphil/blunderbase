@@ -293,8 +293,10 @@ export function NotesPane({
 
   return (
     <div className="flex min-h-0 flex-col">
-      {/* The game screen's strip: folder tabs, then the pane's one tool at the end. */}
-      <div className={TAB_ROW}>
+      {/* The game screen's strip: folder tabs, then the pane's one tool at the end. Under the
+          board there is no room for the tool's words beside three tabs, least of all in German,
+          so there it is the plus alone. */}
+      <div className={cn(TAB_ROW, '@container')}>
         <PaneTabList label={t`Notes and book`}>
           {tabs.map((entry) => (
             <PaneTab
@@ -317,13 +319,16 @@ export function NotesPane({
             size="xs"
             variant="secondary"
             className="self-center"
+            title={t`Add note`}
             onClick={() => {
               abandoned.current = false
               setDraft({ id: null, text: '', saved: '' })
             }}
           >
             <Plus aria-hidden />
-            <Trans>Add note</Trans>
+            <span className="@max-[28rem]:sr-only">
+              <Trans>Add note</Trans>
+            </span>
           </Button>
         ) : null}
       </div>

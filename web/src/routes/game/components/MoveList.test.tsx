@@ -60,7 +60,7 @@ const VIEWPORT = 100
  * every element is `ROW_HEIGHT` tall, stacked in order inside its parent, in a `VIEWPORT`
  * of visible height. `scrollTop` is given a backing store so a write can be read back.
  */
-function stubLayout(): () => void {
+function stubLayout(viewport: () => number = () => VIEWPORT): () => void {
   const scrolled = new WeakMap<Element, number>()
   const original = {
     offsetTop: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop'),
@@ -77,7 +77,7 @@ function stubLayout(): () => void {
       },
     },
     offsetHeight: { configurable: true, get: () => ROW_HEIGHT },
-    clientHeight: { configurable: true, get: () => VIEWPORT },
+    clientHeight: { configurable: true, get: viewport },
   })
   Object.defineProperty(Element.prototype, 'scrollTop', {
     configurable: true,
@@ -192,6 +192,95 @@ describe('MoveList', () => {
     // Move 2 of 21 sits inside the first viewport, so nothing moves.
     const { container } = renderList(longGame(), { cursor: 2 })
     expect(container.querySelector('.overflow-y-auto')!.scrollTop).toBe(0)
+  })
+
+  describe('while the cursor stands still', () => {
+    /** The last of 21 rows, scrolled to, in a box whose height and lines can be changed. */
+    function atTheLastMove() {
+      let viewport = VIEWPORT
+      let laidOut = () => {}
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: () => void) {
+            laidOut = callback
+          }
+          observe() {}
+          disconnect() {}
+        },
+      )
+      const undoLayout = stubLayout(() => viewport)
+      restoreLayout = () => {
+        undoLayout()
+        vi.unstubAllGlobals()
+      }
+      const list = (cursor: number, variations: MoveListVariation[] = []) => (
+        <MoveList
+          pairs={pairMoves(longGame())}
+          cursor={cursor}
+          collapsedThrough={null}
+          better={null}
+          plyCount={42}
+          variations={variations}
+          onSelectPly={vi.fn()}
+        />
+      )
+      const { container, rerender } = renderList([])
+      rerender(list(41))
+      const box = container.querySelector('.overflow-y-auto')!
+      const scrollTo = (top: number) => {
+        box.scrollTop = top
+        fireEvent.scroll(box)
+      }
+      return {
+        box,
+        scrollTo,
+        step: (cursor: number) => rerender(list(cursor)),
+        /** The browser clamps or anchors the scroll before the observer is told. */
+        resize: (height: number, clamped?: number) => {
+          viewport = height
+          if (clamped !== undefined) scrollTo(clamped)
+          laidOut()
+        },
+        /** A line pinned in place of 2.m2 splits that row, so every later one is a row lower. */
+        loadPinnedLine: () => {
+          rerender(
+            list(41, [{ id: null, lineId: 5, base: 2, sans: ['c4'], cursor: null, pinnedThrough: 1 }]),
+          )
+          laidOut()
+        },
+      }
+    }
+    const BOTTOM = 21 * ROW_HEIGHT
+
+    it('follows the move when a pinned line loads above it', () => {
+      const { box, loadPinnedLine } = atTheLastMove()
+      expect(box.scrollTop).toBe(BOTTOM - VIEWPORT)
+      loadPinnedLine()
+      expect(box.scrollTop).toBe(BOTTOM + ROW_HEIGHT - VIEWPORT)
+    })
+
+    it('follows it in a box that gets lower, and keeps the move at the top of a tiny one', () => {
+      const { box, resize } = atTheLastMove()
+      resize(60)
+      expect(box.scrollTop).toBe(BOTTOM - 60)
+      resize(10)
+      expect(box.scrollTop).toBe(BOTTOM - ROW_HEIGHT)
+      resize(60, 300)
+      expect(box.scrollTop).toBe(BOTTOM - 60)
+    })
+
+    it('stays where the reader scrolled to, until the next step', () => {
+      const { box, scrollTo, resize, loadPinnedLine, step } = atTheLastMove()
+      scrollTo(0)
+      loadPinnedLine()
+      resize(60)
+      expect(box.scrollTop).toBe(0)
+      step(39)
+      expect(box.scrollTop).toBe(BOTTOM - ROW_HEIGHT - 60)
+      resize(40)
+      expect(box.scrollTop).toBe(BOTTOM - ROW_HEIGHT - 40)
+    })
   })
 
   it('draws the active variation under the move it replaces', () => {

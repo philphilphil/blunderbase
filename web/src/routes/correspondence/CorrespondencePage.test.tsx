@@ -296,6 +296,9 @@ describe('the correspondence list', () => {
     const pause = screen.getByRole('button', { name: /Pause all/ })
     await waitFor(() => expect(pause).toBeEnabled())
     expect(pause).toHaveAttribute('title', expect.stringMatching(/gives its slot back/))
+    // Beside the slots it frees, not in the bar with the analysis queue's own Pause.
+    expect(screen.getByTestId('titlebar')).not.toContainElement(pause)
+    expect(screen.getByTestId('correspondence-capacity').parentElement).toContainElement(pause)
   })
 
   it('puts an engine chip with its depth on the row that is being searched', async () => {

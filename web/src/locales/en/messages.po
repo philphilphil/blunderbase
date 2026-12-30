@@ -1846,16 +1846,32 @@ msgid "Hung piece"
 msgstr "Hung piece"
 
 #: src/lib/chess/errorKinds.ts
+msgid "a piece gone at once, or mate in one allowed"
+msgstr "a piece gone at once, or mate in one allowed"
+
+#: src/lib/chess/errorKinds.ts
 msgid "Ran into a tactic"
 msgstr "Ran into a tactic"
+
+#: src/lib/chess/errorKinds.ts
+msgid "a piece lost a few moves later, or a longer mate allowed"
+msgstr "a piece lost a few moves later, or a longer mate allowed"
 
 #: src/lib/chess/errorKinds.ts
 msgid "Missed chance"
 msgstr "Missed chance"
 
 #: src/lib/chess/errorKinds.ts
+msgid "no piece lost, but a piece, a mate or a clear lead let slip"
+msgstr "no piece lost, but a piece, a mate or a clear lead let slip"
+
+#: src/lib/chess/errorKinds.ts
 msgid "Positional"
 msgstr "Positional"
+
+#: src/lib/chess/errorKinds.ts
+msgid "no piece lost, just worse"
+msgstr "no piece lost, just worse"
 
 #: src/lib/chess/moment.ts
 #: src/routes/explorer/components/MoveTreeTable.tsx
@@ -3192,6 +3208,7 @@ msgid "Edit {collectionName}"
 msgstr "Edit {collectionName}"
 
 #: src/routes/collections/CollectionsPage.tsx
+#: src/routes/engines/RunnerPane.tsx
 msgctxt "button"
 msgid "Edit"
 msgstr "Edit"
@@ -3215,6 +3232,10 @@ msgstr "Your score"
 #: src/routes/collections/CollectionsPage.tsx
 msgid "Avg opponent"
 msgstr "Avg opponent"
+
+#: src/routes/collections/CollectionsPage.tsx
+msgid "Blunders / 100 moves"
+msgstr "Blunders / 100 moves"
 
 #: src/routes/collections/CollectionsPage.tsx
 msgid "Last played {lastPlayed}"
@@ -3468,6 +3489,14 @@ msgid "Open in Games"
 msgstr "Open in Games"
 
 #: src/routes/correspondence/CorrespondencePage.tsx
+msgid "Import PGN…"
+msgstr "Import PGN…"
+
+#: src/routes/correspondence/CorrespondencePage.tsx
+msgid "New game…"
+msgstr "New game…"
+
+#: src/routes/correspondence/CorrespondencePage.tsx
 msgid "Every parked search takes its slot back and goes on where it stopped"
 msgstr "Every parked search takes its slot back and goes on where it stopped"
 
@@ -3486,14 +3515,6 @@ msgstr "Every search gives its slot back and keeps its process"
 #: src/routes/correspondence/CorrespondencePage.tsx
 msgid "Pause all"
 msgstr "Pause all"
-
-#: src/routes/correspondence/CorrespondencePage.tsx
-msgid "Import PGN…"
-msgstr "Import PGN…"
-
-#: src/routes/correspondence/CorrespondencePage.tsx
-msgid "New game…"
-msgstr "New game…"
 
 #: src/routes/correspondence/CorrespondencePage.tsx
 msgid "The correspondence games could not be read."
@@ -4036,6 +4057,7 @@ msgstr "The game is stored the moment you create it, with no moves and no analys
 #: src/routes/engines/AddEngineForm.tsx
 #: src/routes/engines/CreateRunnerForm.tsx
 #: src/routes/engines/EngineDetail.tsx
+#: src/routes/engines/RunnerPane.tsx
 #: src/routes/games/components/CollectionDialog.tsx
 msgid "Name"
 msgstr "Name"
@@ -4698,6 +4720,12 @@ msgid "More blunders and fewer points. The two usually travel together."
 msgstr "More blunders and fewer points. The two usually travel together."
 
 #: src/routes/dashboard/TrendsCard.tsx
+#: src/routes/stats/cards/HourCard.tsx
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "Blunders per 100 moves"
+msgstr "Blunders per 100 moves"
+
+#: src/routes/dashboard/TrendsCard.tsx
 msgid "Win % given away"
 msgstr "Win % given away"
 
@@ -4911,6 +4939,10 @@ msgid "a runner needs a name"
 msgstr "a runner needs a name"
 
 #: src/routes/engines/CreateRunnerForm.tsx
+msgid "a runner takes 1 to {MAX_AT_ONCE} jobs at once"
+msgstr "a runner takes 1 to {MAX_AT_ONCE} jobs at once"
+
+#: src/routes/engines/CreateRunnerForm.tsx
 msgid "{runnerName} is registered"
 msgstr "{runnerName} is registered"
 
@@ -4937,6 +4969,16 @@ msgstr "Save that as <0>runner.yaml</0> on the other machine, edit the engine pa
 #: src/routes/engines/CreateRunnerForm.tsx
 msgid "Add a remote runner"
 msgstr "Add a remote runner"
+
+#: src/routes/engines/CreateRunnerForm.tsx
+#: src/routes/engines/LocalMachinePane.tsx
+#: src/routes/engines/RunnerPane.tsx
+msgid "Runs at once"
+msgstr "Runs at once"
+
+#: src/routes/engines/CreateRunnerForm.tsx
+msgid "Counts engine jobs and analysis boards together. The token is minted here and shown once."
+msgstr "Counts engine jobs and analysis boards together. The token is minted here and shown once."
 
 #: src/routes/engines/CreateRunnerForm.tsx
 msgid "Register remote runner"
@@ -5199,7 +5241,6 @@ msgstr "Remove {engineName}? Analysis already stored keeps its runs."
 
 #: src/routes/engines/EngineDetail.tsx
 #: src/routes/game/components/RemoveMovesDialog.tsx
-#: src/routes/games/components/TableFooter.tsx
 msgctxt "button"
 msgid "Remove"
 msgstr "Remove"
@@ -5263,10 +5304,6 @@ msgstr "Passes, boards and searches · default {configured}"
 #: src/routes/engines/LocalMachinePane.tsx
 msgid "Passes, boards and searches · default cores − 2"
 msgstr "Passes, boards and searches · default cores − 2"
-
-#: src/routes/engines/LocalMachinePane.tsx
-msgid "Runs at once"
-msgstr "Runs at once"
 
 #: src/routes/engines/LocalMachinePane.tsx
 msgid "{cores} cores"
@@ -5492,6 +5529,10 @@ msgid "A runner needs a name"
 msgstr "A runner needs a name"
 
 #: src/routes/engines/RunnerPane.tsx
+msgid "A runner takes 1 to {MAX_AT_ONCE} jobs at once"
+msgstr "A runner takes 1 to {MAX_AT_ONCE} jobs at once"
+
+#: src/routes/engines/RunnerPane.tsx
 msgid "Edit {runnerName}"
 msgstr "Edit {runnerName}"
 
@@ -5500,8 +5541,16 @@ msgid "last seen {seen}"
 msgstr "last seen {seen}"
 
 #: src/routes/engines/RunnerPane.tsx
+msgid "Set to {configured}, but the runner itself allows only {total}. Raise slots in its runner.yaml and restart it."
+msgstr "Set to {configured}, but the runner itself allows only {total}. Raise slots in its runner.yaml and restart it."
+
+#: src/routes/engines/RunnerPane.tsx
 msgid "{free} free · {queued} queued here"
 msgstr "{free} free · {queued} queued here"
+
+#: src/routes/engines/RunnerPane.tsx
+msgid "{busy, plural, one {# queue run} other {# queue runs}} and {streams, plural, one {# analysis board} other {# analysis boards}} are running."
+msgstr "{busy, plural, one {# queue run} other {# queue runs}} and {streams, plural, one {# analysis board} other {# analysis boards}} are running."
 
 #: src/routes/engines/RunnerPane.tsx
 msgid "Advertised engines"
@@ -7507,6 +7556,10 @@ msgid "New collection"
 msgstr "New collection"
 
 #: src/routes/games/components/CollectionDialog.tsx
+msgid "A collection is a set of games. Changing its rule takes none of them out."
+msgstr "A collection is a set of games. Changing its rule takes none of them out."
+
+#: src/routes/games/components/CollectionDialog.tsx
 msgid "{handIn, plural, one {With the game you picked.} other {With the # games you picked.}}"
 msgstr "{handIn, plural, one {With the game you picked.} other {With the # games you picked.}}"
 
@@ -7567,6 +7620,10 @@ msgid "{matchCount, plural, one {Also add the # game you already have that match
 msgstr "{matchCount, plural, one {Also add the # game you already have that matches} other {Also add the # games you already have that match}}"
 
 #: src/routes/games/components/CollectionDialog.tsx
+msgid "Without it, only new games join."
+msgstr "Without it, only new games join."
+
+#: src/routes/games/components/CollectionDialog.tsx
 msgid "Delete {collectionName}? Its games stay in your library, in every other collection and in Stats."
 msgstr "Delete {collectionName}? Its games stay in your library, in every other collection and in Stats."
 
@@ -7590,6 +7647,10 @@ msgstr "Create collection"
 #: src/routes/games/components/CollectionDialog.tsx
 msgid "Any source"
 msgstr "Any source"
+
+#: src/routes/games/components/CollectionDialog.tsx
+msgid "Minutes, then the increment: 45+45 is 45 minutes plus 45 seconds a move"
+msgstr "Minutes, then the increment: 45+45 is 45 minutes plus 45 seconds a move"
 
 #: src/routes/games/components/CollectionDialog.tsx
 msgctxt "collection rule field"
@@ -8050,6 +8111,14 @@ msgid "Include in sync"
 msgstr "Include in sync"
 
 #: src/routes/import/AccountCard.tsx
+msgid "Include Lichess in Sync all, automatic sync and live import. Sync in this box works either way."
+msgstr "Include Lichess in Sync all, automatic sync and live import. Sync in this box works either way."
+
+#: src/routes/import/AccountCard.tsx
+msgid "Include this account in Sync all and automatic sync. Sync in this box works either way."
+msgstr "Include this account in Sync all and automatic sync. Sync in this box works either way."
+
+#: src/routes/import/AccountCard.tsx
 msgid "Username"
 msgstr "Username"
 
@@ -8487,6 +8556,11 @@ msgstr "Show failures"
 #: src/routes/import/SyncHistory.tsx
 msgid "{first}–{last} of {total}"
 msgstr "{first}–{last} of {total}"
+
+#. A duration in hours and minutes, e.g. "3h 7m"
+#: src/routes/import/format.ts
+msgid "{hours}h {mins}m"
+msgstr "{hours}h {mins}m"
 
 #. A duration in minutes and seconds, e.g. "4m 12s"
 #: src/routes/import/format.ts
@@ -9202,6 +9276,15 @@ msgstr "has a comment"
 msgid "{hidden, plural, one {# line folded} other {# lines folded}}"
 msgstr "{hidden, plural, one {# line folded} other {# lines folded}}"
 
+#: src/routes/repertoire/LinesTree.tsx
+msgid "Goes on in another line that reaches this position"
+msgstr "Goes on in another line that reaches this position"
+
+#. After the last move of a line that runs into another prepared line
+#: src/routes/repertoire/LinesTree.tsx
+msgid "transposes"
+msgstr "transposes"
+
 #: src/routes/repertoire/PgnTransfer.tsx
 msgid "The file could not be read."
 msgstr "The file could not be read."
@@ -9315,14 +9398,6 @@ msgstr "This line is not in your black repertoire yet."
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Add this line"
 msgstr "Add this line"
-
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "Your white repertoire"
-msgstr "Your white repertoire"
-
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "Your black repertoire"
-msgstr "Your black repertoire"
 
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "{total, plural, one {# move} other {# moves}}"
@@ -9756,12 +9831,20 @@ msgid "By time of day"
 msgstr "By time of day"
 
 #: src/routes/stats/cards/HourCard.tsx
+msgid "per 100 moves, UTC"
+msgstr "per 100 moves, UTC"
+
+#: src/routes/stats/cards/HourCard.tsx
 msgid "No analysed games with a time in this window."
 msgstr "No analysed games with a time in this window."
 
 #: src/routes/stats/cards/HourCard.tsx
 msgid "{hour} UTC · games analysed: {analysed}"
 msgstr "{hour} UTC · games analysed: {analysed}"
+
+#: src/routes/stats/cards/KindCard.tsx
+msgid "{share}% of blunders"
+msgstr "{share}% of blunders"
 
 #: src/routes/stats/cards/KindCard.tsx
 msgid "Blunders: {blunders} · mistakes: {mistakes}"
@@ -9772,8 +9855,23 @@ msgid "Blunders: {blunders} · mistakes: {mistakes} · win chance lost each time
 msgstr "Blunders: {blunders} · mistakes: {mistakes} · win chance lost each time: {loss}% on average"
 
 #: src/routes/stats/cards/KindCard.tsx
+#: src/routes/stats/cards/RateCards.tsx
+msgid "window before: {previous}"
+msgstr "window before: {previous}"
+
+#: src/routes/stats/cards/KindCard.tsx
+#: src/routes/stats/cards/RateCards.tsx
+msgid "too few moves to say much"
+msgstr "too few moves to say much"
+
+#: src/routes/stats/cards/KindCard.tsx
 msgid "By kind"
 msgstr "By kind"
+
+#: src/routes/stats/cards/KindCard.tsx
+#: src/routes/stats/cards/RateCards.tsx
+msgid "per 100 moves"
+msgstr "per 100 moves"
 
 #: src/routes/stats/cards/KindCard.tsx
 msgid "{unread, plural, one {# blunder has no kind, because its analysis kept no line to read it from.} other {# blunders have no kind, because their analysis kept no line to read it from.}}"
@@ -9787,18 +9885,6 @@ msgstr "No analysed moves in this window."
 #: src/routes/stats/cards/RateCards.tsx
 msgid "Blunders: {blunders} in {moves} moves · your average: {usual} per 100"
 msgstr "Blunders: {blunders} in {moves} moves · your average: {usual} per 100"
-
-#: src/routes/stats/cards/RateCards.tsx
-msgid "window before: {previous}"
-msgstr "window before: {previous}"
-
-#: src/routes/stats/cards/RateCards.tsx
-msgid "too few moves to say much"
-msgstr "too few moves to say much"
-
-#: src/routes/stats/cards/RateCards.tsx
-msgid "per 100 moves"
-msgstr "per 100 moves"
 
 #: src/routes/stats/cards/RateCards.tsx
 msgid "By phase"
@@ -9821,6 +9907,10 @@ msgid "By speed"
 msgstr "By speed"
 
 #: src/routes/stats/cards/SpeedCard.tsx
+msgid "blunders per 100 moves"
+msgstr "blunders per 100 moves"
+
+#: src/routes/stats/cards/SpeedCard.tsx
 msgid "No games in this window."
 msgstr "No games in this window."
 
@@ -9839,14 +9929,16 @@ msgctxt "stats by speed"
 msgid "Score%"
 msgstr "Score%"
 
+#. Table column, very narrow: blunders per 100 moves, which the card's title line spells out
+#: src/routes/stats/cards/SpeedCard.tsx
+msgctxt "stats by speed"
+msgid "Bl/100"
+msgstr "Bl/100"
+
 #. The initials of win, draw and loss after each count
 #: src/routes/stats/cards/SpeedCard.tsx
 msgid "{wins}W · {draws}D · {losses}L"
 msgstr "{wins}W · {draws}D · {losses}L"
-
-#: src/routes/stats/cards/TrendPanel.tsx
-msgid "Blunders per 100 moves"
-msgstr "Blunders per 100 moves"
 
 #: src/routes/stats/cards/TrendPanel.tsx
 msgid "{blunders} in all"
@@ -9975,86 +10067,3 @@ msgstr "the request failed"
 #: src/routes/stats/kit/states.tsx
 msgid "Nothing here for this window yet."
 msgstr "Nothing here for this window yet."
-
-#: src/routes/import/AccountCard.tsx
-msgid "Include Lichess in Sync all, automatic sync and live import. Sync in this box works either way."
-msgstr "Include Lichess in Sync all, automatic sync and live import. Sync in this box works either way."
-
-#: src/routes/import/AccountCard.tsx
-msgid "Include this account in Sync all and automatic sync. Sync in this box works either way."
-msgstr "Include this account in Sync all and automatic sync. Sync in this box works either way."
-
-#. A duration in hours and minutes, e.g. "3h 7m"
-#: src/routes/import/format.ts
-msgid "{hours}h {mins}m"
-msgstr "{hours}h {mins}m"
-
-#: src/routes/engines/CreateRunnerForm.tsx
-msgid "a runner takes 1 to {MAX_AT_ONCE} jobs at once"
-msgstr "a runner takes 1 to {MAX_AT_ONCE} jobs at once"
-
-#: src/routes/engines/CreateRunnerForm.tsx
-msgid "Counts engine jobs and analysis boards together. The token is minted here and shown once."
-msgstr "Counts engine jobs and analysis boards together. The token is minted here and shown once."
-
-#: src/routes/engines/RunnerPane.tsx
-msgid "A runner takes 1 to {MAX_AT_ONCE} jobs at once"
-msgstr "A runner takes 1 to {MAX_AT_ONCE} jobs at once"
-
-#: src/routes/engines/RunnerPane.tsx
-msgid "Set to {configured}, but the runner itself allows only {total}. Raise slots in its runner.yaml and restart it."
-msgstr "Set to {configured}, but the runner itself allows only {total}. Raise slots in its runner.yaml and restart it."
-
-#: src/routes/engines/RunnerPane.tsx
-msgid "{busy, plural, one {# queue run} other {# queue runs}} and {streams, plural, one {# analysis board} other {# analysis boards}} are running."
-msgstr "{busy, plural, one {# queue run} other {# queue runs}} and {streams, plural, one {# analysis board} other {# analysis boards}} are running."
-
-#: src/routes/games/components/CollectionDialog.tsx
-msgid "A collection is a set of games. Changing its rule takes none of them out."
-msgstr "A collection is a set of games. Changing its rule takes none of them out."
-
-#: src/routes/games/components/CollectionDialog.tsx
-msgid "Without it, only new games join."
-msgstr "Without it, only new games join."
-
-#: src/routes/games/components/CollectionDialog.tsx
-msgid "Minutes, then the increment: 45+45 is 45 minutes plus 45 seconds a move"
-msgstr "Minutes, then the increment: 45+45 is 45 minutes plus 45 seconds a move"
-
-#: src/lib/chess/errorKinds.ts
-msgid "a piece gone at once, or mate in one allowed"
-msgstr "a piece gone at once, or mate in one allowed"
-
-#: src/lib/chess/errorKinds.ts
-msgid "a piece lost a few moves later, or a longer mate allowed"
-msgstr "a piece lost a few moves later, or a longer mate allowed"
-
-#: src/lib/chess/errorKinds.ts
-msgid "no piece lost, but a piece, a mate or a clear lead let slip"
-msgstr "no piece lost, but a piece, a mate or a clear lead let slip"
-
-#: src/lib/chess/errorKinds.ts
-msgid "no piece lost, just worse"
-msgstr "no piece lost, just worse"
-
-#: src/routes/collections/CollectionsPage.tsx
-msgid "Blunders / 100 moves"
-msgstr "Blunders / 100 moves"
-
-#: src/routes/stats/cards/HourCard.tsx
-msgid "per 100 moves, UTC"
-msgstr "per 100 moves, UTC"
-
-#: src/routes/stats/cards/KindCard.tsx
-msgid "{share}% of blunders"
-msgstr "{share}% of blunders"
-
-#: src/routes/stats/cards/SpeedCard.tsx
-msgid "blunders per 100 moves"
-msgstr "blunders per 100 moves"
-
-#. Table column, very narrow: blunders per 100 moves, which the card's title line spells out
-#: src/routes/stats/cards/SpeedCard.tsx
-msgctxt "stats by speed"
-msgid "Bl/100"
-msgstr "Bl/100"

@@ -145,5 +145,6 @@ Bewertungen hier aus der Sicht der Seite am Zug.
 
 ### Alle pausieren { #pause-all }
 
-**Alle pausieren** hält jede Suche in jeder Partie an, **Alle fortsetzen** startet sie wieder. Aufgaben
-laufen weiter; um sie anzuhalten, pausierst du die Analyse-Warteschlange in der oberen Leiste.
+**Alle pausieren** steht über der Liste neben den Engine-Plätzen und hält jede Suche in jeder Partie an,
+**Alle fortsetzen** startet sie wieder. Aufgaben laufen weiter; um sie anzuhalten, pausierst du die
+Analyse-Warteschlange in der oberen Leiste.

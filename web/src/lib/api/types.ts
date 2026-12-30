@@ -1452,14 +1452,14 @@ export interface LichessConnectStarted extends Extra {
 /**
  * One move of a repertoire, and everything played after it.
  *
- * `rank` orders siblings and `0` is the main move — the reply the owner intends to play,
- * not merely the first one they entered — so the tree renders in movetext order without
- * the client deciding what is main. `comment` is `""` rather than null when unset, so a
- * textarea can be bound to it directly.
+ * `rank` orders the moves of a position and `0` is the main move — the reply the owner
+ * intends to play, not merely the first one they entered — so the tree renders in movetext
+ * order without the client deciding what is main. `comment` is `""` rather than null when
+ * unset, so a textarea can be bound to it directly.
  *
- * `epd` is the position *after* the move. Nothing on this page reads it yet; it is on the
- * wire because deviation comparison (#5) is a lookup by position rather than by path, and
- * a repertoire that stores only the move order cannot answer a transposition.
+ * `epd` is the position *after* the move, which is what a line is looked up by: two move
+ * orders into one position are two nodes with one `epd`, and share what follows
+ * (`routes/repertoire/tree.ts`).
  */
 export interface RepertoireNode extends Extra {
   id: number

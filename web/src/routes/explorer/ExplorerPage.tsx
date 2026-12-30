@@ -58,6 +58,7 @@ import {
 } from '@/lib/api/queries'
 import type { Color, ExplorerMove } from '@/lib/api/types'
 import { useFeatures } from '@/lib/features'
+import { BESIDE_BOARD, BOARD_COLUMN, BOARD_FACE } from '@/lib/ui/boardColumns'
 import { isTyping } from '@/lib/ui/shortcuts'
 import { WAY_BACK } from '@/lib/ui/wayBack'
 import { cn } from '@/lib/utils'
@@ -282,8 +283,8 @@ export function ExplorerPage() {
     [knowledge.data, knowledge.isPlaceholderData],
   )
   const marks = useMemo(() => marksOf(prepared), [prepared])
-  // Where the walk left a repertoire. Read off the trees by path, which only means
-  // anything for a line that starts where the trees do.
+  // Where the walk left a repertoire. The link leads there by the moves walked, which only
+  // means anything for a line that starts where the trees do.
   const walkable = features.repertoire && !rootFen && line.steps.length > 0
   const whiteTree = useRepertoire('white', { enabled: walkable })
   const blackTree = useRepertoire('black', { enabled: walkable })
@@ -390,12 +391,12 @@ export function ExplorerPage() {
       {/*
         Below `md` the two panels become one column that scrolls as a whole: the board and
         its controls first, the tree under them. The desktop layout is two panes that never
-        scroll together — the tree scrolls inside itself against a fixed board — and on a
-        phone that would be a 460px board over a 200px scroller, so the outer row takes the
-        scrolling and both panes go back to normal flow.
+        scroll together (`boardColumns.ts`) and on a phone that would be a 460px board over
+        a 200px scroller, so the outer row takes the scrolling and both panes go back to
+        normal flow.
       */}
       <div className="flex min-h-0 flex-1 gap-[1.125rem] overflow-hidden px-5 py-[1.125rem] max-md:flex-col max-md:gap-3 max-md:overflow-y-auto max-md:px-3 max-md:py-3">
-        <div className="flex w-[31.25rem] flex-none flex-col gap-3.5 max-md:w-full">
+        <div className={BOARD_COLUMN}>
           <div className="flex flex-col gap-[0.4375rem]">
             {/*
               The position's name is content, not the page's title: the bar already says
@@ -432,11 +433,11 @@ export function ExplorerPage() {
               // Nothing was played, so put the piece back where the FEN says it is.
               else boardApi.current?.set({ fen: line.fen })
             }}
-            className="w-[28.75rem] max-md:w-full"
+            className={BOARD_FACE}
             ref={boardApi}
           />
 
-          <div className="flex items-center gap-2.5 max-md:flex-wrap">
+          <div className="flex flex-wrap items-center gap-2.5">
             {/* "Do one of these": attached faces, the same group as the game's transport. */}
             <ButtonGroup label={t`Move navigation`}>
               <ButtonGroupItem
@@ -504,7 +505,8 @@ export function ExplorerPage() {
           )}
         </div>
 
-        <div data-shot="explorer-moves" className="flex min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto max-md:flex-none max-md:overflow-visible">
+        {/* The basis is the move table's own minimum (`MIN_TABLE`). */}
+        <div data-shot="explorer-moves" className={cn(BESIDE_BOARD, 'basis-[27.5rem]')}>
           <div className="@container flex flex-none flex-col gap-2">
             <div className="flex items-center gap-2.5 max-md:flex-wrap">
               <span className="text-data font-semibold text-ink">
@@ -523,14 +525,15 @@ export function ExplorerPage() {
               "Label: value" inside its face. Two columns when the pane has the room (the
               segments, then the pickers, row for row), one column below that with the
               pickers side by side; a container query rather than a breakpoint, since the
-              pane is 370px wide on a 1280 screen and 1000px on a 1920 one.
+              pane is about 530px wide on every screen up to 1440 and 1000px on a 1920 one.
+              28rem is what the German words need: under it "Sammlung: Alle Partien" was cut.
 
               The scope is a statement about the owner's games, so a reference source
               disables it rather than hiding it: the answer is "not applicable", not
               "gone", and the table below never jumps. `max-md:relative` makes the whole
               form the phone's anchor for the pickers' popovers (`FilterPopover`).
             */}
-            <div className="flex flex-col gap-1.5 max-md:relative @min-[25.5rem]:grid @min-[25.5rem]:grid-cols-[max-content_minmax(0,max-content)] @min-[25.5rem]:items-start @min-[25.5rem]:justify-start @min-[25.5rem]:gap-x-5">
+            <div className="flex flex-col gap-1.5 max-md:relative @min-[28rem]:grid @min-[28rem]:grid-cols-[max-content_minmax(0,max-content)] @min-[28rem]:items-start @min-[28rem]:justify-start @min-[28rem]:gap-x-5">
               <div className="flex flex-col gap-1.5">
                 <FilterField label={t`Games from`}>
                   <SourceToggle

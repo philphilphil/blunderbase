@@ -60,6 +60,9 @@ Hak die Partien an, dann erscheinen die Befehle unter der Tabelle:
    Genauer geht es in der einzelnen Partie mit [Analysieren …](game.md#ask-for-a-deeper-look)
 3. **Löschen …** [entfernt sie](#delete-games).
 
+In einem schmalen Fenster machen die Schaltflächen zum Blättern diesen Befehlen Platz. Hebst du die
+Auswahl mit × auf, sind sie wieder da.
+
 ## Partien löschen { #delete-games }
 
 Mit einer Partie verschwinden ihre Analyse, ihre angehefteten Varianten, ihre Symbole und die Notizen zur

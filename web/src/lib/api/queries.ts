@@ -1341,6 +1341,24 @@ export function useRepertoire(
   })
 }
 
+/**
+ * Read one colour's tree as the last write left it: the cached one, or the refetch that
+ * write set off. For a decision that must not be made on the tree still on the screen.
+ */
+export function useReadRepertoire() {
+  const client = useQueryClient()
+  return useCallback(
+    (color: Color) =>
+      client.fetchQuery({
+        queryKey: queryKeys.repertoireTree(color),
+        queryFn: () => api.getRepertoire(color),
+        // An invalidated tree is read again whatever this says.
+        staleTime: Infinity,
+      }),
+    [client],
+  )
+}
+
 export function useAddRepertoireLine(
   options?: UseMutationOptions<
     Awaited<ReturnType<typeof api.addRepertoireLine>>,

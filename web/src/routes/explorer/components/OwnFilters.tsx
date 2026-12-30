@@ -23,7 +23,7 @@
  * lives in the URL too.
  *
  * The pickers stand side by side and wrap; once the filter form's container is wide
- * enough for two columns (`ExplorerPage`, `@min-[25.5rem]`) they stack into the second
+ * enough for two columns (`ExplorerPage`, `@min-[28rem]`) they stack into the second
  * column, one beside each labelled segment.
  */
 import type { MessageDescriptor } from '@lingui/core'
@@ -60,7 +60,6 @@ export function OwnFilters({
   collections = [],
   collection = null,
   onCollection,
-  align = 'end',
 }: {
   speeds: readonly Speed[]
   /** The quick pick in force, or null for none. */
@@ -77,12 +76,6 @@ export function OwnFilters({
   /** The collection the tree is scoped to, or null for every game. */
   collection?: number | null
   onCollection?: (next: number | null) => void
-  /**
-   * Which edge of a picker its panel hangs from. `end` for the explorer, whose pickers
-   * stand at the window's right; `start` for the repertoire, where they lead a pane that
-   * has the room to their right and a board to their left.
-   */
-  align?: 'start' | 'end'
 }) {
   const { i18n, t } = useLingui()
   const chosen = collections.find((entry) => entry.id === collection) ?? null
@@ -101,11 +94,11 @@ export function OwnFilters({
       : null
   return (
     // On a phone the popovers anchor to the whole filter form (`max-md:relative` there),
-    // as the library's filter bar does for its pickers (`FilterPopover`). From `md` up the
-    // tree pane is the window's right-hand column, so the panels hang from the picker's
-    // right edge (`align="end"`): opened rightwards, they ran off the pane and the window.
-    <div className="flex min-w-0 flex-wrap items-start gap-1.5 @min-[25.5rem]:flex-col">
-      <SpeedPicker speeds={SPEEDS} value={speeds} onChange={onSpeeds} align={align} />
+    // as the library's filter bar does for its pickers (`FilterPopover`). From `md` up they
+    // anchor to this row (`align="row"`): the pane beside a board is too narrow for a panel
+    // that hangs from a picker's own edge, on both screens that show these.
+    <div className="flex min-w-0 flex-wrap items-start gap-1.5 md:relative @min-[28rem]:flex-col">
+      <SpeedPicker speeds={SPEEDS} value={speeds} onChange={onSpeeds} align="row" />
       {/* "Date" is the library's own name for the same picker. */}
       <FilterPopover
         label={t`Date`}
@@ -113,7 +106,7 @@ export function OwnFilters({
         value={summary}
         onClear={() => onPeriod(null)}
         width={DATE_PANEL_WIDTH}
-        align={align}
+        align="row"
       >
         {(close) => (
           <DateRangePanel

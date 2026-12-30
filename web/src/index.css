@@ -574,6 +574,23 @@
   --text-value--line-height: 1.25rem;
 }
 
+/*
+ * An `sm` button that gives up its word where its bar is narrow (`max-xl:icon-only`,
+ * `md:@max-[40rem]:icon-only`), drawn as `Button`'s own `icon-sm`: the square, and on a face
+ * the strong edge. The word is a `span` in it and stays its name; it needs a `title` to say
+ * the word on hover. In CSS rather than as a size, because only CSS knows the bar's width.
+ */
+@utility icon-only {
+  width: 1.75rem;
+  padding-inline: 0;
+  &.border-control-edge:not(:disabled) {
+    border-color: var(--bb-control-edge-strong);
+  }
+  & > span {
+    @apply sr-only;
+  }
+}
+
 @layer base {
   /*
    * Global scale (docs/design/README.md, "120 % as the base scale"): the owner reads the

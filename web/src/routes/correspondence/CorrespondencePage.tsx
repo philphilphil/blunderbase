@@ -16,11 +16,14 @@
  * every engine on every game, one card each. Those two are about the machine rather than
  * about a game, which is why they are not columns in the tables.
  *
- * **Pause all** / **Resume all** are in the titlebar because they are one gesture for the
- * whole install: the laptop is closing, or it has been opened again. The button that shows
- * is the one that would do something — with nothing running there is nothing to pause.
- * Beside them, **Import PGN…** and **New game…** open their dialogs; New game is the bar's
- * one primary, last, because starting a game is what the list is the front door to.
+ * **Pause all** / **Resume all** stand at the end of that strip, beside the slots they free
+ * and take back: one gesture for the whole install, for a laptop that is closing or has been
+ * opened again. The button that shows is the one that would do something — with nothing
+ * running there is nothing to pause. In the titlebar they stood a few pixels from the
+ * analysis queue's own Pause, which stops other work, and left no room for the page's title.
+ *
+ * **Import PGN…** and **New game…** in the titlebar open their dialogs; New game is the
+ * bar's one primary, last, because starting a game is what the list is the front door to.
  *
  * The two tables' rows are the app's clickable rows (`ui/row.ts`), their heads column
  * heads, and what an engine is doing is a borderless tint with the status dot's grammar
@@ -346,35 +349,6 @@ export function CorrespondencePage() {
         manual="guide/correspondence"
         actions={
           <>
-            {parked > 0 && active === 0 ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={resumeAll.isPending}
-                title={t`Every parked search takes its slot back and goes on where it stopped`}
-                onClick={() => resumeAll.mutate()}
-              >
-                <Play aria-hidden />
-                <Trans>Resume all</Trans>
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={active === 0 || pauseAll.isPending}
-                title={
-                  active === 0
-                    ? t`Nothing is searching, so there is nothing to pause`
-                    : t`Every search gives its slot back and keeps its process`
-                }
-                onClick={() => pauseAll.mutate()}
-              >
-                <Pause aria-hidden />
-                <Trans>Pause all</Trans>
-              </Button>
-            )}
             <Button type="button" size="sm" variant="secondary" onClick={() => setDialog('import')}>
               <FileText aria-hidden />
               <Trans>Import PGN…</Trans>
@@ -387,7 +361,40 @@ export function CorrespondencePage() {
         }
       />
 
-      <CapacityStrip status={status.data} />
+      <CapacityStrip
+        status={status.data}
+        action={
+          parked > 0 && active === 0 ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={resumeAll.isPending}
+              title={t`Every parked search takes its slot back and goes on where it stopped`}
+              onClick={() => resumeAll.mutate()}
+            >
+              <Play aria-hidden />
+              <Trans>Resume all</Trans>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={active === 0 || pauseAll.isPending}
+              title={
+                active === 0
+                  ? t`Nothing is searching, so there is nothing to pause`
+                  : t`Every search gives its slot back and keeps its process`
+              }
+              onClick={() => pauseAll.mutate()}
+            >
+              <Pause aria-hidden />
+              <Trans>Pause all</Trans>
+            </Button>
+          )
+        }
+      />
 
       {games.isPending ? <Skeleton className="h-24 w-full" data-testid="correspondence-loading" /> : null}
       {games.error ? (

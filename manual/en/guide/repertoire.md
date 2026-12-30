@@ -11,7 +11,8 @@ You have one repertoire for White and one for Black. Switch between them above t
 ## Add a line
 
 Just play the moves on the board. Every new move is saved at once. If you added one by mistake,
-[delete it](#shape-the-tree).
+[delete it](#shape-the-tree). A position you have prepared is recognised whatever the move order, so you
+enter what follows only once.
 
 ## Comment on a move
 
@@ -23,7 +24,7 @@ repertoire only. Your [notes](notes.md) on the same position appear below it.
 ![The comment on the move 1…c6, with the two buttons below it](../assets/shots/repertoire-comment.webp){ width=608 }
 
 1. Puts the selected move first, if you know several in a position.
-2. Removes it with everything after it; there is no undo.
+2. Removes it with everything after it, except what another move order still leads to; there is no undo.
 
 ## From here
 
@@ -44,6 +45,9 @@ prepared** shows your gaps. A click on such a move adds it.
 
 1. Search for a move (`Nf3`) or a word from a comment.
 2. Shows every line that still needs a move of yours.
+
+**transposes** at the end of a line means it goes on in another line that reaches the same position. In an
+exported PGN such a line stops there too.
 
 ## Export and import
 

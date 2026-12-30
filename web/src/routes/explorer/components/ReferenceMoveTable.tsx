@@ -107,7 +107,7 @@ export function ReferenceMoveTable({
   const total = data?.totals.games ?? 0
   const { i18n, t } = useLingui()
   const notate = useNotation()
-  // At 1280 the pane is narrower than the table: the Games table's fade says there is more.
+  // Where the pane is narrower than the table, the Games table's fade says there is more.
   const { ref: frame, onScroll, moreRight } = useMoreRight<HTMLDivElement>(moves.length)
 
   return (

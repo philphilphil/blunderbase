@@ -264,6 +264,14 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
     when there are actions), then the **Hide engine** switch, the one global left in the
     bar because it must be reachable before a game is opened. The bar's left padding is
     the page gutter (`pl-6`), so the title sits over the column it names.
+  - **A narrow bar drops words before it drops controls** (issue #81). A bar that is one
+    line at every width takes what does not fit from its title and then from the window, so
+    it gives things up in a fixed order, checked in German from a 1000px window up. In the
+    titlebar the app's own controls go first: under 1280px the queue, its Clear and Hide
+    engine are without their words, and the page's commands keep theirs. In the Games footer
+    with rows ticked it is the range text, the words beside ×, Remove and Show the engine,
+    then Rows, then the pager (`FITS` in `TableFooter`). `icon-only` (index.css) is the
+    button without its word; its `title` says it.
   - **The frame: the rail carries the app, the bar carries the page** (clarity D3-A).
     From `md` the shell is a two-column grid: the 200px rail full height (52px folded, the
     fold kept in `blunderbase.navCollapsed`), and a column of the 42px bar over the page.
@@ -508,7 +516,8 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
   code base is a `rem`/`em` or a Tailwind scale utility, which makes that one
   declaration the only knob. No `zoom`, no `transform`. A design-file pixel is
   written as `px / 16` rem — the design's 13px body text is `0.8125rem`, its
-  524px board column `32.75rem`.
+  524px board column `32.75rem`. The Explorer's and the Repertoire's board column is
+  `31.25rem` and gives way to the table beside it (`web/src/lib/ui/boardColumns.ts`).
   - Media-query breakpoints are deliberately *not* scaled: `rem` inside a media
     query resolves against the browser's initial font size, so `xl:` still means
     1280 physical pixels and the three-column Stats grid still appears at 1440.
