@@ -2894,7 +2894,6 @@ msgid "Coach"
 msgstr "Coach"
 
 #: src/routes/board/CoachComment.tsx
-#: src/routes/game/components/NotesTrack.tsx
 #: src/routes/notes/components/NoteItem.tsx
 msgid "via MCP"
 msgstr "via MCP"
@@ -6854,28 +6853,34 @@ msgid "What was this game about? Click to write."
 msgstr "What was this game about? Click to write."
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "Written elsewhere, about a position this game reached"
-msgstr "Written elsewhere, about a position this game reached"
+msgid "About a position this game reached"
+msgstr "About a position this game reached"
 
 #: src/routes/game/components/NotesTrack.tsx
 msgid "On a pinned variation"
 msgstr "On a pinned variation"
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "from the model game {origin}"
-msgstr "from the model game {origin}"
+msgid "Same position in a line against {opponent}"
+msgstr "Same position in a line against {opponent}"
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "from {origin}"
-msgstr "from {origin}"
+msgid "Same position against {opponent}"
+msgstr "Same position against {opponent}"
+
+#. {game} is two players, e.g. Carlsen vs Caruana
+#: src/routes/game/components/NotesTrack.tsx
+msgid "Same position in a line of {game}"
+msgstr "Same position in a line of {game}"
+
+#. {game} is two players, e.g. Carlsen vs Caruana
+#: src/routes/game/components/NotesTrack.tsx
+msgid "Same position in {game}"
+msgstr "Same position in {game}"
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "from the Board"
-msgstr "from the Board"
-
-#: src/routes/game/components/NotesTrack.tsx
-msgid "from the explorer"
-msgstr "from the explorer"
+msgid "Note on this position"
+msgstr "Note on this position"
 
 #: src/routes/game/components/PracticeBar.tsx
 msgid "Practice · you play White against {opponent}"
@@ -7106,12 +7111,12 @@ msgid "Back to the question"
 msgstr "Back to the question"
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You played {move} here. Find a better move for White."
-msgstr "You played {move} here. Find a better move for White."
+msgid "You played {move} here. Find a good move for White."
+msgstr "You played {move} here. Find a good move for White."
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You played {move} here. Find a better move for Black."
-msgstr "You played {move} here. Find a better move for Black."
+msgid "You played {move} here. Find a good move for Black."
+msgstr "You played {move} here. Find a good move for Black."
 
 #: src/routes/game/components/RetryBar.tsx
 msgid "Checking {checking}…"
@@ -7205,12 +7210,12 @@ msgid "There is no mistake or blunder of yours to retry in this game."
 msgstr "There is no mistake or blunder of yours to retry in this game."
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You found a better move in {found} of {total} positions, {first} at the first try."
-msgstr "You found a better move in {found} of {total} positions, {first} at the first try."
+msgid "You found a good move in {found} of {total} positions, {first} at the first try."
+msgstr "You found a good move in {found} of {total} positions, {first} at the first try."
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You found a better move in {found} of {total} positions."
-msgstr "You found a better move in {found} of {total} positions."
+msgid "You found a good move in {found} of {total} positions."
+msgstr "You found a good move in {found} of {total} positions."
 
 #: src/routes/game/components/RetryBar.tsx
 msgid "You wrote a note on {noted}."

@@ -2894,7 +2894,6 @@ msgid "Coach"
 msgstr "Trainer"
 
 #: src/routes/board/CoachComment.tsx
-#: src/routes/game/components/NotesTrack.tsx
 #: src/routes/notes/components/NoteItem.tsx
 msgid "via MCP"
 msgstr "über MCP"
@@ -6854,28 +6853,34 @@ msgid "What was this game about? Click to write."
 msgstr "Worum ging es in dieser Partie? Klicken zum Schreiben."
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "Written elsewhere, about a position this game reached"
-msgstr "Anderswo geschrieben, über eine Stellung, die diese Partie erreicht hat"
+msgid "About a position this game reached"
+msgstr "Zu einer Stellung, die diese Partie erreicht hat"
 
 #: src/routes/game/components/NotesTrack.tsx
 msgid "On a pinned variation"
 msgstr "An einer angehefteten Variante"
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "from the model game {origin}"
-msgstr "aus der Musterpartie {origin}"
+msgid "Same position in a line against {opponent}"
+msgstr "Gleiche Stellung in einer Variante gegen {opponent}"
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "from {origin}"
-msgstr "aus {origin}"
+msgid "Same position against {opponent}"
+msgstr "Gleiche Stellung gegen {opponent}"
+
+#. {game} is two players, e.g. Carlsen vs Caruana
+#: src/routes/game/components/NotesTrack.tsx
+msgid "Same position in a line of {game}"
+msgstr "Gleiche Stellung in einer Variante aus {game}"
+
+#. {game} is two players, e.g. Carlsen vs Caruana
+#: src/routes/game/components/NotesTrack.tsx
+msgid "Same position in {game}"
+msgstr "Gleiche Stellung in {game}"
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "from the Board"
-msgstr "vom Brett"
-
-#: src/routes/game/components/NotesTrack.tsx
-msgid "from the explorer"
-msgstr "aus dem Explorer"
+msgid "Note on this position"
+msgstr "Notiz zur Stellung"
 
 #: src/routes/game/components/PracticeBar.tsx
 msgid "Practice · you play White against {opponent}"
@@ -7106,12 +7111,12 @@ msgid "Back to the question"
 msgstr "Zurück zur Aufgabe"
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You played {move} here. Find a better move for White."
-msgstr "Hier hast du {move} gespielt. Finde einen besseren Zug für Weiß."
+msgid "You played {move} here. Find a good move for White."
+msgstr "Hier hast du {move} gespielt. Finde einen guten Zug für Weiß."
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You played {move} here. Find a better move for Black."
-msgstr "Hier hast du {move} gespielt. Finde einen besseren Zug für Schwarz."
+msgid "You played {move} here. Find a good move for Black."
+msgstr "Hier hast du {move} gespielt. Finde einen guten Zug für Schwarz."
 
 #: src/routes/game/components/RetryBar.tsx
 msgid "Checking {checking}…"
@@ -7165,7 +7170,7 @@ msgstr "Schau noch einmal hin"
 #. Button beside a tried move that shows the opponent's best answer to it
 #: src/routes/game/components/RetryBar.tsx
 msgid "Their reply"
-msgstr "Antwort zeigen"
+msgstr "Gegenzug zeigen"
 
 #: src/routes/game/components/RetryBar.tsx
 msgid "yours"
@@ -7205,12 +7210,12 @@ msgid "There is no mistake or blunder of yours to retry in this game."
 msgstr "In dieser Partie gibt es keinen Fehler oder groben Patzer von dir zu verbessern."
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You found a better move in {found} of {total} positions, {first} at the first try."
-msgstr "Du hast in {found} von {total} Stellungen einen besseren Zug gefunden, {first} davon im ersten Versuch."
+msgid "You found a good move in {found} of {total} positions, {first} at the first try."
+msgstr "Du hast in {found} von {total} Stellungen einen guten Zug gefunden, {first} davon im ersten Versuch."
 
 #: src/routes/game/components/RetryBar.tsx
-msgid "You found a better move in {found} of {total} positions."
-msgstr "Du hast in {found} von {total} Stellungen einen besseren Zug gefunden."
+msgid "You found a good move in {found} of {total} positions."
+msgstr "Du hast in {found} von {total} Stellungen einen guten Zug gefunden."
 
 #: src/routes/game/components/RetryBar.tsx
 msgid "You wrote a note on {noted}."

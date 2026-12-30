@@ -119,15 +119,14 @@ du sie.
 
 ### Die eigenen Fehler verbessern { #retry-your-mistakes }
 
-![Eine Runde „Fehler verbessern“, die nach einem besseren Zug als 19.Sd5 fragt](../assets/shots/game-retry.webp){ width=676 }
+![Eine Runde „Fehler verbessern“, die nach einem guten Zug statt 19.Sd5 fragt](../assets/shots/game-retry.webp){ width=676 }
 
 1. **Grobe Patzer** lässt die kleineren Fehler weg.
 2. Mit **Notizen** hältst du nebenbei fest, warum es schiefging.
 3. **Tipp** kreist die Figur ein, die ziehen soll, **Lösung zeigen** verrät den Zug.
 
-**Fehler verbessern** (`R`) bringt dich zu jedem deiner Fehler zurück, und du suchst etwas
-Besseres. Jeder gute Zug zählt, nicht nur der Lieblingszug der Engine: Er darf nur weniger
-verschenken als eine Ungenauigkeit. Das Ergebnis wird nicht gespeichert.
+**Fehler verbessern** (`R`) bringt dich zu jedem deiner Fehler zurück, und du suchst einen guten Zug.
+Jeder gute Zug zählt, nicht nur der Lieblingszug der Engine. Das Ergebnis wird nicht gespeichert.
 
 ### Von einer Stellung aus üben { #practise-from-a-position }
 

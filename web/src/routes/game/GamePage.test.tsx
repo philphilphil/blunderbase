@@ -2504,7 +2504,7 @@ describe('GamePage retry mistakes', () => {
   it('asks for a better move without giving anything away, then shows the answer', async () => {
     const user = await begin()
 
-    expect(bar()).toHaveTextContent('You played 1…d5 here. Find a better move for Black.')
+    expect(bar()).toHaveTextContent('You played 1…d5 here. Find a good move for Black.')
     // Nothing the engine said is on the screen, and nor is what happened next in the game.
     expect(screen.queryByTestId('maia-panel')).not.toBeInTheDocument()
     expect(screen.getByTestId('move-list')).not.toHaveTextContent('d5')
@@ -2524,7 +2524,7 @@ describe('GamePage retry mistakes', () => {
     expect(streamCalls).toHaveLength(0)
 
     await user.click(button('Summary'))
-    expect(bar()).toHaveTextContent('You found a better move in 1 of 1 positions, 1 at the first try.')
+    expect(bar()).toHaveTextContent('You found a good move in 1 of 1 positions, 1 at the first try.')
     await user.click(button('Done'))
     expect(screen.queryByTestId('retry-bar')).not.toBeInTheDocument()
     expect(screen.getByTestId('maia-panel')).toBeInTheDocument()
@@ -2610,12 +2610,12 @@ describe('GamePage retry mistakes', () => {
     await user.click(button('Their reply'))
     expect(bar()).toHaveTextContent('After 1…h6 the reply is 2.d4.')
     await user.keyboard('{Escape}')
-    expect(bar()).toHaveTextContent('Find a better move for Black.')
+    expect(bar()).toHaveTextContent('Find a good move for Black.')
 
     await answer(user, 'c6')
     await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
     await user.click(button('Summary'))
-    expect(bar()).toHaveTextContent('You found a better move in 1 of 1 positions.')
+    expect(bar()).toHaveTextContent('You found a good move in 1 of 1 positions.')
     expect(bar()).toHaveTextContent('Found later')
   })
 
@@ -2637,7 +2637,7 @@ describe('GamePage retry mistakes', () => {
       })
       expect(bar()).toHaveTextContent('could not be checked, so it does not count: stockfish crashed')
     })
-    expect(bar()).toHaveTextContent('Find a better move for Black.')
+    expect(bar()).toHaveTextContent('Find a good move for Black.')
 
     await answer(user, 'c6')
     await waitFor(() => expect(bar()).toHaveTextContent('1…c6 is the best move.'))
@@ -3029,7 +3029,7 @@ describe('GamePage retry mistakes', () => {
     await user.click(table.getByRole('button', { name: /d4/ }))
     expect(bar()).not.toHaveTextContent('After 2…c6')
     await user.click(button('Back to the question'))
-    expect(bar()).toHaveTextContent('Find a better move for Black.')
+    expect(bar()).toHaveTextContent('Find a good move for Black.')
   })
 
   /** `twoMistakes` where White found the reply, and the engine's play from there is known. */
@@ -3093,7 +3093,7 @@ describe('GamePage retry mistakes', () => {
 
     // Back along the line to the question, and from there along the game as ever.
     for (let moves = 0; moves < 4; moves += 1) await press('Previous')
-    expect(bar()).toHaveTextContent('Find a better move for Black.')
+    expect(bar()).toHaveTextContent('Find a good move for Black.')
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
     await press('Previous')
     expect(bar()).toHaveTextContent('You are looking back.')
@@ -4280,7 +4280,7 @@ describe('GamePage notes', () => {
     // and says which of the two kinds of `1…` that is.
     expect(list.getByTitle('On a pinned variation')).toHaveTextContent('1…c6')
     expect(
-      list.getByTitle('Written elsewhere, about a position this game reached'),
+      list.getByTitle('About a position this game reached'),
     ).toHaveTextContent('1.e4')
     // The game's own note leads; the variation's is the aside under it.
     const bodies = screen.getByTestId('game-notes').textContent ?? ''

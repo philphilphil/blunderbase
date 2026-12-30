@@ -1405,7 +1405,8 @@ def game_notes(session: Session, game_id: int) -> list[dict[str, Any]]:
     The game's own notes lose symbols and drawings where the game no longer stands in their
     position (`notes.strays`): both would land on another board. One left empty is dropped,
     and one with words says `stray`, so that no reader takes it for the note on the move the
-    game does have there.
+    game does have there. A `position` note says it too when the game it was written on never
+    stood in the position itself, and then names no move.
     """
     # Imported here rather than at the top: `explorer` imports this module, and `notes`
     # imports `explorer`, so a module-level import would close the ring.
@@ -1437,7 +1438,9 @@ def game_notes(session: Session, game_id: int) -> list[dict[str, Any]]:
         .options(joinedload(Note.game), joinedload(Note.line), joinedload(Note.position))
         .group_by(Note.id)
     )
-    for note, reached in session.execute(attached):
+    found = session.execute(attached).all()
+    gone = notes_service.strays(session, [note for note, _ in found])
+    for note, reached in found:
         # `reached` and not `note.ply`: the query above excludes this game's own notes, so
         # the note's ply counts half-moves into *another* game and says nothing about where
         # this one arrived. Same-game notes carry their own ply, from the loop above.
@@ -1449,7 +1452,12 @@ def game_notes(session: Session, game_id: int) -> list[dict[str, Any]]:
         row["fen"] = note.position.fen if note.position is not None else None
         if note.game is not None:
             row["game"] = notes_service.game_brief(note.game)
-            row["move"] = notes_service.note_move(note)
+            # That game no longer stands in this position, so its move at the note's ply is
+            # not the one the note was written on.
+            if note.id in gone:
+                row["stray"] = True
+            else:
+                row["move"] = notes_service.note_move(note)
         rows.append(_compact(row))
 
     rows.sort(key=lambda row: row["created_at"], reverse=True)

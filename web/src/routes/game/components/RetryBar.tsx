@@ -153,16 +153,18 @@ export function RetryBar(props: RetryBarProps) {
       data-testid="retry-bar"
       className={cn('flex min-h-0 flex-col bg-surface', className)}
     >
-      <div className="flex h-[2.1875rem] flex-none items-center gap-2.5 border-b border-line bg-panel pr-2.5 pl-3.5 select-none">
-        {/* The phone's tab over this strip already says it, and the numbers need the width. */}
+      {/* One row where it all fits, and the settings on a second one where it does not. They
+          used to push the numbers out of sight, all of them in German on a small laptop. */}
+      <div className="flex min-h-[2.1875rem] flex-none flex-wrap items-center gap-x-2.5 border-b border-line bg-panel pr-2.5 pl-3.5 select-none">
+        {/* The phone's tab over this strip already says it. */}
         <span className="flex-none text-data font-medium text-ink max-md:hidden">
           <Trans>Retry mistakes</Trans>
         </span>
-        {/* A long game can hold more mistakes than the strip is wide; the numbers scroll, and
-            Stop never leaves the end. */}
+        {/* A long game can hold more mistakes than even a row of its own is wide; then the
+            numbers scroll. */}
         <div
           ref={pips}
-          className="relative flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none]"
+          className="relative flex min-w-0 flex-auto items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none]"
         >
           {asked.map((index, position) => (
             <Pip
@@ -174,40 +176,41 @@ export function RetryBar(props: RetryBarProps) {
             />
           ))}
         </div>
-        {/* Beside the numbers it changes, and there at every step: it is a setting for the
-            whole round and for the next one, not something to go looking for in Settings. */}
-        {round.mistakes.length > 0 ? (
-          <Segmented
+        <div className="ml-auto flex max-w-full flex-none flex-wrap items-center justify-end gap-x-2.5 gap-y-1 py-1">
+          {/* Beside the numbers it changes, and there at every step: it is a setting for the
+              whole round and for the next one, not something to go looking for in Settings. */}
+          {round.mistakes.length > 0 ? (
+            <Segmented
+              size="xs"
+              label={t`Which mistakes to retry`}
+              value={round.only}
+              onChange={onOnly}
+              options={[
+                {
+                  value: 'all',
+                  label: t({ message: 'All', context: 'mistakes and blunders, in Retry mistakes' }),
+                },
+                { value: 'blunders', label: t`Blunders` },
+              ]}
+            />
+          ) : null}
+          <Switch
+            checked={notes}
+            onCheckedChange={onNotes}
+            label={t`Notes`}
+            title={t`Show the note box and your notes while you retry`}
+          />
+          <Button
+            variant="secondary"
             size="xs"
             className="flex-none"
-            label={t`Which mistakes to retry`}
-            value={round.only}
-            onChange={onOnly}
-            options={[
-              {
-                value: 'all',
-                label: t({ message: 'All', context: 'mistakes and blunders, in Retry mistakes' }),
-              },
-              { value: 'blunders', label: t`Blunders` },
-            ]}
-          />
-        ) : null}
-        <Switch
-          checked={notes}
-          onCheckedChange={onNotes}
-          label={t`Notes`}
-          title={t`Show the note box and your notes while you retry`}
-        />
-        <Button
-          variant="secondary"
-          size="xs"
-          className="flex-none"
-          onClick={onStop}
-          title={t`Stop and show the whole game again (R)`}
-        >
-          <Square className="max-md:hidden" aria-hidden />
-          <Trans>Stop</Trans>
-        </Button>
+            onClick={onStop}
+            title={t`Stop and show the whole game again (R)`}
+          >
+            <Square className="max-md:hidden" aria-hidden />
+            <Trans>Stop</Trans>
+          </Button>
+        </div>
       </div>
 
       {mistake === null || fen === null ? (
@@ -350,9 +353,9 @@ function Question({
       <div role="status" aria-live="polite" className="flex flex-col gap-1">
         <p className="text-lead text-ink">
           {mistake.side === 'white' ? (
-            <Trans>You played {move} here. Find a better move for White.</Trans>
+            <Trans>You played {move} here. Find a good move for White.</Trans>
           ) : (
-            <Trans>You played {move} here. Find a better move for Black.</Trans>
+            <Trans>You played {move} here. Find a good move for Black.</Trans>
           )}
         </p>
         {checking !== null ? (
@@ -730,11 +733,11 @@ function Summary({
           <Trans>There is no mistake or blunder of yours to retry in this game.</Trans>
         ) : first > 0 ? (
           <Trans>
-            You found a better move in {found} of {total} positions, {first} at the first try.
+            You found a good move in {found} of {total} positions, {first} at the first try.
           </Trans>
         ) : (
           <Trans>
-            You found a better move in {found} of {total} positions.
+            You found a good move in {found} of {total} positions.
           </Trans>
         )}
       </p>

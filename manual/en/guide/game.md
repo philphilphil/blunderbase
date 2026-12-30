@@ -112,15 +112,14 @@ your line with the game. Right-click a move in it to shorten or remove it.
 
 ### Retry your mistakes
 
-![A round of Retry mistakes, asking for a better move than 19.Nd5](../assets/shots/game-retry.webp){ width=676 }
+![A round of Retry mistakes, asking for a good move instead of 19.Nd5](../assets/shots/game-retry.webp){ width=676 }
 
 1. **Blunders** skips the smaller mistakes.
 2. **Notes** lets you write down why you went wrong as you go.
 3. **Hint** circles the piece to move, **Show the answer** gives the move away.
 
-**Retry mistakes** (`R`) takes you back to each of your mistakes to find something better. Any
-good move counts, not only the engine's favourite: it may give away less than an inaccuracy does. The
-result is not stored.
+**Retry mistakes** (`R`) takes you back to each of your mistakes to find a good move. Any good move
+counts, not only the engine's favourite. The result is not stored.
 
 ### Practise from a position
 

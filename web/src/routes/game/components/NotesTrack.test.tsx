@@ -47,9 +47,10 @@ function row(over: Partial<NoteRow> & { note: GameNote }): NoteRow {
     onLine: false,
     elsewhere: false,
     from: null,
+    opponent: null,
+    inLine: false,
     originMove: null,
     originHref: null,
-    source: null,
     ...over,
   }
 }
@@ -267,72 +268,54 @@ describe('NotesTrack', () => {
     expect(onSelectNote).toHaveBeenCalledWith(NOTES[0])
   })
 
-  it('says which rows were written somewhere else, and where', () => {
+  it('says why a note that is not this game’s stands under it', () => {
+    const elsewhere = (id: number, over: Partial<NoteRow>) =>
+      row({ note: note(id, `note ${id}`), context: '6.Bc4', elsewhere: true, ...over })
     renderTrack({
       notes: [
-        row({
-          note: note(3, 'Kasparov spent twenty minutes on this.'),
-          context: '6.Bc4',
-          elsewhere: true,
-          from: 'Kasparov vs Karpov',
-          originMove: '6. Bg5',
+        elsewhere(3, {
+          from: 'phib vs Clara Stein',
+          opponent: 'Clara Stein',
+          originMove: '6.Bg5',
           originHref: '/games/77?ply=11',
         }),
-        row({
-          note: note(4, 'The move order matters more than the moves.'),
-          context: '4…Nf6',
-          elsewhere: true,
-          source: 'web',
-          originHref: '/explorer?fen=x',
+        elsewhere(4, {
+          from: 'Amira Novak vs phib',
+          opponent: 'Amira Novak',
+          inLine: true,
+          originHref: '/games/78?line=2',
         }),
-        row({
-          note: note(5, 'Engine says the knight belongs on d7.'),
-          context: '5.O-O',
-          elsewhere: true,
-          source: 'mcp',
-          originHref: '/explorer?fen=y',
-        }),
+        elsewhere(5, { from: 'Carlsen vs Caruana', originHref: '/games/88?ply=13' }),
+        elsewhere(6, { from: 'Tal vs Botvinnik', inLine: true, originHref: '/games/89?line=3' }),
+        elsewhere(7, { originHref: '/explorer?fen=x' }),
         NOTES[0]!,
-        row({
-          note: {
-            ...note(6, 'Carlsen keeps the tension here.'),
-            game: { id: 88, white: 'Carlsen', black: 'Caruana', is_owner_game: false },
-          } as GameNote,
-          context: '7.Re1',
-          elsewhere: true,
-          from: 'Carlsen vs Caruana',
-          originHref: '/games/88?ply=13',
-        }),
       ],
     })
-    fireEvent.click(screen.getByRole('tab', { name: /^Notes/ }))
 
-    // A model game says it is one, as the explorer's notes do.
-    expect(screen.getByRole('link', { name: /from the model game Carlsen vs Caruana/ })).toHaveAttribute(
-      'href',
-      '/games/88?ply=13',
-    )
-
-    // Named where there is a game to name — with the move it was written on *there*, which
-    // is not this game's move at the ply the row is filed under.
-    expect(screen.getByText(/from Kasparov vs Karpov/)).toBeInTheDocument()
-    expect(screen.getByText(/6\. Bg5/)).toBeInTheDocument()
-    // …and that line is a way over there, opened at that move — a link beside the row's
-    // button, not inside it, so clicking the row still only moves this board.
-    const over = screen.getByRole('link', { name: /from Kasparov vs Karpov/ })
+    // The game is a link beside the row's button, not inside it, so clicking the row still
+    // only moves this board. Which move of it is in the tooltip.
+    const over = screen.getByRole('link', { name: /^Same position against Clara Stein/ })
     expect(over).toHaveAttribute('href', '/games/77?ply=11')
+    expect(over).toHaveAttribute('title', 'Open phib vs Clara Stein at 6.Bg5')
+    expect(over).not.toHaveTextContent('Bg5')
     expect(over.closest('button')).toBeNull()
-    // A note on a bare position names what wrote it there, and links to that position.
-    expect(screen.getByRole('link', { name: /from the explorer/ })).toHaveAttribute(
+
+    const links = screen.getAllByRole('link').map((link) => link.textContent?.trim())
+    expect(links).toEqual([
+      'Same position against Clara Stein',
+      'Same position in a line against Amira Novak',
+      // A model game: neither player is the owner's opponent.
+      'Same position in Carlsen vs Caruana',
+      'Same position in a line of Tal vs Botvinnik',
+      'Note on this position',
+    ])
+    expect(screen.getByRole('link', { name: /^Note on this position/ })).toHaveAttribute(
       'href',
       '/explorer?fen=x',
     )
-    expect(screen.getByRole('link', { name: /via MCP/ })).toHaveAttribute('href', '/explorer?fen=y')
     // This game's own note says nothing: it is the unmarked case, and marking it would
     // make the mark meaningless.
-    const rows = screen.getAllByRole('button')
-    expect(rows[3]).not.toHaveTextContent(/^from /)
-    expect(rows[3]!.parentElement!.querySelector('a')).toBeNull()
+    expect(screen.getAllByRole('button')[5]!.parentElement!.querySelector('a')).toBeNull()
   })
 
   it('lights the note the composer is standing on', () => {
@@ -414,7 +397,7 @@ describe('NotesTrack', () => {
       </QueryClientProvider>,
     )
 
-    await user.click(screen.getByRole('link', { name: /from Kasparov vs Karpov/ }))
+    await user.click(screen.getByRole('link', { name: /Same position in Kasparov vs Karpov/ }))
     expect(screen.getByTestId('arrived')).toHaveTextContent('/games/14?ply=11 | phib — Hubert2001')
   })
 

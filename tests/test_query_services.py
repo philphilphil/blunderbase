@@ -3426,7 +3426,7 @@ def test_a_note_from_another_game_says_which_game_and_which_move(session: Sessio
     assert row["move"]["label"] == "5. Bc4"
 
     # A note written on a bare position — in the explorer, on a board nobody had played —
-    # names no game at all, and the panel has to say "the explorer" rather than invent one.
+    # names no game at all, and the panel must not invent one.
     notes.save_note(session, "just the shape", fen=AFTER_E4_E5)
     loose = next(
         found
@@ -3437,6 +3437,30 @@ def test_a_note_from_another_game_says_which_game_and_which_move(session: Sessio
     assert "game_id" not in loose and "game" not in loose
     # …and carries the position, which is where the panel links it back to.
     assert loose["fen"].split()[:4] == AFTER_E4_E5.split()[:4]
+
+
+def test_a_note_from_a_line_unpinned_since_does_not_pass_for_a_move_played(
+    session: Session,
+) -> None:
+    """The other game never stood in the position, and its own move at that ply is another."""
+    run_import(session, Source.PGN, text=TRANSPOSITION_PGN, analyze=False)
+    direct, long_way = session.scalars(select(Game).order_by(Game.id)).all()
+    line = {"game_id": long_way.id, "base_ply": 0, "moves": ["e2e4"]}
+    note = notes.save_note(session, "the open game", line=line)
+
+    row = games_service.game_notes(session, direct.id)[0]
+    assert (row["move"]["label"], row["move"]["on_line"]) == ("1. e4", True)
+    assert "stray" not in row or row["stray"] is False
+
+    assert note.line_id is not None
+    notes.delete_line(session, note.line_id)
+    session.expire_all()
+
+    row = games_service.game_notes(session, direct.id)[0]
+    assert row["game_id"] == long_way.id
+    assert row["stray"] is True
+    # The long way round began with 1. Nf3.
+    assert "move" not in row
 
 
 def test_the_game_notes_a_line_note_shows_up_in(library: Library) -> None:
