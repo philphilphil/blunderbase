@@ -3463,6 +3463,25 @@ def test_a_note_from_a_line_unpinned_since_does_not_pass_for_a_move_played(
     assert "move" not in row
 
 
+def test_a_note_on_what_a_game_could_have_reached_does_not_pass_for_its_position(
+    session: Session,
+) -> None:
+    """A game and a FEN with no ply is how an assistant writes one, over MCP."""
+    run_import(session, Source.PGN, text=TRANSPOSITION_PGN, analyze=False)
+    direct, long_way = session.scalars(select(Game).order_by(Game.id)).all()
+    after_nf3 = "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq -"
+    never = notes.save_note(session, "or 1. Nf3", game_id=direct.id, fen=after_nf3)
+    both = notes.save_note(session, "the open game", game_id=direct.id, fen=AFTER_E4_E5)
+
+    rows = {row["id"]: row for row in games_service.game_notes(session, long_way.id)}
+    assert rows[never.id]["stray"] is True
+    assert rows[both.id]["stray"] is False
+    assert rows[both.id]["game_id"] == direct.id
+    # On its own game's page there is nothing wrong with it: it claims no move there.
+    own = {row["id"]: row for row in games_service.game_notes(session, direct.id)}
+    assert own[never.id]["stray"] is False
+
+
 def test_the_game_notes_a_line_note_shows_up_in(library: Library) -> None:
     session = library.session
     game = library["qg000001"]

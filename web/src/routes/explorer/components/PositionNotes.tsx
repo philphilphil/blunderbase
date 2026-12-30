@@ -61,6 +61,7 @@ import { TextLink } from '@/components/ui/text-link'
 import { Textarea } from '@/components/ui/textarea'
 import { useDeleteNote, useNotes, useSaveNote, useUpdateNote } from '@/lib/api/queries'
 import type { NoteResponse } from '@/lib/api/types'
+import { useNotation } from '@/lib/chess/notationPrefs'
 import { MCP_SERVER_NAME, relative } from '@/lib/mcp/status'
 import { commitsOnEnter } from '@/lib/ui/shortcuts'
 import { cn } from '@/lib/utils'
@@ -234,7 +235,8 @@ function Written({
 }) {
   const viaMcp = note.source === 'mcp'
   const origin = gameHref(note)
-  const move = originLabel(note)
+  const notate = useNotation()
+  const move = originLabel(note, notate)
   const from = typeof note.game_id === 'number' ? gameLabel(note.game, note.game_id) : null
   const model = note.game?.is_owner_game === false
   const { t } = useLingui()

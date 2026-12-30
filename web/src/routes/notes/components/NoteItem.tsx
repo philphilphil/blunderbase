@@ -118,7 +118,8 @@ export function NoteItem({
   const unsaid = note.text ? shapeSummary(note.shapes) : wordless(note, own)
 
   const scope = scopeOf(note)
-  const move = originLabel(note)
+  const notate = useNotation()
+  const move = originLabel(note, notate)
   const sheet = layout === 'sheet'
 
   // The note's right-click menu in the desktop app: the pencil and the bin from its head,

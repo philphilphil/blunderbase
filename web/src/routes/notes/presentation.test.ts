@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { NoteResponse } from '@/lib/api/types'
+import { formatSan, type Notate } from '@/lib/chess/notation'
 
 import {
   ageBuckets,
@@ -103,6 +104,15 @@ describe('where a note came from', () => {
     expect(originLabel(note({ id: 1, game_id: 42, ply: 25, move }))).toBe('13. Bg5')
     expect(originLabel(note({ id: 2, game_id: 42, ply: 25 }))).toBe('13.')
     expect(originLabel(note({ id: 3, game_id: 42 }))).toBeNull()
+  })
+
+  it('writes that move the way the reader writes moves', () => {
+    const german: Notate = (text) => formatSan(text, 'local', 'de')
+    expect(originLabel(note({ id: 1, game_id: 42, ply: 25, move }), german)).toBe('13. Lg5')
+  })
+
+  it('names no move for a stray, whose ply counts to one the note is not about', () => {
+    expect(originLabel(note({ id: 1, game_id: 42, ply: 6, move: null, stray: true }))).toBeNull()
   })
 
   it('counts the owner and the model games apart, and says nothing about neither', () => {

@@ -912,6 +912,38 @@ def strays(session: Session, notes: Sequence[Note]) -> set[int]:
     return set(session.scalars(select(Note.id).where(Note.id.in_(anchored), ~_is_in_place())))
 
 
+def off_the_board(session: Session, notes: Sequence[Note]) -> set[int]:
+    """The ids of the notes whose game never stood in their position, pinned lines aside.
+
+    The strays, and the notes written with a game and a FEN but no `ply`: a position the game
+    could have reached. Those claim no move, so on their own game's page nothing is wrong with
+    them. But another game that has the position must not say that this one had it too.
+    """
+    unplaced = [
+        note.id
+        for note in notes
+        if note.line_id is None
+        and note.game_id is not None
+        and note.ply is None
+        and note.position_id is not None
+    ]
+    gone = strays(session, notes)
+    if not unplaced:
+        return gone
+    reached = (
+        select(Note.id)
+        .join(
+            GamePosition,
+            and_(
+                GamePosition.game_id == Note.game_id,
+                GamePosition.position_id == Note.position_id,
+            ),
+        )
+        .where(Note.id.in_(unplaced))
+    )
+    return gone | (set(unplaced) - set(session.scalars(reached)))
+
+
 def shows_on_its_game() -> ColumnElement[bool]:
     """The notes a game's own page lists, for a count beside the game to agree with it.
 
@@ -1149,7 +1181,8 @@ def _payload(
         "stray": stray,
         "source": str(note.source),
         "fen": note.position.fen if note.position is not None else None,
-        "move": note_move(note),
+        # A stray's `ply` names whatever the game played there, which the note is not about.
+        "move": None if stray else note_move(note),
         "line": line_payload(session, line) if line is not None else None,
         "game": game_brief(note.game) if note.game is not None else None,
         "position_games": through["games"] if through else 0,

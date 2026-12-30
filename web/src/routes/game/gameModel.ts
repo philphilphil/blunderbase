@@ -52,7 +52,8 @@ export interface GameNote extends NoteResponse {
   scope?: 'game' | 'position' | 'line'
   /**
    * Written on a move the game does not have at its `ply`: on a variation since unpinned, or
-   * on a correspondence move since taken back.
+   * on a correspondence move since taken back. On a `position` note it is about the other
+   * game: that one never stood in the position.
    */
   stray?: boolean
   /**

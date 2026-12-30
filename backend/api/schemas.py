@@ -1675,7 +1675,7 @@ class NoteResponse(Payload):
     line: LineResponse | None = None
     game: dict[str, Any] | None = None
     #: The move it was written on, labelled — `services.notes.note_move`. Null where there
-    #: is no move to name: the starting position, or a note about a game as a whole.
+    #: is no move to name: the starting position, a note about a game as a whole, or a stray.
     move: dict[str, Any] | None = None
     #: How many of the owner's games pass through the note's position, and how many model
     #: games do. Both 0 for a note on a position no stored game ever reached.

@@ -171,7 +171,8 @@ export function noteRows(
           ? gameLabel(note.game, note.game_id)
           : null,
       opponent: elsewhere ? opponentOf(note.game) : null,
-      // A stray hung on a line that was unpinned since, or on a move taken back.
+      // A stray's own game does not have the position: the note hung on a line that was
+      // unpinned since or a move taken back, or is about what the game could have reached.
       inLine: elsewhere && Boolean(note.move?.on_line || note.stray),
       originMove: elsewhere ? originMove(note, notate) : null,
       // The note's `ply` here is where *this* game reached the position (`game_notes`

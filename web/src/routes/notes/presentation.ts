@@ -160,10 +160,13 @@ export function explorerHref(fen: string | null | undefined): string | null {
  *
  * The move comes from the payload rather than from `ply` alone, because only the server
  * knows which SAN that ply is — and on a pinned variation, that the variation's move is not
- * the game's. `notePlyLabel` is the fallback for a note written before the field existed.
+ * the game's. `notePlyLabel` is the fallback for a note written before the field existed. A
+ * stray gets neither: its `ply` counts to a move of the game that the note is not about.
+ * `notate` is the reader's notation (`useNotation`); the server spells the move in English.
  */
-export function originLabel(note: NoteResponse): string | null {
-  return note.move?.label ?? notePlyLabel(note.ply)
+export function originLabel(note: NoteResponse, notate: Notate = notateEnglish): string | null {
+  if (note.stray) return null
+  return note.move ? notate(note.move.label) : notePlyLabel(note.ply)
 }
 
 /**

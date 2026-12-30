@@ -1439,7 +1439,7 @@ def game_notes(session: Session, game_id: int) -> list[dict[str, Any]]:
         .group_by(Note.id)
     )
     found = session.execute(attached).all()
-    gone = notes_service.strays(session, [note for note, _ in found])
+    gone = notes_service.off_the_board(session, [note for note, _ in found])
     for note, reached in found:
         # `reached` and not `note.ply`: the query above excludes this game's own notes, so
         # the note's ply counts half-moves into *another* game and says nothing about where
@@ -1452,8 +1452,7 @@ def game_notes(session: Session, game_id: int) -> list[dict[str, Any]]:
         row["fen"] = note.position.fen if note.position is not None else None
         if note.game is not None:
             row["game"] = notes_service.game_brief(note.game)
-            # That game no longer stands in this position, so its move at the note's ply is
-            # not the one the note was written on.
+            # That game does not stand in this position, so it has no move that led here.
             if note.id in gone:
                 row["stray"] = True
             else:
