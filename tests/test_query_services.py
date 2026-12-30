@@ -321,6 +321,26 @@ def test_the_time_column_sorts_by_how_long_a_game_takes(clocks: Session) -> None
     assert ordered("desc") == [*longest, *tens, "bullet", *clockless]
 
 
+@pytest.mark.parametrize(
+    ("asked", "found"),
+    [
+        ("600+0", {"lichess ten", "chesscom ten"}),
+        ("600", {"lichess ten", "chesscom ten"}),
+        ("300+10", {"five and ten"}),
+        ("300", set()),
+        # Not a clock, so the text is all there is to compare.
+        ("1/86400", {"daily"}),
+        ("40/9000:1800", {"tournament"}),
+        ("9" * 30, set()),
+    ],
+)
+def test_a_clock_is_found_however_its_source_spells_it(
+    clocks: Session, asked: str, found: set[str]
+) -> None:
+    games = games_service.search_games(clocks, GameFilters(time_control=asked))
+    assert {game.source_id for game in games} == found
+
+
 def test_an_unknown_order_is_a_refusal_rather_than_the_default(library: Library) -> None:
     with pytest.raises(ValueError, match="unknown order"):
         games_service.search_games(library.session, GameFilters(), order="favourite")

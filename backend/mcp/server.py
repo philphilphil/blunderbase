@@ -238,10 +238,10 @@ def _register_convenience(server: MCPServer, coach: Coach) -> None:
         """The owner's newest games as compact cards: result, colour, opponent and
         rating, opening, the eval curve as [ply, win%] pairs, and the worst moments with
         their classifications. `platform` is lichess, chesscom, fics, pgn, manual or otb;
-        `time_control` is either a speed (blitz) or a literal clock (300+3); `rated` keeps
-        to rated (true) or casual (false) games; `collection` (a name or id from
-        list_collections) keeps to the owner's games in that collection — search_games
-        lists every game in it."""
+        `time_control` is either a speed (blitz) or a literal clock with its base in seconds
+        (300+3 is five minutes plus three seconds a move); `rated` keeps to rated (true) or
+        casual (false) games; `collection` (a name or id from list_collections) keeps to the
+        owner's games in that collection — search_games lists every game in it."""
         count = args.capped(amount, DEFAULT_GAMES, MAX_GAMES)
         speeds, literal = args.time_control(time_control)
         filters = GameFilters(

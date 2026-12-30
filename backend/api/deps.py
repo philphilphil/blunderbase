@@ -80,7 +80,9 @@ def game_filters(
         list[Speed] | None,
         Query(description="repeatable: speed=blitz&speed=rapid keeps both"),
     ] = None,
-    time_control: str | None = None,
+    time_control: Annotated[
+        str | None, Query(description="an exact clock in seconds: 600+5, and 600 is 600+0")
+    ] = None,
     opponent: str | None = None,
     variant: str | None = None,
     has_blunders: bool | None = None,

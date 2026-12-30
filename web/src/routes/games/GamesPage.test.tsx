@@ -787,6 +787,19 @@ describe('GamesPage — collections', () => {
     expect(within(dialog).getByLabelText('Name')).toHaveValue('45-45 League')
   })
 
+  it('finds the clock typed the way the list writes it', async () => {
+    stubCollections()
+    draw()
+    await loaded()
+    await userEvent.click(screen.getByRole('button', { name: /^Time control/ }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Time control' }), '10+5')
+
+    expect(
+      await screen.findByRole('button', { name: /^Time control: 10\+5/ }),
+    ).toBeInTheDocument()
+    expect(lastGamesQuery().get('time_control')).toBe('600+5')
+  })
+
   it('offers no Edit collection… while the list is anything but one collection', async () => {
     stubCollections()
     draw('/games?collection=7&whose=all&color=black')

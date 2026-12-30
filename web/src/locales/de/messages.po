@@ -7652,8 +7652,8 @@ msgid "Any source"
 msgstr "Jede Quelle"
 
 #: src/routes/games/components/CollectionDialog.tsx
-msgid "Seconds, then the increment: 2700+45 is 45 minutes plus 45 seconds a move"
-msgstr "Sekunden, dann das Inkrement: 2700+45 sind 45 Minuten plus 45 Sekunden pro Zug"
+msgid "Minutes, then the increment: 45+45 is 45 minutes plus 45 seconds a move"
+msgstr "Minuten, dann das Inkrement: 45+45 sind 45 Minuten plus 45 Sekunden pro Zug"
 
 #: src/routes/games/components/CollectionDialog.tsx
 msgctxt "collection rule field"

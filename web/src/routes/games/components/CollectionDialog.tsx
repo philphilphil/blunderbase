@@ -67,6 +67,7 @@ import { cn } from '@/lib/utils'
 
 import { FILTER_OPTIONS, SPEED_WORDS } from '../filters'
 import { SOURCE_LABELS } from '../format'
+import { ClockInput } from './ClockInput'
 
 /** The backend's `collections.name` column is 40 characters wide. */
 export const COLLECTION_NAME_MAX = 40
@@ -571,14 +572,13 @@ function RuleFields({
       </Field>
 
       <Field id={`${ids}-clock`} label={<Trans>Time control</Trans>}>
-        <Input
+        <ClockInput
           id={`${ids}-clock`}
           value={draft.time_control}
           maxLength={RULE_CLOCK_MAX}
-          onChange={(event) => onPatch({ time_control: event.target.value })}
-          placeholder="2700+45"
-          title={t`Seconds, then the increment: 2700+45 is 45 minutes plus 45 seconds a move`}
-          className="font-mono"
+          onCommit={(clock) => onPatch({ time_control: clock })}
+          placeholder="45+45"
+          title={t`Minutes, then the increment: 45+45 is 45 minutes plus 45 seconds a move`}
         />
       </Field>
 

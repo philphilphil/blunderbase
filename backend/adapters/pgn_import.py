@@ -49,7 +49,8 @@ SPEED_BOUNDS: tuple[tuple[int, Speed], ...] = (
 # How many moves that estimate allows for: the base time, plus the increment this often.
 ESTIMATED_MOVES = 40
 
-CLOCK_PATTERN = re.compile(r"^(\d+)\+(\d+)$")
+# Nine digits at most, so whatever a file or a filter carries still fits an integer column.
+CLOCK_PATTERN = re.compile(r"^(\d{1,9})(?:\+(\d{1,9}))?$")
 LICHESS_ID = re.compile(r"lichess\.org/(\w{8})")
 CHESSCOM_ID = re.compile(r"chess\.com/game/(?:live|daily)/(\d+)")
 OPENING_NAME_LENGTH = 128
@@ -259,7 +260,7 @@ def parse_game(
         clocks.append(node.clock())
         board.push(move)
 
-    initial_clock, increment = _time_control(headers.get("TimeControl"))
+    initial_clock, increment = read_time_control(headers.get("TimeControl"))
     exporter = chess.pgn.StringExporter(headers=True, variations=True, comments=True)
     return ParsedGame(
         source=Source.PGN,
@@ -349,17 +350,12 @@ def _rated(event: str | None) -> bool | None:
     return None
 
 
-def _time_control(value: str | None) -> tuple[int | None, int | None]:
+def read_time_control(value: str | None) -> tuple[int | None, int | None]:
     """`300+3` and `600` are what the sources actually write; anything else stays unparsed."""
-    text = (value or "").strip()
-    if not text or text == "-":
+    match = CLOCK_PATTERN.match((value or "").strip())
+    if match is None:
         return None, None
-    match = CLOCK_PATTERN.match(text)
-    if match is not None:
-        return int(match.group(1)), int(match.group(2))
-    if text.isdigit():
-        return int(text), 0
-    return None, None
+    return int(match.group(1)), int(match.group(2) or 0)
 
 
 def _speed(event: str | None, initial: int | None, increment: int | None) -> Speed | None:

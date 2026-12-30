@@ -126,7 +126,7 @@ describe('CollectionDialog — making one', () => {
     })
     expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByLabelText('Source')).toHaveValue('lichess')
-    expect(screen.getByLabelText('Time control')).toHaveValue('2700+45')
+    expect(screen.getByLabelText('Time control')).toHaveValue('45+45')
     expect(screen.getByLabelText('Rated')).toHaveValue('true')
 
     const addNow = await screen.findByRole('checkbox', {
@@ -148,6 +148,16 @@ describe('CollectionDialog — making one', () => {
       rule: { source: 'lichess', time_control: '2700+45', rated: true },
       apply_to_existing: true,
     })
+  })
+
+  it('takes a clock in minutes and stores the rule in seconds, even when saved at once', async () => {
+    const user = userEvent.setup()
+    draw()
+    await user.type(screen.getByLabelText('Name'), 'Rapid')
+    await user.click(screen.getByRole('switch'))
+    await user.type(screen.getByLabelText('Time control'), '10+5{Enter}')
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0]!.body).toMatchObject({ rule: { time_control: '600+5' } })
   })
 
   it('keeps a ticked "add the games already there" when saved before the count lands', async () => {

@@ -124,6 +124,7 @@ class GameFilters:
     # match no game at all — and is treated as None; a game whose speed was never parsed
     # falls outside any set, which is what naming speeds means.
     speeds: tuple[Speed, ...] | None = None
+    # A clock in seconds, as the sources store it: "600+5", and "600" is "600+0".
     time_control: str | None = None
     opponent: str | None = None
     variant: str | None = None
@@ -659,7 +660,7 @@ def game_conditions(filters: GameFilters) -> list[ColumnElement[bool]]:
     if filters.speeds:
         conditions.append(Game.speed.in_(filters.speeds))
     if filters.time_control:
-        conditions.append(Game.time_control == filters.time_control)
+        conditions.append(time_control_condition(filters.time_control))
     if filters.variant:
         conditions.append(func.lower(Game.variant) == filters.variant.strip().casefold())
     if filters.opponent:
@@ -679,6 +680,26 @@ def game_conditions(filters: GameFilters) -> list[ColumnElement[bool]]:
     if filters.rated is not None:
         conditions.append(Game.rated.is_(filters.rated))
     return conditions
+
+
+def time_control_condition(time_control: str) -> ColumnElement[bool]:
+    """The game was played at this clock, however its source spells it.
+
+    Ten minutes without increment is "600+0" on Lichess and "600" on Chess.com, so a clock is
+    compared by the numbers stored beside the text. What is no clock ("1/86400",
+    "40/9000:1800") has only its text, and so has a game stored without the numbers.
+    """
+    from backend.adapters.pgn_import import read_time_control
+
+    text = time_control.strip()
+    same_text = Game.time_control == text
+    initial, increment = read_time_control(text)
+    if initial is None:
+        return same_text
+    same_clock = and_(
+        Game.initial_clock == initial, func.coalesce(Game.increment, 0) == increment
+    )
+    return or_(same_clock, same_text)
 
 
 def in_collection_condition(collection_id: int) -> ColumnElement[bool]:

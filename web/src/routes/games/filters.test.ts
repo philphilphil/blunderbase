@@ -152,7 +152,7 @@ describe('collections and rated', () => {
   })
 
   it('reads rated or casual on the Time control chip, and clears it with the clock', () => {
-    expect(groupSummary('time', { time_control: '2700+45', rated: true })).toBe('2700+45 · rated')
+    expect(groupSummary('time', { time_control: '2700+45', rated: true })).toBe('45+45 · rated')
     expect(groupSummary('time', { rated: false })).toBe('casual')
     expect(clearGroup({ time_control: '2700+45', rated: true, color: 'white' }, 'time')).toEqual({
       color: 'white',

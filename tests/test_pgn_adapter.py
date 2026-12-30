@@ -121,10 +121,11 @@ def test_the_limit_stops_reading_early(fixtures_dir: Path) -> None:
 
 
 def test_a_time_control_that_is_not_a_clock_stays_unparsed() -> None:
-    assert pgn_import._time_control("-") == (None, None)
-    assert pgn_import._time_control("40/9000:1800") == (None, None)
-    assert pgn_import._time_control("600") == (600, 0)
-    assert pgn_import._time_control("180+2") == (180, 2)
+    assert pgn_import.read_time_control("-") == (None, None)
+    assert pgn_import.read_time_control("40/9000:1800") == (None, None)
+    assert pgn_import.read_time_control("9" * 30) == (None, None)
+    assert pgn_import.read_time_control("600") == (600, 0)
+    assert pgn_import.read_time_control("180+2") == (180, 2)
 
 
 # ChessBase's charset, and the PGN standard's: "ü" and "é" are one byte each, which UTF-8

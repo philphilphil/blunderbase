@@ -50,6 +50,7 @@ import {
 import { formatCount, OUTCOME_LABELS, SOURCE_LABELS } from '../format'
 import { MAX_LABEL_LENGTH, suggestLabel } from '../savedFilters'
 import { useCollectionNames } from '../useCollectionNames'
+import { ClockInput } from './ClockInput'
 import { CollectionDialog } from './CollectionDialog'
 import { ColumnsMenu } from './ColumnsMenu'
 import { DATE_PANEL_WIDTH, DateRangePanel } from './DateRangePanel'
@@ -527,13 +528,13 @@ function GroupPanel({
           <PopoverLabel>
             <Trans>Exact clock</Trans>
           </PopoverLabel>
-          <Input
+          <ClockInput
             aria-label={t`Time control`}
-            placeholder="600+0"
+            placeholder="10+5"
             value={filters.time_control ?? ''}
-            onChange={(event) => patch({ time_control: event.target.value || undefined })}
+            onCommit={(clock) => patch({ time_control: clock || undefined })}
+            delay={300}
             inputSize="sm"
-            className="font-mono"
           />
           {/* With the clock because that is how a league names its games — "rated 45+45" —
               and a casual 45+45 with a friend is exactly what it wants kept out. */}

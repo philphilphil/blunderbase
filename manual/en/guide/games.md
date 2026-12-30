@@ -11,12 +11,9 @@ All your games in one list. If it is still empty, start with [Library › Import
 3. [Search](#search-the-table).
 
 **Mine** shows your own games. **Others** shows the ones that are not yours, such as
-[model games](explorer.md#open-a-model-game); they count in no statistic. Two filters want to be typed in
-a certain way:
+[model games](explorer.md#open-a-model-game); they count in no statistic.
 
-- **Opening** takes an ECO code or the start of one: `B1` finds every Caro-Kann, B10 to B19.
-- **Time control** takes an exact clock in seconds, spelled the way the site does. Ten minutes without
-  increment is `600+0` on Lichess and `600` on Chess.com.
+**Opening** takes an ECO code or the start of one: `B1` finds every Caro-Kann, B10 to B19.
 
 Choosing a [collection](collections.md) switches the list to **All**, so you see every game in it.
 

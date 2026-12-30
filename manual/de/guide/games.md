@@ -13,12 +13,9 @@ Alle deine Partien in einer Liste. Ist sie noch leer, fang mit
 3. [Suchen](#search-the-table).
 
 **Meine** zeigt deine eigenen Partien, **Fremde** alle anderen, zum Beispiel
-[Musterpartien](explorer.md#open-a-model-game); die zählen in keiner Statistik. Bei zwei Filtern kommt es
-auf die Schreibweise an:
+[Musterpartien](explorer.md#open-a-model-game); die zählen in keiner Statistik.
 
-- **Eröffnung** nimmt einen ECO-Code oder dessen Anfang: `B1` findet jede Caro-Kann-Partie, B10 bis B19.
-- **Bedenkzeit** nimmt eine genaue Uhr in Sekunden, so geschrieben wie auf der jeweiligen Seite. Zehn
-  Minuten ohne Inkrement heißen auf Lichess `600+0` und auf Chess.com `600`.
+**Eröffnung** nimmt einen ECO-Code oder dessen Anfang: `B1` findet jede Caro-Kann-Partie, B10 bis B19.
 
 Wählst du eine [Sammlung](collections.md), springt die Liste auf **Alle**, damit du jede Partie darin
 siehst.

@@ -57,7 +57,7 @@ export function outcomeTone(outcome: string | null | undefined): string {
 }
 
 /**
- * `300` -> `5`, `600+0` -> `10+0`, `5400+30` OTB -> `OTB 90+30`. A clock the backend stored in seconds is
+ * `300` -> `5+0`, `600+0` -> `10+0`, `5400+30` OTB -> `OTB 90+30`. A clock the backend stored in seconds is
  * shown in minutes the way every chess site writes it; anything unparseable is passed
  * through rather than mangled.
  */

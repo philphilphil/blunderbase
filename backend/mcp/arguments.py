@@ -160,7 +160,7 @@ def platform(value: str | None) -> Source | None:
 
 
 def time_control(value: str | None) -> tuple[tuple[Speed, ...] | None, str | None]:
-    """A time control as either a speed ("blitz") or a literal clock ("300+3").
+    """A time control as either a speed ("blitz") or a literal clock in seconds ("300+3").
 
     Both are how the owner names one, and the same argument accepts either rather than
     making the model pick the field the database happens to store it in. The speed comes
