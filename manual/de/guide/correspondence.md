@@ -140,8 +140,8 @@ kommt:
 
 ### Läuft gerade { #running-now }
 
-Alle Suchen und Aufgaben in allen Partien, auf der Seite mit der Liste. Anders als im Baum gelten
-Bewertungen hier aus der Sicht der Seite am Zug.
+Alle Suchen und Aufgaben in allen Partien, auf der Seite mit der Liste, jeweils mit dem Zug, der
+zu ihrer Stellung geführt hat.
 
 ### Alle pausieren { #pause-all }
 

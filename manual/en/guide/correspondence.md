@@ -129,8 +129,8 @@ The results in the tree always stay. The difference is how quickly an engine get
 
 ### Running now
 
-Every search and task in all your games, on the list page. Unlike in the tree, evaluations here are
-from the side to move.
+Every search and task in all your games, on the list page, each with the move that led to its
+position.
 
 ### Pause all
 

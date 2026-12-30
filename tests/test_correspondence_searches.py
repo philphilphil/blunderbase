@@ -1436,6 +1436,27 @@ def test_a_search_is_started_paused_resumed_and_stopped_over_http(
     assert len(api.get("/correspondence/searches?active=false").json()["searches"]) == 1
 
 
+def test_the_list_says_which_position_each_search_is_on(
+    api: TestClient, settings_for_api: Settings
+) -> None:
+    # The list is read without the tree beside it. A picture's numbers are the side to
+    # move's, so without `turn` the page could only print Black's −0.14 as if it were White's.
+    engine_id = api_engine(settings_for_api)
+    root = api_game(api)["tree"]
+    added = api.post("/correspondence/nodes", json={"parent_id": root["id"], "ucis": ["e2e4"]})
+    assert added.status_code == 201, added.text
+    child = added.json()["tip"]["id"]
+    for node_id in (root["id"], child):
+        body = {"node_id": node_id, "engine_id": engine_id}
+        assert api.post("/correspondence/searches", json=body).status_code == 201
+
+    listed = api.get("/correspondence/searches").json()["searches"]
+    assert [(row["node_id"], row["san"], row["turn"]) for row in listed] == [
+        (child, "e4", "black"),
+        (root["id"], None, "white"),
+    ]
+
+
 def test_the_two_everything_buttons(api: TestClient, settings_for_api: Settings) -> None:
     engine_id = api_engine(settings_for_api)
     game = api_game(api)

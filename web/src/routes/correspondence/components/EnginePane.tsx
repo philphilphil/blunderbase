@@ -139,7 +139,8 @@ export function EnginePane({
   const nodes = snapshot?.nodes ?? stored?.nodes ?? null
   const top = lines[0] ?? null
   const score = rowAsWhite(top ?? stored ?? null, node)
-  const history = stored?.history ?? []
+  // Turned before it is drawn, so the line climbs when the words beside it do.
+  const history = (stored?.history ?? []).map((point) => rowAsWhite(point, node) ?? point)
   const points = sparkline(history)
   const reading = readHistory(history)
   const elapsed = search ? runningSeconds(search, now) : null
@@ -153,8 +154,10 @@ export function EnginePane({
     >
       {/* Two rows, not one: the name and the figures both matter, and on a pane this
           narrow a single row squeezed the name — the one thing that tells two panes on
-          the same node apart — to nothing. The controls sit by the name; what the
-          engine is doing and how far it has got sits under it. */}
+          the same node apart — to nothing. The evaluation and the controls sit by the
+          name; what the engine is doing and how far it has got sits under it. The
+          evaluation is up here because the row below is full while a search runs, and it is
+          the last number that may be cut off. */}
       <div className="flex flex-none flex-col gap-0.5 border-b border-line bg-panel px-2.5 py-1.5 text-label">
         <div className="flex items-center gap-2">
           <StatusDot
@@ -172,6 +175,7 @@ export function EnginePane({
           <strong className="truncate font-semibold text-ink" title={pane.engineName}>
             {pane.engineName}
           </strong>
+          <span className="flex-none font-semibold text-body">{formatScore(score)}</span>
 
           {/* A toggle in a strip: a ghost button whose on state is the pressed fill. */}
           {onPin && pane.engineId !== null ? (
@@ -280,7 +284,12 @@ export function EnginePane({
             </span>
           )}
 
-          <span className="ml-auto flex flex-none items-center gap-2 font-mono text-meta tabular text-dim">
+          {/* One line high and wrapping: a figure without room goes whole instead of losing
+              its last digits, and the speed, which says least, is the first to go. */}
+          <span
+            data-testid="engine-figures"
+            className="ml-auto flex h-[1lh] min-w-0 flex-wrap justify-end gap-x-2 overflow-hidden font-mono text-meta tabular text-dim"
+          >
             {/* Coloured as in the tree when an older version of the engine reached it. Per
                 verdict rather than per node: this engine's number can be old news while the
                 one in the pane below it is current. */}
@@ -294,9 +303,6 @@ export function EnginePane({
             ) : null}
             {nodes ? <span>{t`${formatNodes(nodes)} nodes`}</span> : null}
             {live && snapshot?.nps ? <span>{formatNps(snapshot.nps)}</span> : null}
-            <span className="font-sans text-label font-semibold text-body">
-              {formatScore(score)}
-            </span>
           </span>
         </div>
       </div>
@@ -375,8 +381,8 @@ export function EnginePane({
         <span className="truncate">
           {reading ? (
             <HistoryWords
-              from={formatScore(rowAsWhite(reading.from, node))}
-              to={formatScore(rowAsWhite(reading.to, node))}
+              from={formatScore(reading.from)}
+              to={formatScore(reading.to)}
               atFrom={reading.from.depth ?? null}
               atTo={reading.to.depth ?? null}
               stable={reading.stableFor}

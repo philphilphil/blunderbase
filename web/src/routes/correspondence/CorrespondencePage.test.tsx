@@ -190,6 +190,8 @@ const RUNNERS = {
 }
 
 let posted: { path: string; body: unknown }[]
+/** What `/correspondence/searches` answers with. */
+let searches: { searches: unknown[] }
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -200,6 +202,7 @@ function json(body: unknown, status = 200) {
 
 beforeEach(() => {
   posted = []
+  searches = SEARCHES
   vi.stubGlobal('WebSocket', FakeSocket)
   vi.stubGlobal(
     'fetch',
@@ -214,7 +217,7 @@ beforeEach(() => {
       }
       if (path.includes('/runners/status')) return json(RUNNERS)
       if (path.includes('/correspondence/status')) return json(STATUS)
-      if (path.includes('/correspondence/searches')) return json(SEARCHES)
+      if (path.includes('/correspondence/searches')) return json(searches)
       if (path.includes('/correspondence/games')) return json(LIST)
       return json({})
     }),
@@ -275,6 +278,30 @@ describe('the correspondence list', () => {
     expect(live).toHaveTextContent('depth 51')
     expect(live).toHaveTextContent('+0.34')
     expect(within(running).getByTestId('running-search-8')).toHaveTextContent('parked, warm')
+  })
+
+  it('prints a running search as White’s and names the position it is on', async () => {
+    // Black to move after 8.Bd3: the engine's −25 is Black's, so White is better by 0.25,
+    // which is what the game's own row and the tree say about the same position.
+    const base = { game_id: 1, engine_id: 1, kind: 'search', status: 'running', multipv: 3 }
+    const snapshot = (id: number, cp: number) => ({
+      search_id: id,
+      seq: 1,
+      depth: 26,
+      lines: [{ multipv: 1, cp, pv: ['a7a6'] }],
+    })
+    searches = {
+      searches: [
+        { ...base, id: 31, node_id: 5, san: 'Bd3', turn: 'black', snapshot: snapshot(31, -25) },
+        { ...base, id: 32, node_id: 6, san: 'Nbd7', turn: 'white', snapshot: snapshot(32, 38) },
+        { ...base, id: 33, node_id: 1, san: null, turn: 'white', snapshot: snapshot(33, 20) },
+      ],
+    }
+    draw()
+    const black = await screen.findByTestId('running-search-31')
+    expect(black).toHaveTextContent('after Bd3+0.25')
+    expect(screen.getByTestId('running-search-32')).toHaveTextContent('after Nbd7+0.38')
+    expect(screen.getByTestId('running-search-33')).toHaveTextContent('starting position+0.20')
   })
 
   it('offers Pause all while anything is running, and asks the server for it', async () => {

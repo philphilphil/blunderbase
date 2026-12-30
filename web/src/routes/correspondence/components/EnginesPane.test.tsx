@@ -276,4 +276,60 @@ describe('the engine column and the tasks in it', () => {
     expect(depth).toHaveAttribute('title', 'From an older version of this engine')
     expect(depth).toHaveClass('text-inaccuracy')
   })
+
+  it('draws the trend from White’s side, climbing when its words do', () => {
+    // Black to move: −10 → −40 is Black's reading of a number that rises for White.
+    draw(
+      node({
+        evals: [
+          {
+            engine_id: 1,
+            engine_name: 'Stockfish 17',
+            cp: -40,
+            depth: 30,
+            best_lines: [{ multipv: 1, cp: -40, pv: ['e7e5'] }],
+            history: [
+              { depth: 20, cp: -10, best: 'e7e5' },
+              { depth: 30, cp: -40, best: 'e7e5' },
+            ],
+          },
+        ],
+      }),
+    )
+    const pane = screen.getByTestId('engine-pane-1')
+    expect(pane).toHaveTextContent('+0.10 at depth 20 → +0.40 at depth 30')
+    const [from, to] = pane
+      .querySelector('polyline')!
+      .getAttribute('points')!
+      .split(' ')
+      .map((point) => Number(point.split(',')[1]))
+    // Down the box is up in SVG: a smaller y is a higher point.
+    expect(to).toBeLessThan(from)
+  })
+
+  it('keeps the evaluation out of the row that runs out of room', () => {
+    // Depth, nodes and speed of a running search fill their row, and the evaluation at the
+    // end of it was the part that fell off the pane at 1280 px.
+    draw(
+      node({
+        searches: [
+          search({
+            snapshot: {
+              search_id: 9,
+              seq: 4,
+              depth: 48,
+              nodes: 7_200_000_000,
+              nps: 41_000_000,
+              lines: [{ multipv: 1, cp: -34, pv: ['e7e5'] }],
+            },
+          }),
+        ],
+      }),
+    )
+    const pane = screen.getByTestId('engine-pane-1')
+    const figures = within(pane).getByTestId('engine-figures')
+    expect(figures).toHaveTextContent('depth 48')
+    expect(figures).not.toHaveTextContent('+0.34')
+    expect(within(pane).getAllByText('+0.34')).toHaveLength(2)
+  })
 })

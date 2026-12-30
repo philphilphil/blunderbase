@@ -3442,6 +3442,7 @@ msgid "ICCF {number}"
 msgstr "ICCF {number}"
 
 #: src/routes/correspondence/CorrespondencePage.tsx
+#: src/routes/correspondence/components/RunningNow.tsx
 msgid "after {last}"
 msgstr "after {last}"
 
@@ -4233,8 +4234,9 @@ msgid "task"
 msgstr "task"
 
 #: src/routes/correspondence/components/RunningNow.tsx
-msgid "from the side to move's point of view"
-msgstr "from the side to move's point of view"
+#: src/routes/engines/EngineDetail.tsx
+msgid "starting position"
+msgstr "starting position"
 
 #: src/routes/correspondence/components/RunningNow.tsx
 msgid "No engine is on a correspondence position right now."
@@ -5212,10 +5214,6 @@ msgstr "A test run starts a binary on this host. This engine has none — it run
 #: src/routes/engines/EngineDetail.tsx
 msgid "A test run starts the binary here; <0>{enginePath}</0> is a path on <1>{runnerName}</1>."
 msgstr "A test run starts the binary here; <0>{enginePath}</0> is a path on <1>{runnerName}</1>."
-
-#: src/routes/engines/EngineDetail.tsx
-msgid "starting position"
-msgstr "starting position"
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Ratings"

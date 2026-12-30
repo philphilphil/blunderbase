@@ -2177,6 +2177,16 @@ class CorrespondenceSearchRow(Payload):
     id: int
     node_id: int
     game_id: int | None = None
+    san: str | None = Field(
+        default=None,
+        description="the move into the position, in the list of searches only; null on the "
+        "game's first position",
+    )
+    turn: str | None = Field(
+        default=None,
+        description="whose move it is there, in the list of searches only: the snapshot's "
+        "numbers are from this side's point of view",
+    )
     engine_id: int | None = None
     engine_name: str | None = None
     kind: str

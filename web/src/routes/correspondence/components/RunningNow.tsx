@@ -14,7 +14,10 @@
  * pictures out of the analysis queue — and the host it names is where its engine lives.
  *
  * Each card carries the game, the move, the engine's own number and both of its counters —
- * depth and nodes — because for Leela the second is the one that means anything.
+ * depth and nodes — because for Leela the second is the one that means anything. The number is
+ * White's like every other on the page, and the move stands beside it because the search may
+ * be on a side line: without it the number would read as the game's own evaluation, and two
+ * searches in one game could not be told apart.
  *
  * A card that opens its game is a clickable row in card form: it lifts to `raised` under
  * the pointer like every row does. Its state is the status dot's grammar — green (pulsing)
@@ -28,9 +31,10 @@ import { Badge } from '@/components/ui/badge'
 
 import type { CorrespondenceGameSummary, CorrespondenceSearch } from '@/lib/api/types'
 import { formatNodes, formatScore } from '@/lib/chess/evaluation'
+import { useNotation } from '@/lib/chess/notationPrefs'
 import { cn } from '@/lib/utils'
 
-import { opponentOf } from '../format'
+import { opponentOf, rowAsWhite } from '../format'
 import { formatSpan, isLive, isTask, isWarm, runningSeconds } from '../searches'
 
 /** The game a search belongs to, by id, so a card can name it and link to it. */
@@ -53,11 +57,13 @@ function Card({
   now: number
 }) {
   const { t } = useLingui()
+  const notate = useNotation()
   const live = isLive(search)
   const warm = isWarm(search)
   const task = isTask(search)
   const snapshot = live ? (search.snapshot ?? null) : null
   const elapsed = runningSeconds(search, now)
+  const last = search.san ? notate(search.san) : null
   const detail = [
     game ? opponentOf(game) : null,
     // A task sends no snapshots — it is a run in the analysis queue and nobody is watching
@@ -75,7 +81,7 @@ function Card({
     <div
       data-testid={`running-search-${search.id}`}
       className={cn(
-        'grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-0.5 rounded-md border border-line bg-surface px-2.5 py-2',
+        'grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2.5 gap-y-0.5 rounded-md border border-line bg-surface px-2.5 py-2',
         game && 'transition-colors group-hover/card:bg-raised',
         !live && 'opacity-70',
       )}
@@ -90,16 +96,13 @@ function Card({
           </Badge>
         ) : null}
       </span>
-      {/*
-        The search's own top line, from the SIDE TO MOVE's point of view — this card has no
-        node beside it to turn the number into a mover's frame the way the tree does, and
-        inventing one would be worse than saying whose it is.
-      */}
-      <span
-        title={t`from the side to move's point of view`}
-        className="self-center font-mono text-lead font-semibold text-body"
-      >
-        {formatScore(snapshot?.lines?.[0] ?? null)}
+      <span className="flex items-baseline gap-2">
+        <span className="whitespace-nowrap text-meta text-dim">
+          {last ? t`after ${last}` : t`starting position`}
+        </span>
+        <span className="font-mono text-lead font-semibold text-body">
+          {formatScore(rowAsWhite(snapshot?.lines?.[0], { turn: search.turn ?? 'white' }))}
+        </span>
       </span>
       <span className="col-span-2 truncate text-meta text-dim">{detail || '—'}</span>
       <span className="col-span-2 flex items-center gap-1.5 text-meta text-dim-2">

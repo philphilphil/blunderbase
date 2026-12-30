@@ -2359,6 +2359,13 @@ export interface CorrespondenceSearch extends Extra {
   id: number
   node_id: number
   game_id?: number | null
+  /** The move into the position, null on the game's first one. In the list of searches only. */
+  san?: string | null
+  /**
+   * Whose move it is there: the snapshot's numbers are from this side's point of view. In the
+   * list of searches only; on a tree node the node says it.
+   */
+  turn?: Color
   engine_id?: number | null
   engine_name?: string | null
   kind: CorrespondenceSearchKind

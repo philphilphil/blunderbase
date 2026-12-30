@@ -1128,10 +1128,18 @@ def list_searches(
     rather than from a row: a picture every half second is not a thing to write to SQLite,
     and a page that has just been opened would otherwise show nothing until the next one
     arrives over `/events`.
+
+    Each row says which position it is on — `san`, the move into it, and `turn` — because
+    this list is read without the tree beside it: a picture's numbers are from the side to
+    move's point of view, and nobody can turn them to White's without knowing whose move
+    it is.
     """
-    statement = select(CorrespondenceSearch, CorrespondenceNode.game_id).join(
-        CorrespondenceNode, CorrespondenceNode.id == CorrespondenceSearch.node_id
-    )
+    statement = select(
+        CorrespondenceSearch,
+        CorrespondenceNode.game_id,
+        CorrespondenceNode.move_san,
+        CorrespondenceNode.epd,
+    ).join(CorrespondenceNode, CorrespondenceNode.id == CorrespondenceSearch.node_id)
     if active:
         statement = statement.where(CorrespondenceSearch.status.in_(LIVE_SEARCH_STATES))
     if game_id is not None:
@@ -1139,13 +1147,15 @@ def list_searches(
     if node_id is not None:
         statement = statement.where(CorrespondenceSearch.node_id == int(node_id))
     found = list(session.execute(statement.order_by(CorrespondenceSearch.id.desc())).all())
-    rows = [row for row, _game_id in found]
+    rows = [row for row, _game_id, _san, _epd in found]
     names = _names_for(session, rows)
     hosts = _hosts_for(session, rows)
     searches = []
-    for row, owner in found:
+    for row, owner, san, epd in found:
         payload = _search_payload(row, names, hosts)
         payload["game_id"] = owner
+        payload["san"] = san
+        payload["turn"] = "white" if _white_to_move(epd) else "black"
         searches.append(payload)
     return {"searches": searches}
 
