@@ -158,10 +158,13 @@ directory are local snapshots pulled 2026-08-25.
   other. What holds it together (`routes/stats/`):
   - **A number is the switch for its own chart.** Five numbers in one strip, one strip-high
     chart under them; never two series on two axes.
-  - **One unit across the cards.** Phase, clock and piece are blunders per 100 moves with the
-    average marked through every bar. Counts only say what is played most.
+  - **One unit across the cards.** Blunders are per 100 moves on every card, and on the
+    Dashboard and Collections too; only hung pieces are per game, where 0.31 is easier to
+    picture than 0.9 per 100 moves. Counts only say what is played most, and per game bullet
+    looked cleaner than blitz because its games are short. Phase, clock and piece have the
+    average marked through every bar; the kinds add up to it.
   - **Bars are grey; red is one row**, the worst, when it is more than a tenth over the
-    average and has enough behind it (`FEW_MOVES`, `FEW_GAMES`); thin rows are faint.
+    average and has enough behind it (`FEW_MOVES`); thin rows are faint.
   - **Rating is a line per speed on one platform**, the most played in the accent, the rest
     grey and named at their ends. The palette has no second hue that stays apart from the
     accent for a colour-blind reader.

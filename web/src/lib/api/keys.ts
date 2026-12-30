@@ -69,7 +69,7 @@ export const queryKeys = {
   collectionList: (): QueryKey => ['collections', 'list'],
   /**
    * Every collection with its score line — the Collections screen. The one collections key
-   * an analysis moves (blunders per game), so `analysis.done` names it alone.
+   * an analysis moves (blunders per 100 moves), so `analysis.done` names it alone.
    */
   collectionOverview: (): QueryKey => ['collections', 'overview'],
 

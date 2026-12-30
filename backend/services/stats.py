@@ -280,14 +280,14 @@ def forget_collection_payloads() -> None:
 
 
 def outcome_summary(session: Session, scope: GameFilters) -> dict[str, Any]:
-    """Games, score, opponents and blunders per game over one scope, from the owner's side.
+    """Games, score, opponents and blunder rate over one scope, from the owner's side.
 
     The one-line summary a collection's card leads with, one collection at a time — what
     `GET /collections/{id}` answers; the screen asks for every card's at once
     (`collection_outcome_summaries`, which is cached). Built from the same game rows and
-    the same analysed counts every dimension reads, so "blunders per game" here is the
-    number Stats shows for the same filter: owner blunders in each game's primary run,
-    averaged over the games that have one. Uncached: no screen of the app polls it.
+    the same analysed counts every dimension reads, so the blunders per 100 moves here are
+    the number Stats shows for the same filter: owner blunders in each game's primary run,
+    over the owner moves in those runs. Uncached: no screen of the app polls it.
 
     Only games with a side of the owner's count, as in every dimension: somebody else's game
     has no score for the owner, and neither has one of theirs whose side is not known yet
@@ -368,6 +368,7 @@ def _summary_of(
     losses = sum(1 for row in rows if row.outcome == LOSS)
     opponents = [row.opponent_rating for row in rows if row.opponent_rating is not None]
     analysed = [row.id for row in rows if row.id in moves]
+    owner_blunders = sum(blunders.get(game_id, 0) for game_id in analysed)
     played = [row.played_at for row in rows if row.played_at is not None]
     return {
         "games": len(rows),
@@ -376,8 +377,9 @@ def _summary_of(
         "losses": losses,
         "points": wins + 0.5 * draws,
         "avg_opponent_rating": round(sum(opponents) / len(opponents)) if opponents else None,
-        "blunders_per_game": _mean(
-            sum(blunders.get(game_id, 0) for game_id in analysed), len(analysed)
+        "blunders_per_game": _mean(owner_blunders, len(analysed)),
+        "blunders_per_100_moves": _rate(
+            owner_blunders * 100, sum(moves[game_id] for game_id in analysed)
         ),
         "first_played_at": _stamp(min(played)) if played else None,
         "last_played_at": _stamp(max(played)) if played else None,
@@ -2357,8 +2359,9 @@ def _finish_kind_buckets(
     """The kinds that turned up, in their own order, with the unread ones last.
 
     Counted in errors rather than moves, unlike the dimensions beside it: a good move has no
-    kind, so there is no share of the moves of a kind that went wrong. `per_game` is over the
-    analysed games, which is what "hung pieces per game" means.
+    kind, so there are no moves of a kind to divide by. `blunders_per_100_moves` is over every
+    analysed owner move instead, so the kinds add up to the owner's whole rate. `per_game` is
+    over the analysed games, which is what "hung pieces per game" means.
     """
 
     def counted(key: str, mistakes: int, blunders: int) -> dict[str, Any]:
@@ -2369,6 +2372,7 @@ def _finish_kind_buckets(
             str(Classification.BLUNDER): blunders,
             "errors": errors,
             "per_game": _mean(errors, analyzed_games),
+            "blunders_per_100_moves": _rate(blunders * 100, moves),
         }
 
     ordered = []
@@ -2408,8 +2412,10 @@ def _performance_buckets(
     """Games grouped by `key`, scored from the owner's side.
 
     `analyzed_games` counts the games an engine has been over, not the ones it found
-    something in, so a bucket of clean games reads as 0 blunders per game rather than as
-    no data.
+    something in, so a bucket of clean games reads as a rate of 0 rather than as no data.
+    `owner_moves` are the owner's moves in those games. The rate per 100 of them is the one
+    to compare buckets by: a bullet game is short, so it holds fewer blunders than a blitz
+    game even where the owner blunders more often.
     """
     buckets: dict[str, dict[str, Any]] = {}
     for row in rows:
@@ -2423,6 +2429,7 @@ def _performance_buckets(
                 "draws": 0,
                 "losses": 0,
                 "blunders": 0,
+                "owner_moves": 0,
                 "analyzed_games": 0,
                 "_ratings": [],
                 "_opponents": [],
@@ -2441,6 +2448,7 @@ def _performance_buckets(
             bucket["_opponents"].append(row.opponent_rating)
         if row.id in moves:
             bucket["analyzed_games"] += 1
+            bucket["owner_moves"] += moves[row.id]
             bucket["blunders"] += blunders.get(row.id, 0)
 
     names = sorted(buckets, key=lambda name: -buckets[name]["games"])
@@ -2460,6 +2468,7 @@ def _performance_buckets(
                 "avg_rating": _mean(sum(ratings), len(ratings)),
                 "avg_opponent_rating": _mean(sum(opponents), len(opponents)),
                 "blunders_per_game": _mean(bucket["blunders"], bucket["analyzed_games"]),
+                "blunders_per_100_moves": _rate(bucket["blunders"] * 100, bucket["owner_moves"]),
             }
         )
     return {"buckets": ordered, "total": _totals_of(ordered)}

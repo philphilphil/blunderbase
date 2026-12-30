@@ -140,33 +140,54 @@ describe('the rate cards', () => {
 })
 
 describe('KindCard', () => {
-  const kinds = (hung: number, unknown = 0): StatsResponse => ({
+  /** `hung` blunders of 20, over `moves` moves; the rest is of no kind this names. */
+  const kinds = (hung: number, { unknown = 0, all = 20, moves = 1000 } = {}): StatsResponse => ({
     dimension: 'blunders_by_kind',
     buckets: [
-      { key: 'hung', blunder: hung, mistake: 4, avg_win_loss: 41.26 },
+      {
+        key: 'hung',
+        blunder: hung,
+        mistake: 4,
+        avg_win_loss: 41.26,
+        blunders_per_100_moves: (hung / moves) * 100,
+      },
       { key: 'unknown', blunder: unknown },
     ],
-    total: { key: 'total', moves: 900, blunder: 20 },
+    total: { key: 'total', moves, blunder: all },
   })
 
-  it('draws all four kinds as shares of every blunder, one that never happened as zero', () => {
+  it('draws all four kinds per 100 moves, one that never happened as zero', () => {
     draw(<KindCard query={answer(kinds(5))} />)
     expect(rows()).toHaveLength(4)
-    expect(row('Hung piece')).toHaveTextContent('Hung piece25%5')
-    expect(row('Hung piece').title).toContain('mistakes: 4 · win chance lost each time: 41.3%')
-    expect(row('Positional')).toHaveTextContent('Positional0%0')
+    expect(row('Hung piece')).toHaveTextContent('Hung piece0.55')
+    expect(row('Hung piece').title).toContain('25% of blunders · Blunders: 5 · mistakes: 4')
+    expect(row('Hung piece').title).toContain('win chance lost each time: 41.3%')
+    // The bar is the share, so the four together are the whole average.
+    expect(row('Hung piece').querySelector('[style]')).toHaveStyle({ width: '25%' })
+    expect(row('Positional')).toHaveTextContent('Positional0.00')
     expect(worst()).toEqual([])
   })
 
   it('explains the blunders it has no kind for on the unit, not as a fifth row', () => {
-    draw(<KindCard query={answer(kinds(5, 3))} />)
+    draw(<KindCard query={answer(kinds(5, { unknown: 3 }))} />)
     expect(rows()).toHaveLength(4)
-    expect(screen.getByText('share of blunders').title).toMatch(/^3 blunders have no kind/)
+    expect(screen.getByText('per 100 moves').title).toMatch(/^3 blunders have no kind/)
   })
 
-  it('compares shares in points, in grey, since no kind is better than another', () => {
-    draw(<KindCard query={answer(kinds(5))} before={{ data: kinds(7), isPending: false }} />)
-    expect(within(row('Hung piece')).getByText('−10')).toHaveClass('text-dim')
+  it('calls fewer of a kind better, also where it is a larger share than before', () => {
+    // 10 of 20 against 14 of 40: from 35% to 50% of the blunders, and still fewer of them.
+    const before = { data: kinds(14, { all: 40 }), isPending: false }
+    draw(<KindCard query={answer(kinds(10))} before={before} />)
+    expect(within(row('Hung piece')).getByText('−0.4')).toHaveClass('text-good')
+    expect(row('Hung piece').title).toContain('window before: 1.4')
+  })
+
+  it('is faint and calls nothing better over a handful of moves', () => {
+    const before = { data: kinds(14), isPending: false }
+    draw(<KindCard query={answer(kinds(1, { all: 2, moves: 100 }))} before={before} />)
+    expect(row('Hung piece')).toHaveClass('opacity-55')
+    expect(row('Hung piece').title).toContain('too few moves to say much')
+    expect(within(row('Hung piece')).getByText('−0.4')).toHaveClass('text-dim')
   })
 })
 
@@ -179,7 +200,7 @@ describe('SpeedCard', () => {
       draws: 0,
       losses: 1,
       score: 0.5,
-      ...(key === 'blitz' ? {} : { blunders_per_game: 2 }),
+      ...(key === 'blitz' ? {} : { blunders_per_game: 2, blunders_per_100_moves: 6.25 }),
     })
     draw(
       <SpeedCard
@@ -187,7 +208,8 @@ describe('SpeedCard', () => {
       />,
     )
     const [, first, second] = screen.getAllByRole('row')
-    expect(first).toHaveTextContent('Rapid98W · 0D · 1L50.02.0')
+    // Per 100 moves, though the answer still has the rate per game beside it.
+    expect(first).toHaveTextContent('Rapid98W · 0D · 1L50.06.3')
     // On the row, where the link stretched over the bar cannot cover it.
     expect(first).toHaveAttribute('title', '8W · 0D · 1L')
     // Nothing analysed is a dash and not a clean game.

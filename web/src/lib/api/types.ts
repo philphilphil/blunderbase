@@ -787,7 +787,7 @@ export interface CollectionSummary extends Extra {
   losses: number
   points: number
   avg_opponent_rating: number | null
-  blunders_per_game: number | null
+  blunders_per_100_moves: number | null
   first_played_at: string | null
   last_played_at: string | null
 }

@@ -25,10 +25,10 @@ nicht nur grobe Patzer. **Wertung** ist deine letzte in der Bedenkzeit, die du a
 
 ![Sechs Karten: grobe Patzer nach Art, Phase, Restzeit, gezogener Figur, Bedenkzeit und Tageszeit](../assets/shots/stats-blunders.webp)
 
-Phase, Restzeit und Figur sind auf 100 Züge gerechnet. So steht die Dame nicht nur deshalb schlecht da, weil
-du sie oft ziehst. Der Strich durch die Balken ist dein Schnitt. Rot ist eine Zeile, die deutlich
-schlechter ist; hinter blassen Zeilen stehen zu wenige Züge für eine klare Aussage. Die Tageszeiten sind in
-UTC angegeben.
+Grobe Patzer sind auf 100 Züge gerechnet. So steht die Dame nicht nur deshalb schlecht da, weil du sie oft
+ziehst, und Bullet nicht nur deshalb gut, weil die Partien kurz sind. Die Arten ergeben zusammen deinen
+Schnitt, den Strich durch die übrigen Balken. Rot ist eine Zeile, die deutlich schlechter ist; hinter
+blassen Zeilen stehen zu wenige Züge für eine klare Aussage. Die Tageszeiten sind in UTC angegeben.
 
 ## Die groben Patzer hinter einer Zeile öffnen { #open-the-blunders-behind-a-row }
 
@@ -49,7 +49,7 @@ nächsten groben Patzer der Liste. Eine Zeile unter **Nach Bedenkzeit** öffnet 
 Ein verlorener Bauer oder eine verlorene Qualität gilt nicht als eingestellte Figur und landet meist unter
 **Positionell**. Die Art wird aus den gespeicherten Engine-Varianten gelesen und kann falsch sein, wenn eine
 Variante zu früh endet. Zu manchen Zügen, etwa dem letzten einer Partie, gibt es gar keine; dann ergeben
-die Anteile zusammen weniger als 100 %.
+die Arten zusammen weniger als deinen Schnitt.
 
 ## Als CSV exportieren { #export-as-csv }
 

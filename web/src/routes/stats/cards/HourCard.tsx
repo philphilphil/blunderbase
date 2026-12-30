@@ -1,10 +1,10 @@
 /**
- * By time of day: blunders per game over `/stats/performance_by_hour`.
+ * By time of day: blunders per 100 moves over `/stats/performance_by_hour`.
  *
- * One series, where it had been two on two axes, games as columns and blunders per game as
- * a line whose height meant nothing against them. An hour with few analysed games
- * (`FEW_GAMES`) is drawn faint and never singled out: at four in the morning two games are
- * a high column and no finding.
+ * One series, where it had been two on two axes, games as columns and blunders as a line
+ * whose height meant nothing against them. An hour with few analysed moves (`FEW_MOVES`) is
+ * drawn faint and never singled out: at four in the morning two games are a high column and
+ * no finding.
  *
  * The hours are UTC, since a game stores the moment it was played and not where the owner
  * was; the unit says so.
@@ -22,7 +22,7 @@ import { rem, scaleMargin, scalePx } from '@/lib/ui/scale'
 
 import { Async, LoadingChart, StatCard, type StatsQuery } from '../kit/states'
 import {
-  FEW_GAMES,
+  FEW_MOVES,
   STANDS_OUT,
   buckets,
   formatCount,
@@ -35,7 +35,7 @@ import {
 const HOURS = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0'))
 
 const CHART: ChartConfig = {
-  rate: { label: <Trans>Blunders per game</Trans>, color: 'var(--bb-meter)' },
+  rate: { label: <Trans>Blunders per 100 moves</Trans>, color: 'var(--bb-meter)' },
 }
 
 export function HourCard({ query }: { query: StatsQuery }) {
@@ -43,24 +43,24 @@ export function HourCard({ query }: { query: StatsQuery }) {
   const found = buckets(query.data)
   const rows = HOURS.map((hour) => {
     const bucket = found.find((entry) => entry.key.padStart(2, '0') === hour)
-    const analysed = numOr(bucket, 'analyzed_games')
     return {
       hour,
       games: numOr(bucket, 'games'),
-      analysed,
-      rate: analysed > 0 ? num(bucket, 'blunders_per_game') : null,
+      analysed: numOr(bucket, 'analyzed_games'),
+      moves: numOr(bucket, 'owner_moves'),
+      rate: num(bucket, 'blunders_per_100_moves'),
     }
   })
   const solid = rows.flatMap((row) =>
-    row.analysed >= FEW_GAMES && row.rate !== null ? [row.rate] : [],
+    row.moves >= FEW_MOVES && row.rate !== null ? [row.rate] : [],
   )
   const highest = Math.max(0, ...solid)
-  const average = num(total(query.data), 'blunders_per_game') ?? 0
+  const average = num(total(query.data), 'blunders_per_100_moves') ?? 0
   // The scale belongs to the hours that mean something; a faint one may run off its top.
   const top = (solid.length > 0 ? highest : Math.max(0, ...rows.map((row) => row.rate ?? 0))) || 1
 
   return (
-    <StatCard title={t`By time of day`} aside={<Trans>blunders per game, UTC</Trans>}>
+    <StatCard title={t`By time of day`} aside={<Trans>per 100 moves, UTC</Trans>}>
       <Async
         query={query}
         loading={<LoadingChart className="min-h-[7rem]" />}
@@ -105,7 +105,7 @@ export function HourCard({ query }: { query: StatsQuery }) {
               isAnimationActive={false}
             >
               {rows.map((row) => {
-                const faint = row.analysed < FEW_GAMES
+                const faint = row.moves < FEW_MOVES
                 const worst = !faint && row.rate === highest && highest > average * STANDS_OUT
                 return (
                   <Cell

@@ -25,9 +25,10 @@ Click a number to see how it developed. **Hung pieces per game** counts mistakes
 
 ![Six cards: blunders by kind, phase, clock left, piece moved, speed and time of day](../assets/shots/stats-blunders.webp)
 
-Phase, clock and piece are counted per 100 moves, so the queen does not look bad only because you move it
-often. The mark through the bars is your average. Red is a row clearly worse than that; faint rows have
-too few moves behind them to say much. The times of day are in UTC.
+Blunders are counted per 100 moves, so the queen does not look bad only because you move it often, nor
+bullet good because its games are short. The kinds add up to your average, which is the mark through the
+other bars. Red is a row clearly worse than that; faint rows have too few moves behind them to say much.
+The times of day are in UTC.
 
 ## Open the blunders behind a row
 
@@ -46,7 +47,7 @@ the list. A row in **By speed** opens your [games](games.md) at that speed.
 
 Losing only a pawn or the exchange is not a hung piece and usually ends up under **Positional**. The kind
 is read from the stored engine lines, so it can be wrong when a line stops too early. For some moves,
-such as the last of a game, there is no line at all, and the shares then add up to less than 100%.
+such as the last of a game, there is no line at all, and the kinds then add up to less than your average.
 
 ## Export as CSV
 

@@ -59,7 +59,7 @@ export function invalidationsFor(event: AnyEvent): QueryKey[] {
       return [queryKeys.queue()]
 
     // New evals: classifications, eval curves, worst moments, explorer eval drops — and the
-    // Collections screen's "blunders / game", which is the one number on its cards an
+    // Collections screen's "blunders / 100 moves", which is the one number on its cards an
     // analysis moves. Only the overview: the plain list's counts are membership, not
     // analysis, and every chip and name lookup reads that one.
     case 'analysis.done':

@@ -6,6 +6,9 @@
  * and a speed played twice belongs under it. No rating column: the average over a window is
  * not a rating anyone had, and the Rating chart above draws the real ones.
  *
+ * Blunders are per 100 moves and not per game: bullet games are short, so per game bullet
+ * looked cleaner than blitz.
+ *
  * A row opens the library at that speed: it counts games, so games are what it leads to.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -39,13 +42,13 @@ export function SpeedCard({
         draws: numOr(bucket, 'draws'),
         losses: numOr(bucket, 'losses'),
         score: asPercent(num(bucket, 'score')),
-        blundersPerGame: num(bucket, 'blunders_per_game'),
+        blundersPer100: num(bucket, 'blunders_per_100_moves'),
       }
     })
     .sort((a, b) => b.games - a.games)
 
   return (
-    <StatCard title={t`By speed`} aside={<Trans>blunders per game</Trans>}>
+    <StatCard title={t`By speed`} aside={<Trans>blunders per 100 moves</Trans>}>
       <Async
         query={query}
         loading={<LoadingRows rows={5} />}
@@ -77,9 +80,9 @@ export function SpeedCard({
               <th scope="col" className="pl-2 font-normal">
                 <Trans
                   context="stats by speed"
-                  comment="Table column, very narrow: blunders per game, which the card's title line spells out"
+                  comment="Table column, very narrow: blunders per 100 moves, which the card's title line spells out"
                 >
-                  Bl/g
+                  Bl/100
                 </Trans>
               </th>
             </tr>
@@ -134,7 +137,7 @@ export function SpeedCard({
                     </span>
                   </td>
                   <td className="pl-2 text-ink">{row.score === null ? '—' : row.score.toFixed(1)}</td>
-                  <td className="pl-2 text-ink">{row.blundersPerGame?.toFixed(1) ?? '—'}</td>
+                  <td className="pl-2 text-ink">{row.blundersPer100?.toFixed(1) ?? '—'}</td>
                 </tr>
               )
             })}

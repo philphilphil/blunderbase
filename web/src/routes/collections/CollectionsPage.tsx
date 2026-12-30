@@ -263,9 +263,9 @@ function useFigures(collection: CollectionDetail): Figures {
         ? DASH
         : String(summary.avg_opponent_rating),
     blunders:
-      summary.blunders_per_game === null || summary.blunders_per_game === undefined
+      summary.blunders_per_100_moves === null || summary.blunders_per_100_moves === undefined
         ? DASH
-        : summary.blunders_per_game.toFixed(2),
+        : summary.blunders_per_100_moves.toFixed(1),
     lastPlayed: last,
   }
 }
@@ -437,7 +437,7 @@ function CollectionCard({
         <Figure label={<Trans>Avg opponent</Trans>}>
           <span className="font-mono tabular text-body">{figures.opponent}</span>
         </Figure>
-        <Figure label={<Trans>Blunders / game</Trans>}>
+        <Figure label={<Trans>Blunders / 100 moves</Trans>}>
           <span className="font-mono tabular text-body">{figures.blunders}</span>
         </Figure>
       </dl>
@@ -503,8 +503,9 @@ function TableHeader() {
       <span className={cn(HEAD, 'max-xl:hidden')}>
         <Trans>Avg opponent</Trans>
       </span>
-      <span className={cn(HEAD, 'max-xl:hidden')}>
-        <Trans>Blunders / game</Trans>
+      {/* Two lines, balanced so that they break after the slash and not inside "100 moves". */}
+      <span className={cn(HEAD, 'text-balance max-xl:hidden')}>
+        <Trans>Blunders / 100 moves</Trans>
       </span>
       <span className={cn(HEAD, 'max-xl:hidden')}>
         <Trans>Rule</Trans>

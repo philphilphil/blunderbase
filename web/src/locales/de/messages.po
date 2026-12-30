@@ -3234,8 +3234,8 @@ msgid "Avg opponent"
 msgstr "Gegner im Schnitt"
 
 #: src/routes/collections/CollectionsPage.tsx
-msgid "Blunders / game"
-msgstr "Grobe Patzer / Partie"
+msgid "Blunders / 100 moves"
+msgstr "Patzer / 100 Züge"
 
 #: src/routes/collections/CollectionsPage.tsx
 msgid "Last played {lastPlayed}"
@@ -4720,8 +4720,9 @@ msgstr "Mehr grobe Patzer und weniger Punkte. Beides geht meistens zusammen."
 
 #: src/routes/dashboard/TrendsCard.tsx
 #: src/routes/stats/cards/HourCard.tsx
-msgid "Blunders per game"
-msgstr "Grobe Patzer pro Partie"
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "Blunders per 100 moves"
+msgstr "Grobe Patzer pro 100 Züge"
 
 #: src/routes/dashboard/TrendsCard.tsx
 msgid "Win % given away"
@@ -9801,8 +9802,8 @@ msgid "By time of day"
 msgstr "Nach Tageszeit"
 
 #: src/routes/stats/cards/HourCard.tsx
-msgid "blunders per game, UTC"
-msgstr "Patzer pro Partie, UTC"
+msgid "per 100 moves, UTC"
+msgstr "pro 100 Züge, UTC"
 
 #: src/routes/stats/cards/HourCard.tsx
 msgid "No analysed games with a time in this window."
@@ -9813,6 +9814,10 @@ msgid "{hour} UTC · games analysed: {analysed}"
 msgstr "{hour} UTC · analysierte Partien: {analysed}"
 
 #: src/routes/stats/cards/KindCard.tsx
+msgid "{share}% of blunders"
+msgstr "{share} % der groben Patzer"
+
+#: src/routes/stats/cards/KindCard.tsx
 msgid "Blunders: {blunders} · mistakes: {mistakes}"
 msgstr "Grobe Patzer: {blunders} · Fehler: {mistakes}"
 
@@ -9821,16 +9826,23 @@ msgid "Blunders: {blunders} · mistakes: {mistakes} · win chance lost each time
 msgstr "Grobe Patzer: {blunders} · Fehler: {mistakes} · verschenkte Gewinnchance: im Schnitt {loss} %"
 
 #: src/routes/stats/cards/KindCard.tsx
-msgid "window before: {previous}%"
-msgstr "Zeitraum davor: {previous} %"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "window before: {previous}"
+msgstr "Zeitraum davor: {previous}"
+
+#: src/routes/stats/cards/KindCard.tsx
+#: src/routes/stats/cards/RateCards.tsx
+msgid "too few moves to say much"
+msgstr "zu wenige Züge für eine klare Aussage"
 
 #: src/routes/stats/cards/KindCard.tsx
 msgid "By kind"
 msgstr "Nach Art"
 
 #: src/routes/stats/cards/KindCard.tsx
-msgid "share of blunders"
-msgstr "Anteil der Patzer"
+#: src/routes/stats/cards/RateCards.tsx
+msgid "per 100 moves"
+msgstr "pro 100 Züge"
 
 #: src/routes/stats/cards/KindCard.tsx
 msgid "{unread, plural, one {# blunder has no kind, because its analysis kept no line to read it from.} other {# blunders have no kind, because their analysis kept no line to read it from.}}"
@@ -9844,18 +9856,6 @@ msgstr "Keine analysierten Züge in diesem Zeitraum."
 #: src/routes/stats/cards/RateCards.tsx
 msgid "Blunders: {blunders} in {moves} moves · your average: {usual} per 100"
 msgstr "Grobe Patzer: {blunders} in {moves} Zügen · dein Schnitt: {usual} pro 100"
-
-#: src/routes/stats/cards/RateCards.tsx
-msgid "window before: {previous}"
-msgstr "Zeitraum davor: {previous}"
-
-#: src/routes/stats/cards/RateCards.tsx
-msgid "too few moves to say much"
-msgstr "zu wenige Züge für eine klare Aussage"
-
-#: src/routes/stats/cards/RateCards.tsx
-msgid "per 100 moves"
-msgstr "pro 100 Züge"
 
 #: src/routes/stats/cards/RateCards.tsx
 msgid "By phase"
@@ -9878,8 +9878,8 @@ msgid "By speed"
 msgstr "Nach Bedenkzeit"
 
 #: src/routes/stats/cards/SpeedCard.tsx
-msgid "blunders per game"
-msgstr "Patzer pro Partie"
+msgid "blunders per 100 moves"
+msgstr "Patzer pro 100 Züge"
 
 #: src/routes/stats/cards/SpeedCard.tsx
 msgid "No games in this window."
@@ -9900,20 +9900,16 @@ msgctxt "stats by speed"
 msgid "Score%"
 msgstr "Pkt%"
 
-#. Table column, very narrow: blunders per game, which the card's title line spells out
+#. Table column, very narrow: blunders per 100 moves, which the card's title line spells out
 #: src/routes/stats/cards/SpeedCard.tsx
 msgctxt "stats by speed"
-msgid "Bl/g"
-msgstr "P/P"
+msgid "Bl/100"
+msgstr "P/100"
 
 #. The initials of win, draw and loss after each count
 #: src/routes/stats/cards/SpeedCard.tsx
 msgid "{wins}W · {draws}D · {losses}L"
 msgstr "{wins}S · {draws}R · {losses}N"
-
-#: src/routes/stats/cards/TrendPanel.tsx
-msgid "Blunders per 100 moves"
-msgstr "Grobe Patzer pro 100 Züge"
 
 #: src/routes/stats/cards/TrendPanel.tsx
 msgid "{blunders} in all"
