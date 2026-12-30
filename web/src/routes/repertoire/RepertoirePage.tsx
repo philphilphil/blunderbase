@@ -3,10 +3,16 @@
  *
  * There is no separate "edit" mode and no "add move" button, because the gesture that adds
  * a move to a repertoire and the gesture that walks one are the same gesture: you play the
- * move. Dragging a piece extends the line; if that move is not yet a child of the node the
- * line stands on, the page posts the whole path and the backend creates whatever is
- * missing. So the page *is* the editor, and the only thing the owner has to decide is what
- * to play — which is the only decision a repertoire is made of.
+ * move. Dragging a piece extends the line; if that move is not yet prepared in the position
+ * on the board, the page posts the whole path and the backend creates whatever is missing.
+ * So the page *is* the editor, and the only thing the owner has to decide is what to play —
+ * which is the only decision a repertoire is made of.
+ *
+ * What is prepared is a question about the position and not about the moves that led there
+ * (`tree.ts`), so a line that transposes shows what the other move order prepared, and
+ * adding, commenting and deleting there work on the same moves. The breadcrumb and the URL
+ * keep the moves as they were walked: ← takes back the move just played, whichever order
+ * the tree has it in.
  *
  * The rest follows the explorer's idiom deliberately, because the two screens are walked
  * the same way and nobody should have to learn a second set of habits:
@@ -84,7 +90,9 @@ import { cn } from '@/lib/utils'
 import { LineBreadcrumb } from '@/routes/explorer/components/LineBreadcrumb'
 import { OwnFilters } from '@/routes/explorer/components/OwnFilters'
 import {
+  START_EPD,
   buildLine,
+  epdOf,
   formatLineParam,
   parseLineParam,
   truncateTo,
@@ -95,7 +103,16 @@ import { OWN_LENS_PARAMS, useOwnLens } from '@/routes/explorer/useOwnLens'
 import { FromHere } from './FromHere'
 import { LinesTree } from './LinesTree'
 import { PgnTransfer } from './PgnTransfer'
-import { childrenAt, countNodes, inRepertoire, nextFork, nodeAt } from './tree'
+import {
+  byPosition,
+  commentedAt,
+  countNodes,
+  holds,
+  movesAt,
+  nextFork,
+  nodeAt,
+  pathOf,
+} from './tree'
 import { setRepertoireView, useRepertoireView, type RepertoireView } from './viewMode'
 
 /** How long the `saved` mark stays up — the same two seconds `PositionNotes` uses. */
@@ -153,11 +170,24 @@ export function RepertoirePage() {
   const remove = useDeleteRepertoireMove()
 
   const roots = useMemo(() => tree.data?.moves ?? [], [tree.data])
-  const current = useMemo(() => nodeAt(roots, ucis), [roots, ucis])
-  const continuations = useMemo(() => childrenAt(roots, ucis), [roots, ucis])
+  const book = useMemo(() => byPosition(roots), [roots])
   const total = useMemo(() => countNodes(roots), [roots])
-  const onBook = useMemo(() => inRepertoire(roots, ucis), [roots, ucis])
-  const fork = useMemo(() => nextFork(roots, ucis), [roots, ucis])
+  // The moves walked, as they were played: `ucis` may end on one that is not legal.
+  const walked = useMemo(() => line.steps.map((step) => step.uci), [line])
+  const here = epdOf(line.fen)
+  const onBook = holds(book, here)
+  const continuations = movesAt(book, here)
+  const fork = useMemo(() => nextFork(book, here, walked), [book, here, walked])
+  // The moves the last one was chosen from, and that move itself where the repertoire has
+  // it: in the branch written the way the line was walked, else in the one that reaches the
+  // position before it. Null where the position is prepared but not by this last move.
+  const alternatives = walked.length > 0 ? movesAt(book, line.steps.at(-2)?.epd ?? START_EPD) : []
+  const current =
+    nodeAt(roots, walked) ?? alternatives.find((move) => move.uci === walked.at(-1)) ?? null
+  // Whose comment the box holds, and which move the tree marks: at the start there is
+  // neither, since no move has been played to have one.
+  const commented = walked.length > 0 ? commentedAt(book, here, current) : null
+  const marked = current ?? commented
   const view = useRepertoireView()
 
   const setLine = useCallback(
@@ -254,9 +284,9 @@ export function RepertoirePage() {
    * Two moves played inside one round trip would otherwise post two lines whose shared
    * prefix does not exist yet — `1.e4` and `1.e4 e5`, both sent before the tree has come
    * back — and `add_line` is a find-or-create per node with nothing in the schema to stop
-   * two of them, so both requests would create the `e4` node and the tree would grow two
-   * `1.e4` rows that nothing can merge. Chaining them means the second walk finds what the
-   * first wrote, which is also what makes the write idempotent the way it is meant to be.
+   * two of them, so both requests would create the `e4` node and the tree would store the
+   * move twice. Chaining them means the second walk finds what the first wrote, which is
+   * also what makes the write idempotent the way it is meant to be.
    */
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   const store = useCallback(
@@ -275,23 +305,32 @@ export function RepertoirePage() {
   )
 
   /**
-   * A move played on the board. Extending the line is unconditional; writing it is what
-   * depends on whether the repertoire already knows the move.
+   * Go one move further and store it if the repertoire does not have it here.
+   *
+   * It is stored under the repertoire's own way to the position. Walked by another order,
+   * the line would bring moves along that nobody chose: a new answer to the French reached
+   * by 1.d4 says nothing about opening with 1.d4.
    */
+  const extend = useCallback(
+    (uci: string) => {
+      setLine([...walked, uci])
+      if (continuations.some((move) => move.uci === uci)) return
+      // In the repertoire with no move that gets there is the start position alone.
+      const way = marked ? pathOf(roots, marked.id) : onBook ? [] : walked
+      store([...(way ?? walked), uci])
+    },
+    [continuations, marked, onBook, roots, setLine, store, walked],
+  )
+
+  /** A move played on the board. */
   const played = useCallback(
     (orig: string, dest: string) => {
       const next = withMove(line, orig, dest)
+      if (next) extend(next[next.length - 1])
       // Nothing legal was played, so put the piece back where the FEN says it is.
-      if (!next) {
-        boardApi.current?.set({ fen: line.fen })
-        return
-      }
-      const uci = next[next.length - 1]
-      const known = onBook && continuations.some((child) => child.uci === uci)
-      setLine(next)
-      if (!known) store(next)
+      else boardApi.current?.set({ fen: line.fen })
     },
-    [line, onBook, continuations, setLine, store],
+    [line, extend],
   )
 
   const arrows = useMemo<BoardArrow[]>(
@@ -414,7 +453,7 @@ export function RepertoirePage() {
           </div>
 
           {/*
-            The one thing that is not a repertoire move: a line the owner walked to that
+            The one thing that is not a repertoire move: a position the owner walked to that
             the repertoire does not hold. It only appears on a deep link or after a failed
             write — playing a move stores it — so the banner offers the same write rather
             than explaining itself at length.
@@ -439,7 +478,7 @@ export function RepertoirePage() {
                 variant="secondary"
                 size="sm"
                 className="flex-none"
-                onClick={() => store(ucis)}
+                onClick={() => store(walked)}
               >
                 <Plus aria-hidden />
                 <Trans>Add this line</Trans>
@@ -448,8 +487,13 @@ export function RepertoirePage() {
           ) : null}
 
           <NodeEditor
-            node={current}
-            main={continuationIsMain(roots, ucis, current)}
+            node={commented}
+            // The move on the board, whichever move of the repertoire the comment is on.
+            played={line.steps.at(-1)?.san ?? ''}
+            chosen={current !== null}
+            // Read off the sorted moves rather than off `rank === 0`, so "printed first"
+            // and "called main" cannot disagree.
+            main={alternatives[0]?.uci === current?.uci}
             onComment={(id, comment) => update.mutateAsync({ id, body: { comment } })}
             onPromote={() =>
               current ? update.mutate({ id: current.id, body: { promote: true } }) : undefined
@@ -457,10 +501,10 @@ export function RepertoirePage() {
             onDelete={() => {
               if (!current) return
               remove.mutate(current.id)
-              // The one walk backwards that *does* forget the trail: everything past the
-              // parent has just been deleted, and remembering it would let ▶ (or →) push
-              // the line straight back onto the move that is gone, where the page would
-              // offer to add it again — one keystroke after the owner deleted it.
+              // The one walk backwards that *does* forget the trail: the move has just been
+              // deleted, and remembering it would let ▶ (or →) push the line straight back
+              // onto it, where the page would offer to add it again — one keystroke after
+              // the owner deleted it.
               setLine(truncateTo(line, line.ply - 1))
             }}
           />
@@ -537,7 +581,8 @@ export function RepertoirePage() {
             <LinesTree
               color={color}
               roots={roots}
-              selected={current?.id ?? null}
+              book={book}
+              selected={marked}
               onJump={setLine}
             />
           ) : (
@@ -546,16 +591,12 @@ export function RepertoirePage() {
               fen={line.fen}
               ply={ply}
               turn={line.turn}
+              book={book}
               continuations={continuations}
               onBook={onBook}
-              onPlay={(move) => setLine([...ucis, move.uci])}
-              // A row of the unprepared list is the move played by other means: the line
-              // goes there and the whole path is stored, exactly as a drag does it.
-              onAdd={(uci) => {
-                const next = [...ucis, uci]
-                setLine(next)
-                store(next)
-              }}
+              // A row is the move played by other means, prepared or not: the line goes
+              // there, and a move the repertoire does not hold is stored, as a drag does it.
+              onPlay={extend}
               filter={lens.filter}
               narrowed={lens.narrowed}
               filters={<OwnFilters {...lens.controls} />}
@@ -567,23 +608,6 @@ export function RepertoirePage() {
       </div>
     </div>
   )
-}
-
-/**
- * Whether the selected node is the main move among its own siblings.
- *
- * Read off the sorted sibling list rather than off `rank === 0`, so "printed first" and
- * "called main" cannot disagree: the promote button must be hidden for exactly the move
- * both views draw first among its alternatives.
- */
-function continuationIsMain(
-  roots: readonly RepertoireNode[],
-  ucis: readonly string[],
-  node: RepertoireNode | null,
-): boolean {
-  if (!node) return false
-  const siblings = childrenAt(roots, ucis.slice(0, -1))
-  return siblings[0]?.id === node.id
 }
 
 /**
@@ -619,15 +643,27 @@ function ColorToggle({ color, onChange }: { color: Color; onChange: (next: Color
  * for which move, is therefore kept in `draft`, and a selection change writes a changed
  * draft to the move it was typed on before the box follows the new one. `onComment` takes
  * that move's id rather than reading the page's current move, which by then is the next.
+ *
+ * On a line that transposes, `node` may be the move by which the *other* order gets here:
+ * the comment is about arriving in this position, so there is one of it. The two buttons
+ * are about the move just played, and are gone where the repertoire does not hold that one:
+ * deleting there would delete a move that is not on the board.
  */
 function NodeEditor({
   node,
+  played,
+  chosen,
   main,
   onComment,
   onPromote,
   onDelete,
 }: {
+  /** The move the comment is stored on. */
   node: RepertoireNode | null
+  /** The move on the board, in SAN. */
+  played: string
+  /** Whether the repertoire holds the move on the board, and not just the position. */
+  chosen: boolean
   /** Whether it is already the main move, which is what hides `Promote`. */
   main: boolean
   /** Write `comment` onto the move `id` — the move it was typed on, not the selected one. */
@@ -714,7 +750,7 @@ function NodeEditor({
   }
 
   // Named, because the identifier is the placeholder a translator sees.
-  const san = notate(node.san)
+  const san = notate(played)
 
   function commit() {
     if (abandoned.current) {
@@ -765,34 +801,36 @@ function NodeEditor({
         className="resize-none px-2.5 text-lead"
       />
 
-      <div className="flex items-center gap-2">
-        {main ? null : (
-          <Button variant="secondary" size="sm" onClick={onPromote}>
-            <ArrowUp aria-hidden />
-            <Trans>Promote to main</Trans>
+      {chosen ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {main ? null : (
+            <Button variant="secondary" size="sm" onClick={onPromote}>
+              <ArrowUp aria-hidden />
+              <Trans>Promote to main</Trans>
+            </Button>
+          )}
+          <div className="flex-1" />
+          {/*
+            Two clicks on one button rather than a `window.confirm`: the app uses no native
+            dialogs, and a branch is the one thing on this page whose loss cannot be undone
+            by playing the move again — the comments under it go with it. The red command
+            of a toolbar at rest; the second click is the confirmation itself, so it takes
+            the filled red a confirm dialog's button has.
+          */}
+          <Button
+            variant={confirming ? 'destructive' : 'destructive-outline'}
+            size="sm"
+            onClick={() => {
+              if (confirming) onDelete()
+              else setConfirming(true)
+            }}
+            onBlur={() => setConfirming(false)}
+          >
+            <Trash2 aria-hidden />
+            {confirming ? <Trans>Confirm — delete branch</Trans> : <Trans>Delete branch</Trans>}
           </Button>
-        )}
-        <div className="flex-1" />
-        {/*
-          Two clicks on one button rather than a `window.confirm`: the app uses no native
-          dialogs, and a branch is the one thing on this page whose loss cannot be undone
-          by playing the move again — the comments under it go with it. The red command
-          of a toolbar at rest; the second click is the confirmation itself, so it takes
-          the filled red a confirm dialog's button has.
-        */}
-        <Button
-          variant={confirming ? 'destructive' : 'destructive-outline'}
-          size="sm"
-          onClick={() => {
-            if (confirming) onDelete()
-            else setConfirming(true)
-          }}
-          onBlur={() => setConfirming(false)}
-        >
-          <Trash2 aria-hidden />
-          {confirming ? <Trans>Confirm — delete branch</Trans> : <Trans>Delete branch</Trans>}
-        </Button>
-      </div>
+        </div>
+      ) : null}
     </div>
   )
 }

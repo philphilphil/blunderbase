@@ -360,15 +360,19 @@ nobody has played, and they join to nothing in the library on purpose: a plan in
 `repertoire_moves` is one self-referential table holding exactly two trees, keyed by the
 colour the *owner* plays; a node's `parent_id` is the move it answers and a NULL parent is
 a first move from the standard start position, so there is no root row — the start position
-is not a choice. Siblings are ordered by `rank` and rank 0 is the main line, which makes
-promoting a move a renumbering of its siblings rather than a flag two moves could both
-carry. Every node also stores the normalised EPD *after* its move, through the explorer's
+is not a choice. The moves of a position are ordered by `rank` and rank 0 is the main line,
+which makes promoting a move a renumbering of the others rather than a flag two moves could
+both carry. Every node also stores the normalised EPD *after* its move, through the explorer's
 own `normalize_fen`, and that is what makes the tree transposition-aware:
 `repertoire.subtrees_at` answers "what does my repertoire say here" for a position reached
 any way at all, without walking a path to it. Adding a line replays it from `chess.Board()`
 end to end before writing anything — the replay is both the validation and where the SAN
-comes from — and reuses the moves already stored, so re-adding a line creates nothing. A
-delete takes the node's whole subtree, collected in Python rather than left to a cascade.
+comes from — and reuses the moves already stored for a position, whichever branch holds
+them: re-adding a line creates nothing, and a line that transposes ends where the prepared
+one takes over. So a write is about the position too. Ranks count across the branches that
+reach it, a deleted move goes from all of them, and what came after it is hung onto a branch
+that still gets there, if there is one, before the subtree is deleted in Python rather than
+by a cascade. The web page reads the tree the same way (`routes/repertoire/tree.ts`).
 The tree is read in one SELECT and assembled in memory; a repertoire is hundreds of rows,
 and the caller wants all of it.
 

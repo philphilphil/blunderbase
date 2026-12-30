@@ -41,7 +41,7 @@
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronsRight, Plus } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { COLUMN_HEAD, ROW } from '@/components/ui/row'
@@ -54,7 +54,7 @@ import { ScoreBar } from '@/routes/explorer/components/ScoreBar'
 import { plyLabel } from '@/routes/explorer/line'
 import { splitOf } from '@/routes/explorer/stats'
 
-import { countLines, leadingComment } from './tree'
+import { leadingComment, lineCounter, movesAt, type PositionBook } from './tree'
 
 /**
  * The columns, and which of them a narrow pane does without. Measured on the table itself
@@ -79,10 +79,10 @@ export function FromHere({
   fen,
   ply,
   turn,
+  book,
   continuations,
   onBook,
   onPlay,
-  onAdd,
   fork,
   onFork,
   filter,
@@ -95,13 +95,14 @@ export function FromHere({
   /** The ply the continuations occupy, for the `5…Nb6` labels. */
   ply: number
   turn: Color
+  /** The repertoire by position, for what follows each move. */
+  book: PositionBook
   /** The moves the repertoire holds here, main move first. */
   continuations: readonly RepertoireNode[]
-  /** Whether the line on the board is in the repertoire at all. */
+  /** Whether the position on the board is in the repertoire at all. */
   onBook: boolean
-  onPlay: (move: RepertoireNode) => void
-  /** Play a move the repertoire does not hold here, which adds it — a drag by another name. */
-  onAdd: (uci: string) => void
+  /** Play a move. One the repertoire does not hold here is added by it, as a drag adds it. */
+  onPlay: (uci: string) => void
   /** Whether a run of single moves lies ahead, which is what **Next fork** skips. */
   fork: boolean
   onFork: () => void
@@ -128,6 +129,7 @@ export function FromHere({
   const unprepared = (games.data?.moves ?? []).filter((move) => !held.has(move.uci))
   // Whether the rows are the opponent's moves: only a reply can be left without an answer.
   const replies = turn !== color
+  const countLines = useMemo(() => lineCounter(book), [book])
 
   return (
     <div className="flex flex-col gap-1">
@@ -189,14 +191,14 @@ export function FromHere({
           </div>
 
           {continuations.map((move, index) => {
-            const note = leadingComment(move)
+            const note = leadingComment(book, move)
             const mine = played.get(move.uci)
             return (
               <button
                 key={move.id}
                 type="button"
                 role="row"
-                onClick={() => onPlay(move)}
+                onClick={() => onPlay(move.uci)}
                 title={note || undefined}
                 className={cn(
                   ROW,
@@ -219,7 +221,7 @@ export function FromHere({
                 <span role="cell" className="line-clamp-2 min-w-0 flex-1 text-data text-dim">
                   {/* A reply with nothing after it is half a line: the owner knows it is
                       coming and has not said what they play. */}
-                  {replies && (move.children ?? []).length === 0 ? (
+                  {replies && movesAt(book, move.epd).length === 0 ? (
                     <span className="text-mistake">
                       <Trans>No answer yet</Trans>
                       {note ? ' · ' : null}
@@ -297,7 +299,7 @@ export function FromHere({
                   key={move.uci}
                   type="button"
                   role="row"
-                  onClick={() => onAdd(move.uci)}
+                  onClick={() => onPlay(move.uci)}
                   title={t`Play it, which adds it to the repertoire`}
                   className={cn(
                     ROW,

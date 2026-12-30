@@ -19,8 +19,9 @@
  * - the text field finds a move or a word from a comment;
  * - **With comments** keeps the lines the owner wrote something on;
  * - **No answer yet** keeps the lines that stop on the opponent's move — the holes, where
- *   a reply was entered and the owner's own move never was;
- * - **From this position** keeps what runs through the position on the board.
+ *   a reply was entered and the owner's own move never was. A line that stops because it
+ *   transposes into one with an answer is not a hole;
+ * - **From this position** keeps what runs through the position on the board, by any order.
  *
  * They are chips because they combine (`FilterChip`: any of these), and the count beside
  * them says how much of the repertoire is left. None of them is in the URL: they are how
@@ -38,7 +39,13 @@ import { useNotation } from '@/lib/chess/notationPrefs'
 import { cn } from '@/lib/utils'
 import { plyLabel } from '@/routes/explorer/line'
 
-import { collapseTree, pruneTree, type RepertoireRun } from './tree'
+import {
+  collapseTree,
+  movesAt,
+  pruneTree,
+  type PositionBook,
+  type RepertoireRun,
+} from './tree'
 
 /** One indent step per fork, in rem. */
 const INDENT_REM = 1.125
@@ -62,13 +69,16 @@ function countRuns(runs: readonly RepertoireRun[]): number {
 export function LinesTree({
   color,
   roots,
+  book,
   selected,
   onJump,
 }: {
   color: Color
   roots: readonly RepertoireNode[]
+  /** The same tree by position. */
+  book: PositionBook
   /** The move the line on the board stands on, or null off the repertoire and at the start. */
-  selected: number | null
+  selected: RepertoireNode | null
   onJump: (path: string[]) => void
 }) {
   const { t } = useLingui()
@@ -79,7 +89,8 @@ export function LinesTree({
   const [folded, setFolded] = useState<ReadonlySet<number>>(new Set())
 
   const needle = query.trim().toLowerCase()
-  const fromHere = here && selected !== null
+  const standing = selected?.epd ?? null
+  const fromHere = here && standing !== null
 
   const all = useMemo(() => collapseTree(roots), [roots])
   const runs = useMemo(() => {
@@ -89,12 +100,13 @@ export function LinesTree({
       // The last move of the line was the opponent's when the two sides' parities differ:
       // ply 0 is White's, so an even last index is a White move.
       if (open && ((line.length - 1) % 2 === 0) === (color === 'white')) return false
-      if (fromHere && !line.some((node) => node.id === selected)) return false
+      if (open && movesAt(book, line[line.length - 1].epd).length > 0) return false
+      if (fromHere && !line.some((node) => node.epd === standing)) return false
       if (needle && !line.some((node) => matches(node, needle))) return false
       return true
     })
     return collapseTree(kept)
-  }, [all, roots, needle, noted, open, fromHere, selected, color])
+  }, [all, roots, book, needle, noted, open, fromHere, standing, color])
 
   const total = countRuns(all)
   const shown = countRuns(runs)
@@ -175,7 +187,7 @@ export function LinesTree({
               key={run.moves[0].node.id}
               run={run}
               depth={0}
-              selected={selected}
+              selected={selected?.id ?? null}
               needle={needle}
               folded={folded}
               onFold={toggle}

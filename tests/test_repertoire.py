@@ -232,6 +232,148 @@ def test_subtrees_at_refuses_a_position_that_is_not_one(session: Session) -> Non
         repertoire_service.subtrees_at(session, Color.WHITE, "not a fen")
 
 
+# --- two move orders, one position ------------------------------------------
+
+# The French by its own move order, and the same position by 1.d4.
+FRENCH = ["e2e4", "e7e6", "d2d4", "d7d5"]
+FRENCH_BY_D4 = ["d2d4", "e7e6", "e2e4", "d7d5"]
+FRENCH_EPD = "rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq -"
+
+
+def _lines(session: Session, color: Color = Color.WHITE) -> list[str]:
+    """Every stored line, first move to last, as one string of SANs."""
+
+    def under(nodes: list[dict[str, Any]], before: str) -> list[str]:
+        found: list[str] = []
+        for node in nodes:
+            line = f"{before} {node['san']}".strip()
+            found += under(node["children"], line) if node["children"] else [line]
+        return found
+
+    return under(repertoire_service.tree(session, color)["moves"], "")
+
+
+def _prepared(session: Session, fen: str) -> list[tuple[str, int]]:
+    """The moves held in a position with their ranks, over every branch that reaches it."""
+    moves = {
+        (move["san"], move["rank"])
+        for hit in repertoire_service.subtrees_at(session, Color.WHITE, fen)
+        for move in hit["node"]["children"]
+    }
+    return sorted(moves, key=lambda move: move[1])
+
+
+def test_a_line_that_transposes_goes_on_in_the_prepared_one(session: Session) -> None:
+    knight = repertoire_service.add_line(session, Color.WHITE, [*FRENCH, "b1c3"])["tip"]
+
+    # The three moves that get there are new, and what follows them is not.
+    again = repertoire_service.add_line(session, Color.WHITE, [*FRENCH_BY_D4, "b1c3"])
+    assert again["created"] == 3
+    assert again["tip"]["id"] == knight["id"]
+    # A new move there joins the one prepared, below it, by either order.
+    repertoire_service.add_line(session, Color.WHITE, [*FRENCH_BY_D4, "b1d2"])
+
+    assert _lines(session) == ["e4 e6 d4 d5 Nc3", "e4 e6 d4 d5 Nd2", "d4 e6 e4"]
+    assert _prepared(session, FRENCH_EPD) == [("Nc3", 0), ("Nd2", 1)]
+
+
+def _two_full_branches(session: Session) -> None:
+    """The same position prepared twice over, as a PGN writes it: 3.Nc3 here, 3.Nd2 there."""
+    repertoire_service.import_pgn(
+        session,
+        Color.WHITE,
+        "1. e4 e6 2. d4 d5 3. Nc3 *\n\n1. d4 e6 2. e4 d5 3. Nd2 (3. Nc3 Nf6) *\n",
+    )
+
+
+def test_one_move_of_a_position_is_the_main_one_whatever_branch_it_is_in(
+    session: Session,
+) -> None:
+    _two_full_branches(session)
+    knight = session.scalars(select(RepertoireMove).where(RepertoireMove.move_san == "Nd2")).one()
+
+    repertoire_service.update_move(session, knight.id, promote=True)
+
+    assert _prepared(session, FRENCH_EPD) == [("Nd2", 0), ("Nc3", 1)]
+
+
+def test_a_deleted_move_is_gone_from_the_position_by_every_order(session: Session) -> None:
+    _two_full_branches(session)
+    knights = session.scalars(select(RepertoireMove).where(RepertoireMove.move_san == "Nc3")).all()
+    assert len(knights) == 2
+
+    repertoire_service.delete_move(session, knights[0].id)
+
+    assert _prepared(session, FRENCH_EPD) == [("Nd2", 0)]
+    assert _lines(session) == ["e4 e6 d4 d5", "d4 e6 e4 d5 Nd2"]
+
+
+def test_deleting_one_move_order_keeps_what_the_other_still_reaches(session: Session) -> None:
+    main = repertoire_service.add_line(session, Color.WHITE, [*FRENCH, "b1c3"])["tip"]
+    repertoire_service.update_move(session, main["id"], comment="the Winawer is fine")
+    repertoire_service.add_line(session, Color.WHITE, ["e2e4", "e7e5"])
+    repertoire_service.add_line(session, Color.WHITE, FRENCH_BY_D4)
+    arrival = repertoire_service.subtrees_at(
+        session, Color.WHITE, "rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq -"
+    )
+    by_e4 = next(hit for hit in arrival if hit["path"][0]["san"] == "e4")
+    repertoire_service.update_move(session, by_e4["node"]["id"], comment="the French")
+    king_pawn = next(
+        move
+        for move in repertoire_service.tree(session, Color.WHITE)["moves"]
+        if move["san"] == "e4"
+    )
+
+    repertoire_service.delete_move(session, king_pawn["id"])
+
+    # 1.e4 e5 went with 1.e4; the French is still reached, with both of its comments.
+    assert _lines(session) == ["d4 e6 e4 d5 Nc3"]
+    comments = {
+        row.move_san: row.comment for row in session.scalars(select(RepertoireMove)) if row.comment
+    }
+    assert comments == {"Nc3": "the Winawer is fine", "e4": "the French"}
+    assert repertoire_service.tree(session, Color.WHITE)["moves"][0]["rank"] == 0
+
+
+def test_deleting_the_move_that_transposes_leaves_the_prepared_line(session: Session) -> None:
+    repertoire_service.add_line(session, Color.WHITE, [*FRENCH, "b1c3"])
+    # Stored up to 2.e4: 2…d5 is already held in the position it leads to.
+    repertoire_service.add_line(session, Color.WHITE, FRENCH_BY_D4)
+    first = next(
+        move
+        for move in repertoire_service.tree(session, Color.WHITE)["moves"]
+        if move["san"] == "d4"
+    )
+    transposes = first["children"][0]["children"][0]
+    assert (transposes["san"], transposes["children"]) == ("e4", [])
+
+    repertoire_service.delete_move(session, transposes["id"])
+
+    assert _lines(session) == ["e4 e6 d4 d5 Nc3", "d4 e6"]
+
+
+def test_a_line_that_repeats_the_start_position_goes_on_from_the_first_moves(
+    session: Session,
+) -> None:
+    # 1.Nf3 Nf6 2.Ng1 Ng8 stands on the start position again, which no node stands for.
+    shuffle = ["g1f3", "g8f6", "f3g1", "f6g8"]
+    repertoire_service.add_line(session, Color.WHITE, ["e2e4", "e7e5"])
+    assert repertoire_service.add_line(session, Color.WHITE, [*shuffle, "e2e4"])["created"] == 4
+    repertoire_service.add_line(session, Color.WHITE, [*shuffle, "d2d4"])
+
+    knight = next(
+        move
+        for move in repertoire_service.tree(session, Color.WHITE)["moves"]
+        if move["san"] == "Nf3"
+    )
+    repertoire_service.delete_move(session, knight["id"])
+
+    # 2…Ng8 is gone, and 1.d4 was a move from the start position all along.
+    assert _lines(session) == ["e4 e5", "d4"]
+    ranks = [move["rank"] for move in repertoire_service.tree(session, Color.WHITE)["moves"]]
+    assert ranks == [0, 1]
+
+
 # --- the migration ---------------------------------------------------------
 
 

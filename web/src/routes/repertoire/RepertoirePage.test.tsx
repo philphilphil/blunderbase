@@ -5,8 +5,14 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Providers } from '@/app/Providers'
-import type { ExplorerMove, NoteResponse, RepertoireTree } from '@/lib/api/types'
+import type {
+  ExplorerMove,
+  NoteResponse,
+  RepertoireNode,
+  RepertoireTree,
+} from '@/lib/api/types'
 import { BOARD_COLUMN } from '@/lib/ui/boardColumns'
+import { buildLine, epdOf } from '@/routes/explorer/line'
 
 import { RepertoirePage } from './RepertoirePage'
 import { REPERTOIRE_VIEW_KEY, resetRepertoireView } from './viewMode'
@@ -50,6 +56,9 @@ vi.mock('@/components/board/Board', () => ({
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
+/** The position after a line, keyed as the backend stores it on the last move. */
+const after = (...ucis: string[]) => epdOf(buildLine(ucis).fen)
+
 /** 1.e4 e5 2.Nf3, with 1…c5 as a commented sideline — the shape the contract describes. */
 const WHITE_TREE: RepertoireTree = {
   color: 'white',
@@ -60,7 +69,7 @@ const WHITE_TREE: RepertoireTree = {
       san: 'e4',
       comment: 'the move I actually play',
       rank: 0,
-      epd: 'epd-e4',
+      epd: after('e2e4'),
       children: [
         {
           id: 20,
@@ -68,15 +77,50 @@ const WHITE_TREE: RepertoireTree = {
           san: 'e5',
           comment: '',
           rank: 0,
-          epd: 'epd-e5',
+          epd: after('e2e4', 'e7e5'),
           children: [
-            { id: 40, uci: 'g1f3', san: 'Nf3', comment: '', rank: 0, epd: 'epd-nf3', children: [] },
+            {
+              id: 40,
+              uci: 'g1f3',
+              san: 'Nf3',
+              comment: '',
+              rank: 0,
+              epd: after('e2e4', 'e7e5', 'g1f3'),
+              children: [],
+            },
           ],
         },
-        { id: 30, uci: 'c7c5', san: 'c5', comment: '', rank: 1, epd: 'epd-c5', children: [] },
+        {
+          id: 30,
+          uci: 'c7c5',
+          san: 'c5',
+          comment: '',
+          rank: 1,
+          epd: after('e2e4', 'c7c5'),
+          children: [],
+        },
       ],
     },
   ],
+}
+
+/** The French as the owner entered it, 1.e4 e6 2.d4 d5 3.Nc3, with a comment on 2.d4. */
+const FRENCH_TREE: RepertoireTree = {
+  color: 'white',
+  moves: buildLine(['e2e4', 'e7e6', 'd2d4', 'd7d5', 'b1c3']).steps.reduceRight<RepertoireNode[]>(
+    (children, { uci, san, epd }, index) => [
+      {
+        id: index + 1,
+        uci,
+        san,
+        epd,
+        rank: 0,
+        comment: uci === 'd2d4' ? 'the French' : '',
+        children,
+      },
+    ],
+    [],
+  ),
 }
 
 
@@ -656,6 +700,123 @@ describe('RepertoirePage', () => {
     expect(posts()[1].body).toEqual({ ucis: ['d2d4', 'd7d5'] })
 
     vi.unstubAllGlobals()
+  })
+
+  describe('on a line that transposes into a prepared one', () => {
+    // 1.d4 e6 2.e4 d5, the position the French stands on after 1.e4 e6 2.d4 d5.
+    const BY_D4 = '/repertoire?line=d2d4,e7e6,e2e4,d7d5'
+    const WHITE_REPLIES: ExplorerMove[] = [
+      { uci: 'b1c3', san: 'Nc3', games: 9, wins: 5, draws: 1, losses: 3, score: 0.611 },
+      { uci: 'e4e5', san: 'e5', games: 2, wins: 0, draws: 1, losses: 1, score: 0.25 },
+    ]
+
+    it('shows what is prepared there and lists only the rest as not prepared', async () => {
+      stubApi(FRENCH_TREE, undefined, [], WHITE_REPLIES)
+      renderPage(BY_D4)
+
+      const prepared = await screen.findByRole('table', { name: 'Repertoire moves from here' })
+      expect(within(prepared).getByRole('row', { name: /3\.Nc3/ })).toBeInTheDocument()
+      const gap = await screen.findByRole('table', { name: 'Other moves you played here' })
+      expect(within(gap).getAllByRole('row')).toHaveLength(1)
+      expect(within(gap).getByRole('row', { name: /3\.e5/ })).toBeInTheDocument()
+      expect(screen.queryByText(/is not in your white repertoire yet/)).not.toBeInTheDocument()
+      expect(screen.getByTestId('board')).toHaveAttribute('data-arrows', 'b1c3:accent')
+
+      vi.unstubAllGlobals()
+    })
+
+    it('plays the prepared move without storing the other move order', async () => {
+      const seen = stubApi(FRENCH_TREE)
+      renderPage(BY_D4)
+      const board = await screen.findByTestId('board')
+      await waitFor(() => expect(board).toHaveAttribute('data-arrows', 'b1c3:accent'))
+
+      act(() => playMove?.('b1', 'c3'))
+
+      await waitFor(() => expect(board).toHaveAttribute('data-last-move', 'b1c3'))
+      expect(seen.some((call) => call.method === 'POST')).toBe(false)
+      // The line stays as it was walked, so ← takes back the moves that were played.
+      expect(screen.getByRole('link', { name: /Open in Explorer/ })).toHaveAttribute(
+        'href',
+        '/explorer?color=white&line=d2d4%2Ce7e6%2Ce2e4%2Cd7d5%2Cb1c3',
+      )
+
+      vi.unstubAllGlobals()
+    })
+
+    it('stores a new move under the repertoire’s own way there', async () => {
+      const seen = stubApi(FRENCH_TREE)
+      renderPage(BY_D4)
+      const board = await screen.findByTestId('board')
+      await waitFor(() => expect(board).toHaveAttribute('data-arrows', 'b1c3:accent'))
+
+      act(() => playMove?.('b1', 'd2'))
+
+      // Not 1.d4: a new answer to the French says nothing about opening with it.
+      await waitFor(() => expect(seen.some((call) => call.method === 'POST')).toBe(true))
+      expect(seen.find((call) => call.method === 'POST')?.body).toEqual({
+        ucis: ['e2e4', 'e7e6', 'd2d4', 'd7d5', 'b1d2'],
+      })
+
+      vi.unstubAllGlobals()
+    })
+
+    it('comments on the position and deletes nothing the board does not show', async () => {
+      const user = userEvent.setup()
+      const seen = stubApi(FRENCH_TREE)
+      // 2.e4 is not a move of the repertoire here; 2.d4, which gets to the same place, is.
+      renderPage('/repertoire?line=d2d4,e7e6,e2e4')
+
+      const box = await screen.findByLabelText('Comment on e4')
+      expect(box).toHaveValue('the French')
+      expect(screen.queryByText('Delete branch')).not.toBeInTheDocument()
+      expect(screen.queryByText('Promote to main')).not.toBeInTheDocument()
+
+      await user.type(box, ' again')
+      await user.tab()
+      await waitFor(() => expect(seen.some((call) => call.method === 'PATCH')).toBe(true))
+      const patch = seen.find((call) => call.method === 'PATCH')
+      expect(patch?.url).toContain('/repertoire/moves/3')
+      expect(patch?.body).toEqual({ comment: 'the French again' })
+
+      vi.unstubAllGlobals()
+    })
+
+    it('deletes a move played from a prepared position, by its own id', async () => {
+      const user = userEvent.setup()
+      const seen = stubApi(FRENCH_TREE)
+      renderPage(BY_D4)
+
+      await user.click(await screen.findByText('Delete branch'))
+      await user.click(screen.getByText('Confirm — delete branch'))
+      await waitFor(() => expect(seen.some((call) => call.method === 'DELETE')).toBe(true))
+      expect(seen.find((call) => call.method === 'DELETE')?.url).toContain('/repertoire/moves/4')
+
+      vi.unstubAllGlobals()
+    })
+
+    it('does not call a reply unanswered whose answer stands in the other line', async () => {
+      const user = userEvent.setup()
+      // 1.d4 d5 2.e4 e6: stored up to the reply that transposes, a leaf in the tree.
+      const byD4 = buildLine(['d2d4', 'd7d5', 'e2e4', 'e7e6']).steps.reduceRight<RepertoireNode[]>(
+        (children, { uci, san, epd }, index) => [
+          { id: index + 11, uci, san, epd, rank: index === 0 ? 1 : 0, comment: '', children },
+        ],
+        [],
+      )
+      stubApi({ color: 'white', moves: [...FRENCH_TREE.moves, ...byD4] })
+      renderPage('/repertoire?line=d2d4,d7d5,e2e4')
+
+      expect(await screen.findByRole('row', { name: /2…e6/ })).not.toHaveTextContent(
+        'No answer yet',
+      )
+
+      await user.click(screen.getByRole('radio', { name: 'All lines' }))
+      await user.click(screen.getByRole('button', { name: 'No answer yet' }))
+      expect(screen.getByText('No line matches.')).toBeInTheDocument()
+
+      vi.unstubAllGlobals()
+    })
   })
 
   it('leaves the line behind when the other repertoire is opened', async () => {

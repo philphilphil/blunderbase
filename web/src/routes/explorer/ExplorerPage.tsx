@@ -283,8 +283,8 @@ export function ExplorerPage() {
     [knowledge.data, knowledge.isPlaceholderData],
   )
   const marks = useMemo(() => marksOf(prepared), [prepared])
-  // Where the walk left a repertoire. Read off the trees by path, which only means
-  // anything for a line that starts where the trees do.
+  // Where the walk left a repertoire. The link leads there by the moves walked, which only
+  // means anything for a line that starts where the trees do.
   const walkable = features.repertoire && !rootFen && line.steps.length > 0
   const whiteTree = useRepertoire('white', { enabled: walkable })
   const blackTree = useRepertoire('black', { enabled: walkable })

@@ -135,12 +135,13 @@ def _repertoire(session: Session, epd: str) -> list[dict[str, Any]]:
             continue
         moves: list[dict[str, Any]] = []
         seen: set[str] = set()
-        for hit in hits:
-            for child in hit["node"]["children"]:
-                if child["uci"] in seen:
-                    continue
-                seen.add(child["uci"])
-                moves.append({key: value for key, value in child.items() if key != "children"})
+        children = [child for hit in hits for child in hit["node"]["children"]]
+        # Rank counts across the branches that reach a position, so it orders their moves.
+        for child in sorted(children, key=lambda child: (child["rank"], child["id"])):
+            if child["uci"] in seen:
+                continue
+            seen.add(child["uci"])
+            moves.append({key: value for key, value in child.items() if key != "children"})
         entries.append(
             {
                 "color": str(color),

@@ -11,7 +11,8 @@ Du hast ein Repertoire für Weiß und eins für Schwarz. Über dem Brett wechsel
 ## Eine Variante aufnehmen { #add-a-line }
 
 Spiel die Züge einfach auf dem Brett. Jeder neue Zug ist sofort gespeichert. War einer ein Versehen,
-[lösch ihn wieder](#shape-the-tree).
+[lösch ihn wieder](#shape-the-tree). Eine vorbereitete Stellung wird auch bei anderer Zugfolge erkannt; wie
+es dort weitergeht, gibst du also nur einmal ein.
 
 ## Einen Zug kommentieren { #comment-on-a-move }
 
@@ -23,7 +24,8 @@ Kommentar gehört nur zum Repertoire. Deine [Notizen](notes.md) zur selben Stell
 ![Der Kommentar zum Zug 1…c6, darunter die beiden Schaltflächen](../assets/shots/repertoire-comment.webp){ width=608 }
 
 1. Stellt den gewählten Zug an die erste Stelle, wenn du in einer Stellung mehrere kennst.
-2. Entfernt ihn mit allem, was danach kommt; rückgängig machen lässt sich das nicht.
+2. Entfernt ihn mit allem, was danach kommt und über keine andere Zugfolge erreicht wird; rückgängig machen
+   lässt sich das nicht.
 
 ## Ab hier { #from-here }
 

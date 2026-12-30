@@ -11,8 +11,17 @@ function node(id: number, uci: string, san: string, children: RepertoireNode[] =
   return { id, uci, san, comment: '', rank: 0, epd: `epd-${id}`, children }
 }
 
+/** One line as a tree, with the positions it really reaches. */
+function treeOf(ucis: string[]): RepertoireNode[] {
+  const { steps } = buildLine(ucis)
+  return steps.reduceRight<RepertoireNode[]>(
+    (children, step, index) => [{ ...node(index + 1, step.uci, step.san, children), epd: step.epd }],
+    [],
+  )
+}
+
 /** A Black repertoire that meets 1.e4 with the Sicilian and nothing else. */
-const BLACK = [node(1, 'e2e4', 'e4', [node(2, 'c7c5', 'c5')])]
+const BLACK = treeOf(['e2e4', 'c7c5'])
 
 const ENTRY: PositionRepertoire = {
   color: 'black',
@@ -45,6 +54,15 @@ describe('departure', () => {
     expect(departure('black', BLACK, buildLine(['e2e4', 'c7c5']).steps)).toBeNull()
     expect(departure('black', BLACK, buildLine(['d2d4']).steps)).toBeNull()
     expect(departure('black', undefined, buildLine(['e2e4', 'e7e5']).steps)).toBeNull()
+  })
+
+  it('follows a line into the repertoire by another move order, and out again', () => {
+    const french = treeOf(['e2e4', 'e7e6', 'd2d4', 'd7d5', 'b1c3'])
+    const byD4 = ['d2d4', 'e7e6', 'e2e4', 'd7d5']
+    expect(departure('white', french, buildLine([...byD4, 'b1c3']).steps)).toBeNull()
+    const found = departure('white', french, buildLine([...byD4, 'e4e5', 'c7c5']).steps)
+    expect(found?.kept).toEqual(byD4)
+    expect(found?.step.san).toBe('e5')
   })
 })
 

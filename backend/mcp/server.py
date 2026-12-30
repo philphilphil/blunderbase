@@ -708,7 +708,9 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
         Each move carries its `rank` among the moves answering the same position, where
         rank 0 is the main line and the rest are alternatives, plus the owner's own comment
         on it. Give a `fen` to ask what the repertoire says in one position: it is matched
-        on the position itself, so a transposition finds the same preparation. Read this
+        on the position itself, so a transposition finds the same preparation. In the tree
+        a line that transposes into another one ends where it gets there; ask with that
+        move's `epd` as the `fen` before you call it unanswered. Read this
         before recommending an opening move — say what their repertoire says, or say
         plainly that the position is outside it."""
         side = args.color(color)
@@ -733,9 +735,10 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
     def add_repertoire_line(color: str, ucis: list[str]) -> TextContent:
         """Add a line to one of the owner's two repertoires: `ucis` in UCI from the
         starting position, e.g. ["e2e4","e7e5","g1f3"]. Moves already in the tree are
-        reused rather than duplicated, so extending a line means sending it whole from
-        move one. A new move goes in as an alternative below its siblings; promote it to
-        the main line from the web app. An illegal move stores nothing at all."""
+        reused rather than duplicated, also when another move order leads to them, so
+        extending a line means sending it whole from move one. A new move goes in as an
+        alternative below its siblings; promote it to the main line from the web app. An
+        illegal move stores nothing at all."""
         side = args.color(color)
         if side is None:
             raise CoachError(BAD_ARGUMENT, "a color is required", allowed=["white", "black"])
