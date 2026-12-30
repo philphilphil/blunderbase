@@ -442,17 +442,8 @@ def test_deleting_the_same_game_twice_writes_one_record(
     assert games_service.list_deletions(session)[1] == 1
 
 
-def test_a_wipe_writes_no_deletion_records(library: Library) -> None:
-    """"Reset the library" means start over, and a wipe that blocked the re-import could not."""
-    session = library.session
-
-    games_service.delete_all_games(session)
-
-    assert games_service.list_deletions(session)[1] == 0
-
-
 def test_deleting_games_leaves_the_sync_history_alone(library: Library) -> None:
-    """Unlike a wipe: the next sync must not fetch back what the owner just deleted."""
+    """Unlike a reset: the next sync must not fetch back what the owner just deleted."""
     session = library.session
     before = session.scalar(select(func.count()).select_from(ImportJob))
 
@@ -1461,25 +1452,6 @@ def test_a_finished_run_sends_the_games_positions_back_to_the_sweep(
     )
 
     assert explorer.find_position(session, START_EPD).book_state == explorer.BOOK_DIRTY
-
-
-def test_emptying_the_library_throws_the_whole_book_away(
-    library: Library, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    session = library.session
-    monkeypatch.setattr(explorer, "BOOK_MIN_OCCURRENCES", 2)
-    while explorer.rebuild_position_books(session):
-        pass
-    assert session.scalar(select(func.count()).select_from(PositionMove)) > 0
-
-    games_service.delete_all_games(session)
-
-    assert session.scalar(select(func.count()).select_from(PositionMove)) == 0
-    assert session.scalar(select(func.count()).select_from(PositionTotal)) == 0
-    # The positions themselves survive a wipe, so they go back to the sweep rather than out.
-    assert {state for state in session.scalars(select(Position.book_state))} == {
-        explorer.BOOK_DIRTY
-    }
 
 
 def test_the_book_walk_counts_a_game_that_transposed_into_the_line(library: Library) -> None:

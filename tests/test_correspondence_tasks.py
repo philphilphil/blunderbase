@@ -991,18 +991,6 @@ def test_deleting_a_correspondence_game_takes_its_queued_tasks_runs(session: Ses
     assert session.get(CorrespondenceSearch, search["id"]) is None
 
 
-def test_wiping_the_library_takes_the_queued_tasks_runs_too(session: Session) -> None:
-    """Every search row belongs to a game, and the wipe takes every game."""
-    add_engine(session)
-    game = make_game(session)
-    search = correspondence_service.queue_task(session, node_id=game["tree"]["id"])
-
-    games_service.delete_all_games(session)
-
-    assert session.get(AnalysisRun, search["run_id"]) is None
-    assert session.scalars(select(CorrespondenceSearch)).all() == []
-
-
 def test_cancelling_a_backfill_leaves_correspondence_tasks_alone(session: Session) -> None:
     add_engine(session)
     game = make_game(session)

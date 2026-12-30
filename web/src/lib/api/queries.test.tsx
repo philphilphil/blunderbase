@@ -13,9 +13,11 @@ import { queryKeys } from './keys'
 import {
   useAddToCollection,
   useCollectionOverview,
+  useDeleteGames,
   useDeleteNote,
   useGameColumnsPref,
   usePositionKnowledge,
+  useResetSyncedGames,
   useSaveAppSettings,
   useSaveGameColumns,
   useUpdateCollection,
@@ -30,7 +32,9 @@ import {
 
 const fake = vi.hoisted(() => ({
   addToCollection: vi.fn(),
+  deleteGames: vi.fn(),
   deleteNote: vi.fn(),
+  resetSyncedGames: vi.fn(),
   updateCollection: vi.fn(),
   getCollectionOverview: vi.fn(),
   getGameColumns: vi.fn(),
@@ -423,5 +427,60 @@ describe('the games list’s column choice', () => {
     expect(readLocalColumns()).toEqual(B)
     expect(fake.getGameColumns).not.toHaveBeenCalled()
     expect(fake.saveGameColumns).not.toHaveBeenCalled()
+  })
+})
+
+describe('games that go', () => {
+  /** What the rail counts, and what each kind of delete has to have counted again. */
+  const RAIL = [
+    queryKeys.gameList(),
+    queryKeys.noteList(),
+    queryKeys.collectionList(),
+    queryKeys.correspondenceGames('ongoing'),
+  ]
+
+  function seeded() {
+    const { client, wrapper } = harness()
+    const keys = [
+      ...RAIL,
+      queryKeys.syncedGames(),
+      queryKeys.gameLines(7),
+      queryKeys.importJobs(),
+      queryKeys.deletedGames(),
+      queryKeys.engineList(),
+    ]
+    for (const key of keys) client.setQueryData(key, 'held')
+    const stale = (key: readonly unknown[]) => client.getQueryState(key)?.isInvalidated
+    return { wrapper, stale }
+  }
+
+  it('refreshes every count in the rail after a delete, and leaves the sync history', async () => {
+    fake.deleteGames.mockResolvedValue({ games: 1, runs: 0, notes: 0, lines: 0, remembered: 1 })
+    const { wrapper, stale } = seeded()
+    const { result } = renderHook(() => useDeleteGames(), { wrapper })
+
+    await act(() => result.current.mutateAsync([7]))
+
+    for (const key of RAIL) expect(stale(key), String(key)).toBe(true)
+    expect(stale(queryKeys.syncedGames())).toBe(true)
+    expect(stale(queryKeys.gameLines(7))).toBe(true)
+    expect(stale(queryKeys.deletedGames())).toBe(true)
+    expect(stale(queryKeys.importJobs())).toBe(false)
+    expect(stale(queryKeys.engineList())).toBe(false)
+  })
+
+  it('refreshes them after a reset too, with the sync history that went', async () => {
+    fake.resetSyncedGames.mockResolvedValue({ games: 3, runs: 0, notes: 0, import_jobs: 1 })
+    const { wrapper, stale } = seeded()
+    const { result } = renderHook(() => useResetSyncedGames(), { wrapper })
+
+    await act(() => result.current.mutateAsync('secret'))
+
+    for (const key of RAIL) expect(stale(key), String(key)).toBe(true)
+    expect(stale(queryKeys.syncedGames())).toBe(true)
+    expect(stale(queryKeys.gameLines(7))).toBe(true)
+    expect(stale(queryKeys.importJobs())).toBe(true)
+    // A reset writes no deletion record.
+    expect(stale(queryKeys.deletedGames())).toBe(false)
   })
 })

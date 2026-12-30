@@ -1,4 +1,5 @@
-"""`/library` — the installation-wide reads and writes: backups, and the deletion record."""
+"""`/library` — the installation-wide reads and writes: backups, the reset of the synced
+games, and the deletion record."""
 
 from __future__ import annotations
 
@@ -7,15 +8,18 @@ import secrets
 import shutil
 import tempfile
 import time
+from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from starlette.background import BackgroundTask
 from starlette.responses import FileResponse
 
+from backend.api.auth import password_source
 from backend.api.deps import SessionDep, SettingsDep
+from backend.api.errors import ApiError
 from backend.api.schemas import (
     BackupEstimate,
     BackupPrepared,
@@ -23,7 +27,12 @@ from backend.api.schemas import (
     DeletedGameRow,
     DeletionsForgotten,
     ForgetDeletions,
+    SyncedGames,
+    SyncedGamesReset,
+    SyncedGamesResetRequest,
 )
+from backend.runtime import capabilities_for
+from backend.services import auth as auth_service
 from backend.services import backups as backups_service
 from backend.services import games as games_service
 
@@ -133,6 +142,49 @@ def _remove_stale_prepared(data_dir: Path) -> None:
             continue
         if stale:
             shutil.rmtree(directory, ignore_errors=True)
+
+
+# --- starting the syncs over -----------------------------------------------
+
+
+@router.get(
+    "/synced-games",
+    response_model=SyncedGames,
+    summary="How many games a reset of the synced games would remove",
+)
+def get_synced_games(session: SessionDep) -> SyncedGames:
+    """The owner's own games from Lichess, Chess.com and FICS, counted."""
+    return SyncedGames(games=games_service.count_synced_games(session))
+
+
+@router.post(
+    "/synced-games/reset",
+    response_model=SyncedGamesReset,
+    summary="Remove the synced games, so the next sync starts over",
+)
+def reset_synced_games(
+    session: SessionDep, settings: SettingsDep, body: SyncedGamesResetRequest, request: Request
+) -> SyncedGamesReset:
+    """Delete the owner's own Lichess, Chess.com and FICS games and their sync history.
+
+    Every other game stays: PGN imports, games typed in, correspondence games and games
+    from the reference databases. What goes with a synced game and what does not is
+    `services.games.reset_synced_games`. A 409 `sync_running` while one of the three sites
+    is being synced.
+
+    On a server the password is checked again, the way the login route checks it, lockout
+    and all: a browser that is already signed in has proved it is *a* session, not that the
+    person at it meant this. Desktop has no owner password; its native session and explicit
+    destructive dialog are the two checks instead.
+    """
+    if capabilities_for(settings).password_auth and (
+        body.password is None
+        or not auth_service.verify_password(session, body.password, source=password_source(request))
+    ):
+        raise ApiError(
+            status.HTTP_401_UNAUTHORIZED, "invalid_password", "that is not the password"
+        )
+    return SyncedGamesReset(**asdict(games_service.reset_synced_games(session)))
 
 
 # --- the games an import will not bring back ------------------------------

@@ -1,26 +1,39 @@
+import { t as text } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { Loader2, TriangleAlert } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { useDeleteAllGames } from '@/lib/api/queries'
-import type { GamesDeleted } from '@/lib/api/types'
+import { ApiError } from '@/lib/api/client'
+import { useResetSyncedGames } from '@/lib/api/queries'
+import type { SyncedGamesReset } from '@/lib/api/types'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { FormError, PasswordField } from '@/routes/auth/AuthScreen'
 import { authErrorMessage } from '@/routes/auth/password'
 
+/** Why the reset did not happen. A running sync is its own refusal; the rest is the password's. */
+function resetErrorMessage(error: Error): string {
+  if (error instanceof ApiError && error.error === 'sync_running') {
+    return text`A sync is running. Stop it or wait until it is done.`
+  }
+  return authErrorMessage(error)
+}
+
 /**
- * The confirmation in front of emptying the library.
+ * The confirmation in front of resetting the synced games.
+ *
+ * It says what stays as plainly as what goes: a library usually holds games no sync can
+ * bring back, and "reset" alone reads as if those went too.
  *
  * A server asks for its owner password again: being signed in is a session, not a decision.
  * Desktop has no persistent password and uses this explicit destructive dialog as the
- * confirmation. In both cases the count names whether this is the library the owner means.
+ * confirmation.
  *
  * Its confirm is the one filled red button in the app's grammar (Cancel a secondary face
  * before it): the page's Reset is only the red outline, so the fill appears at the moment
  * of the decision and nowhere earlier.
  */
-export function DeleteAllGamesDialog({
+export function ResetSyncedGamesDialog({
   games,
   onClose,
   onDone,
@@ -28,12 +41,12 @@ export function DeleteAllGamesDialog({
   /** How many games are about to go, or undefined while the count is still loading. */
   games: number | undefined
   onClose: () => void
-  onDone: (deleted: GamesDeleted) => void
+  onDone: (reset: SyncedGamesReset) => void
 }) {
   const { t } = useLingui()
   const capabilities = useRuntimeCapabilities()
   const [password, setPassword] = useState('')
-  const wipe = useDeleteAllGames({ onSuccess: onDone })
+  const removal = useResetSyncedGames({ onSuccess: onDone })
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
@@ -43,12 +56,11 @@ export function DeleteAllGamesDialog({
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if ((capabilities.password_auth && !password) || wipe.isPending) return
-    wipe.mutate(capabilities.password_auth ? password : undefined)
+    if ((capabilities.password_auth && !password) || removal.isPending) return
+    removal.mutate(capabilities.password_auth ? password : undefined)
   }
 
-  const message = wipe.isError ? authErrorMessage(wipe.error) : null
-  const count = games?.toLocaleString('en-US')
+  const message = removal.isError ? resetErrorMessage(removal.error) : null
 
   return (
     <div
@@ -60,40 +72,52 @@ export function DeleteAllGamesDialog({
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="delete-all-games-title"
-        className="bb-card bb-rise-in flex w-full max-w-[22rem] flex-col gap-4 px-5 py-5 shadow-[0_1rem_3rem_var(--bb-shadow)]"
+        aria-labelledby="reset-synced-games-title"
+        className="bb-card bb-rise-in flex w-full max-w-[26rem] flex-col gap-4 px-5 py-5 shadow-[0_1rem_3rem_var(--bb-shadow)]"
       >
         <div className="flex flex-col gap-1.5">
-          <h2 id="delete-all-games-title" className="flex items-center gap-2 text-heading font-semibold text-ink">
+          <h2 id="reset-synced-games-title" className="flex items-center gap-2 text-heading font-semibold text-ink">
             <TriangleAlert className="size-3.5 text-blunder" aria-hidden />
-            <Trans>Reset imported library</Trans>
+            <Trans>Reset synced games</Trans>
           </h2>
-          {/* Two whole sentences rather than a count glued to a tail: which of them is on
-              screen turns on whether the library has been counted yet. */}
-          <p className="text-data leading-[1.65] text-dim">
-            {count === undefined ? (
+          <div className="flex flex-col gap-2 text-data leading-[1.65] text-dim">
+            {/* Whole sentences rather than a count glued to a tail: which of them is on
+                screen turns on whether the games have been counted yet. */}
+            <p>
+              {games === undefined ? (
+                <Trans>
+                  This deletes your games from Lichess, Chess.com and FICS, with their analysis
+                  and the notes about them. There is no undo.
+                </Trans>
+              ) : (
+                <Plural
+                  value={games}
+                  one="This deletes your # game from Lichess, Chess.com and FICS, with its analysis and the notes about it. There is no undo."
+                  other="This deletes your # games from Lichess, Chess.com and FICS, with their analysis and the notes about them. There is no undo."
+                />
+              )}
+            </p>
+            <p>
               <Trans>
-                Every game goes, with game analysis, game notes and sync history. Accounts,
-                engines and position-only notes stay. There is no undo.
+                PGN imports, correspondence games, reference games and position notes stay.
               </Trans>
-            ) : (
+            </p>
+            <p>
               <Trans>
-                <Plural value={games ?? 0} one={`${count} game goes`} other={`${count} games go`} />
-                , with game analysis, game notes and sync history. Accounts, engines and
-                position-only notes stay. There is no undo.
+                The next sync of each account brings its games back and analyses them again.
               </Trans>
-            )}
-          </p>
+            </p>
+          </div>
         </div>
         <form onSubmit={submit} className="flex flex-col gap-4">
           {capabilities.password_auth ? (
             <PasswordField
-              id="delete-all-games-password"
+              id="reset-synced-games-password"
               label={t`Your password`}
               value={password}
               onChange={(value) => {
                 setPassword(value)
-                wipe.reset()
+                removal.reset()
               }}
               autoComplete="current-password"
               autoFocus
@@ -109,12 +133,12 @@ export function DeleteAllGamesDialog({
               type="submit"
               variant="destructive"
               autoFocus={!capabilities.password_auth}
-              disabled={(capabilities.password_auth && !password) || wipe.isPending}
+              disabled={(capabilities.password_auth && !password) || removal.isPending}
               title={
                 capabilities.password_auth && !password ? t`Type your password first` : undefined
               }
             >
-              {wipe.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+              {removal.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
               <Trans>Delete them</Trans>
             </Button>
           </div>

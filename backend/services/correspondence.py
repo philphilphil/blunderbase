@@ -1037,6 +1037,35 @@ def stop_search(session: Session, search_id: int) -> dict[str, Any]:
     return _announce_search(session, row)
 
 
+def closing_events(session: Session, game_ids: Sequence[int]) -> list[dict[str, Any]]:
+    """The frames that stop every search on these games, for whoever is about to delete them.
+
+    A search row cascades away with its game, and the worker never polls the table: without
+    a frame the engine would search on for a position nobody has, hold its slot, and answer
+    to no Stop button, because there is no row left to stop. The frames have to be made
+    while the rows are there and sent once they are gone, so this returns them and
+    `games._finish_removal` emits them after its commit. A parked search is among them: its
+    process is still holding its hash.
+
+    Tasks are not. Theirs is an `AnalysisRun`, deleted with the game, and the analysis
+    workers let go of a run whose row has gone.
+    """
+    found = session.execute(
+        select(CorrespondenceSearch, CorrespondenceNode.game_id)
+        .join(CorrespondenceNode, CorrespondenceSearch.node_id == CorrespondenceNode.id)
+        .where(
+            CorrespondenceNode.game_id.in_(list(game_ids)),
+            CorrespondenceSearch.kind == SearchKind.SEARCH,
+            CorrespondenceSearch.status.in_(LIVE_SEARCH_STATES),
+        )
+        .order_by(CorrespondenceSearch.id)
+    )
+    return [
+        {**_search_event(row, game_id), "status": str(SearchStatus.STOPPED), "warm": False}
+        for row, game_id in found
+    ]
+
+
 def pause_all(session: Session) -> dict[str, Any]:
     """The laptop is closing: every search parks, and the slots go back."""
     rows = _live_searches(session, (SearchStatus.QUEUED, SearchStatus.RUNNING))
@@ -3073,24 +3102,27 @@ def _announce_search(
         row, names if names is not None else _names_for(session, [row]), _hosts_for(session, [row])
     )
     payload["game_id"] = game_id
-    events_service.emit(
-        {
-            "event": EVENT_SEARCH,
-            "search_id": row.id,
-            "node_id": row.node_id,
-            "game_id": game_id,
-            "engine_id": row.engine_id,
-            # Which of the two engine modes moved. The search worker acts on `search` rows
-            # and must ignore `task` ones — they are the analysis queue's, and one started
-            # as an infinite search would hold a correspondence slot until the owner
-            # noticed — so the kind travels with every transition rather than being looked
-            # up by a reader that would then have to have a Session.
-            "kind": str(row.kind),
-            "status": str(row.status),
-            "warm": bool(row.warm),
-        }
-    )
+    events_service.emit(_search_event(row, game_id))
     return payload
+
+
+def _search_event(row: CorrespondenceSearch, game_id: int | None) -> dict[str, Any]:
+    """The frame that says where a search is now."""
+    return {
+        "event": EVENT_SEARCH,
+        "search_id": row.id,
+        "node_id": row.node_id,
+        "game_id": game_id,
+        "engine_id": row.engine_id,
+        # Which of the two engine modes moved. The search worker acts on `search` rows
+        # and must ignore `task` ones — they are the analysis queue's, and one started
+        # as an infinite search would hold a correspondence slot until the owner
+        # noticed — so the kind travels with every transition rather than being looked
+        # up by a reader that would then have to have a Session.
+        "kind": str(row.kind),
+        "status": str(row.status),
+        "warm": bool(row.warm),
+    }
 
 
 def _snapshot_of(search_id: int) -> dict[str, Any] | None:

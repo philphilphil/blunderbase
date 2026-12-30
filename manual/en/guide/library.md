@@ -55,11 +55,11 @@ included.
 **Download backup** saves everything, including analysis and settings. Keep the file private. You can only
 restore it [from the command line](../operate/backup.md#restore).
 
-### Reset the imported library
+### Reset synced games
 
-This deletes **all** games, including the correspondence games you are still playing, with their analysis and
-every note you wrote in a game. There is no undo, so download a backup first. Your accounts, engines,
-collections and the notes that belong to no game stay. The next sync fetches your games again.
+This deletes your games from Lichess, Chess.com and FICS with their analysis and the notes about them, and
+the next sync fetches and analyses them all again. PGN imports, correspondence games and reference games stay.
+There is no undo, so download a backup first. It does not work while a sync is running.
 
 ### Deleted games
 

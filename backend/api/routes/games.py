@@ -5,25 +5,19 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request, Response, status
+from fastapi import APIRouter, Query, Response
 
-from backend.api.auth import password_source
-from backend.api.deps import FiltersDep, SessionDep, SettingsDep, not_found, ply_range
-from backend.api.errors import ApiError
+from backend.api.deps import FiltersDep, SessionDep, not_found, ply_range
 from backend.api.schemas import (
     GameDeleteRequest,
     GameDetail,
     GameEngineUpdate,
     GameList,
-    GamesDeleted,
     GamesEngineChanged,
     GamesEngineUpdate,
     GamesRemoved,
     GameSummary,
-    GamesWipe,
 )
-from backend.runtime import capabilities_for
-from backend.services import auth as auth_service
 from backend.services import games as games_service
 from backend.services import notes as notes_service
 
@@ -83,45 +77,18 @@ def list_games(
     )
 
 
-@router.post("/delete-all", response_model=GamesDeleted, summary="Delete every game")
-def delete_all_games(
-    session: SessionDep, settings: SettingsDep, body: GamesWipe, request: Request
-) -> GamesDeleted:
-    """Empty the library, rechecking the owner password when this runtime has one.
-
-    A POST rather than a DELETE because the password travels in the body, and a body on a
-    DELETE is something clients and proxies disagree about. On a server the password is
-    checked the way the login route checks it, lockout and all: a browser that is already
-    signed in has proved it is *a* session, not that the person at it meant this. Desktop
-    has no owner password; its native session and explicit destructive dialog are the two
-    checks instead.
-
-    Accounts, engines, runners and the settings stay; so do notes about a position rather
-    than about a game. The sync history goes, so the next sync of a source starts over —
-    see `services.games.delete_all_games`.
-    """
-    if capabilities_for(settings).password_auth and (
-        body.password is None
-        or not auth_service.verify_password(session, body.password, source=password_source(request))
-    ):
-        raise ApiError(
-            status.HTTP_401_UNAUTHORIZED, "invalid_password", "that is not the password"
-        )
-    return GamesDeleted(**asdict(games_service.delete_all_games(session)))
-
-
 @router.post("/delete", response_model=GamesRemoved, summary="Delete the named games")
 def delete_games(session: SessionDep, body: GameDeleteRequest) -> GamesRemoved:
     """Delete one game or a selection of them, with everything that was only about them.
 
-    A POST for the reason `delete-all` is one: the ids travel in the body, and a body on a
-    DELETE is something clients and proxies disagree about. One id is a batch of one, so the
-    row button and the selection footer are the same call and the same receipt.
+    A POST rather than a DELETE because the ids travel in the body, and a body on a DELETE
+    is something clients and proxies disagree about. One id is a batch of one, so the row
+    button and the selection footer are the same call and the same receipt.
 
-    No password, unlike the wipe: this deletes what the owner picked out and can see, not
-    the library, and the page asks them to confirm the count first. An id that is not there
-    takes itself out of the request rather than the rest of the selection with it — what
-    comes back is what actually went.
+    No password, unlike `POST /library/synced-games/reset`: this deletes what the owner
+    picked out and can see, not thousands of games at once, and the page asks them to
+    confirm the count first. An id that is not there takes itself out of the request rather
+    than the rest of the selection with it — what comes back is what actually went.
     """
     return GamesRemoved(**asdict(games_service.delete_games(session, body.game_ids)))
 

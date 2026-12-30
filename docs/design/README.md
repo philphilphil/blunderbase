@@ -382,7 +382,7 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
       signal (≥ 3:1).
     - `ghost`: icon actions in table rows, note cards and pane strips, where a face would
       be noise. No ghost *text* buttons.
-    - `destructive-outline`: the red command in a toolbar (Delete, Reset library), a face
+    - `destructive-outline`: the red command in a toolbar (Delete, Reset synced games), a face
       with a blunder border and text, last after a gap. `destructive`, filled red, is only
       a confirmation dialog's confirm button.
     - `link`: prose only; a link that goes somewhere is `TextLink`.

@@ -309,9 +309,8 @@ class DeletedGame(Base):
 
     Nothing here is a foreign key and nothing cascades: the row outlives its game on
     purpose. Forgetting one (`services.games.forget_deletions`) is the undo, and the next
-    import stores the game again like any other new one. A full wipe writes none of these —
-    "reset the imported library" means start over, and a library's worth of tombstones
-    would make the re-import that follows it impossible.
+    import stores the game again like any other new one. A reset of the synced games writes
+    none of these: it is there to have a sync bring them all back.
     """
 
     __tablename__ = "deleted_games"

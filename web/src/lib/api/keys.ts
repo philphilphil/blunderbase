@@ -50,6 +50,11 @@ export const queryKeys = {
   games: (): QueryKey => ['games'],
   gameList: (query: GameQuery = {}): QueryKey => ['games', 'list', query],
   gameCards: (query: GameQuery = {}): QueryKey => ['games', 'cards', query],
+  /**
+   * How many games a reset of the synced games would take. A corner of `['games']` although
+   * it is read from `/library`: every import and every delete moves it.
+   */
+  syncedGames: (): QueryKey => ['games', 'synced'],
   gameDetails: (): QueryKey => ['games', 'detail'],
   gameDetail: (id: number, query: GameDetailQuery = {}): QueryKey => [
     'games',

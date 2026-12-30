@@ -33,6 +33,7 @@ from backend.db.session import create_db_engine, get_sessionmaker
 from backend.services import app_settings as app_settings_service
 from backend.services import correspondence as correspondence_service
 from backend.services import events as events_service
+from backend.services import games as games_service
 from backend.workers import CorrespondenceSearches
 from tests.conftest import running_app
 
@@ -103,14 +104,14 @@ def add_engine(
         return engine
 
 
-def make_game(sessions: sessionmaker[Session]) -> dict[str, Any]:
+def make_game(sessions: sessionmaker[Session], iccf_id: str = "1234567") -> dict[str, Any]:
     with sessions() as session:
         return correspondence_service.create_game(
             session,
             white="Baum, Philipp",
             black="Gegner, Ein",
             owner_color=Color.WHITE,
-            iccf_id="1234567",
+            iccf_id=iccf_id,
         )
 
 
@@ -398,6 +399,68 @@ async def test_stopping_a_parked_search_quits_its_process(
     row = search_row(db, started["id"])
     assert row.status is SearchStatus.STOPPED
     assert row.warm is False
+
+
+async def test_deleting_a_game_stops_its_search_and_frees_the_slot(
+    settings: Settings, db: Any, tmp_path: Path
+) -> None:
+    """The row goes with the game, so nothing could stop the engine afterwards: the page's
+    Stop would answer "no such search" while it held the machine's one slot for good."""
+    log = tmp_path / "engine.log"
+    engine = add_engine(db, tmp_path, log=log)
+    doomed = make_game(db)
+    waiting = make_game(db, iccf_id="7654321")
+
+    async with CorrespondenceSearches(
+        settings=settings, sessions=db, pool=EnginePool(concurrency=1), owns_pool=True
+    ) as worker:
+        first = call(
+            db,
+            correspondence_service.start_search,
+            node_id=doomed["tree"]["id"],
+            engine_id=engine.id,
+        )
+        await wait_for_status(db, first["id"], SearchStatus.RUNNING)
+        await wait_for(lambda: commands(log, "go-start"))
+        second = call(
+            db,
+            correspondence_service.start_search,
+            node_id=waiting["tree"]["id"],
+            engine_id=engine.id,
+        )
+
+        call(db, games_service.delete_games, [doomed["game"]["game_id"]])
+
+        # The engine is told to stop, and the search that was waiting for its slot gets it.
+        await wait_for(lambda: "stop" in commands(log))
+        await wait_for_status(db, second["id"], SearchStatus.RUNNING)
+        assert worker.busy == 1
+        assert first["id"] not in worker.snapshots()
+
+        call(db, games_service.delete_games, [waiting["game"]["game_id"]])
+        assert await worker.wait_idle(10.0), "the engine ran on without its game"
+        assert worker.busy == 0
+
+
+async def test_deleting_a_game_quits_the_process_its_paused_search_kept(
+    settings: Settings, db: Any, tmp_path: Path
+) -> None:
+    log = tmp_path / "engine.log"
+    engine = add_engine(db, tmp_path, log=log)
+    game = make_game(db)
+
+    async with CorrespondenceSearches(settings=settings, sessions=db) as worker:
+        started = call(
+            db, correspondence_service.start_search, node_id=game["tree"]["id"], engine_id=engine.id
+        )
+        await wait_for_status(db, started["id"], SearchStatus.RUNNING)
+        call(db, correspondence_service.pause_search, started["id"])
+        await wait_for_parked(db, started["id"])
+
+        call(db, games_service.delete_games, [game["game"]["game_id"]])
+
+        await wait_for(lambda: worker.parked == 0)
+        await wait_for(lambda: "quit" in commands(log))
 
 
 async def test_two_engines_search_one_node_at_the_same_time(

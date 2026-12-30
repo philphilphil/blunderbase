@@ -65,7 +65,6 @@ import type {
   GameFilters,
   GameList,
   GameSummary,
-  GamesDeleted,
   DeletedGameList,
   DeletionsForgotten,
   GamesRemoved,
@@ -75,6 +74,8 @@ import type {
   ImportJobList,
   ImportRequest,
   ImportStarted,
+  SyncedGames,
+  SyncedGamesReset,
   SyncSchedule,
   LineCreate,
   LichessConnection,
@@ -237,15 +238,6 @@ export const getGame = (id: number, query: GameDetailQuery = {}) =>
   http.get<GameDetail>(`/games/${id}`, { query: query as Record<string, QueryValue> })
 
 /**
- * Every game, and everything that only exists because of one: its analysis, its notes and
- * the sync history the next import would otherwise resume from. Accounts, engines and
- * notes about a position stay. Server mode checks its password again; desktop confirms
- * through its native, passwordless session.
- */
-export const deleteAllGames = (password?: string) =>
-  http.post<GamesDeleted>('/games/delete-all', { body: { password } })
-
-/**
  * The named games and everything that was only about them: their analysis, the notes
  * written against them and the variations kept off them. One id is a batch of one, so a
  * row's own delete and the selection footer's are the same call. The sync history stays —
@@ -280,6 +272,18 @@ export const getBackupEstimate = () => http.get<BackupEstimate>('/library/backup
 
 /** Create and verify the snapshot while the calling screen can show preparation progress. */
 export const prepareBackup = () => http.post<BackupPrepared>('/library/backup/prepare')
+
+/** How many games `resetSyncedGames` would take. */
+export const getSyncedGames = () => http.get<SyncedGames>('/library/synced-games')
+
+/**
+ * The owner's own games from Lichess, Chess.com and FICS, with what hangs off them and the
+ * sync history the next import would otherwise resume from. Every other game stays. Server
+ * mode checks its password again; desktop confirms through its native, passwordless
+ * session. A 409 `sync_running` while one of the three sites is being synced.
+ */
+export const resetSyncedGames = (password?: string) =>
+  http.post<SyncedGamesReset>('/library/synced-games/reset', { body: { password } })
 
 /**
  * The games an import is refusing to store again, newest deletion first.

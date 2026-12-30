@@ -57,11 +57,11 @@ import type {
   GameColumns,
   GameColumnsUpdate,
   GameFilters,
-  GamesDeleted,
   GameSummary,
   DeletionsForgotten,
   GamesRemoved,
   ImportRequest,
+  SyncedGamesReset,
   SyncSchedule,
   LineCreate,
   LineResponse,
@@ -494,32 +494,41 @@ export function usePrepareBackup(
 }
 
 /**
- * Empty the library after the confirmation appropriate to this runtime.
- *
- * The invalidation is deliberately whole prefixes rather than the keys this page happens
- * to hold: every screen the app has ever rendered was rendered against games that no
- * longer exist. Stats and the profile, the queue and the runs, the explorer tree, the
- * sync history and the notes list all go back to the server — what comes back is empty,
- * which is the point.
+ * What holds something about a game, so has to be read again once games are gone. Whole
+ * prefixes rather than the keys a page happens to hold: any screen the app has rendered may
+ * have been rendered against a game that no longer exists.
  */
-export function useDeleteAllGames(
-  options?: UseMutationOptions<GamesDeleted, Error, string | undefined>,
+const TOUCHED_BY_A_DELETE = [
+  queryKeys.games(),
+  queryKeys.stats(),
+  queryKeys.analysis(),
+  queryKeys.explorer(),
+  queryKeys.notes(),
+  queryKeys.lines(),
+  // The games leave every collection they were in, whose counts are on the Collections
+  // screen's cards and in the Collection filter.
+  queryKeys.collections(),
+  // A correspondence game can be among them, and the rail counts those. The trees that stay
+  // carry the number of notes on each position, which falls too.
+  queryKeys.correspondence(),
+]
+
+/** How many games the reset would take: the number on its card and in its confirmation. */
+export function useSyncedGames() {
+  return useQuery({ queryKey: queryKeys.syncedGames(), queryFn: api.getSyncedGames })
+}
+
+/** Reset the synced games, after the confirmation appropriate to this runtime. */
+export function useResetSyncedGames(
+  options?: UseMutationOptions<SyncedGamesReset, Error, string | undefined>,
 ) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (password: string | undefined) => api.deleteAllGames(password),
+    mutationFn: (password: string | undefined) => api.resetSyncedGames(password),
     ...options,
     onSuccess: (...args) => {
-      for (const queryKey of [
-        queryKeys.games(),
-        queryKeys.stats(),
-        queryKeys.analysis(),
-        queryKeys.imports(),
-        queryKeys.explorer(),
-        queryKeys.notes(),
-        // The collections themselves survive an empty library, with nothing in them.
-        queryKeys.collections(),
-      ]) {
+      // The sync history went with the games.
+      for (const queryKey of [...TOUCHED_BY_A_DELETE, queryKeys.imports()]) {
         void client.invalidateQueries({ queryKey })
       }
       options?.onSuccess?.(...args)
@@ -556,11 +565,8 @@ export function useForgetDeletions(
 }
 
 /**
- * Delete one game or a selection of them.
- *
- * The invalidation is narrower than the wipe's but the same idea: everything that counted
- * these games has to count again. `['import']` is not in it — the sync history survives a
- * delete, so no job row moved.
+ * Delete one game or a selection of them. Unlike after a reset, `['import']` is left alone:
+ * the sync history survives a delete, so no job row moved.
  */
 export function useDeleteGames(
   options?: UseMutationOptions<GamesRemoved, Error, number[]>,
@@ -570,19 +576,8 @@ export function useDeleteGames(
     mutationFn: (gameIds: number[]) => api.deleteGames(gameIds),
     ...options,
     onSuccess: (...args) => {
-      for (const queryKey of [
-        queryKeys.games(),
-        queryKeys.stats(),
-        queryKeys.analysis(),
-        queryKeys.explorer(),
-        queryKeys.notes(),
-        queryKeys.lines(),
-        // Every deleted game is written into the record the Manage screen lists.
-        queryKeys.library(),
-        // And leaves every collection it was in, whose counts are on the Collections
-        // screen's cards and in the Collection filter.
-        queryKeys.collections(),
-      ]) {
+      // Every deleted game is written into the record the Manage screen lists.
+      for (const queryKey of [...TOUCHED_BY_A_DELETE, queryKeys.library()]) {
         void client.invalidateQueries({ queryKey })
       }
       options?.onSuccess?.(...args)

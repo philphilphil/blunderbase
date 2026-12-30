@@ -187,7 +187,7 @@ msgstr "Von {moveName} bis zum Ende der Partie."
 #: src/routes/games/components/CollectionDialog.tsx
 #: src/routes/games/components/DeleteGamesDialog.tsx
 #: src/routes/games/components/ForgetFilterDialog.tsx
-#: src/routes/import/DeleteAllGamesDialog.tsx
+#: src/routes/import/ResetSyncedGamesDialog.tsx
 #: src/routes/mcp/McpKeys.tsx
 #: src/routes/notes/components/NoteEditor.tsx
 #: src/routes/repertoire/PgnTransfer.tsx
@@ -8158,31 +8158,6 @@ msgstr "<0>alle</0><1/><2>Minuten</2>"
 msgid "Minutes between syncs"
 msgstr "Minuten zwischen den Synchronisierungen"
 
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Reset imported library"
-msgstr "Importierte Bibliothek zurücksetzen"
-
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Every game goes, with game analysis, game notes and sync history. Accounts, engines and position-only notes stay. There is no undo."
-msgstr "Jede Partie verschwindet, mit Partieanalysen, Partienotizen und Synchronisierungsverlauf. Konten, Engines und reine Stellungsnotizen bleiben. Das lässt sich nicht rückgängig machen."
-
-#. placeholder {0}: games ?? 0
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "{0, plural, one {{count} game goes} other {{count} games go}}, with game analysis, game notes and sync history. Accounts, engines and position-only notes stay. There is no undo."
-msgstr "{0, plural, one {{count} Partie verschwindet} other {{count} Partien verschwinden}}, mit Partieanalysen, Partienotizen und Synchronisierungsverlauf. Konten, Engines und reine Stellungsnotizen bleiben. Das lässt sich nicht rückgängig machen."
-
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Your password"
-msgstr "Dein Passwort"
-
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Type your password first"
-msgstr "Gib zuerst dein Passwort ein"
-
-#: src/routes/import/DeleteAllGamesDialog.tsx
-msgid "Delete them"
-msgstr "Partien löschen"
-
 #: src/routes/import/DeletedGamesCard.tsx
 msgid "Deleted games"
 msgstr "Gelöschte Partien"
@@ -8321,8 +8296,9 @@ msgid "Download backup"
 msgstr "Sicherung herunterladen"
 
 #: src/routes/import/LibraryManagement.tsx
-msgid "Reset imported Library"
-msgstr "Importierte Bibliothek zurücksetzen"
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "Reset synced games"
+msgstr "Synchronisierte Partien zurücksetzen"
 
 #. placeholder {0}: deleted.games
 #. placeholder {1}: deleted.runs
@@ -8332,16 +8308,20 @@ msgid "Deleted {0, plural, one {# game} other {# games}}, {1, plural, one {# ana
 msgstr "{0, plural, one {# Partie} other {# Partien}}, {1, plural, one {# Analysedurchlauf} other {# Analysedurchläufe}} und {2, plural, one {# Notiz} other {# Notizen}} gelöscht."
 
 #: src/routes/import/LibraryManagement.tsx
-msgid "Delete the imported games and everything attached to them."
-msgstr "Löscht die importierten Partien und alles, was daran hängt."
+msgid "Delete your games from Lichess, Chess.com and FICS, so that the next sync starts over. All other games stay."
+msgstr "Löscht deine Partien von Lichess, Chess.com und FICS, damit die nächste Synchronisierung von vorn beginnt. Alle anderen Partien bleiben."
 
 #: src/routes/import/LibraryManagement.tsx
-msgid "{total, plural, one {Delete # game and everything attached to it.} other {Delete # games and everything attached to them.}}"
-msgstr "{total, plural, one {Löscht # Partie und alles, was daran hängt.} other {Löscht # Partien und alles, was daran hängt.}}"
+msgid "{total, plural, =0 {There are no games from Lichess, Chess.com or FICS to reset.} one {Delete your # game from Lichess, Chess.com and FICS, so that the next sync starts over. All other games stay.} other {Delete your # games from Lichess, Chess.com and FICS, so that the next sync starts over. All other games stay.}}"
+msgstr "{total, plural, =0 {Es gibt keine Partien von Lichess, Chess.com oder FICS zum Zurücksetzen.} one {Löscht deine # Partie von Lichess, Chess.com und FICS, damit die nächste Synchronisierung von vorn beginnt. Alle anderen Partien bleiben.} other {Löscht deine # Partien von Lichess, Chess.com und FICS, damit die nächste Synchronisierung von vorn beginnt. Alle anderen Partien bleiben.}}"
 
 #: src/routes/import/LibraryManagement.tsx
-msgid "Reset imported Library…"
-msgstr "Importierte Bibliothek zurücksetzen …"
+msgid "No synced games to delete"
+msgstr "Keine synchronisierten Partien zum Löschen"
+
+#: src/routes/import/LibraryManagement.tsx
+msgid "Reset synced games…"
+msgstr "Synchronisierte Partien zurücksetzen …"
 
 #: src/routes/import/LichessLive.tsx
 msgid "Connect again to import games as soon as they end."
@@ -8440,6 +8420,38 @@ msgstr "Wähle zuerst eine Datei"
 #: src/routes/import/PgnCard.tsx
 msgid "Upload"
 msgstr "Hochladen"
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "A sync is running. Stop it or wait until it is done."
+msgstr "Gerade läuft eine Synchronisierung. Stoppe sie oder warte, bis sie fertig ist."
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "This deletes your games from Lichess, Chess.com and FICS, with their analysis and the notes about them. There is no undo."
+msgstr "Das löscht deine Partien von Lichess, Chess.com und FICS samt ihren Analysen und den Notizen dazu. Rückgängig machen lässt es sich nicht."
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "{games, plural, one {This deletes your # game from Lichess, Chess.com and FICS, with its analysis and the notes about it. There is no undo.} other {This deletes your # games from Lichess, Chess.com and FICS, with their analysis and the notes about them. There is no undo.}}"
+msgstr "{games, plural, one {Das löscht deine # Partie von Lichess, Chess.com und FICS samt ihrer Analyse und den Notizen dazu. Rückgängig machen lässt es sich nicht.} other {Das löscht deine # Partien von Lichess, Chess.com und FICS samt ihren Analysen und den Notizen dazu. Rückgängig machen lässt es sich nicht.}}"
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "PGN imports, correspondence games, reference games and position notes stay."
+msgstr "PGN-Importe, Fernpartien, Referenzpartien und Stellungsnotizen bleiben."
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "The next sync of each account brings its games back and analyses them again."
+msgstr "Die nächste Synchronisierung jedes Kontos holt dessen Partien zurück und analysiert sie neu."
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "Your password"
+msgstr "Dein Passwort"
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "Type your password first"
+msgstr "Gib zuerst dein Passwort ein"
+
+#: src/routes/import/ResetSyncedGamesDialog.tsx
+msgid "Delete them"
+msgstr "Partien löschen"
 
 #: src/routes/import/SourcesPanel.tsx
 msgid "Accounts"

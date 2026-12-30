@@ -1,8 +1,8 @@
 /**
  * The confirmation in front of deleting games from the library.
  *
- * No password, unlike `DeleteAllGamesDialog`: that one empties the library, and being
- * signed in is a session rather than a decision. This deletes what the owner picked out
+ * No password, unlike `ResetSyncedGamesDialog`: that one takes thousands of games at once,
+ * and being signed in is a session rather than a decision. This deletes what the owner picked out
  * and can see. What it does ask is that the count is read — one game and forty games are
  * the same two clicks otherwise — and it names what goes with them, because the analysis
  * and the notes are the part nobody expects to lose.
