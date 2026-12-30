@@ -86,14 +86,14 @@ export function ResetSyncedGamesDialog({
             <p>
               {games === undefined ? (
                 <Trans>
-                  This deletes your games from Lichess, Chess.com and FICS, with their analysis
-                  and the notes about them. There is no undo.
+                  This deletes your games from Lichess, Chess.com and FICS, with their analysis,
+                  pinned lines, symbols and notes about a whole game. There is no undo.
                 </Trans>
               ) : (
                 <Plural
                   value={games}
-                  one="This deletes your # game from Lichess, Chess.com and FICS, with its analysis and the notes about it. There is no undo."
-                  other="This deletes your # games from Lichess, Chess.com and FICS, with their analysis and the notes about them. There is no undo."
+                  one="This deletes your # game from Lichess, Chess.com and FICS, with its analysis, pinned lines, symbols and notes about the whole game. There is no undo."
+                  other="This deletes your # games from Lichess, Chess.com and FICS, with their analysis, pinned lines, symbols and notes about a whole game. There is no undo."
                 />
               )}
             </p>

@@ -7768,8 +7768,8 @@ msgid "{count, plural, one {Delete 1 game} other {Delete # games}}"
 msgstr "{count, plural, one {1 Partie löschen} other {# Partien löschen}}"
 
 #: src/routes/games/components/DeleteGamesDialog.tsx
-msgid "{count, plural, one {The game goes with their analysis, the notes written about them and the variations kept off them. Notes about a position stay, and so does the sync history — a source you sync again will not fetch it back. There is no undo.} other {They go with their analysis, the notes written about them and the variations kept off them. Notes about a position stay, and so does the sync history — a source you sync again will not fetch them back. There is no undo.}}"
-msgstr "{count, plural, one {Die Partie geht mitsamt ihrer Analyse, den Notizen über sie und den Varianten, die an ihr hängen. Notizen zu einer Stellung bleiben, und die Synchronisierungs-Historie ebenso – eine Quelle, die du erneut synchronisierst, holt sie nicht zurück. Es gibt kein Zurück.} other {Sie gehen mitsamt ihrer Analyse, den Notizen über sie und den Varianten, die an ihnen hängen. Notizen zu einer Stellung bleiben, und die Synchronisierungs-Historie ebenso – eine Quelle, die du erneut synchronisierst, holt sie nicht zurück. Es gibt kein Zurück.}}"
+msgid "{count, plural, one {Its analysis, pinned lines, symbols and notes about the whole game go with it. Notes on its positions stay. The next sync does not bring the game back. There is no undo.} other {Their analysis, pinned lines, symbols and notes about a whole game go with them. Notes on their positions stay. The next sync does not bring the games back. There is no undo.}}"
+msgstr "{count, plural, one {Analyse, angeheftete Varianten, Symbole und Notizen zur ganzen Partie werden mitgelöscht. Notizen zu einzelnen Stellungen bleiben. Die nächste Synchronisierung holt die Partie nicht zurück. Das lässt sich nicht rückgängig machen.} other {Analysen, angeheftete Varianten, Symbole und Notizen zu ganzen Partien werden mitgelöscht. Notizen zu einzelnen Stellungen bleiben. Die nächste Synchronisierung holt die Partien nicht zurück. Das lässt sich nicht rückgängig machen.}}"
 
 #: src/routes/games/components/DeleteGamesDialog.tsx
 msgid "{count, plural, one {Delete it} other {Delete them}}"
@@ -8426,12 +8426,12 @@ msgid "A sync is running. Stop it or wait until it is done."
 msgstr "Gerade läuft eine Synchronisierung. Stoppe sie oder warte, bis sie fertig ist."
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
-msgid "This deletes your games from Lichess, Chess.com and FICS, with their analysis and the notes about them. There is no undo."
-msgstr "Das löscht deine Partien von Lichess, Chess.com und FICS samt ihren Analysen und den Notizen dazu. Rückgängig machen lässt es sich nicht."
+msgid "This deletes your games from Lichess, Chess.com and FICS, with their analysis, pinned lines, symbols and notes about a whole game. There is no undo."
+msgstr "Das löscht deine Partien von Lichess, Chess.com und FICS samt Analysen, angehefteten Varianten, Symbolen und Notizen zu ganzen Partien. Rückgängig machen lässt es sich nicht."
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
-msgid "{games, plural, one {This deletes your # game from Lichess, Chess.com and FICS, with its analysis and the notes about it. There is no undo.} other {This deletes your # games from Lichess, Chess.com and FICS, with their analysis and the notes about them. There is no undo.}}"
-msgstr "{games, plural, one {Das löscht deine # Partie von Lichess, Chess.com und FICS samt ihrer Analyse und den Notizen dazu. Rückgängig machen lässt es sich nicht.} other {Das löscht deine # Partien von Lichess, Chess.com und FICS samt ihren Analysen und den Notizen dazu. Rückgängig machen lässt es sich nicht.}}"
+msgid "{games, plural, one {This deletes your # game from Lichess, Chess.com and FICS, with its analysis, pinned lines, symbols and notes about the whole game. There is no undo.} other {This deletes your # games from Lichess, Chess.com and FICS, with their analysis, pinned lines, symbols and notes about a whole game. There is no undo.}}"
+msgstr "{games, plural, one {Das löscht deine # Partie von Lichess, Chess.com und FICS samt Analyse, angehefteten Varianten, Symbolen und Notizen zur ganzen Partie. Rückgängig machen lässt es sich nicht.} other {Das löscht deine # Partien von Lichess, Chess.com und FICS samt Analysen, angehefteten Varianten, Symbolen und Notizen zu ganzen Partien. Rückgängig machen lässt es sich nicht.}}"
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
 msgid "PGN imports, correspondence games, reference games and position notes stay."
@@ -9031,8 +9031,8 @@ msgid "{0, plural, one {# symbol} other {# symbols}}"
 msgstr "{0, plural, one {# Symbol} other {# Symbole}}"
 
 #: src/routes/notes/presentation.ts
-msgid "opening line"
-msgstr "Eröffnungsvariante"
+msgid "position"
+msgstr "Stellung"
 
 #: src/routes/notes/presentation.ts
 msgid "variation"

@@ -240,6 +240,23 @@ def test_the_reset_leaves_the_record_of_deleted_games_as_it_was(
     assert list(session.scalars(select(DeletedGame.source_id))) == ["aaaa0001"]
 
 
+def test_notes_on_positions_stay_and_are_back_with_the_next_sync(
+    session: Session, accounts: None
+) -> None:
+    (game,) = _sync(session, Source.LICHESS, "aaaa0001")
+    plan = notes_service.save_note(session, "a plan", game_id=game.id, ply=3, symbols=["!"]).id
+    notes_service.save_note(session, "a nervous game", game_id=game.id)
+
+    reset = games_service.reset_synced_games(session)
+
+    assert reset.notes == 1
+    (kept,) = session.scalars(select(Note))
+    assert (kept.id, kept.game_id, kept.ply, kept.symbols) == (plan, None, None, [])
+    (again,) = _sync(session, Source.LICHESS, "aaaa0001")
+    (row,) = games_service.game_notes(session, again.id)
+    assert (row["id"], row["ply"]) == (plan, 3)
+
+
 def test_collections_stay_and_their_rule_takes_the_games_back_in(
     session: Session, accounts: None, heard: list[dict[str, Any]]
 ) -> None:

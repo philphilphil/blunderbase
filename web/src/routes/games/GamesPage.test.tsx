@@ -294,6 +294,9 @@ describe('GamesPage — deleting games', () => {
 
     // Nothing has gone yet: the dialog is the confirmation, and it names the count.
     expect(screen.getByRole('dialog')).toHaveTextContent('Delete 2 games')
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'symbols and notes about a whole game go with them. Notes on their positions stay.',
+    )
     expect(postedTo('/games/delete')).toHaveLength(0)
 
     await user.click(screen.getByRole('button', { name: 'Delete them' }))
@@ -312,6 +315,9 @@ describe('GamesPage — deleting games', () => {
 
     await user.click(screen.getByRole('button', { name: 'Delete game 13' }))
     expect(screen.getByRole('dialog')).toHaveTextContent('Delete 1 game')
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'symbols and notes about the whole game go with it. Notes on its positions stay.',
+    )
     await user.click(screen.getByRole('button', { name: 'Delete it' }))
 
     await waitFor(() => expect(postedTo('/games/delete')).toHaveLength(1))

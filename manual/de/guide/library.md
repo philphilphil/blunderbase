@@ -59,10 +59,10 @@ Wiederherstellen kannst du sie nur [auf der Kommandozeile](../operate/backup.md#
 
 ### Synchronisierte Partien zurücksetzen { #reset-synced-games }
 
-Das löscht deine Partien von Lichess, Chess.com und FICS samt Analysen und den Notizen dazu. Die nächste
-Synchronisierung holt sie alle neu und analysiert sie noch einmal. PGN-Importe, Fernpartien und
-Referenzpartien bleiben. Rückgängig machen lässt es sich nicht, lade also vorher eine Sicherung herunter.
-Solange eine Synchronisierung läuft, geht es nicht.
+Das [löscht](games.md#delete-games) deine Partien von Lichess, Chess.com und FICS. Die nächste
+Synchronisierung holt sie alle neu und analysiert sie noch einmal. PGN-Importe, Fernpartien,
+Referenzpartien und Notizen zu Stellungen bleiben. Rückgängig machen lässt es sich nicht, lade also vorher
+eine Sicherung herunter. Solange eine Synchronisierung läuft, geht es nicht.
 
 ### Gelöschte Partien { #deleted-games }
 

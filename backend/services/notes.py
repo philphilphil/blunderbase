@@ -22,6 +22,8 @@ The rules worth knowing before reading the code:
   position. So symbols are shown and exported on that move alone: never in another game
   that reaches the position, never in the explorer, and not in the note's own game once it
   no longer has the move there (`strays`).
+* For the same reason a deleted game takes its symbols along and leaves the text and the
+  drawings on its positions behind (`release_from_games`).
 * Every write announces itself on the `/events` stream after the commit, never before.
 """
 
@@ -35,7 +37,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from weakref import WeakKeyDictionary
 
-from sqlalchemy import ColumnElement, and_, case, func, or_, select, text
+from sqlalchemy import ColumnElement, and_, case, delete, func, or_, select, text, update
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session
 
@@ -564,6 +566,34 @@ def delete_note(session: Session, note_id: int) -> bool:
     session.commit()
     events_service.emit({"event": EVENT_NOTE_DELETED, **gone})
     return True
+
+
+def release_from_games(session: Session, game_ids: Sequence[int]) -> int:
+    """Separate the notes from games about to be deleted; how many were deleted with them.
+
+    Uncommitted, and one step of `games._remove_games`: the caller deletes the games' lines
+    and the games themselves next.
+
+    A note with text or a drawing on a position is about the position, which other games
+    reach and the explorer shows. So it stays, as a note written on the position alone, and
+    is back in the game if the game is ever imported again. What it loses is what only meant
+    something in the game: the variation, the `ply`, and the symbols, which judged a move
+    that is no longer stored anywhere. Its tags stay, and so does its `updated_at`: nobody
+    rewrote it. Everything else was about these games and is deleted: notes on a game as a
+    whole, and notes that are only symbols or tags.
+    """
+    of_these = Note.game_id.in_(game_ids)
+    # Past the identity map, like every statement of the delete: `_finish_removal` clears it.
+    unsynchronised = {"synchronize_session": False}
+    session.execute(
+        update(Note)
+        .where(of_these, Note.position_id.is_not(None), says_something_anywhere())
+        .values(game_id=None, line_id=None, ply=None, symbols=[], updated_at=Note.updated_at),
+        execution_options=unsynchronised,
+    )
+    return int(
+        session.execute(delete(Note).where(of_these), execution_options=unsynchronised).rowcount
+    )
 
 
 def update_note(

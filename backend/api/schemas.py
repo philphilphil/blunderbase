@@ -453,7 +453,8 @@ class SyncedGamesReset(BaseModel):
     """What the reset removed, so the page can say it rather than only imply it.
 
     `import_jobs` is in the answer because it is the surprising half: the sync history goes
-    with the games, which is what makes the next sync of a source a fresh one.
+    with the games, which is what makes the next sync of a source a fresh one. `notes` counts
+    the ones that are gone, not the ones on positions that stayed without their game.
     """
 
     games: int = 0
@@ -484,7 +485,8 @@ class GamesRemoved(BaseModel):
     `import_jobs` has no place here, unlike in `SyncedGamesReset`: the sync history survives a
     delete of some games, so the next sync does not fetch them straight back. `lines` is the
     kept variations off those games, which go with them, and `remembered` is how many were
-    written into `deleted_games` so no import quietly brings them back.
+    written into `deleted_games` so no import quietly brings them back. `notes` counts the
+    ones that are gone, not the ones on positions that stayed without their game.
     """
 
     games: int = 0

@@ -7768,8 +7768,8 @@ msgid "{count, plural, one {Delete 1 game} other {Delete # games}}"
 msgstr "{count, plural, one {Delete 1 game} other {Delete # games}}"
 
 #: src/routes/games/components/DeleteGamesDialog.tsx
-msgid "{count, plural, one {The game goes with their analysis, the notes written about them and the variations kept off them. Notes about a position stay, and so does the sync history — a source you sync again will not fetch it back. There is no undo.} other {They go with their analysis, the notes written about them and the variations kept off them. Notes about a position stay, and so does the sync history — a source you sync again will not fetch them back. There is no undo.}}"
-msgstr "{count, plural, one {The game goes with their analysis, the notes written about them and the variations kept off them. Notes about a position stay, and so does the sync history — a source you sync again will not fetch it back. There is no undo.} other {They go with their analysis, the notes written about them and the variations kept off them. Notes about a position stay, and so does the sync history — a source you sync again will not fetch them back. There is no undo.}}"
+msgid "{count, plural, one {Its analysis, pinned lines, symbols and notes about the whole game go with it. Notes on its positions stay. The next sync does not bring the game back. There is no undo.} other {Their analysis, pinned lines, symbols and notes about a whole game go with them. Notes on their positions stay. The next sync does not bring the games back. There is no undo.}}"
+msgstr "{count, plural, one {Its analysis, pinned lines, symbols and notes about the whole game go with it. Notes on its positions stay. The next sync does not bring the game back. There is no undo.} other {Their analysis, pinned lines, symbols and notes about a whole game go with them. Notes on their positions stay. The next sync does not bring the games back. There is no undo.}}"
 
 #: src/routes/games/components/DeleteGamesDialog.tsx
 msgid "{count, plural, one {Delete it} other {Delete them}}"
@@ -8426,12 +8426,12 @@ msgid "A sync is running. Stop it or wait until it is done."
 msgstr "A sync is running. Stop it or wait until it is done."
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
-msgid "This deletes your games from Lichess, Chess.com and FICS, with their analysis and the notes about them. There is no undo."
-msgstr "This deletes your games from Lichess, Chess.com and FICS, with their analysis and the notes about them. There is no undo."
+msgid "This deletes your games from Lichess, Chess.com and FICS, with their analysis, pinned lines, symbols and notes about a whole game. There is no undo."
+msgstr "This deletes your games from Lichess, Chess.com and FICS, with their analysis, pinned lines, symbols and notes about a whole game. There is no undo."
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
-msgid "{games, plural, one {This deletes your # game from Lichess, Chess.com and FICS, with its analysis and the notes about it. There is no undo.} other {This deletes your # games from Lichess, Chess.com and FICS, with their analysis and the notes about them. There is no undo.}}"
-msgstr "{games, plural, one {This deletes your # game from Lichess, Chess.com and FICS, with its analysis and the notes about it. There is no undo.} other {This deletes your # games from Lichess, Chess.com and FICS, with their analysis and the notes about them. There is no undo.}}"
+msgid "{games, plural, one {This deletes your # game from Lichess, Chess.com and FICS, with its analysis, pinned lines, symbols and notes about the whole game. There is no undo.} other {This deletes your # games from Lichess, Chess.com and FICS, with their analysis, pinned lines, symbols and notes about a whole game. There is no undo.}}"
+msgstr "{games, plural, one {This deletes your # game from Lichess, Chess.com and FICS, with its analysis, pinned lines, symbols and notes about the whole game. There is no undo.} other {This deletes your # games from Lichess, Chess.com and FICS, with their analysis, pinned lines, symbols and notes about a whole game. There is no undo.}}"
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
 msgid "PGN imports, correspondence games, reference games and position notes stay."
@@ -9031,8 +9031,8 @@ msgid "{0, plural, one {# symbol} other {# symbols}}"
 msgstr "{0, plural, one {# symbol} other {# symbols}}"
 
 #: src/routes/notes/presentation.ts
-msgid "opening line"
-msgstr "opening line"
+msgid "position"
+msgstr "position"
 
 #: src/routes/notes/presentation.ts
 msgid "variation"

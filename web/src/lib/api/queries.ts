@@ -508,8 +508,7 @@ const TOUCHED_BY_A_DELETE = [
   // The games leave every collection they were in, whose counts are on the Collections
   // screen's cards and in the Collection filter.
   queryKeys.collections(),
-  // A correspondence game can be among them, and the rail counts those. The trees that stay
-  // carry the number of notes on each position, which falls too.
+  // A correspondence game can be among them, and the rail counts those.
   queryKeys.correspondence(),
 ]
 

@@ -392,10 +392,11 @@ def _remove_games(
     while the `game_positions` rows that name them are still there to be read. The
     positions themselves stay: they are the shared dictionary every game points into.
 
-    A note about a position rather than about one of these games stays. A kept line belongs
-    to the game it branches off and goes with it; a note that named that line but not the
-    game survives with its `line_id` cleared, which is what that foreign key is `SET NULL`
-    for. Collections stay too, rules and all, and only lose these games.
+    What becomes of the notes written in these games is `notes.release_from_games`: those
+    with something to say about a position stay without the game. A kept line belongs to the
+    game it branches off and goes with it; a note that named that line but not the game
+    survives with its `line_id` cleared, which is what that foreign key is `SET NULL` for.
+    Collections stay too, rules and all, and only lose these games.
 
     A correspondence game's queued tasks go with it, and they have to be found the long
     way round: a task is a run over a FEN, so its `game_id` is NULL and `game_id IN (…)`
@@ -406,11 +407,12 @@ def _remove_games(
     go, while those rows are still there to be read. The infinite searches are collected
     there as well, because their engines run until somebody says stop.
     """
-    # Imported here rather than at the top because both import this module: the explorer
-    # and the correspondence tree are built on what a game is, and a delete is the one
-    # write that has to reach back the other way.
+    # Imported here rather than at the top because all three import this module: the
+    # explorer, the correspondence tree and the notes are built on what a game is, and a
+    # delete is the one write that has to reach back the other way.
     from backend.services import correspondence as correspondence_service
     from backend.services import explorer as explorer_service
+    from backend.services import notes as notes_service
 
     deleted = removal.deleted
     for chunk in _id_chunks(ids):
@@ -436,7 +438,7 @@ def _remove_games(
         )
         _deleted(session, delete(MoveEval).where(MoveEval.run_id.in_(of_these)))
         deleted.runs += _deleted(session, delete(AnalysisRun).where(AnalysisRun.id.in_(of_these)))
-        deleted.notes += _deleted(session, delete(Note).where(Note.game_id.in_(present)))
+        deleted.notes += notes_service.release_from_games(session, present)
         deleted.lines += _deleted(session, delete(Line).where(Line.game_id.in_(present)))
         removal.memberships += _deleted(
             session, delete(GameCollection).where(GameCollection.game_id.in_(present))
@@ -601,10 +603,11 @@ def list_deletions(
 def forget_deletions(session: Session, ids: Sequence[int] | None = None) -> int:
     """Forget some deletions, or all of them; how many records went.
 
-    This is the undo, and it undoes nothing by itself: the game does not come back, the
-    refusal does. Whatever imports that game next — the source's next sync, a PGN dropped
-    on the page — stores it again as a new game, with no analysis and no notes, because
-    those went with the original.
+    The game does not come back by itself: what goes is the refusal. The next import that
+    offers the game stores it again as a new one, and that is a sync from the beginning or
+    its PGN. An ordinary sync starts where the last one stopped and usually offers it no
+    more. The new game has none of the old one's analysis, lines or symbols; the notes that
+    stayed on its positions show in it again (`notes.release_from_games`).
     """
     forgotten = 0
     if ids is None:

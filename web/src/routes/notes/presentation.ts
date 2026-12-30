@@ -37,10 +37,10 @@ export function scopeOf(note: NoteResponse): NoteScope {
 
 export const SCOPE_BADGES: Record<NoteScope, MessageDescriptor> = {
   game: msg`game`,
-  // Not "position": every note is about a position, so the word said nothing about which
-  // kind this is. What this scope actually means is a note written against a position on
-  // its own rather than against a game of yours — which is the opening explorer's note.
-  position: msg`opening line`,
+  // A note on a position and on no game: written in the explorer, on the Board or by the
+  // assistant, or left behind by a game that was deleted. Any of them can be about an
+  // endgame, so the word is the filter's ("On a position") and claims nothing more.
+  position: msg`position`,
   line: msg`variation`,
   free: msg`loose`,
 }
