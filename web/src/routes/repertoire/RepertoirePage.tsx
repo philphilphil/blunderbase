@@ -85,8 +85,10 @@ import {
 } from '@/lib/api/queries'
 import type { Color, RepertoireNode } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
-import { BESIDE_BOARD, BOARD_COLUMN, BOARD_FACE } from '@/lib/ui/boardColumns'
+import { BESIDE_BOARD, BOARD_COLUMN, BOARD_DIVIDER, BOARD_ROW } from '@/lib/ui/boardColumns'
+import { useIsMobile } from '@/lib/ui/media'
 import { isTyping } from '@/lib/ui/shortcuts'
+import { useBoardColumn } from '@/lib/ui/useBoardColumn'
 import { cn } from '@/lib/utils'
 import { LineBreadcrumb } from '@/routes/explorer/components/LineBreadcrumb'
 import { OwnFilters } from '@/routes/explorer/components/OwnFilters'
@@ -100,6 +102,7 @@ import {
   withMove,
 } from '@/routes/explorer/line'
 import { OWN_LENS_PARAMS, useOwnLens } from '@/routes/explorer/useOwnLens'
+import { ColumnSplitter } from '@/routes/game/components/ColumnSplitter'
 
 import { FromHere } from './FromHere'
 import { LinesTree } from './LinesTree'
@@ -149,6 +152,9 @@ const COLOR_WORDS: Record<Color, MessageDescriptor> = {
 
 export function RepertoirePage() {
   const { t } = useLingui()
+  const mobile = useIsMobile()
+  // The pane's `basis` below, in rem.
+  const boardColumn = useBoardColumn(24)
   const [params, setParams] = useSearchParams()
 
   const color: Color = params.get('color') === 'black' ? 'black' : 'white'
@@ -366,10 +372,10 @@ export function RepertoirePage() {
         `md` up, one column that scrolls as a whole below it — a fixed board over a short
         scroller is not a phone layout.
       */}
-      <div className="flex min-h-0 flex-1 gap-[1.125rem] overflow-hidden px-5 py-[1.125rem] max-md:flex-col max-md:gap-3 max-md:overflow-y-auto max-md:px-3 max-md:py-3">
-        {/* Board, transport and the move's editor, and nothing else: that much fits a
-            1080p window without scrolling. The overflow is only for a shorter window. */}
-        <div className={BOARD_COLUMN}>
+      <div className={BOARD_ROW}>
+        {/* Board, transport and the move's editor, and nothing else. The board leaves the
+            editor's comment in the window; its buttons may take a scroll. */}
+        <div className={BOARD_COLUMN} {...boardColumn.column}>
           <div className="flex flex-col gap-[0.4375rem]">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
               {/* The two repertoires are named whole rather than by a colour dropped into
@@ -404,7 +410,7 @@ export function RepertoirePage() {
             arrows={arrows}
             viewOnly={false}
             onMove={played}
-            className={BOARD_FACE}
+            className="w-full"
             ref={boardApi}
           />
 
@@ -514,6 +520,10 @@ export function RepertoirePage() {
           */}
           <PositionNotesCard fen={line.fen} className="flex-none" />
         </div>
+
+        {mobile ? null : (
+          <ColumnSplitter label={t`Board width`} {...boardColumn.divider} className={BOARD_DIVIDER} />
+        )}
 
         {/*
           The repertoire, and only the repertoire. The Board's whole position panel is

@@ -526,8 +526,9 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
   code base is a `rem`/`em` or a Tailwind scale utility, which makes that one
   declaration the only knob. No `zoom`, no `transform`. A design-file pixel is
   written as `px / 16` rem — the design's 13px body text is `0.8125rem`, its
-  524px board column `32.75rem`. The Explorer's and the Repertoire's board column is
-  `31.25rem` and gives way to the table beside it (`web/src/lib/ui/boardColumns.ts`).
+  524px board column `32.75rem`. The Explorer's and the Repertoire's board starts at
+  `28.75rem`, grows with the window's height, gives way to the table beside it on a narrow
+  one, and has a divider the reader can drag (`web/src/lib/ui/boardColumns.ts`).
   - Media-query breakpoints are deliberately *not* scaled: `rem` inside a media
     query resolves against the browser's initial font size, so `xl:` still means
     1280 physical pixels and the three-column Stats grid still appears at 1440.

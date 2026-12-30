@@ -248,7 +248,9 @@ describe('RepertoirePage', () => {
 
     const table = await screen.findByRole('table', { name: 'Repertoire moves from here' })
     const pane = table.closest('[data-shot="repertoire-lines"]')
-    expect(pane?.previousElementSibling).toHaveClass(BOARD_COLUMN, { exact: true })
+    const divider = screen.getByRole('separator', { name: 'Board width' })
+    expect(pane?.previousElementSibling).toBe(divider)
+    expect(divider.previousElementSibling).toHaveClass(BOARD_COLUMN, { exact: true })
     // Measured on the table: the window says nothing about how wide the pane is.
     expect(table).toHaveClass('@container')
     expect(within(table).getByText('Score')).toHaveClass('hidden', '@min-[27.5rem]:block')

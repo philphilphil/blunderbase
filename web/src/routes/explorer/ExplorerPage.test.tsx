@@ -289,7 +289,9 @@ describe('ExplorerPage sources', () => {
     // The pane asks for exactly what the table's rows need before they scroll sideways.
     expect(pane).toHaveClass('basis-[27.5rem]')
     expect(within(table).getAllByRole('row')[0]).toHaveClass('min-w-[27.5rem]')
-    expect(pane?.previousElementSibling).toHaveClass(BOARD_COLUMN, { exact: true })
+    const divider = screen.getByRole('separator', { name: 'Board width' })
+    expect(pane?.previousElementSibling).toBe(divider)
+    expect(divider.previousElementSibling).toHaveClass(BOARD_COLUMN, { exact: true })
 
     vi.unstubAllGlobals()
   })

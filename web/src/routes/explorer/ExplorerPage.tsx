@@ -58,10 +58,13 @@ import {
 } from '@/lib/api/queries'
 import type { Color, ExplorerMove } from '@/lib/api/types'
 import { useFeatures } from '@/lib/features'
-import { BESIDE_BOARD, BOARD_COLUMN, BOARD_FACE } from '@/lib/ui/boardColumns'
+import { BESIDE_BOARD, BOARD_COLUMN, BOARD_DIVIDER, BOARD_ROW } from '@/lib/ui/boardColumns'
+import { useIsMobile } from '@/lib/ui/media'
 import { isTyping } from '@/lib/ui/shortcuts'
+import { useBoardColumn } from '@/lib/ui/useBoardColumn'
 import { WAY_BACK } from '@/lib/ui/wayBack'
 import { cn } from '@/lib/utils'
+import { ColumnSplitter } from '@/routes/game/components/ColumnSplitter'
 
 import { FilterField } from './components/FilterField'
 import { GamesInLine } from './components/GamesInLine'
@@ -120,6 +123,9 @@ const NO_DESTS: LinePosition['dests'] = new Map()
 export function ExplorerPage() {
   const [params, setParams] = useSearchParams()
   const { t } = useLingui()
+  const mobile = useIsMobile()
+  // The pane's `basis` below, in rem.
+  const boardColumn = useBoardColumn(27.5)
   /**
    * The game whose Book tab sent the reader here, if one did (`GamePage`'s `openInExplorer`
    * puts it in router state, the mirror of what `ModelGames` does going the other way).
@@ -395,8 +401,8 @@ export function ExplorerPage() {
         a 200px scroller, so the outer row takes the scrolling and both panes go back to
         normal flow.
       */}
-      <div className="flex min-h-0 flex-1 gap-[1.125rem] overflow-hidden px-5 py-[1.125rem] max-md:flex-col max-md:gap-3 max-md:overflow-y-auto max-md:px-3 max-md:py-3">
-        <div className={BOARD_COLUMN}>
+      <div className={BOARD_ROW}>
+        <div className={BOARD_COLUMN} {...boardColumn.column}>
           <div className="flex flex-col gap-[0.4375rem]">
             {/*
               The position's name is content, not the page's title: the bar already says
@@ -433,7 +439,7 @@ export function ExplorerPage() {
               // Nothing was played, so put the piece back where the FEN says it is.
               else boardApi.current?.set({ fen: line.fen })
             }}
-            className={BOARD_FACE}
+            className="w-full"
             ref={boardApi}
           />
 
@@ -504,6 +510,10 @@ export function ExplorerPage() {
             <LineSummary tree={tree.data} ply={line.ply} loading={tree.isPending} />
           )}
         </div>
+
+        {mobile ? null : (
+          <ColumnSplitter label={t`Board width`} {...boardColumn.divider} className={BOARD_DIVIDER} />
+        )}
 
         {/* The basis is the move table's own minimum (`MIN_TABLE`). */}
         <div data-shot="explorer-moves" className={cn(BESIDE_BOARD, 'basis-[27.5rem]')}>

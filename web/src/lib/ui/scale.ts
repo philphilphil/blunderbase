@@ -24,6 +24,12 @@ export function scalePx(px: number): number {
   return Math.round(px * ROOT_SCALE * 100) / 100
 }
 
+/** The rendered size of one `rem`, for a drag that turns pixels into a width. */
+export function rootPx(): number {
+  const size = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+  return Number.isFinite(size) && size > 0 ? size : 16
+}
+
 /** `scalePx` over a Recharts `margin` object, which is four of the same. */
 export function scaleMargin<T extends Record<string, number>>(margin: T): T {
   return Object.fromEntries(

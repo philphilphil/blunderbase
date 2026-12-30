@@ -50,6 +50,7 @@ import type { Thresholds } from '@/lib/runner/protocol'
 import { toast } from '@/lib/toast'
 import { useEngineHidden } from '@/lib/ui/engineVisibility'
 import { useIsMobile } from '@/lib/ui/media'
+import { rootPx } from '@/lib/ui/scale'
 import { WAY_BACK } from '@/lib/ui/wayBack'
 import { cn } from '@/lib/utils'
 import {
@@ -247,12 +248,6 @@ function storage(): Storage | null {
     // Storage disabled: the splitter still drags, the page just forgets by morning.
     return null
   }
-}
-
-/** The rendered size of one `rem` — `index.css` scales the root, so it is not 16px. */
-function rootPx(): number {
-  const size = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
-  return Number.isFinite(size) && size > 0 ? size : 16
 }
 
 /** The remembered width, or null for "nobody has moved it" — which is the design's own. */

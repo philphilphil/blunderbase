@@ -5791,6 +5791,11 @@ msgstr "← Zurück zur Partie"
 #: src/routes/explorer/ExplorerPage.tsx
 msgid "{turn} to move · ply {ply}"
 msgstr "{turn} am Zug · Halbzug {ply}"
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Board width"
+msgstr "Breite des Bretts"
+
 
 #: src/routes/explorer/ExplorerPage.tsx
 msgid "Your move tree from here"
