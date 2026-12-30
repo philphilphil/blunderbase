@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import io
 import logging
+import os
 from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime
 from typing import Any, NamedTuple
@@ -191,6 +192,9 @@ REFRESH_LIMIT = 50
 # dialog opens on. Asked per refresh and not a setting: how deep is deep enough depends on
 # the engine (a Leela rarely sees thirty) and on how much the branch matters today.
 REFRESH_DEPTH = 30
+
+# The two engine options a search may set for itself, by the column that keeps each.
+SEARCH_COSTS = {"threads": "Threads", "hash_mb": "Hash"}
 
 # The states in which a search still owns its node: it is queued for a slot, running in
 # one, or parked with its process warm. A subtree holding one of these cannot be deleted.
@@ -934,6 +938,8 @@ def start_search(
     limit_nodes: int | None = None,
     limit_seconds: int | None = None,
     root_moves: Sequence[str] | None = None,
+    threads: int | None = None,
+    hash_mb: int | None = None,
 ) -> dict[str, Any]:
     """Put one engine on one node. The row is the request; the worker does the rest.
 
@@ -945,6 +951,10 @@ def start_search(
 
     All three limits left out is a search with no end but the owner's, which is the
     ordinary case: a correspondence search runs until the move is sent.
+
+    `threads` and `hash_mb` are this search's alone. A search that runs for days is worth
+    more of the machine than an import pass on the same engine, and the pool keeps the two
+    apart as different processes; left out, the engine's own values hold.
     """
     node = _node(session, node_id)
     _row, game = _load(session, node.game_id)
@@ -963,6 +973,7 @@ def start_search(
             f"{engine.label!r} is already on that position ({live.status}); "
             f"pause or stop that search before starting another"
         )
+    _check_costs(session, engine, threads=threads, hash_mb=hash_mb)
 
     row = CorrespondenceSearch(
         node_id=node.id,
@@ -973,6 +984,8 @@ def start_search(
         limit_nodes=_limit(limit_nodes, "nodes"),
         limit_seconds=_limit(limit_seconds, "seconds"),
         root_moves=_root_moves(session, node, game, root_moves),
+        threads=threads,
+        hash_mb=hash_mb,
         status=SearchStatus.QUEUED,
         # Which host runs it, written now rather than when it starts: the strip counts a
         # queued search against the host it is waiting on.
@@ -981,6 +994,43 @@ def start_search(
     session.add(row)
     session.commit()
     return _announce_search(session, row, {engine.id: engine.label})
+
+
+def search_options(session: Session, engine_id: int) -> dict[str, Any]:
+    """What a search on this engine may set for itself: its `Threads` and its `Hash`.
+
+    Each with the engine's own value, what the last search on this engine was given (None
+    where that one took the engine's own) and the bounds the binary declares; None for an
+    option it does not have, which is both of them on a runner's engine. `cores` is this
+    machine's, because threads past it only slow each other down.
+
+    Asked by the dialog about the engine picked in it, and not a part of `status`: an engine
+    that has never been probed is started once to answer, and `status` is read by every page.
+    """
+    from backend.services import engines as engines_service
+
+    engine = engines_service.require_engine(session, engine_id)
+    declared = engines_service.cost_options(session, engine)
+    last = session.scalars(
+        select(CorrespondenceSearch)
+        .where(
+            CorrespondenceSearch.engine_id == engine.id,
+            CorrespondenceSearch.kind == SearchKind.SEARCH,
+        )
+        .order_by(CorrespondenceSearch.id.desc())
+        .limit(1)
+    ).first()
+    stored = engine.options or {}
+    answer: dict[str, Any] = {"engine_id": engine.id, "cores": os.cpu_count()}
+    for field, name in SEARCH_COSTS.items():
+        option = declared.get(name)
+        answer[field] = None if option is None else {
+            "own": _option_number(stored.get(option.name, option.default)),
+            "last": getattr(last, field) if last is not None else None,
+            "min": option.min,
+            "max": option.max,
+        }
+    return answer
 
 
 def pause_search(session: Session, search_id: int) -> dict[str, Any]:
@@ -1195,8 +1245,11 @@ def status(session: Session) -> dict[str, Any]:
                 "engine_id": row.engine_id,
                 "engine_name": names.get(row.engine_id or -1),
                 # What the parked process is actually holding on to, which is the number
-                # the owner needs in order to decide it is too much.
-                "hash_mb": _hash_mb(options.get(row.engine_id or -1)),
+                # the owner needs in order to decide it is too much: the search's own
+                # `Hash` where it was given one, else its engine's.
+                "hash_mb": row.hash_mb
+                if row.hash_mb is not None
+                else _hash_mb(options.get(row.engine_id or -1)),
             }
             for row in parked
         ],
@@ -2147,7 +2200,9 @@ def search_context(session: Session, search_id: int) -> dict[str, Any] | None:
         "engine_label": engine.label if engine else None,
         # A pool key is a promise this host can start the binary; a runner's engine is
         # started over there, by name.
-        "spec": None if remote or engine is None else engines_service.spec_for(engine),
+        "spec": None
+        if remote or engine is None
+        else engines_service.spec_for(engine, _cost_overrides(session, engine, row)),
         "runner_id": engine.runner_id if engine is not None else None,
         "fen": board.fen(),
         "multipv": row.multipv,
@@ -3018,9 +3073,56 @@ def _engine_options(
     }
 
 
+def _check_costs(session: Session, engine: Engine, **asked: int | None) -> None:
+    """Refuse `threads` or `hash_mb` this engine cannot be given, against what it declares."""
+    from backend.adapters.stockfish import UciOptionError
+    from backend.services import engines as engines_service
+
+    given = {SEARCH_COSTS[field]: value for field, value in asked.items() if value is not None}
+    if not given:
+        return
+    if engine.runner_id is not None:
+        raise CorrespondenceError(
+            f"{engine.label!r} takes its Threads and Hash from the runner it is on; "
+            f"leave them out"
+        )
+    declared = engines_service.cost_options(session, engine)
+    for name, value in given.items():
+        option = declared.get(name)
+        if option is None:
+            raise CorrespondenceError(f"{engine.label!r} does not declare a {name} option")
+        try:
+            option.parse(value)
+        except UciOptionError as exc:
+            raise CorrespondenceError(f"{engine.label!r}: {exc}") from None
+
+
+def _cost_overrides(
+    session: Session, engine: Engine, row: CorrespondenceSearch
+) -> dict[str, int]:
+    """The options this search lays over its engine's own, spelled as the engine declares them.
+
+    One the engine no longer declares — its binary was replaced since — is dropped: the
+    search goes on with what the engine has rather than failing over a number.
+    """
+    from backend.services import engines as engines_service
+
+    kept = {name: getattr(row, field) for field, name in SEARCH_COSTS.items()}
+    if all(value is None for value in kept.values()):
+        return {}
+    declared = engines_service.cost_options(session, engine)
+    return {
+        option.name: kept[name] for name, option in declared.items() if kept[name] is not None
+    }
+
+
 def _hash_mb(options: dict[str, Any] | None) -> int | None:
-    """What one parked process is holding, as its `Hash` option says. None if it does not."""
-    value = (options or {}).get("Hash")
+    """What one process of an engine holds, as its `Hash` option says. None if it does not."""
+    return _option_number((options or {}).get("Hash"))
+
+
+def _option_number(value: Any) -> int | None:
+    """A stored or declared option as a whole number, however it was written down."""
     if isinstance(value, bool) or not isinstance(value, int | float | str):
         return None
     try:
@@ -3369,6 +3471,8 @@ def _search_payload(
         "limit_nodes": row.limit_nodes,
         "limit_seconds": row.limit_seconds,
         "root_moves": row.root_moves,
+        "threads": row.threads,
+        "hash_mb": row.hash_mb,
         "created_at": _stamp(row.created_at),
         "started_at": _stamp(row.started_at),
         "paused_at": _stamp(row.paused_at),

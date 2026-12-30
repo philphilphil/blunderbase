@@ -71,6 +71,8 @@ EDITABLE = frozenset({"name", "display_name", "path", "kind", "options", "enable
 # What the owner may change on a runner's engine: the label is theirs, the rest is the yaml's.
 RUNNER_EDITABLE = frozenset({"display_name"})
 DISPLAY_NAME_MAX = 64
+# What one process of an engine takes from the machine, as UCI names it (`cost_options`).
+COST_OPTIONS = ("Threads", "Hash")
 
 # The kind of engine each role can be served by, and nothing else. A search role asked of a
 # Maia would answer a policy where an evaluation was wanted; a human-move role asked of
@@ -969,8 +971,9 @@ def spec_for(engine: Engine, overrides: Mapping[str, Any] | None = None) -> Engi
     forgets.
 
     `overrides` are laid over the stored options for one caller — practice playing at a
-    rating. They are part of the key, so a weakened process is never handed to an analysis
-    pass that expects the engine at full strength.
+    rating, a correspondence search with its own `Threads` and `Hash`. They are part of the
+    key, so a weakened process is never handed to an analysis pass that expects the engine at
+    full strength, nor one holding eight gigabytes to an import.
     """
     from backend.adapters.pool import EngineSpec
 
@@ -1010,6 +1013,38 @@ def declared_options(
     engine.declared_options = _declared(probed)
     session.commit()
     return list(engine.declared_options)
+
+
+def cost_options(
+    session: Session, engine: Engine, *, probe: ProbeFn | None = None
+) -> dict[str, UciOption]:
+    """`Threads` and `Hash` as this engine declares them, by those two names.
+
+    They are what one process costs the machine, so they are the two a single use of an
+    engine may set for itself. One the engine does not declare is left out — Lc0 has threads
+    and no hash. A runner's engine has neither here: it is started over there, with what
+    that machine's own configuration says, and the link carries no options to it.
+    """
+    from backend.adapters.stockfish import UciOption
+
+    if engine.runner_id is not None:
+        return {}
+    declared = {
+        str(entry.get("name", "")).casefold(): entry
+        for entry in declared_options(session, engine, probe=probe)
+        if entry.get("type") == "spin"
+    }
+    return {
+        name: UciOption(
+            name=entry["name"],
+            type="spin",
+            default=entry.get("default"),
+            min=entry.get("min"),
+            max=entry.get("max"),
+        )
+        for name in COST_OPTIONS
+        if (entry := declared.get(name.casefold())) is not None
+    }
 
 
 def sample_eval(

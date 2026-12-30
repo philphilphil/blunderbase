@@ -131,9 +131,11 @@ correspondence functions, "ICCF" is the rulebook.
    queue waits, and the worker claims no run while the pool is full (`EnginePool.free`), so
    a waiting run reads as queued rather than running. *Tasks* (IDeA's bounded tasks) are
    `AnalysisRun` rows with a `fen`, and go through the analysis queue and its runners like
-   any other run. Threads and Hash are the engine row's options as everywhere else; the
-   manual says to give correspondence its own engine rows (`Threads` high, `Hash` large)
-   and ideally a runner on a machine of its own.
+   any other run. A search may bring its own `Threads` and `Hash`, kept on its row and laid
+   over the engine row's when its process starts, so one engine entry serves the import pass
+   and a days-long search; the pool keeps them apart, because the options are part of its key.
+   A runner's engine takes neither: `stream_open` carries no options, and its `runner.yaml`
+   decides.
 5. **Several engines at once is the normal case.** A search is one engine on one node in
    one process; Stockfish on the CPU and Leela on the GPU on the same node are two searches
    in two slots, with two live panes. Nothing in the driver is Stockfish-specific — `lc0`
@@ -230,6 +232,7 @@ reached the depth beside it.
 | `kind` | `search` (infinite, own pool) or `task` (bounded, the analysis queue) |
 | `run_id` | for a task: the `AnalysisRun` that carries it |
 | `limit_depth`, `limit_nodes`, `limit_seconds` | all NULL is infinite; a task always has one: a node budget, or the seconds a refresh was given |
+| `threads`, `hash_mb` | the `Threads` and `Hash` of this search alone; NULL is the engine row's own, as it always is for a task and on a runner |
 | `expand_width`, `expand_stages` | what an expansion still owes below this task: how many children to make of the lines it comes back with, and how many stages to go on for. NULL on a task queued on its own and on every `search`; copied onto each child's task one stage lower, so an expansion unwinds with no state but these two |
 | `root_moves` | restrict the search to these moves (UCI `searchmoves`); NULL is all |
 | `status` | `queued`, `running`, `paused`, `done`, `stopped`, `failed` |
@@ -392,6 +395,7 @@ host each search is on.
 | `POST /correspondence/searches/{id}/cancel` | take a queued task back out of the queue: the run goes, the row says `stopped`. A task already claimed is a 409, and a search has no cancel — **Stop** is what ends one |
 | `POST /correspondence/searches/pause-all` · `resume-all` | the laptop is closing |
 | `GET /correspondence/status` | slots, parked processes, per host |
+| `GET /correspondence/engines/{id}/search-options` | the `Threads` and `Hash` a search on this engine may be given: the engine's own, the last search's, the declared bounds, and this machine's cores |
 
 Events, in the `area.verb` style:
 

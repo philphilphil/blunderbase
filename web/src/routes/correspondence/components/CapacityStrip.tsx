@@ -15,8 +15,9 @@
  * saying what they cost so the owner can decide when it is too much.
  *
  * The GB figure is the sum of the parked engines' `Hash`, which is what a parked process
- * actually holds. It is the engine row's own option, so an engine configured without one
- * simply does not contribute — better a figure that undercounts than one invented.
+ * actually holds: the search's own where it was started with one, else the engine row's. A
+ * search with neither simply does not contribute — better a figure that undercounts than one
+ * invented.
  *
  * The count beside it is `status.parked`, the warm processes, and not `status.paused`,
  * which counts rows: a restart makes every paused search cold, and a strip that read the

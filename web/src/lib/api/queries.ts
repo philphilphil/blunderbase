@@ -2422,6 +2422,21 @@ export function useCorrespondenceStatus(
 }
 
 /**
+ * What a search on this engine may set for itself; null for no engine asks nothing.
+ *
+ * Not retried: the server may have to start the binary to answer, and one that does not start
+ * is the search's failure to report, not something to ask three times while a dialog waits.
+ */
+export function useCorrespondenceSearchOptions(engineId: number | null) {
+  return useQuery({
+    queryKey: queryKeys.correspondenceSearchOptions(engineId),
+    queryFn: () => api.getCorrespondenceSearchOptions(engineId as number),
+    enabled: engineId !== null,
+    retry: false,
+  })
+}
+
+/**
  * Put an engine on a position. 409 `correspondence_search_busy` means that engine is
  * already queued, running or parked here; 422 `correspondence_invalid` means the engine
  * cannot run a search at all.

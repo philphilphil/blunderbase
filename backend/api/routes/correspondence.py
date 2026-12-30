@@ -2,10 +2,11 @@
 
 Four groups of routes under one prefix: the games (list, create, import, read, patch, the
 two that move the game, finish), the tree's nodes (create, patch, delete), the export, and
-the searches (start, pause, resume, stop, the two "everything" buttons, and the capacity
-this host has for them). A node — and a search — is addressed by its own id rather than
-under its game, because an id is enough to find it and making the client repeat the game
-would let the two disagree — the repertoire's rule, for the same reason.
+the searches (start, pause, resume, stop, the two "everything" buttons, the capacity this
+host has for them, and what one may ask of an engine). A node — and a search — is addressed
+by its own id rather than under its game, because an id is enough to find it and making the
+client repeat the game would let the two disagree — the repertoire's rule, for the same
+reason.
 
 Starting a search writes a row and answers; `workers/correspondence_searches.py` is what
 notices and takes a slot. So a 201 here means "this is going to be searched", not "an
@@ -42,6 +43,7 @@ from backend.api.schemas import (
     CorrespondenceRefresh,
     CorrespondenceSearchCreate,
     CorrespondenceSearchList,
+    CorrespondenceSearchOptions,
     CorrespondenceSearchRow,
     CorrespondenceStatus,
 )
@@ -303,6 +305,8 @@ def start_search(session: SessionDep, body: CorrespondenceSearchCreate) -> Any:
         limit_nodes=body.limit_nodes,
         limit_seconds=body.limit_seconds,
         root_moves=body.root_moves,
+        threads=body.threads,
+        hash_mb=body.hash_mb,
     )
 
 
@@ -391,3 +395,13 @@ def cancel_task(session: SessionDep, search_id: int) -> Any:
 def search_status(session: SessionDep) -> Any:
     """What the capacity strip draws, and the engines the search picker offers."""
     return correspondence_service.status(session)
+
+
+@router.get(
+    "/engines/{engine_id}/search-options",
+    response_model=CorrespondenceSearchOptions,
+    summary="The threads and hash a search on this engine may be given",
+)
+def search_options(session: SessionDep, engine_id: int) -> Any:
+    """The engine's own values, the last search's, and the bounds the binary declares."""
+    return correspondence_service.search_options(session, engine_id)

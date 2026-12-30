@@ -64,9 +64,9 @@ Under **More settings** you find all **UCI options** and a **Test run** on a pos
 
 ## An engine for correspondence
 
-A [correspondence search](../guide/correspondence.md) can run for days. Add the engine a second time
-under another name for it, with more `Threads` and as much `Hash` as you can spare, and pick that one in
-**Search with…**.
+A [correspondence search](../guide/correspondence.md) can run for days. Give it more **Threads** and as
+much **Hash** as you can spare in **Search with…**; your imports keep the engine's own values, and the
+next search on that engine opens with yours.
 
 - Each search takes one of the machine's [**Runs at once**](runners.md#how-much-at-once) for as long as
   it runs. With all of them busy, imported games wait.
@@ -76,7 +76,8 @@ under another name for it, with more `Threads` and as much `Hash` as you can spa
   and one GPU engine side by side work well.
 
 If you have a second machine, let a [remote runner](runners.md#remote-runners) do the searches and
-[tasks](../guide/correspondence.md#tasks-and-expansion).
+[tasks](../guide/correspondence.md#tasks-and-expansion). Threads and Hash then come from its
+`runner.yaml`.
 
 ## The engine in your browser
 

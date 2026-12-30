@@ -47,6 +47,7 @@ import type {
   CorrespondenceSearchCreate,
   CorrespondenceSearchEngine,
   CorrespondenceSearchList,
+  CorrespondenceSearchOptions,
   CorrespondenceState,
   CorrespondenceStatus,
   DimensionList,
@@ -1082,3 +1083,7 @@ export const resumeAllCorrespondenceSearches = () =>
 /** Slots, what is in them, what is parked, and the engines the picker offers. */
 export const getCorrespondenceStatus = () =>
   http.get<CorrespondenceStatus>('/correspondence/status')
+
+/** The threads and hash a search on this engine may be given. 404 on an engine that is gone. */
+export const getCorrespondenceSearchOptions = (engineId: number) =>
+  http.get<CorrespondenceSearchOptions>(`/correspondence/engines/${engineId}/search-options`)

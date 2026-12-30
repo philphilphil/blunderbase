@@ -17,6 +17,9 @@
  *
  * The engine flagged `default` is the analysis role's, and every mode opens on it where the
  * mode allows — the modes must never suggest different engines for one position.
+ *
+ * The MB beside a name is the engine's own hash. `search` mode leaves it out: that dialog has
+ * a Hash field, and the search may be about to use another number.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 
@@ -81,7 +84,7 @@ export function EnginePicker({
               <span className="truncate">{engine.name}</span>
               {engine.runner_id !== null && engine.runner_id !== undefined ? (
                 <span className="truncate text-meta text-dim-2">· {engine.host}</span>
-              ) : engine.hash_mb ? (
+              ) : engine.hash_mb && mode !== 'search' ? (
                 <span className="font-mono text-meta text-dim-2">
                   {t`${engine.hash_mb} MB`}
                 </span>

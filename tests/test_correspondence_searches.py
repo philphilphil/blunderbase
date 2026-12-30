@@ -526,6 +526,52 @@ async def test_two_engines_search_one_node_at_the_same_time(
     assert len(pids(log)) == 2
 
 
+async def test_a_search_runs_on_its_own_threads_and_hash_and_the_next_one_on_the_engines(
+    settings: Settings, db: Any, tmp_path: Path
+) -> None:
+    """What a second engine entry was for. The two searches are two processes, because an
+    import that got the first one's would be running on what was meant for the search."""
+    log = tmp_path / "engine.log"
+    engine = add_engine(db, tmp_path, log=log)
+    with db() as session:
+        session.get(Engine, engine.id).options = {"Threads": 2, "Hash": 64}
+        session.commit()
+    first, second = make_game(db), make_game(db, iccf_id="7654321")
+
+    async with CorrespondenceSearches(
+        settings=settings, sessions=db, pool=EnginePool(concurrency=2), owns_pool=True
+    ):
+        big = call(
+            db,
+            correspondence_service.start_search,
+            node_id=first["tree"]["id"],
+            engine_id=engine.id,
+            threads=6,
+            hash_mb=512,
+        )
+        await wait_for_status(db, big["id"], SearchStatus.RUNNING)
+        plain = call(
+            db,
+            correspondence_service.start_search,
+            node_id=second["tree"]["id"],
+            engine_id=engine.id,
+        )
+        await wait_for_status(db, plain["id"], SearchStatus.RUNNING)
+        await wait_for(lambda: len(commands(log, "go-start")) == 2)
+        for one in (big, plain):
+            call(db, correspondence_service.stop_search, one["id"])
+            await wait_for_status(db, one["id"], SearchStatus.STOPPED)
+
+    given: dict[int, set[str]] = {}
+    for entry in read_log(log):
+        if entry["cmd"].startswith(("setoption name Threads", "setoption name Hash")):
+            given.setdefault(entry["pid"], set()).add(entry["cmd"].removeprefix("setoption name "))
+    assert sorted(given.values(), key=sorted) == [
+        {"Hash value 512", "Threads value 6"},
+        {"Hash value 64", "Threads value 2"},
+    ]
+
+
 async def test_a_search_waiting_for_a_slot_is_not_counted_as_holding_one(
     settings: Settings, db: Any, tmp_path: Path
 ) -> None:
@@ -1154,6 +1200,145 @@ def test_the_status_payload_counts_slots_and_parked_processes(session: Session) 
     ]
 
 
+def _declaring(session: Session, *names: str, **fields: Any) -> Engine:
+    """An engine that has been probed and declared these of the scripted Stockfish's options."""
+    engine = Engine(
+        name=fields.pop("name", "FakeFish"),
+        kind=EngineKind.UCI,
+        path=sys.executable,
+        declared_options=[dict(entry) for entry in STOCKFISH_OPTIONS if entry["name"] in names],
+        **fields,
+    )
+    session.add(engine)
+    session.commit()
+    return engine
+
+
+def _root(session: Session) -> int:
+    game = correspondence_service.create_game(
+        session, white="A", black="B", owner_color=Color.WHITE
+    )
+    return game["tree"]["id"]
+
+
+def test_a_paused_engine_is_shown_with_the_hash_its_search_was_given(session: Session) -> None:
+    engine = _declaring(session, "Threads", "Hash", options={"Hash": 64})
+    started = correspondence_service.start_search(
+        session, node_id=_root(session), engine_id=engine.id, hash_mb=1024
+    )
+    assert (started["threads"], started["hash_mb"]) == (None, 1024)
+    correspondence_service.mark_running(session, started["id"])
+    correspondence_service.mark_parked(session, started["id"], warm=True)
+
+    status = correspondence_service.status(session)
+    assert [one["hash_mb"] for one in status["parked"]] == [1024]
+    # The engine itself has not changed.
+    assert status["engines"][0]["hash_mb"] == 64
+
+
+def test_a_search_comes_back_after_a_restart_with_its_threads_and_hash(session: Session) -> None:
+    engine = _declaring(session, "Threads", "Hash", options={"Threads": 1, "Hash": 64})
+    started = correspondence_service.start_search(
+        session, node_id=_root(session), engine_id=engine.id, threads=6, hash_mb=1024
+    )
+    correspondence_service.mark_running(session, started["id"])
+
+    assert correspondence_service.recover_at_boot(session)["relaunch"] == [started["id"]]
+    context = correspondence_service.search_context(session, started["id"])
+    assert context is not None
+    assert context["spec"].option_dict == {"Threads": 6, "Hash": 1024}
+
+    # Its binary was replaced by one with no hash table: the search still has a machine to
+    # run on, and an option the engine does not know would end it.
+    engine.declared_options = [entry for entry in STOCKFISH_OPTIONS if entry["name"] == "Threads"]
+    engine.options = {}
+    session.commit()
+    context = correspondence_service.search_context(session, started["id"])
+    assert context is not None
+    assert context["spec"].option_dict == {"Threads": 6}
+
+
+@pytest.mark.parametrize(
+    ("asked", "said"),
+    [
+        ({"threads": 9}, "Threads"),
+        ({"threads": 0}, "Threads"),
+        ({"hash_mb": 2048}, "Hash"),
+    ],
+)
+def test_threads_and_hash_past_what_the_engine_declares_are_refused(
+    session: Session, asked: dict[str, int], said: str
+) -> None:
+    engine = _declaring(session, "Threads", "Hash")
+    with pytest.raises(correspondence_service.CorrespondenceError, match=said):
+        correspondence_service.start_search(
+            session, node_id=_root(session), engine_id=engine.id, **asked
+        )
+    assert correspondence_service.list_searches(session)["searches"] == []
+
+
+def test_an_option_the_engine_does_not_have_is_refused(session: Session) -> None:
+    engine = _declaring(session, "Threads")
+    with pytest.raises(correspondence_service.CorrespondenceError, match="Hash"):
+        correspondence_service.start_search(
+            session, node_id=_root(session), engine_id=engine.id, hash_mb=64
+        )
+
+
+def test_a_runners_engine_takes_no_threads_from_here(session: Session) -> None:
+    """The link that starts it carries no options, so a number kept here would be a claim
+    about another machine that nothing there has heard of."""
+    engine = _attic(session, connected=True)
+    engine.declared_options = [dict(entry) for entry in STOCKFISH_OPTIONS]
+    session.commit()
+
+    options = correspondence_service.search_options(session, engine.id)
+    assert (options["threads"], options["hash_mb"]) == (None, None)
+    with pytest.raises(correspondence_service.CorrespondenceError, match="runner"):
+        correspondence_service.start_search(
+            session, node_id=_root(session), engine_id=engine.id, threads=4
+        )
+
+
+def test_the_search_options_open_on_the_last_search_of_that_engine(session: Session) -> None:
+    engine = _declaring(session, "Threads", "Hash", options={"Threads": 2})
+    other = _declaring(session, "Threads", name="Leela")
+    root = _root(session)
+
+    options = correspondence_service.search_options(session, engine.id)
+    # The engine's own value is the stored one, else what the binary runs with by itself.
+    assert options["threads"] == {"own": 2, "last": None, "min": 1, "max": 8}
+    assert options["hash_mb"] == {"own": 16, "last": None, "min": 1, "max": 1024}
+    assert correspondence_service.search_options(session, other.id)["hash_mb"] is None
+
+    first = correspondence_service.start_search(
+        session, node_id=root, engine_id=engine.id, threads=6, hash_mb=512
+    )
+    correspondence_service.stop_search(session, first["id"])
+    correspondence_service.start_search(session, node_id=root, engine_id=other.id, threads=3)
+    options = correspondence_service.search_options(session, engine.id)
+    assert (options["threads"]["last"], options["hash_mb"]["last"]) == (6, 512)
+
+    # And one that went back to the engine's own is the last one now.
+    correspondence_service.start_search(session, node_id=root, engine_id=engine.id)
+    options = correspondence_service.search_options(session, engine.id)
+    assert (options["threads"]["last"], options["hash_mb"]["last"]) == (None, None)
+
+
+def test_an_engine_that_was_never_probed_is_asked_once(session: Session, tmp_path: Path) -> None:
+    """A row from before the declared options were kept would otherwise show no fields."""
+    engine = Engine(
+        name="OldFish",
+        kind=EngineKind.UCI,
+        path=fake_engine_command(tmp_path, options=STOCKFISH_OPTIONS, name="OldFish"),
+    )
+    session.add(engine)
+    session.commit()
+
+    assert correspondence_service.search_options(session, engine.id)["threads"]["max"] == 8
+    assert engine.declared_options is not None
+
+
 def test_the_slots_in_the_strip_are_the_running_pool_not_the_saved_setting(
     session: Session,
 ) -> None:
@@ -1524,6 +1709,24 @@ def test_the_status_route_answers_the_capacity_strip(
     assert body["engines"][0]["default"] is True
     assert body["engines"][0]["hash_mb"] == 2048
     assert body["engines"][0]["search_trouble"] is None
+
+
+def test_threads_and_hash_travel_over_http(api: TestClient, settings_for_api: Settings) -> None:
+    engine_id = api_engine(settings_for_api, declared_options=STOCKFISH_OPTIONS)
+    body = {"node_id": api_game(api)["tree"]["id"], "engine_id": engine_id}
+
+    refused = api.post("/correspondence/searches", json={**body, "threads": 64})
+    assert refused.status_code == 422
+    assert refused.json()["error"] == "correspondence_invalid"
+
+    started = api.post("/correspondence/searches", json={**body, "threads": 4, "hash_mb": 256})
+    assert started.status_code == 201, started.text
+    assert (started.json()["threads"], started.json()["hash_mb"]) == (4, 256)
+
+    options = api.get(f"/correspondence/engines/{engine_id}/search-options").json()
+    assert options["threads"] == {"own": 1, "last": 4, "min": 1, "max": 8}
+    assert options["hash_mb"] == {"own": 16, "last": 256, "min": 1, "max": 1024}
+    assert api.get("/correspondence/engines/404/search-options").status_code == 404
 
 
 def test_the_settings_carry_no_slot_count_of_their_own(api: TestClient) -> None:

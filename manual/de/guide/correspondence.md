@@ -98,8 +98,8 @@ Was eine Suche findet, landet laufend im Baum, den Browser kannst du also schlie
 Eine Suche belegt einen der Plätze, die dein Rechner für Engines hat, und solange alle belegt sind,
 warten importierte Partien. Wie viele es sind, stellst du mit
 [**Gleichzeitig laufend**](../operate/runners.md#how-much-at-once) ein. Engines fügst du unter
-[Einstellungen › Engines](../operate/engines.md#adding-an-engine) hinzu; für lange Suchen lohnt sich
-[eine eigene](../operate/engines.md#an-engine-for-correspondence) oder
+[Einstellungen › Engines](../operate/engines.md#adding-an-engine) hinzu; für lange Suchen lohnen sich
+[mehr Threads und Hash](../operate/engines.md#an-engine-for-correspondence) oder
 [ein anderer Rechner](../operate/runners.md#remote-runners).
 
 Mit **Nur diese Züge** vergleicht die Engine nur die Züge, die du auswählst. Dieses Ergebnis wird nicht

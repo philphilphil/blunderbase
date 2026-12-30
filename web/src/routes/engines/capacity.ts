@@ -16,7 +16,9 @@
  * is an approximation: the Analyse dialog may put a single run on any enabled engine, but
  * the queue's steady load — every import and backfill — is the role's engine, and pricing
  * every slot at a heavy engine used once a week would cry overrun at a machine that is
- * fine. Nothing set means UCI's own default, one thread.
+ * fine. A search started with threads of its own is not in the price either: the page is about
+ * how the machine is set up, not about what is running, and the search dialog checks that
+ * number against the cores itself. Nothing set means UCI's own default, one thread.
  *
  * Pure, so the sentence and the meter the page draws from it can be asserted on their own.
  */

@@ -93,7 +93,7 @@ A search takes up one of the places your computer has for engines, and imported 
 of them are taken. How many there are is set with
 [**Runs at once**](../operate/runners.md#how-much-at-once). You add engines under
 [Settings › Engines](../operate/engines.md#adding-an-engine); long searches do best with
-[an engine of their own](../operate/engines.md#an-engine-for-correspondence) or on
+[more Threads and Hash](../operate/engines.md#an-engine-for-correspondence) or on
 [another computer](../operate/runners.md#remote-runners).
 
 With **Only these moves** the engine compares just the moves you pick. This result is not saved: read it

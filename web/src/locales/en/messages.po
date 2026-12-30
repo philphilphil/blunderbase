@@ -4251,6 +4251,19 @@ msgid "None of these can run a search here: one is needed on this machine that c
 msgstr "None of these can run a search here: one is needed on this machine that can drive a board. Each greyed engine says why under the pointer."
 
 #: src/routes/correspondence/components/SearchDialog.tsx
+#: src/routes/engines/EngineDetail.tsx
+msgid "Threads"
+msgstr "Threads"
+
+#: src/routes/correspondence/components/SearchDialog.tsx
+msgid "Hash (MB)"
+msgstr "Hash (MB)"
+
+#: src/routes/correspondence/components/SearchDialog.tsx
+msgid "This machine has {cores, plural, one {# core} other {# cores}}. More threads than that slow a search down."
+msgstr "This machine has {cores, plural, one {# core} other {# cores}}. More threads than that slow a search down."
+
+#: src/routes/correspondence/components/SearchDialog.tsx
 msgid "Stop it at"
 msgstr "Stop it at"
 
@@ -5142,10 +5155,6 @@ msgstr "A file, a command line with arguments, or a name on PATH. Probe starts i
 #: src/routes/engines/EngineDetail.tsx
 msgid "A file, a command line with arguments, or a name on PATH. Probe starts it to check the path."
 msgstr "A file, a command line with arguments, or a name on PATH. Probe starts it to check the path."
-
-#: src/routes/engines/EngineDetail.tsx
-msgid "Threads"
-msgstr "Threads"
 
 #: src/routes/engines/EngineDetail.tsx
 msgid "Hash"

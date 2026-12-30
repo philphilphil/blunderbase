@@ -1056,6 +1056,63 @@ def test_run_and_search_ids_are_never_reused_and_nothing_under_them_is_lost(
     assert both_spent() == (False, False)
 
 
+def test_a_search_from_before_it_had_its_own_threads_runs_on_the_engines(
+    settings: Settings,
+) -> None:
+    """Null is the engine's own value, so a search parked across the upgrade goes on as it was.
+    Going back keeps the row, its indexes and the ids that are never reused."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0048_refold_lost_leads")
+    engine = get_engine(settings)
+    assert not {"threads", "hash_mb"} & _columns(engine, "correspondence_searches")
+
+    now = {"now": "2026-12-01 12:00:00"}
+    with engine.begin() as connection:
+        game = connection.execute(
+            text(
+                "INSERT INTO games (source, dedup_hash, white_name, black_name, result, variant, "
+                "pgn, moves_uci, moves_san, ply_count, imported_at) VALUES ('iccf', 'h', 'a', "
+                "'b', '*', 'standard', '', '[]', '[]', 0, :now) RETURNING id"
+            ),
+            now,
+        ).scalar_one()
+        node = connection.execute(
+            text(
+                "INSERT INTO correspondence_nodes (game_id, epd, created_at, updated_at) "
+                f"VALUES ({game}, 'e', :now, :now) RETURNING id"
+            ),
+            now,
+        ).scalar_one()
+        connection.execute(
+            text(
+                "INSERT INTO correspondence_searches (node_id, kind, status, multipv, created_at) "
+                f"VALUES ({node}, 'search', 'paused', 3, :now)"
+            ),
+            now,
+        )
+
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        row = connection.execute(
+            text("SELECT status, multipv, threads, hash_mb FROM correspondence_searches")
+        ).one()
+    assert tuple(row) == ("paused", 3, None, None)
+
+    command.downgrade(config, "0048_refold_lost_leads")
+    with engine.connect() as connection:
+        kept = connection.execute(text("SELECT status, multipv FROM correspondence_searches")).one()
+        table = connection.execute(
+            text("SELECT sql FROM sqlite_master WHERE name = 'correspondence_searches'")
+        ).scalar_one()
+    assert tuple(kept) == ("paused", 3)
+    assert "AUTOINCREMENT" in table
+    assert {index["name"] for index in inspect(engine).get_indexes("correspondence_searches")} == {
+        "ix_correspondence_searches_node_id",
+        "ix_correspondence_searches_status",
+    }
+
+
 def test_deleting_an_import_job_does_not_walk_the_whole_library(settings: Settings) -> None:
     """SQLite asks this of `games` for every job a reset of the synced games deletes, and a
     year of syncing on a schedule leaves thousands of them."""

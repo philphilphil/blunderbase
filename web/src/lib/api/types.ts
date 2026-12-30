@@ -2384,6 +2384,9 @@ export interface CorrespondenceSearch extends Extra {
   limit_nodes?: number | null
   limit_seconds?: number | null
   root_moves?: string[] | null
+  /** This search's own `Threads` and `Hash`; null is the engine's. */
+  threads?: number | null
+  hash_mb?: number | null
   created_at?: string | null
   started_at?: string | null
   paused_at?: string | null
@@ -2423,6 +2426,29 @@ export interface CorrespondenceSearchCreate {
   limit_seconds?: number | null
   /** UCI `searchmoves`, legal in the node's position; null searches everything. */
   root_moves?: string[] | null
+  /** For this search only; null is the engine's own, and a runner's engine takes no other. */
+  threads?: number | null
+  hash_mb?: number | null
+}
+
+/** One engine option a search may set for itself. */
+export interface CorrespondenceSearchOption {
+  /** The engine's own value. */
+  own?: number | null
+  /** What the last search on this engine was given; null where it took the engine's own. */
+  last?: number | null
+  /** The bounds the binary declares. */
+  min?: number | null
+  max?: number | null
+}
+
+/** What a search on one engine may set: null for an option that engine does not have. */
+export interface CorrespondenceSearchOptions extends Extra {
+  engine_id: number
+  /** This machine's CPU count. */
+  cores?: number | null
+  threads?: CorrespondenceSearchOption | null
+  hash_mb?: CorrespondenceSearchOption | null
 }
 
 /**
@@ -2470,6 +2496,7 @@ export interface CorrespondenceParked extends Extra {
   node_id: number
   engine_id?: number | null
   engine_name?: string | null
+  /** The search's own `Hash` in MB, else its engine's. */
   hash_mb?: number | null
 }
 

@@ -1239,6 +1239,11 @@ class CorrespondenceSearch(Base):
     limit_depth: Mapped[int | None] = mapped_column(Integer)
     limit_nodes: Mapped[int | None] = mapped_column(Integer)
     limit_seconds: Mapped[int | None] = mapped_column(Integer)
+    # The `Threads` and `Hash` (MB) of this search alone, kept because a restart starts its
+    # process again and has to give it the same. NULL is the engine row's own value, read
+    # when the process starts; always NULL on a task and on a runner's engine.
+    threads: Mapped[int | None] = mapped_column(Integer)
+    hash_mb: Mapped[int | None] = mapped_column(Integer)
     # What an expansion still has left to do below this task, carried on the row because
     # nothing else survives the hours between queueing a task and absorbing its answer: how
     # many children to make of the lines it comes back with, and how many stages of that to

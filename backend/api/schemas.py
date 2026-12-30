@@ -2199,6 +2199,12 @@ class CorrespondenceSearchRow(Payload):
     limit_nodes: int | None = None
     limit_seconds: int | None = None
     root_moves: list[str] | None = None
+    threads: int | None = Field(
+        default=None, description="this search's own `Threads`; null is the engine's"
+    )
+    hash_mb: int | None = Field(
+        default=None, description="this search's own `Hash` in MB; null is the engine's"
+    )
     created_at: str | None = None
     started_at: str | None = None
     paused_at: str | None = None
@@ -2263,6 +2269,36 @@ class CorrespondenceSearchCreate(Input):
     root_moves: list[str] | None = Field(
         default=None, description="UCI `searchmoves`; null searches everything"
     )
+    threads: int | None = Field(
+        default=None,
+        description="the engine's `Threads` for this search only; null is the engine's own "
+        "value, and a runner's engine takes no other",
+    )
+    hash_mb: int | None = Field(
+        default=None, description="the engine's `Hash` in MB, under the same rules"
+    )
+
+
+class CorrespondenceSearchOption(Payload):
+    """One engine option a search may set for itself, and what is known about it."""
+
+    own: int | None = Field(default=None, description="the engine's own value")
+    last: int | None = Field(
+        default=None,
+        description="what the last search on this engine was given; null where it was given "
+        "nothing and took the engine's own",
+    )
+    min: int | None = None
+    max: int | None = None
+
+
+class CorrespondenceSearchOptions(Payload):
+    """What a search on one engine may set: null for an option that engine does not have."""
+
+    engine_id: int
+    cores: int | None = Field(default=None, description="this machine's CPU count")
+    threads: CorrespondenceSearchOption | None = None
+    hash_mb: CorrespondenceSearchOption | None = None
 
 
 class CorrespondenceSearchList(Payload):
@@ -2278,7 +2314,9 @@ class CorrespondenceParked(Payload):
     node_id: int
     engine_id: int | None = None
     engine_name: str | None = None
-    hash_mb: int | None = Field(default=None, description="the engine's `Hash` option, in MB")
+    hash_mb: int | None = Field(
+        default=None, description="the search's own `Hash` in MB, else its engine's"
+    )
 
 
 class CorrespondenceHost(Payload):
