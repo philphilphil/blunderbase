@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -941,6 +942,93 @@ def test_a_changed_kind_rule_clears_the_folds_the_old_one_wrote(settings: Settin
     with engine.connect() as connection:
         [row] = connection.execute(text(f"SELECT {columns}, stat_worst_win_loss FROM games"))
     assert tuple(row) == ("{}", None, None, None, None, None)
+
+
+def test_run_and_search_ids_are_never_reused_and_nothing_under_them_is_lost(
+    settings: Settings,
+) -> None:
+    """0045 rebuilds two tables other rows point at: evaluations hang off a run, and a drop
+    of the old table with the foreign keys on would take every one of them along."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0044_saved_filters")
+    engine = get_engine(settings)
+    now = {"now": "2026-12-01 12:00:00"}
+
+    def run(statement: str) -> int:
+        with engine.begin() as connection:
+            return connection.execute(text(statement), now).scalar_one()
+
+    def add_run() -> int:
+        return run(
+            "INSERT INTO analysis_runs (status, multipv, priority, attempts, created_at) "
+            "VALUES ('done', 1, 0, 0, :now) RETURNING id"
+        )
+
+    def add_search(node: int) -> int:
+        return run(
+            "INSERT INTO correspondence_searches (node_id, kind, status, created_at) "
+            f"VALUES ({node}, 'search', 'stopped', :now) RETURNING id"
+        )
+
+    game = run(
+        "INSERT INTO games (source, dedup_hash, white_name, black_name, result, variant, pgn, "
+        "moves_uci, moves_san, ply_count, imported_at) VALUES ('iccf', 'h', 'a', 'b', '*', "
+        "'standard', '', '[]', '[]', 0, :now) RETURNING id"
+    )
+    node = run(
+        "INSERT INTO correspondence_nodes (game_id, epd, created_at, updated_at) "
+        f"VALUES ({game}, 'e', :now, :now) RETURNING id"
+    )
+    first_run, first_search = add_run(), add_search(node)
+    run(f"INSERT INTO move_evals (run_id, ply) VALUES ({first_run}, 0) RETURNING id")
+
+    def spent(add: Callable[[], int], table: str) -> bool:
+        """Whether the id of the newest row stays spent once that row is deleted."""
+        newest = add()
+        run(f"DELETE FROM {table} WHERE id = {newest} RETURNING id")
+        again = add()
+        run(f"DELETE FROM {table} WHERE id = {again} RETURNING id")
+        return again != newest
+
+    def both_spent() -> tuple[bool, bool]:
+        return (
+            spent(add_run, "analysis_runs"),
+            spent(lambda: add_search(node), "correspondence_searches"),
+        )
+
+    assert both_spent() == (False, False)
+
+    command.upgrade(config, "head")
+
+    assert both_spent() == (True, True)
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT id FROM analysis_runs")).all() == [(first_run,)]
+        assert connection.execute(text("SELECT id FROM correspondence_searches")).all() == [
+            (first_search,)
+        ]
+        assert connection.execute(text("SELECT run_id FROM move_evals")).all() == [(first_run,)]
+        claim_index = connection.execute(
+            text(
+                "SELECT sql FROM sqlite_master "
+                "WHERE name = 'ix_analysis_runs_status_priority_created_at'"
+            )
+        ).scalar_one()
+    assert "priority DESC" in claim_index
+
+    command.downgrade(config, "0044_saved_filters")
+    assert both_spent() == (False, False)
+
+
+def test_deleting_an_import_job_does_not_walk_the_whole_library(settings: Settings) -> None:
+    """SQLite asks this of `games` for every job a reset of the synced games deletes, and a
+    year of syncing on a schedule leaves thousands of them."""
+    upgrade_to_head(settings)
+    with get_engine(settings).connect() as connection:
+        plan = connection.execute(
+            text("EXPLAIN QUERY PLAN SELECT rowid FROM games WHERE import_job_id = 1")
+        ).all()
+    assert "ix_games_import_job_id" in str(plan)
 
 
 def test_notes_get_their_marks_and_stay_searchable_both_ways(settings: Settings) -> None:

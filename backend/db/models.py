@@ -310,8 +310,8 @@ class DeletedGame(Base):
     Nothing here is a foreign key and nothing cascades: the row outlives its game on
     purpose. Forgetting one (`services.games.forget_deletions`, "Allow again" on the page)
     is the undo, and the next import that offers the game stores it like any other new one.
-    A reset of the synced games writes
-    none of these: it is there to have a sync bring them all back.
+    A reset of the synced games writes none of these: it is there to have a sync bring them
+    all back.
     """
 
     __tablename__ = "deleted_games"
@@ -365,6 +365,8 @@ class Game(Base):
         UniqueConstraint("source", "source_id", name="uq_games_source_source_id"),
         Index("ix_games_played_at", "played_at"),
         Index("ix_games_dedup_hash", "dedup_hash"),
+        # For the deletes of import jobs, which look here for games that still name the job.
+        Index("ix_games_import_job_id", "import_job_id"),
         Index("ix_games_stat_worst_win_loss", "stat_worst_win_loss"),
     )
 
@@ -612,9 +614,12 @@ class AnalysisRun(Base):
     """One engine pass over one game (or one standalone position). Re-analysis is a new run."""
 
     __tablename__ = "analysis_runs"
+    # AUTOINCREMENT, so an id is never handed out twice: a worker still searching for a game
+    # that was deleted must find no run to write its result to, not the next game's.
     __table_args__ = (
         Index("ix_analysis_runs_game_id", "game_id"),
         Index("ix_analysis_runs_correspondence_search_id", "correspondence_search_id"),
+        {"sqlite_autoincrement": True},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -1172,9 +1177,12 @@ class CorrespondenceSearch(Base):
     """
 
     __tablename__ = "correspondence_searches"
+    # AUTOINCREMENT, as on `analysis_runs`: an engine needs a moment to stop, and what it
+    # writes last must not end the search that was started after its own was deleted.
     __table_args__ = (
         Index("ix_correspondence_searches_node_id", "node_id"),
         Index("ix_correspondence_searches_status", "status"),
+        {"sqlite_autoincrement": True},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

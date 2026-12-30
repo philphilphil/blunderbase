@@ -442,6 +442,39 @@ async def test_deleting_a_game_stops_its_search_and_frees_the_slot(
         assert worker.busy == 0
 
 
+async def test_a_search_started_after_a_delete_is_not_ended_by_the_deleted_one(
+    settings: Settings, db: Any, tmp_path: Path
+) -> None:
+    """The engine of the deleted game writes its last word after the row is gone. With the
+    id handed out again, that word stopped a search nobody had stopped."""
+    log = tmp_path / "engine.log"
+    engine = add_engine(db, tmp_path, log=log)
+    doomed = make_game(db)
+    other = make_game(db, iccf_id="7654321")
+
+    async with CorrespondenceSearches(settings=settings, sessions=db) as worker:
+        first = call(
+            db,
+            correspondence_service.start_search,
+            node_id=doomed["tree"]["id"],
+            engine_id=engine.id,
+        )
+        await wait_for_status(db, first["id"], SearchStatus.RUNNING)
+        await wait_for(lambda: commands(log, "go-start"))
+
+        call(db, games_service.delete_games, [doomed["game"]["game_id"]])
+        second = call(
+            db,
+            correspondence_service.start_search,
+            node_id=other["tree"]["id"],
+            engine_id=engine.id,
+        )
+
+        await wait_for(lambda: "stop" in commands(log))
+        await wait_for(lambda: first["id"] not in worker._runs)
+        await wait_for_status(db, second["id"], SearchStatus.RUNNING)
+
+
 async def test_deleting_a_game_quits_the_process_its_paused_search_kept(
     settings: Settings, db: Any, tmp_path: Path
 ) -> None:
