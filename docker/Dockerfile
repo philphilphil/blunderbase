@@ -103,7 +103,9 @@ VOLUME ["/data"]
 EXPOSE 8765
 USER blunderbase
 
+# Asks the port the entrypoint serves on. Without the brackets of the exec form a shell runs
+# this in the container, so a port set when the container starts counts.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD curl -fsS http://127.0.0.1:8765/health || exit 1
+    CMD curl -fsS "http://127.0.0.1:${BLUNDERBASE_PORT:-8765}/health" || exit 1
 
 ENTRYPOINT ["/app/docker/entrypoint.sh"]

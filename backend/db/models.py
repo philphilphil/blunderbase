@@ -218,8 +218,12 @@ class Runner(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
-    # Concurrent engine jobs plus stream sessions. The owner's cap, not the runner's claim.
+    # Concurrent engine jobs plus stream sessions, as the owner set it in the app.
     slots: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    # The most the machine itself will take, as its last `hello` said; null for one that
+    # leaves the number to the app. `services.runners.effective_slots` is the lower of the
+    # two. A column like `connected`, because `blunderbase runners list` has no gateway.
+    reported_slots: Mapped[int | None] = mapped_column(Integer)
     version: Mapped[str | None] = mapped_column(String(32))
     connected: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # Whether this runner is a browser tab rather than a process on a machine, as it said

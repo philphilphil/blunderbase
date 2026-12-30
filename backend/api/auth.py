@@ -50,6 +50,7 @@ different questions and only the demo answers both the same way.
 
 from __future__ import annotations
 
+import logging
 import secrets
 
 from anyio import to_thread
@@ -64,6 +65,8 @@ from backend.config import Settings
 from backend.db.session import get_sessionmaker
 from backend.runtime import capabilities_for
 from backend.services import auth as auth_service
+
+logger = logging.getLogger(__name__)
 
 COOKIE_NAME = "blunderbase_session"
 DESKTOP_TOKEN_HEADER = "x-blunderbase-desktop-token"
@@ -139,6 +142,42 @@ def cookie_secure(request: Request) -> bool:
 def password_source(request: Request) -> str:
     """Use only the peer address resolved by the server's trusted-proxy handling."""
     return request.client.host if request.client is not None else "unknown"
+
+
+def name_untrusted_proxy(request: Request) -> None:
+    """Log the `FORWARDED_ALLOW_IPS` this deployment is missing, once per address.
+
+    uvicorn takes the client's address out of `X-Forwarded-For` when it trusts the peer. So a
+    client that is not named in that header is the proxy itself, untrusted: every visitor
+    then shares its sign-in limit, and a stranger's guesses lock the owner out too.
+
+    Said and never acted on, because the header alone proves nothing: with an open port, a
+    stranger can come from the same Docker gateway address as the proxy. And said only after
+    the owner's password was right, so that nobody else can put an address into the log for
+    the owner to trust.
+    """
+    peer = request.client.host if request.client is not None else ""
+    forwarded = [
+        entry.strip()
+        for header in request.headers.getlist("x-forwarded-for")
+        for entry in header.split(",")
+    ]
+    if not peer or not any(forwarded):
+        return
+    # An entry may carry a port: `1.2.3.4:5678`, `[::1]:5678`.
+    if any(entry == peer or entry.startswith((f"{peer}:", f"[{peer}]")) for entry in forwarded):
+        return
+    named: set[str] = request.app.state.named_proxies
+    if peer in named:
+        return
+    named.add(peer)
+    logger.warning(
+        "You signed in through a proxy at %s that is not trusted, so all visitors share one "
+        "sign-in limit. If that is your proxy, and nobody can reach Blunderbase without it, "
+        "set FORWARDED_ALLOW_IPS=%s. See https://blunderbase.org/manual/operate/deploy/",
+        peer,
+        peer,
+    )
 
 
 def set_session_cookie(response: Response, request: Request, token: str) -> None:
@@ -267,3 +306,4 @@ def install_auth(app: FastAPI, settings: Settings) -> None:
     """Add the guard. Must be added before `install_web`, so the page is served in front
     of it and the `/api` prefix has already come off the paths it sees."""
     app.add_middleware(AuthGuard, settings=settings)
+    app.state.named_proxies = set()

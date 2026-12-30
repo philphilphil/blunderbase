@@ -253,6 +253,38 @@ def test_every_runner_that_predates_the_browser_flag_is_a_machine(settings: Sett
     assert "browser" not in _columns(engine, "runners")
 
 
+def test_a_runner_from_before_its_own_limit_was_kept_has_none(settings: Settings) -> None:
+    """Until it connects again the app's number is all there is to go by. Going back and
+    forth keeps the row and the ids that are never reused."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0044_saved_filters")
+
+    engine = get_engine(settings)
+    assert "reported_slots" not in _columns(engine, "runners")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO runners (name, token_hash, slots, connected, browser, created_at) "
+                "VALUES ('gpu-box', 'deadbeef', 8, 0, 0, :now)"
+            ),
+            {"now": "2026-12-01 12:00:00"},
+        )
+
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        row = connection.execute(text("SELECT slots, reported_slots FROM runners")).one()
+    assert tuple(row) == (8, None)
+
+    command.downgrade(config, "0044_saved_filters")
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT slots FROM runners")).scalar_one() == 8
+        table = connection.execute(
+            text("SELECT sql FROM sqlite_master WHERE name = 'runners'")
+        ).scalar_one()
+    assert "AUTOINCREMENT" in table
+
+
 def test_every_engine_that_predates_the_streams_flag_drives_a_board(settings: Settings) -> None:
     """The flag is a host's own word about `stream_open`, and nothing said it before.
 

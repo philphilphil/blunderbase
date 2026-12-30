@@ -44,7 +44,7 @@ def test_runners_create_prints_a_token_and_a_yaml_that_loads(
     output = capsys.readouterr().out
     assert "shown once" in output
     config = RunnerConfig.from_mapping(yaml_of(output), source="runner.yaml")
-    assert (config.name, config.slots) == ("gpu-box", 4)
+    assert (config.name, config.slots) == ("gpu-box", None)
     assert config.token.startswith(runners_service.TOKEN_PREFIX)
     assert config.server == f"http://{settings.host}:{settings.port}"
 
@@ -85,6 +85,8 @@ def test_runners_list_names_what_each_one_advertises(
     with session_scope(settings) as session:
         runner = session.scalars(select(Runner)).one()
         runner.connected = True
+        # Its yaml allows less than the four it is registered with, and that is what counts.
+        runner.reported_slots = 3
         session.add(
             Engine(
                 name="sf-remote",
@@ -99,7 +101,7 @@ def test_runners_list_names_what_each_one_advertises(
 
     line = capsys.readouterr().out.strip()
     assert line.startswith("gpu-box")
-    assert "connected" in line and "4 slot(s)" in line and "sf-remote" in line
+    assert "connected" in line and "3 slot(s)" in line and "sf-remote" in line
 
 
 def test_runners_revoke_takes_the_runner_and_its_engines_with_it(

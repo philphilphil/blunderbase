@@ -125,6 +125,7 @@ data: {"jsonrpc":"2.0","id":1,"result":{"serverInfo":{"name":"blunderbase",…
 | HTML | The proxy does not pass `/mcp` on under that path |
 | `401` | The key is wrong or revoked, or the proxy drops the header (rule 1) |
 | `403` with `assistant_disabled` | The assistant is switched off |
+| `421` | `BLUNDERBASE_PUBLIC_URL` is missing; the server's log says what to set |
 | Nothing, it hangs | The proxy buffers the answer (rule 2) |
 | `502` or `504` after a minute | The proxy's read timeout is too short |
 
@@ -135,18 +136,19 @@ data: {"jsonrpc":"2.0","id":1,"result":{"serverInfo":{"name":"blunderbase",…
 All settings are under [Configuration](configuration.md). Behind a proxy, three matter.
 
 **`BLUNDERBASE_PUBLIC_URL`** is the address from outside, such as `https://blunderbase.example.com`. It
-goes into the `runner.yaml` for [runners](runners.md) and into
-[link previews](../guide/notes.md#share-a-note). Without Docker, `/mcp` also needs it, or it answers
-`421 Invalid Host header`.
+goes into [link previews](../guide/notes.md#share-a-note) and into the `runner.yaml` for
+[runners](runners.md). Without Docker, `/mcp` also needs it.
 
 **`FORWARDED_ALLOW_IPS`** is the address of your proxy as Blunderbase sees it. Without it every visitor
-looks like the proxy, and a stranger guessing passwords locks you out too. The default `127.0.0.1` only
-fits when Blunderbase runs without Docker on the proxy's machine. **Never use `*`:** then anyone can
-fake their address and guess without limit. Name one address, not the whole range of a Docker network:
-visitors who come in through a published port can appear to come from inside it.
+looks like the proxy, and a stranger guessing passwords locks you out too. Sign in through the proxy and
+look at the server's log (`docker logs blunderbase`): if the setting is missing, a line there says what
+to set. **Never use `*` or the whole range of a Docker network:** then a stranger can fake their address
+and guess without limit.
 
-- **Proxy on the host, Blunderbase in Docker:** trust the gateway of the Docker network, and give the
-  network a fixed range so it stays the same. This is safe only with the port on `127.0.0.1`.
+In Docker that address can change, so give the network a fixed range:
+
+- **Proxy on the host, Blunderbase in Docker:** trust the gateway of the network. This is safe only with
+  the port on `127.0.0.1`; otherwise strangers can come from that address too.
 
     ```yaml
     services:
@@ -182,7 +184,8 @@ visitors who come in through a published port can appear to come from inside it.
           FORWARDED_ALLOW_IPS: 10.87.65.10
     ```
 
-The server's log shows the address of every request. If it is the visitor's, the setting is right.
+Restart Blunderbase and sign in again. The log shows the address of every request; if it is yours and not
+the proxy's, the setting is right.
 
 **`BLUNDERBASE_CROSS_ORIGIN_ISOLATION`** is on by default and sends `Cross-Origin-Opener-Policy` and
 `Cross-Origin-Embedder-Policy`. Pass both headers through untouched, or

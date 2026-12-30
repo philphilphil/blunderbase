@@ -139,7 +139,11 @@ def build_parser(settings: Settings | None = None) -> argparse.ArgumentParser:
     )
     create_runner.add_argument("name")
     create_runner.add_argument(
-        "--slots", type=_positive_int, default=1, metavar="N", help="engine jobs at once"
+        "--slots",
+        type=_positive_int,
+        default=1,
+        metavar="N",
+        help="engine jobs and analysis boards at once",
     )
     create_runner.add_argument(
         "--server", help="how the runner reaches this server; defaults to BLUNDERBASE_PUBLIC_URL"

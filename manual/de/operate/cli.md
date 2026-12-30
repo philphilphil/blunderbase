@@ -97,7 +97,7 @@ $ blunderbase runners revoke gpu-box
 
 | Flag | Standard | Wirkung |
 |---|---|---|
-| `--slots N` | `1` | Engine-Aufträge gleichzeitig |
+| `--slots N` | `1` | Engine-Aufträge und Analysebretter gleichzeitig; lässt sich später in der App ändern |
 | `--server` | `BLUNDERBASE_PUBLIC_URL` | Wie der Runner diesen Server erreicht |
 
 ## engines { #engines }

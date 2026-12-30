@@ -644,10 +644,11 @@ computes what the server would have, but the database is the server's business a
 **The runner process** (`runners/client.py`, `blunderbase-runner`) reads a `runner.yaml`,
 probes every binary once at startup — which is what replaces the server-side probe for a
 remote engine, so a bad UCI option is a rejected advertisement with a reason rather than a
-run that fails on another machine an hour later — and owns an `EnginePool` sized to its
-slot count. Progress doubles as the run's heartbeat: `analyse_plan` reports every few
-positions, and a reporter task sends one at least every heartbeat interval anyway, because
-a single very deep position is otherwise a silence the stale sweep collects.
+run that fails on another machine an hour later — and owns an `EnginePool` with room for as
+many jobs as the server hands it at once. Progress doubles as the run's heartbeat:
+`analyse_plan` reports every few positions, and a reporter task sends one at least every
+heartbeat interval anyway, because a single very deep position is otherwise a silence the
+stale sweep collects.
 
 **One run, one machine.** A run's evaluation and its human-move passes share a process, so
 both engines have to be on one host. There is no field in an analysis request that could
@@ -660,7 +661,9 @@ exactly as before runners existed.
 
 **The socket is the transport, polling is the fallback.** After
 `reconnect.websocket_failures` consecutive failures the runner starts polling `/runner/poll`
-instead and keeps retrying the socket every `reconnect.retry_websocket_seconds`. Both modes
+instead and keeps retrying the socket every `reconnect.retry_websocket_seconds`. A redirect
+of the same path to another address ends the process with that address in the log: it is never
+followed, because the first hop has already carried the token. Both modes
 execute a job identically; only where the frames go differs. Stream sessions are
 unavailable while polling, and an engine advertised over a poll link reports
 `streams: false` for exactly that reason — `POST /streams` on one is refused with
@@ -676,6 +679,17 @@ node_budget_only=True)`, filtered in the candidate query so a wrong-kind claim n
 back round), and every plan still carries `"tier": "quick"` as a constant because an old
 decoder requires the key. A requested depth or seconds run on such a runner's engine waits
 until the runner is updated. `runner.yaml`'s `tier:` is accepted and ignored, any value.
+
+**The app says how much a runner does at once; the machine may say less.** `runners.slots` is
+the owner's number. A `slots` in the runner's own yaml is a limit, reported in its `hello`
+and kept in `runners.reported_slots`, and `services.runners.effective_slots` is the lower of
+the two: the number the gateway hands work out by and the one every screen, `/analysis/queue`
+and `blunderbase runners list` show. The limit is a column so that a process with no gateway
+reads the same number. In a payload `slots` is that number and `slots_configured` the
+owner's, the same pair the local host reports. A changed number reaches a live runner as a
+`set_slots` frame, another hello feature, and a polling one in the next answer. The runner
+only ever grows its pool: the server keeps a lowered number by handing out less, while a
+shrinking pool would make a board wait for runs that are still going.
 
 **Whether an engine drives a board is the host's own word, and a column.** `EngineAd.streams`
 is written onto `engines.streams` by `sync_runner_engines` rather than inferred from the
@@ -903,6 +917,8 @@ request would be a write per request.
 **Failures are counted per client address.** Five consecutive wrong passwords pause that
 address for five seconds, doubling per further failure to a five-minute cap. HTTP callers
 use the ASGI peer after Uvicorn's trusted-proxy handling, never raw forwarded headers.
+A proxy that is not trusted is named in the log after a successful sign-in, and never
+trusted by the app itself: a stranger on an open port can share its address.
 Attempts are reserved under a lock before hashing, so concurrent guesses share the budget.
 The process-local map keeps at most 4,096 addresses and forgets history after five minutes
 without an admitted attempt; a success clears only that address. The legacy credential

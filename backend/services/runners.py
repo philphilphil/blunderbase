@@ -57,6 +57,12 @@ TOKEN_BYTES = 32
 
 MAX_NAME_LENGTH = 64
 LOCAL_NAME = "local"
+# The same bound as this host's own number: past it is a typing slip, and a runner with no
+# limit of its own would follow it at once.
+MAX_SLOTS = app_settings_service.MAX_ANALYSIS_CONCURRENCY
+# What the column holds. A runner's own limit is whatever its yaml says, and one too long to
+# store would end the handshake.
+MAX_REPORTED_SLOTS = 2**63 - 1
 
 # Ten wrong presentations of the same token and that token's door shuts for a second,
 # doubling to a minute. Higher than the owner's threshold and shorter than its cap on
@@ -286,12 +292,10 @@ def mark_connected(
 ) -> Runner:
     """Record that a runner is here, and announce it.
 
-    The reported slot count is not written onto the row: `slots` is the owner's cap, and a
-    yaml that asks for more does not get it. It is taken to *lower* the number for this
-    connection, though — see `effective_slots` — because a runner that says it has two
-    slots must not be handed four jobs.
+    `slots` is the limit the runner put on itself, None when it leaves the number to the
+    app. It never touches the owner's own number on the row — see `report_slots`.
 
-    `browser` *is* written, every time: what kind of host is dialling in is a fact about
+    `browser` is written every time: what kind of host is dialling in is a fact about
     this connection rather than a setting the owner made, and the same token could open a
     tab today and start a script tomorrow. `analysis.requeue_stale_runs` is what reads it.
     """
@@ -299,21 +303,14 @@ def mark_connected(
     runner.browser = bool(browser)
     runner.version = None if version is None else str(version)[:32]
     runner.last_seen_at = utcnow()
-    session.commit()
-    if slots is not None and int(slots) != runner.slots:
-        logger.info(
-            "runner %r reports %s slots; this deployment allows %s",
-            runner.name,
-            int(slots),
-            runner.slots,
-        )
+    report_slots(session, runner, slots)
     names = [engine.name for engine in engines_service.engines_of_runner(session, runner.id)]
     events_service.emit(
         {
             "event": EVENT_RUNNER_CONNECTED,
             "runner_id": runner.id,
             "name": runner.name,
-            "slots": effective_slots(runner, slots),
+            "slots": effective_slots(runner),
             "version": runner.version,
             "transport": transport,
             "engines": names,
@@ -359,11 +356,31 @@ def disconnect_all(session: Session) -> int:
     return int(cleared)
 
 
-def effective_slots(runner: Runner, reported: int | None = None) -> int:
-    """How many jobs this connection may hold: the lower of the cap and the claim."""
-    if reported is None:
+def report_slots(session: Session, runner: Runner, reported: int | None) -> int:
+    """Keep the limit a runner put on itself, and answer with the number now in force."""
+    runner.reported_slots = (
+        None if reported is None else min(max(0, int(reported)), MAX_REPORTED_SLOTS)
+    )
+    session.commit()
+    if effective_slots(runner) < runner.slots:
+        logger.info(
+            "runner %r is set to %s at once, but allows only %s itself",
+            runner.name,
+            runner.slots,
+            runner.reported_slots,
+        )
+    return effective_slots(runner)
+
+
+def effective_slots(runner: Runner) -> int:
+    """How many jobs this runner may hold: the owner's number, or its own limit if lower.
+
+    The app is where the number is set. `slots` in a `runner.yaml` can only lower it, for
+    whoever administers that machine and does not want it filled up from here.
+    """
+    if runner.reported_slots is None:
         return int(runner.slots)
-    return max(0, min(int(runner.slots), int(reported)))
+    return min(int(runner.slots), int(runner.reported_slots))
 
 
 def announce(row: Mapping[str, Any]) -> None:
@@ -409,7 +426,10 @@ def runner_payload(
     return {
         "id": runner.id,
         "name": runner.name,
-        "slots": runner.slots,
+        # In force and as set, under the names `local_row` gives the same pair. They differ
+        # only when the runner limits itself to less, which is what the page then says.
+        "slots": effective_slots(runner),
+        "slots_configured": runner.slots,
         "version": runner.version,
         "connected": runner.connected,
         # What kind of host last dialled in. A browser tab is listed differently and is
@@ -635,7 +655,7 @@ def queue_breakdown(session: Session) -> list[dict[str, Any]]:
                 "runner_id": runner.id,
                 "name": runner.name,
                 "connected": runner.connected,
-                "slots": runner.slots,
+                "slots": effective_slots(runner),
                 "queued": bucket["queued"],
                 "running": bucket["running"],
             }
@@ -649,6 +669,8 @@ def config_yaml(runner: Runner, token: str, *, server_url: str) -> str:
     Paste-ready rather than exemplary: the one thing that cannot be looked up later is the
     token, so it is written here in the file that needs it. The engine entry is a
     placeholder — the paths are on the runner's own filesystem and nobody here knows them.
+    There is no `slots` line: it would freeze today's number into the file, and raising the
+    one in the app would then do nothing.
     """
     return "\n".join(
         [
@@ -657,7 +679,6 @@ def config_yaml(runner: Runner, token: str, *, server_url: str) -> str:
             f"server: {_scalar(server_url)}",
             f"token: {_scalar(token)}",
             f"name: {_scalar(runner.name)}",
-            f"slots: {runner.slots}",
             "engines:",
             "  # One entry per engine on THIS machine. Edit the paths before starting.",
             "  - name: sf-remote",
@@ -697,4 +718,6 @@ def _valid_slots(slots: Any) -> int:
         raise RunnerValidationError("a slot count is a whole number") from exc
     if value < 1:
         raise RunnerValidationError("a runner needs at least one slot")
+    if value > MAX_SLOTS:
+        raise RunnerValidationError(f"a runner takes at most {MAX_SLOTS} jobs at once")
     return value

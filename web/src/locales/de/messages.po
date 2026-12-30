@@ -4936,10 +4936,6 @@ msgid "a runner needs a name"
 msgstr "ein Runner braucht einen Namen"
 
 #: src/routes/engines/CreateRunnerForm.tsx
-msgid "a runner needs at least one slot"
-msgstr "ein Runner braucht mindestens einen Slot"
-
-#: src/routes/engines/CreateRunnerForm.tsx
 msgid "{runnerName} is registered"
 msgstr "{runnerName} ist registriert"
 
@@ -4966,14 +4962,6 @@ msgstr "Speichere das auf dem anderen Rechner als <0>runner.yaml</0>, passe die 
 #: src/routes/engines/CreateRunnerForm.tsx
 msgid "Add a remote runner"
 msgstr "Externen Runner hinzufügen"
-
-#: src/routes/engines/CreateRunnerForm.tsx
-msgid "Slots"
-msgstr "Slots"
-
-#: src/routes/engines/CreateRunnerForm.tsx
-msgid "A slot is one engine job or one analysis board. The token is minted here and shown once."
-msgstr "Ein Slot ist ein Engine-Auftrag oder ein Analysebrett. Das Token entsteht hier und wird einmal gezeigt."
 
 #: src/routes/engines/CreateRunnerForm.tsx
 msgid "Register remote runner"
@@ -5525,14 +5513,6 @@ msgid "Each job runs on the engine chosen for it and on no other — nothing fal
 msgstr "Jede Aufgabe läuft auf der Engine, die dafür gewählt ist, und auf keiner anderen – es gibt keinen Ersatz, eine leer gelassene Rolle läuft also einfach nicht."
 
 #: src/routes/engines/RunnerPane.tsx
-msgid "Name of {runnerName}"
-msgstr "Name von {runnerName}"
-
-#: src/routes/engines/RunnerPane.tsx
-msgid "Slots on {runnerName}"
-msgstr "Slots auf {runnerName}"
-
-#: src/routes/engines/RunnerPane.tsx
 msgid "A runner needs a name"
 msgstr "Ein Runner braucht einen Namen"
 
@@ -5541,20 +5521,12 @@ msgid "Edit {runnerName}"
 msgstr "{runnerName} bearbeiten"
 
 #: src/routes/engines/RunnerPane.tsx
-msgid "Rename or resize"
-msgstr "Umbenennen oder Slots ändern"
-
-#: src/routes/engines/RunnerPane.tsx
 msgid "last seen {seen}"
 msgstr "zuletzt gesehen {seen}"
 
 #: src/routes/engines/RunnerPane.tsx
 msgid "{free} free · {queued} queued here"
 msgstr "{free} frei · {queued} hier in der Warteschlange"
-
-#: src/routes/engines/RunnerPane.tsx
-msgid "{busy, plural, one {# queue run} other {# queue runs}} and {streams, plural, one {# analysis board} other {# analysis boards}} are holding slots."
-msgstr "{busy, plural, one {# Durchlauf aus der Warteschlange} other {# Durchläufe aus der Warteschlange}} und {streams, plural, one {# Analysebrett} other {# Analysebretter}} belegen Slots."
 
 #: src/routes/engines/RunnerPane.tsx
 msgid "Advertised engines"
@@ -5706,10 +5678,6 @@ msgstr "verbunden · Polling – nur Warteschlange"
 #: src/routes/engines/runners.ts
 msgid "connected · websocket"
 msgstr "verbunden · WebSocket"
-
-#: src/routes/engines/runners.ts
-msgid "{used}/{total} slots"
-msgstr "{used}/{total} Slots"
 
 #: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/game/components/VariationMenu.tsx
@@ -10079,3 +10047,23 @@ msgstr "Dieses Konto bei „Alle synchronisieren“ und beim automatischen Synch
 #: src/routes/import/format.ts
 msgid "{hours}h {mins}m"
 msgstr "{hours} h {mins} min"
+
+#: src/routes/engines/CreateRunnerForm.tsx
+msgid "a runner takes 1 to {MAX_AT_ONCE} jobs at once"
+msgstr "ein Runner nimmt 1 bis {MAX_AT_ONCE} Aufträge gleichzeitig an"
+
+#: src/routes/engines/CreateRunnerForm.tsx
+msgid "Counts engine jobs and analysis boards together. The token is minted here and shown once."
+msgstr "Zählt Engine-Aufträge und Analysebretter zusammen. Das Token entsteht hier und wird einmal gezeigt."
+
+#: src/routes/engines/RunnerPane.tsx
+msgid "A runner takes 1 to {MAX_AT_ONCE} jobs at once"
+msgstr "Ein Runner nimmt 1 bis {MAX_AT_ONCE} Aufträge gleichzeitig an"
+
+#: src/routes/engines/RunnerPane.tsx
+msgid "Set to {configured}, but the runner itself allows only {total}. Raise slots in its runner.yaml and restart it."
+msgstr "Auf {configured} gestellt, aber der Runner selbst erlaubt nur {total}. Erhöhe slots in seiner runner.yaml und starte ihn neu."
+
+#: src/routes/engines/RunnerPane.tsx
+msgid "{busy, plural, one {# queue run} other {# queue runs}} and {streams, plural, one {# analysis board} other {# analysis boards}} are running."
+msgstr "{busy, plural, one {# Durchlauf aus der Warteschlange} other {# Durchläufe aus der Warteschlange}} und {streams, plural, one {# Analysebrett} other {# Analysebretter}} laufen."

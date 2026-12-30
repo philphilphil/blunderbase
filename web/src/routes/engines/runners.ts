@@ -9,6 +9,9 @@ import { t } from '@lingui/core/macro'
 
 import type { RunnerResponse } from '@/lib/api/types'
 
+/** The most any machine may be set to run at once, this host included. The server refuses more. */
+export const MAX_AT_ONCE = 64
+
 export type RunnerTone = 'connected' | 'degraded' | 'away'
 
 export interface RunnerStatusLabel {
@@ -26,13 +29,6 @@ export function statusLabel(runner: RunnerResponse): RunnerStatusLabel {
     return { label: t`connected · polling — queue only`, tone: 'degraded' }
   }
   return { label: t`connected · websocket`, tone: 'connected' }
-}
-
-/** `2/4 slots` — queue runs and analysis boards together, against the cap. */
-export function slotLabel(runner: RunnerResponse): string {
-  const used = runner.busy + runner.streams
-  const total = runner.slots
-  return t`${used}/${total} slots`
 }
 
 /** Slots in use, split the way the bar draws them. */

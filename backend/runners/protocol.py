@@ -74,6 +74,10 @@ STREAM_RESUME = "stream_resume"
 MOVE_REQUEST = "move_request"
 MOVE_RESULT = "move_result"
 
+# The number of jobs at once changed in the app while the runner was connected. The welcome
+# carries the same number; this is it again, so that a change does not wait for a reconnect.
+SET_SLOTS = "set_slots"
+
 # What a runner can do beyond the protocol version's baseline, named in its `hello` so a
 # server can tell an older runner from a newer one without bumping `PROTO_VERSION` — a
 # runner that lacks a feature still connects and takes everything else.
@@ -87,7 +91,16 @@ FEATURE_RUN_LIMITS = "run_limits"
 # The runner answers `move_request`. One that does not is never sent one, and practice
 # names the runner rather than waiting on an answer that will not come.
 FEATURE_PLAY_MOVE = "play_move"
-FEATURES = (FEATURE_ROOT_MOVES, FEATURE_STREAM_PAUSE, FEATURE_RUN_LIMITS, FEATURE_PLAY_MOVE)
+# The runner makes room on a `set_slots`. One without it always names a limit of its own and
+# has made room for that many already, so it needs no telling.
+FEATURE_SET_SLOTS = "set_slots"
+FEATURES = (
+    FEATURE_ROOT_MOVES,
+    FEATURE_STREAM_PAUSE,
+    FEATURE_RUN_LIMITS,
+    FEATURE_PLAY_MOVE,
+    FEATURE_SET_SLOTS,
+)
 
 # What every plan says in its `tier` field. The server has one analysis pass now and
 # nothing reads the word, but a runner from before still requires it when it decodes a
@@ -122,6 +135,7 @@ REQUIRED: dict[str, tuple[str, ...]] = {
     STREAM_RESUME: ("session_id",),
     MOVE_REQUEST: ("request_id", "engine", "fen", "movetime_ms"),
     MOVE_RESULT: ("request_id",),
+    SET_SLOTS: ("slots",),
 }
 
 # --- error codes -----------------------------------------------------------
@@ -215,13 +229,16 @@ def hello(
     *,
     runner: str,
     version: str | None = None,
-    slots: int = 1,
+    slots: int | None = None,
     engines: Sequence[Mapping[str, Any]] = (),
     active_runs: Sequence[Mapping[str, Any]] = (),
     browser: bool = False,
     features: Sequence[str] = (),
 ) -> dict[str, Any]:
     """The runner's first frame. `active_runs` is what a reconnect is still executing.
+
+    `slots` is the most this machine will take at once whatever the app says, and null when
+    it leaves that to the app; the welcome answers with the number that counts.
 
     `features` is what this runner can do beyond the baseline (`FEATURES`); a server reads
     it to decide, per runner, whether a search may carry root moves, whether a pause is
@@ -237,7 +254,7 @@ def hello(
         "proto": PROTO_VERSION,
         "runner": runner,
         "version": version,
-        "slots": int(slots),
+        "slots": None if slots is None else int(slots),
         "engines": [dict(engine) for engine in engines],
         "active_runs": [dict(entry) for entry in active_runs],
         "browser": bool(browser),
@@ -255,7 +272,8 @@ def welcome(
     engines: Sequence[Mapping[str, Any]] = (),
     cancelled_runs: Sequence[int] = (),
 ) -> dict[str, Any]:
-    """The server's reply. `runner` and `slots` here are authoritative, not the yaml's."""
+    """The server's reply. `runner` and `slots` here are authoritative, not the yaml's:
+    `slots` is the app's number, already lowered to the runner's own limit if it has one."""
     return {
         "type": WELCOME,
         "proto": PROTO_VERSION,
@@ -267,6 +285,11 @@ def welcome(
         "engines": [dict(engine) for engine in engines],
         "cancelled_runs": [int(run_id) for run_id in cancelled_runs],
     }
+
+
+def set_slots(slots: int) -> dict[str, Any]:
+    """The number of jobs at once, as it stands from here on."""
+    return {"type": SET_SLOTS, "slots": int(slots)}
 
 
 def advertise_engines(engines: Sequence[Mapping[str, Any]]) -> dict[str, Any]:

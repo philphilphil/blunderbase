@@ -4,18 +4,26 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { useDeleteRunner, useUpdateRunner } from '@/lib/api/queries'
 import type { RunnerResponse } from '@/lib/api/types'
 import { relative } from '@/lib/mcp/status'
+import { cn } from '@/lib/utils'
 
 import { MachineEngineList } from './MachineEngineList'
 import { PaneHeader } from './PaneHeader'
 import { runnerDot } from './machines'
-import { canStream, slotShares, statusLabel } from './runners'
+import { MAX_AT_ONCE, canStream, slotShares, statusLabel } from './runners'
 
 /**
- * A remote runner's pane on Settings › Engines: its connection and slots, the engines it
- * advertised, and renaming, resizing and revoking it.
+ * A remote runner's pane on Settings › Engines: its connection and how much it runs, the
+ * engines it advertised, and editing and revoking it.
+ *
+ * **Runs at once** is set here, under the name the local machine's pane gives the same
+ * number. The runner may still limit itself to less in its `runner.yaml`. The lower number
+ * counts and is the one every figure here uses, and a line says which of the two holds it
+ * down: a raised number that changed nothing without a word was the complaint. A browser tab
+ * runs one job by its nature, so for one there is no number to set.
  *
  * It was a collapsible card on a Machines page of its own, collapsed to connection and slot
  * health so several hosts stayed scannable. The list beside the pane does that scanning now
@@ -25,7 +33,7 @@ import { canStream, slotShares, statusLabel } from './runners'
  * Revoke keeps its inline, two-click confirmation rather than a dialog — this codebase
  * confirms in place everywhere else (`EngineDetail`, `BrowserRunnerPane`). The first press
  * is the red outline ("Revoke…", it asks before it acts); the filled red is only the
- * confirm, after Cancel, the way every confirmation in the app is drawn. The rename form's
+ * confirm, after Cancel, the way every confirmation in the app is drawn. The edit form's
  * Cancel comes before its Save, which is the form's one primary.
  */
 export function RunnerPane({
@@ -37,9 +45,10 @@ export function RunnerPane({
   onRevoked: () => void
 }) {
   const { t } = useLingui()
+  const configured = runner.slots_configured ?? runner.slots
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(runner.name)
-  const [slots, setSlots] = useState(String(runner.slots))
+  const [slots, setSlots] = useState(String(configured))
   const [confirmRevoke, setConfirmRevoke] = useState(false)
 
   const update = useUpdateRunner({ onSuccess: () => setEditing(false) })
@@ -47,9 +56,17 @@ export function RunnerPane({
 
   function open() {
     setName(runner.name)
-    setSlots(String(runner.slots))
+    setSlots(String(configured))
     setEditing(true)
   }
+
+  const count = Number.parseInt(slots, 10)
+  // A number set before there was a most must not stand in the way of a new name.
+  const invalid = !name.trim()
+    ? t`A runner needs a name`
+    : count !== configured && !(count >= 1 && count <= MAX_AT_ONCE)
+      ? t`A runner takes 1 to ${MAX_AT_ONCE} jobs at once`
+      : undefined
 
   /**
    * Only what changed is sent — `RunnerUpdate` applies exactly the fields it is given, and
@@ -58,9 +75,8 @@ export function RunnerPane({
    */
   function save() {
     const body: { name?: string; slots?: number } = {}
-    if (name.trim() && name.trim() !== runner.name) body.name = name.trim()
-    const count = Number.parseInt(slots, 10)
-    if (Number.isFinite(count) && count >= 1 && count !== runner.slots) body.slots = count
+    if (name.trim() !== runner.name) body.name = name.trim()
+    if (count !== configured) body.slots = count
     if (Object.keys(body).length === 0) {
       setEditing(false)
       return
@@ -101,23 +117,35 @@ export function RunnerPane({
         }
       />
 
-      <div className="flex items-center gap-2 max-md:flex-wrap">
+      <div className={cn('flex gap-2 max-md:flex-wrap', editing ? 'items-end' : 'items-center')}>
         {editing ? (
           <>
-            <Input
-              aria-label={t`Name of ${runnerName}`}
-              value={name}
-              spellCheck={false}
-              className="h-7 max-w-[11rem]"
-              onChange={(event) => setName(event.target.value)}
-            />
-            <Input
-              aria-label={t`Slots on ${runnerName}`}
-              value={slots}
-              inputMode="numeric"
-              className="h-7 max-w-[4rem] font-mono"
-              onChange={(event) => setSlots(event.target.value)}
-            />
+            <div className="flex w-44 flex-col gap-1.5">
+              <Label htmlFor="runner-name">
+                <Trans>Name</Trans>
+              </Label>
+              <Input
+                id="runner-name"
+                value={name}
+                spellCheck={false}
+                className="h-7"
+                onChange={(event) => setName(event.target.value)}
+              />
+            </div>
+            {runner.browser ? null : (
+              <div className="flex w-36 flex-col gap-1.5">
+                <Label htmlFor="runner-slots">
+                  <Trans>Runs at once</Trans>
+                </Label>
+                <Input
+                  id="runner-slots"
+                  value={slots}
+                  inputMode="numeric"
+                  className="h-7 font-mono"
+                  onChange={(event) => setSlots(event.target.value)}
+                />
+              </div>
+            )}
             <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(false)}>
               <X aria-hidden />
               <Trans>Cancel</Trans>
@@ -125,8 +153,8 @@ export function RunnerPane({
             <Button
               type="button"
               size="sm"
-              disabled={!name.trim() || update.isPending}
-              title={!name.trim() ? t`A runner needs a name` : undefined}
+              disabled={invalid !== undefined || update.isPending}
+              title={invalid}
               onClick={save}
             >
               {update.isPending ? (
@@ -147,7 +175,7 @@ export function RunnerPane({
               onClick={open}
             >
               <Pencil aria-hidden />
-              <Trans>Rename or resize</Trans>
+              <Trans context="button">Edit</Trans>
             </Button>
             <div className="flex-1" />
             {runner.version ? (
@@ -161,6 +189,15 @@ export function RunnerPane({
       </div>
 
       {update.isError ? <p className="text-label text-blunder">{update.error.message}</p> : null}
+
+      {total < configured && !runner.browser ? (
+        <p className="text-label leading-[1.6] text-mistake">
+          <Trans>
+            Set to {configured}, but the runner itself allows only {total}. Raise slots in its
+            runner.yaml and restart it.
+          </Trans>
+        </p>
+      ) : null}
 
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center gap-2">
@@ -180,7 +217,7 @@ export function RunnerPane({
           <Trans>
             <Plural value={busy} one="# queue run" other="# queue runs" /> and{' '}
             <Plural value={streams} one="# analysis board" other="# analysis boards" /> are
-            holding slots.
+            running.
           </Trans>
         </p>
       </div>

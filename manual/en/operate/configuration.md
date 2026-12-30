@@ -38,7 +38,7 @@ They take effect on the next thing you click, not on the next restart. See
 |---|---|---|
 | `BLUNDERBASE_HOST` | `127.0.0.1` | What `serve` binds. The Docker image starts with `0.0.0.0` |
 | `BLUNDERBASE_PORT` | `8765` | The port `serve` binds, for the web app, the API and `/mcp` alike |
-| `BLUNDERBASE_PUBLIC_URL` | empty | How this installation is reached from outside. Written into the `runner.yaml` the create-runner flow hands over; empty falls back to the requesting origin. Also the address used in [link previews](../guide/notes.md#share-a-note). Set it to the proxy's URL. See [Deploy](deploy.md) |
+| `BLUNDERBASE_PUBLIC_URL` | empty | How this installation is reached from outside. Written into the `runner.yaml` the create-runner flow hands over; empty, that is the address in your browser. Also the address used in [link previews](../guide/notes.md#share-a-note). Set it to the proxy's URL. See [Deploy](deploy.md) |
 
 ## Analysis
 
@@ -84,7 +84,7 @@ Set these where `blunderbase-runner` runs, not on the server. Each beats the sam
 | `BLUNDERBASE_RUNNER_SERVER` | The server URL to dial |
 | `BLUNDERBASE_RUNNER_TOKEN` | The runner's token |
 | `BLUNDERBASE_RUNNER_NAME` | The runner's name |
-| `BLUNDERBASE_RUNNER_SLOTS` | Engine jobs and analysis boards at once |
+| `BLUNDERBASE_RUNNER_SLOTS` | The most engine jobs and analysis boards at once, whatever the app says; not set means no limit |
 
 ## Not ours
 
@@ -93,5 +93,6 @@ may be trusted for `X-Forwarded-For`, `X-Forwarded-Proto` and their siblings, an
 defaults to `127.0.0.1`. Set it to your proxy's address as the container sees it — the
 Docker network's gateway for a proxy on the host, the proxy's own address for one in
 another container — so the app knows the request arrived over TLS and each visitor gets a
-login limit of their own. Never `*`: that believes an address the client wrote itself.
+login limit of their own. If it is missing, the server's log names the address after you sign
+in. Never `*`: that believes an address the client wrote itself.
 See [Deploy](deploy.md#settings-worth-knowing).

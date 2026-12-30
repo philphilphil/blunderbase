@@ -78,6 +78,7 @@ from backend.services import events as events_service
 from backend.services import games as games_service
 from backend.services import import_service
 from backend.services import notes as notes_service
+from backend.services import runners as runners_service
 from backend.services.explorer import normalize_fen
 
 logger = logging.getLogger(__name__)
@@ -1141,7 +1142,7 @@ def status(session: Session) -> dict[str, Any]:
 
     Per host: this one first, with the engine slots the machine has — the same slots the
     queue and the analysis boards use, which searches draw on like any other engine work —
-    then each runner with the slots it was registered with. A search on a runner holds one
+    then each runner with the slots it really takes. A search on a runner holds one
     of that runner's slots and never one of this host's, so the two counts are kept apart
     the way the machines are.
     """
@@ -1189,7 +1190,7 @@ def status(session: Session) -> dict[str, Any]:
                 {
                     "runner_id": runner.id,
                     "host": runner.name,
-                    "slots": runner.slots,
+                    "slots": runners_service.effective_slots(runner),
                     "in_use": sum(1 for row in running if row.runner_id == runner.id),
                     "parked": sum(1 for row in parked if row.runner_id == runner.id),
                     "connected": bool(runner.connected),

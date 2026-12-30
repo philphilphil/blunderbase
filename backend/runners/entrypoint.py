@@ -5,7 +5,8 @@ over to `RunnerClient`. The only judgement here is the exit code, which the spec
 readable from a supervisor's logs without a stack trace:
 
 - `0` the runner was asked to stop and did
-- `1` the configuration is wrong, or not one engine could be started
+- `1` the configuration is wrong (the token and the address included), or not one engine
+  could be started
 - `2` the server refused this runner's protocol version
 
 A container restarting on `2` for ever is the failure this separation is for: the operator

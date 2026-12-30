@@ -21,7 +21,7 @@ Four things are worth knowing before reading the rest:
   `Sink` exists.
 - **Every blocking call goes out to a thread.** A UCI search is a blocking read on a pipe
   and starting an engine takes seconds, so the `EnginePool` here is the same asyncio-facing
-  pool the server runs, sized to this machine's slot count.
+  pool the server runs, with room for as many jobs as the server says to take at once.
 - **Progress is also the heartbeat.** `analyse_plan` reports every few positions; a
   reporter task turns that into a `run_progress` at least once per heartbeat interval even
   when nothing has moved, because one very deep position must not look like a dead runner.
@@ -38,14 +38,22 @@ import threading
 import time
 from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Protocol
-from urllib.parse import urlsplit
+from typing import TYPE_CHECKING, Any, NoReturn, Protocol
+from urllib.parse import SplitResult, urljoin, urlsplit, urlunsplit
 
 from backend import __version__
 from backend.adapters.pool import EnginePool, EngineSpec
 from backend.db.enums import EngineKind
 from backend.runners import protocol
-from backend.runners.config import MAIA_KIND, EngineConfig, Reconnect, RunnerConfig
+from backend.runners.config import (
+    MAIA_KIND,
+    POLL_PATH,
+    SCHEMES,
+    WS_PATH,
+    EngineConfig,
+    Reconnect,
+    RunnerConfig,
+)
 from backend.services import analysis
 from backend.services import engines as engines_service
 
@@ -76,6 +84,10 @@ CLOSE_TIMEOUT = 10.0
 MAX_FRAME = 16 * 1024 * 1024
 # Until a `welcome` says otherwise.
 DEFAULT_HEARTBEAT = 10.0
+# How long to stay away after another runner took this one's place. The server always keeps
+# the newer link, so two machines on one token that both come straight back throw each other
+# out every second or two, and neither finishes a job.
+DUPLICATE_PAUSE = 60.0
 
 # A close code that is a policy rather than an accident, and what the process should exit
 # with when it sees one. Everything else is worth reconnecting for.
@@ -88,6 +100,7 @@ FATAL_CLOSES = {
 FATAL_CODES = {
     protocol.ERROR_UNAUTHORIZED: EXIT_CONFIG,
     protocol.ERROR_REVOKED: EXIT_CONFIG,
+    protocol.ERROR_RATE_LIMITED: EXIT_CONFIG,
     protocol.ERROR_PROTO_MISMATCH: EXIT_REFUSED,
 }
 # A socket that closed for one of these was not a failure at all.
@@ -151,6 +164,7 @@ Http = Callable[[RunnerConfig], Any]
 async def open_socket(config: RunnerConfig) -> Any:
     """Dial the server's `/runner/ws`, bearer token and all."""
     from websockets.asyncio.client import connect
+    from websockets.exceptions import InvalidURI
 
     options: dict[str, Any] = {
         "additional_headers": bearer(config.token),
@@ -163,7 +177,44 @@ async def open_socket(config: RunnerConfig) -> Any:
     context = _ssl_context(config)
     if context is not None:
         options["ssl"] = context
-    return await connect(config.ws_url, **options)
+    try:
+        return await connect(config.ws_url, **options)
+    except InvalidURI as exc:
+        # A redirect names an http(s) address, and websockets only follows ws(s) ones.
+        if urlsplit(exc.uri).scheme not in SCHEMES:
+            raise
+        _redirected(config, WS_PATH, exc.uri)
+
+
+def _redirected(config: RunnerConfig, path: str, target: str) -> NoReturn:
+    """Say where a redirect of `path` leads, and stop if it leads to the server itself.
+
+    Never followed: the first hop of `http://` to `https://` already carried the token in
+    the clear, and following it would do that again on every connection. The same path at
+    another address is the server saying what `runner.yaml` should have said, so the process
+    ends with that address. Anything else is a sign-in or maintenance page in front of the
+    server, or a step down from https. None of those is an address to write down, and a
+    maintenance page goes away by itself, so that is a failure like any other. Only origins
+    are named: a redirect to a sign-in page carries its state in the query.
+    """
+    here, there = urlsplit(config.server), urlsplit(target)
+    server = _address(here, here.path)
+    if there.path.endswith(path) and (here.scheme, there.scheme) != ("https", "http"):
+        moved = _address(there, there.path.removesuffix(path))
+        if moved != server:
+            raise RunnerRefused(
+                f"{server} redirects to {moved}. Change server: in runner.yaml to that address",
+                EXIT_CONFIG,
+            )
+    raise ConnectionError(
+        f"{server} redirects {path} to {_address(there)}, which the runner does not follow; "
+        "the proxy has to pass /runner/ through"
+    )
+
+
+def _address(split: SplitResult, path: str = "") -> str:
+    """An address for a line in the log: no query, and no `user:password@`."""
+    return urlunsplit((split.scheme, split.netloc.rpartition("@")[2], path, "", ""))
 
 
 def open_http(config: RunnerConfig) -> Any:
@@ -408,10 +459,34 @@ class RunnerClient:
 
     @property
     def pool(self) -> EnginePool:
-        """This process's warm engines, capped at the slot count it advertises."""
+        """This process's warm engines, with room for as many jobs as the server hands out."""
         if self._pool is None:
-            self._pool = EnginePool(concurrency=self.config.slots)
+            self._pool = EnginePool(concurrency=self.config.slots or 1)
         return self._pool
+
+    def _make_room(self, slots: int) -> None:
+        """Let the pool hold the number of jobs the server will hand out at once.
+
+        That number has this machine's own limit in it already: the limit went out with the
+        hello. The pool only ever grows. The server is what counts, so a lowered number needs
+        nothing here, and a pool shrinking under runs that are still going would keep a board
+        waiting for the very place the server has just freed for it.
+        """
+        if slots > self.pool.concurrency:
+            self.pool.resize(slots)
+
+    def _make_room_for_one_more(self) -> None:
+        """Let the pool hold what the server is handing over now, beside what it already has.
+
+        A server from before `set_slots` does not say that its number was raised, it only
+        hands out more, and the extra job or board would wait behind the first until this
+        runner reconnected. A parked board counts for nothing, its process is out of the
+        pool. A runner with a limit of its own has had room for all of it from the start, and
+        never makes more.
+        """
+        if self.config.slots is None:
+            boards = sum(stream.held is None for stream in self._streams.values())
+            self._make_room(len(self._runs) + boards + 1)
 
     @property
     def ads(self) -> tuple[protocol.EngineAd, ...]:
@@ -480,6 +555,9 @@ class RunnerClient:
 
         try:
             socket = await self._open(self.config)
+        except RunnerRefused as refusal:
+            print(f"blunderbase-runner: {refusal}")
+            return refusal.status
         except Exception as exc:
             print(f"blunderbase-runner: could not reach {self.config.ws_url}: {_message(exc)}")
             return EXIT_CONFIG
@@ -519,9 +597,8 @@ class RunnerClient:
         if self._unprobed:
             logger.warning("%s", self._probe_summary())
         logger.info(
-            "runner %r starting: %s slot(s), %s engine(s), server %s",
+            "runner %r starting: %s engine(s), server %s",
             self.config.name,
-            self.config.slots,
             len(self._ads),
             self.config.server,
         )
@@ -553,6 +630,17 @@ class RunnerClient:
                         logger.error("%s", refusal)
                         status = refusal.status
                         break
+                    if _close_code(exc) == protocol.WS_CLOSE_DUPLICATE:
+                        failures = 0
+                        delays = backoff_delays(self.config.reconnect)
+                        logger.warning(
+                            "another runner connected with this token (%s). Each machine needs "
+                            "its own; trying again in %.0f seconds",
+                            protocol.WS_CLOSE_DUPLICATE,
+                            DUPLICATE_PAUSE,
+                        )
+                        await self._pause(DUPLICATE_PAUSE)
+                        continue
                     # A session that was welcomed and then dropped is not a *connection*
                     # failure, however abnormally it ended: a server restart closes with
                     # 1012 and a proxy with nothing at all, and a runner that worked for
@@ -577,7 +665,9 @@ class RunnerClient:
                     delays = backoff_delays(self.config.reconnect)
                 if self._stopping.is_set():
                     break
-                if failures >= self.config.reconnect.websocket_failures:
+                # Only the switch itself skips the wait. A poll session that ended in an error
+                # waits like a socket that did, or it would go straight round again.
+                if failures >= self.config.reconnect.websocket_failures and not self._polling:
                     self._polling = True
                     logger.warning(
                         "falling back to polling after %s socket failure(s); "
@@ -734,6 +824,10 @@ class RunnerClient:
             # On a task of its own: the search takes a second or more, and the receive loop
             # owes the server its pongs while it does.
             self._spawn(self._play_move(frame))
+        elif kind == protocol.SET_SLOTS:
+            slots = int(frame.get("slots") or 0)
+            self._make_room(slots)
+            logger.info("this runner now takes %s job(s) at once", slots)
         else:
             logger.info("ignoring a %r, which this runner does not understand", kind)
 
@@ -750,18 +844,14 @@ class RunnerClient:
                 named,
                 self.config.name,
             )
-        slots = int(frame.get("slots") or self.config.slots)
-        if slots != self.config.slots:
-            logger.info(
-                "the server will hold this runner to %s slot(s), not the %s in the yaml",
-                slots,
-                self.config.slots,
-            )
+        slots = int(frame.get("slots") or 0)
+        self._make_room(slots)
         logger.info(
-            "connected to %s as runner %s (%r) over the websocket",
+            "connected to %s as runner %s (%r) over the websocket, %s job(s) at once",
             self.config.server,
             self._runner_id,
             named or self.config.name,
+            slots,
         )
         self._note_engines(frame.get("engines") or ())
         for run_id in frame.get("cancelled_runs") or ():
@@ -842,6 +932,7 @@ class RunnerClient:
             interval=max(0.0, float(frame.get("interval_ms") or 500) / 1000.0),
             root_moves=_root_moves(frame.get("root_moves")),
         )
+        self._make_room_for_one_more()
         self._streams[session_id] = stream
         stream.task = asyncio.ensure_future(self._serve_stream(stream))
         logger.info(
@@ -1096,6 +1187,7 @@ class RunnerClient:
             played = adapter.engine.play(standard, chess.engine.Limit(time=movetime))
             return None if played.move is None else standard.uci(played.move)
 
+        self._make_room_for_one_more()
         try:
             uci = await self.pool.run(spec, work)
         except Exception as exc:
@@ -1150,6 +1242,7 @@ class RunnerClient:
 
         maia = self.config.maia_named(frame.get("maia_engine"))
         job = Job(run_id=run_id, attempt_token=token, plan=plan, engine=engine, maia=maia)
+        self._make_room_for_one_more()
         self._runs[run_id] = job
         job.task = asyncio.ensure_future(self._execute(job))
         logger.info(
@@ -1362,17 +1455,23 @@ class RunnerClient:
             "proto": protocol.PROTO_VERSION,
             "runner": self.config.name,
             "version": __version__,
-            "slots": self.config.slots,
-            "free_slots": max(0, self.config.slots - len(self._runs)),
             "active_runs": [job.active for job in self._runs.values()],
             # As the hello says it: a poller without `run_limits` is only given node budgets.
             "features": list(protocol.FEATURES),
         }
+        if self.config.slots is not None:
+            # Left out rather than null without a limit: the server counts by itself then,
+            # and one from before this was optional would refuse the null.
+            body["slots"] = self.config.slots
+            body["free_slots"] = max(0, self.config.slots - len(self._runs))
         if announce:
             body["engines"] = [ad.as_dict() for ad in self._ads]
         try:
             response = await http.post(self.config.poll_url, json=body)
-        except asyncio.CancelledError:
+            if 300 <= response.status_code < 400 and "location" in response.headers:
+                target = urljoin(self.config.poll_url, response.headers["location"])
+                _redirected(self.config, POLL_PATH, target)
+        except (asyncio.CancelledError, RunnerRefused):
             raise
         except Exception as exc:
             logger.warning("the poll to %s failed: %s", self.config.poll_url, _message(exc))
@@ -1389,11 +1488,21 @@ class RunnerClient:
         if response.status_code >= 400:
             logger.warning("the poll was refused (%s): %s", response.status_code, _detail(response))
             return None
-        return dict(response.json())
+        try:
+            return dict(response.json())
+        except (TypeError, ValueError):
+            logger.warning(
+                "the poll got a page instead of an answer (%s); "
+                "the proxy has to pass /runner/ through",
+                response.status_code,
+            )
+            return None
 
     async def _absorb(self, answer: Mapping[str, Any], *, announced: bool) -> None:
         self._runner_id = answer.get("runner_id")
         self._poll_seconds = float(answer.get("poll_seconds") or self.config.poll_seconds)
+        # Every answer carries the number, so a poller needs no `set_slots`.
+        self._make_room(int(answer.get("slots") or 0))
         if not announced:
             logger.info(
                 "connected to %s as runner %s (%r) over polling",
