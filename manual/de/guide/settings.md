@@ -99,7 +99,7 @@ dich hindurch.
 
 ### Die Engine ausblenden { #hide-the-engine }
 
-**Engine ausblenden** oben rechts (in einem schmalen Fenster nur ein Schalter mit einem Auge) oder `⇧E`
+**Engine ausblenden** oben rechts (in einem schmalen Fenster nur ein Schalter mit einem Auge) oder `Umschalt+E`
 versteckt alle Bewertungen in all deinen Partien, bis du sie wieder einschaltest, und zwar in diesem
 Browser. Eine Analyse anfordern kannst du trotzdem. Sollen nur neue Partien stumm ankommen, geht das unter
 [Die Engine bei neuen Partien ausblenden](#hide-the-engine-on-new-games).
@@ -129,22 +129,26 @@ auf dem du gerade bist.
 
 ### Die Befehlspalette { #the-command-palette }
 
-`⌘K` findet Seiten, Partien, Gegner, Eröffnungen, Notizen, gespeicherte Filter und Sammlungen. Zwei
+`Strg+K` (`⌘K` unter macOS) findet Seiten, Partien, Gegner, Eröffnungen, Notizen, gespeicherte Filter und Sammlungen. Zwei
 Buchstaben genügen.
 
 ## Alle Tastenkürzel { #every-keyboard-shortcut }
 
 `?` zeigt die, die auf dem aktuellen Bildschirm gelten.
 
+Alle `Strg`-Kürzel unten nutzen unter macOS `⌘`. Unter Linux und Windows reservieren Browser
+`Strg+1`–`Strg+6` für den Tab-Wechsel und `Strg+Umschalt+I` für die Entwicklerwerkzeuge; `Strg+K` und die
+Seitenleiste funktionieren immer.
+
 ### Überall { #anywhere }
 
 | Taste | Wirkung |
 |---|---|
-| `⌘K` | Partien, Gegner, Eröffnungen und Notizen suchen |
-| `⇧E` | Jedes Engine-Urteil ausblenden – die Partie ohne Hilfe lesen |
+| `Strg+K` / `⌘K` | Partien, Gegner, Eröffnungen und Notizen suchen |
+| `Umschalt+E` | Jedes Engine-Urteil ausblenden – die Partie ohne Hilfe lesen |
 | `?` | Diese Liste |
-| `⌘1` … `⌘6` | Übersicht, Partien, Explorer, Notizen, Statistiken, Sammlungen |
-| `⌘⇧I` | Importieren |
+| `Strg+1` … `Strg+6` / `⌘1` … `⌘6` | Übersicht, Partien, Explorer, Notizen, Statistiken, Sammlungen |
+| `Strg+Umschalt+I` / `⌘⇧I` | Importieren |
 | `Esc` | Schließen, was gerade offen ist |
 
 ### Eine Partie analysieren: Navigation { #analysing-a-game-moving-about-it }
@@ -152,10 +156,10 @@ Buchstaben genügen.
 | Taste | Wirkung |
 |---|---|
 | `←` `→` | Ein Zug zurück, ein Zug vor |
-| `↵` | Der nächste Zug der Partie, auch aus einer Variante heraus |
+| `Enter` | Der nächste Zug der Partie, auch aus einer Variante heraus |
 | `↑` `,` | Der vorige markierte Zug |
 | `↓` `.` | Der nächste markierte Zug |
-| `⇧←` `⇧→` | Fünf Züge zurück, fünf Züge vor |
+| `Umschalt+←` `Umschalt+→` | Fünf Züge zurück, fünf Züge vor |
 | `Pos1` `Ende` | Die Ausgangsstellung, der letzte Zug |
 | `[` `]` | Vorige und nächste Partie deiner Liste, oder voriger und nächster grober Patzer, wenn du aus einer Liste grober Patzer kommst |
 
@@ -180,7 +184,7 @@ Buchstaben genügen.
 | Taste | Wirkung |
 |---|---|
 | `N` | Eine Notiz zu dieser Stellung schreiben |
-| `⇧N` | Eine Notiz zur ganzen Partie schreiben |
+| `Umschalt+N` | Eine Notiz zur ganzen Partie schreiben |
 | `1` – `6` | Den Zug mit `!`, `!!`, `!?`, `?!`, `?` oder `??` bewerten oder die Bewertung wegnehmen |
 | `A` | Partie analysieren: genauer hinsehen lassen |
 | `P` | Diese Stellung gegen den Computer ausspielen, oder aufhören |
@@ -193,7 +197,7 @@ Buchstaben genügen.
 |---|---|
 | `↑` `↓` | Durch die Zeilen gehen |
 | `Pos1` `Ende` | Erste und letzte Zeile |
-| `↵` | Die Partie unter dem Cursor öffnen |
+| `Enter` | Die Partie unter dem Cursor öffnen |
 | `/` | In der Liste suchen |
 | `Esc` | Das Suchfeld verlassen; der Suchtext bleibt stehen |
 
@@ -205,7 +209,7 @@ gespeicherte Partie dahinter Sinn ergeben.
 | Taste | Wirkung |
 |---|---|
 | `←` `→` | Ein Zug zurück, ein Zug vor |
-| `⇧←` `⇧→` | Fünf Züge zurück, fünf Züge vor |
+| `Umschalt+←` `Umschalt+→` | Fünf Züge zurück, fünf Züge vor |
 | `Pos1` `Ende` | Die Ausgangsstellung, der letzte Zug |
 | `F` | Brett drehen |
 | `E` | Die Engine auf dieser Stellung rechnen lassen |

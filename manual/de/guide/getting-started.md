@@ -12,7 +12,7 @@ Kommandozeile [ein neues](../operate/cli.md#set-password). Die Desktop-App brauc
 
 ![Die Seitenleiste mit allen Seiten, von der Übersicht bis zu den Einstellungen](../assets/shots/rail.webp){ width=240 }
 
-1. `⌘K` (unter Windows `Strg+K`) sucht Partien, Gegner, Eröffnungen und Notizen.
+1. `Strg+K` (`⌘K` unter macOS) sucht Partien, Gegner, Eröffnungen und Notizen.
 2. [Filter](games.md#save-a-filter), die du gespeichert hast.
 3. [Sammlungen](collections.md), darunter die, die du in die Seitenleiste gelegt hast.
 4. [Einstellungen](settings.md). Manche Seiten sind erst da, wenn du

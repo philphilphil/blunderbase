@@ -14,7 +14,7 @@
 6. Zug für Zug durch die Partie: `←` `→`.
 7. Zum vorigen oder nächsten Fehler: `↑` `↓`.
 
-Die `Leertaste` spielt den besten Zug der Engine, `↵` bringt dich zurück in die Partie.
+Die `Leertaste` spielt den besten Zug der Engine, `Enter` bringt dich zurück in die Partie.
 [Alle Tastenkürzel](settings.md#every-keyboard-shortcut)
 
 ## Die Partie lesen { #read-the-game }
@@ -106,7 +106,7 @@ wechselst du im Titel des Felds; welche es gibt, legst du unter
 
 ### Eine Partie ohne Engine lesen { #read-a-game-without-the-engine }
 
-**Engine ausblenden** (`⇧E`) versteckt alle Bewertungen, damit du dir erst selbst ein Bild machst.
+**Engine ausblenden** (`Umschalt+E`) versteckt alle Bewertungen, damit du dir erst selbst ein Bild machst.
 Neue Partien können auch [gleich so ankommen](settings.md#hide-the-engine-on-new-games).
 
 ## Ausprobieren und üben { #try-and-practise }
@@ -161,7 +161,7 @@ schaltest du vorher **Zeichnen** ein.
 
 ### Eine Notiz zur ganzen Partie { #a-note-about-the-whole-game }
 
-Nimm die erste Zeile im Reiter **Notizen**, oder `⇧N`.
+Nimm die erste Zeile im Reiter **Notizen**, oder `Umschalt+N`.
 
 ## Wohin die Partie gehört { #where-the-game-belongs }
 

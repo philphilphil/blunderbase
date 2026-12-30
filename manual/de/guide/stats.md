@@ -34,7 +34,7 @@ UTC angegeben.
 ## Die groben Patzer hinter einer Zeile öffnen { #open-the-blunders-behind-a-row }
 
 Klick auf eine Zeile der ersten vier Karten, und du gehst genau diese groben Patzer auf einem Brett durch.
-**Partie öffnen** (`↵`) bringt dich zum Zug in der Partie, und dort führen `[` und `]` zum vorigen und
+**Partie öffnen** (`Enter`) bringt dich zum Zug in der Partie, und dort führen `[` und `]` zum vorigen und
 nächsten groben Patzer der Liste. Eine Zeile unter **Nach Bedenkzeit** öffnet deine
 [Partien](games.md) mit dieser Bedenkzeit.
 
