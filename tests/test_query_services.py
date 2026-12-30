@@ -1948,6 +1948,7 @@ def test_blunders_by_kind(kinded: Library) -> None:
             "blunder": 2,
             "errors": 3,
             "per_game": 1.5,
+            "blunders_per_100_moves": 16.6667,
             "avg_win_loss": 44.6667,
         },
         {
@@ -1956,6 +1957,7 @@ def test_blunders_by_kind(kinded: Library) -> None:
             "blunder": 4,
             "errors": 4,
             "per_game": 2.0,
+            "blunders_per_100_moves": 33.3333,
             "avg_win_loss": 62.5,
         },
         {
@@ -1964,6 +1966,7 @@ def test_blunders_by_kind(kinded: Library) -> None:
             "blunder": 1,
             "errors": 1,
             "per_game": 0.5,
+            "blunders_per_100_moves": 8.3333,
             "avg_win_loss": 30.0,
         },
         {
@@ -1972,6 +1975,8 @@ def test_blunders_by_kind(kinded: Library) -> None:
             "blunder": 0,
             "errors": 1,
             "per_game": 0.5,
+            # Blunders alone, unlike `per_game`: a mistake is not in the owner's average.
+            "blunders_per_100_moves": 0.0,
             "avg_win_loss": 15.0,
         },
         {
@@ -1980,6 +1985,7 @@ def test_blunders_by_kind(kinded: Library) -> None:
             "blunder": 1,
             "errors": 1,
             "per_game": 0.5,
+            "blunders_per_100_moves": 8.3333,
             "avg_win_loss": 35.0,
         },
     ]
@@ -1989,6 +1995,7 @@ def test_blunders_by_kind(kinded: Library) -> None:
         "blunder": 8,
         "errors": 10,
         "per_game": 5.0,
+        "blunders_per_100_moves": 66.6667,
         "moves": 12,
         "analyzed_games": 2,
     }
@@ -2002,6 +2009,9 @@ def test_kinds_over_no_analysed_games_are_no_rate(library: Library, folded: bool
     assert payload["buckets"] == []
     assert payload["total"]["errors"] == 0
     assert payload["total"]["per_game"] is None
+    assert payload["total"]["blunders_per_100_moves"] is None
+    speeds = stats.get_stats(library.session, "performance_by_speed")["buckets"]
+    assert [bucket["blunders_per_100_moves"] for bucket in speeds] == [None] * len(speeds)
     trend = stats.get_stats(library.session, "rating_trend")
     assert trend["total"]["hung"] == 0
     assert trend["total"]["hung_per_game"] is None
@@ -2030,6 +2040,36 @@ def test_kinds_compare_between_two_periods(kinded: Library) -> None:
     assert delta["hung"]["errors"] == -1
     assert delta["tactic"]["per_game"] == 2.0
     assert payload["delta"]["total"]["analyzed_games"] == 0
+
+
+def test_a_kind_only_one_period_has_moves_from_a_rate_of_zero(kinded: Library) -> None:
+    """A window without a kind has no bucket for it, which is a rate of zero and not a gap,
+    as on the Stats page. A window with nothing analysed has no rate to move from."""
+    january = (datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 2, 1, tzinfo=UTC))
+    february = (datetime(2026, 2, 1, tzinfo=UTC), datetime(2026, 3, 1, tzinfo=UTC))
+    march = (datetime(2026, 3, 1, tzinfo=UTC), datetime(2026, 4, 1, tzinfo=UTC))
+
+    def compared(then: Any, now: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+        payload = stats.compare_periods(kinded.session, "blunders_by_kind", then, now)
+        return payload, {bucket["key"]: bucket for bucket in payload["delta"]["buckets"]}
+
+    payload, delta = compared(january, march)
+    assert "missed" not in {bucket["key"] for bucket in payload["then"]["buckets"]}
+    assert "unknown" not in {bucket["key"] for bucket in payload["now"]["buckets"]}
+    # One blunder in the seven moves of March, and one in the five of January.
+    assert delta["missed"]["blunder"] == 1
+    assert delta["missed"]["blunders_per_100_moves"] == 14.2857
+    assert delta["missed"]["per_game"] == 1.0
+    assert delta["unknown"]["blunders_per_100_moves"] == -20.0
+    assert delta["unknown"]["per_game"] == -1.0
+    # What it cost on average is still nothing to compare: there was none to cost anything.
+    assert delta["missed"]["avg_win_loss"] is None
+
+    payload, delta = compared(february, march)
+    assert payload["then"]["total"]["moves"] == 0
+    assert delta["missed"]["blunder"] == 1
+    assert delta["missed"]["blunders_per_100_moves"] is None
+    assert delta["missed"]["per_game"] is None
 
 
 def test_the_lines_behind_the_kinds_are_read_in_chunks(
@@ -2089,6 +2129,52 @@ def test_performance_by_speed(analysed: Library) -> None:
     assert keyed["rapid"]["score"] == 0.75
     assert keyed["bullet"]["score"] == 1.0
     assert payload["total"]["games"] == 6
+
+
+@pytest.mark.parametrize("folded", [False, True])
+def test_every_dimension_and_a_collection_give_one_blunder_rate(
+    kinded: Library, folded: bool
+) -> None:
+    """Eight blunders in twelve moves is 66.7 per 100 wherever it is asked, scanned or folded."""
+    session = kinded.session
+    if folded:
+        fold_every_summary(session)
+        stats.reset_stats_cache()
+    for dimension in (
+        "blunders_by_kind",
+        "performance_by_speed",
+        "performance_by_hour",
+        "rating_trend",
+    ):
+        total = stats.get_stats(session, dimension)["total"]
+        assert total["blunders_per_100_moves"] == 66.6667, dimension
+    phase = stats.get_stats(session, "blunders_by_phase")["total"]
+    assert phase["blunder_rate"] == 0.6667
+    assert stats.outcome_summary(session, GameFilters())["blunders_per_100_moves"] == 66.6667
+
+
+def test_a_speed_of_short_games_is_not_cleaner_for_it(library: Library, engine_row: Engine) -> None:
+    """One blunder a game each, in two of the owner's moves and in four."""
+    session = library.session
+    short, long = library["qg000001"], library["qg000006"]
+    assert short.speed != long.speed
+    blunder = {"classification": Classification.BLUNDER, "win_loss": 30.0}
+    good = {"classification": Classification.GOOD, "win_loss": 1.0}
+    analyse(session, short, [{"ply": 0, **blunder}, {"ply": 2, **good}], engine=engine_row)
+    analyse(
+        session,
+        long,
+        [{"ply": 0, **blunder}, *({"ply": ply, **good} for ply in (2, 4, 6))],
+        engine=engine_row,
+    )
+    payload = stats.get_stats(session, "performance_by_speed")
+    keyed = {bucket["key"]: bucket for bucket in payload["buckets"]}
+    first, second = keyed[str(short.speed)], keyed[str(long.speed)]
+    assert (first["blunders_per_game"], second["blunders_per_game"]) == (1.0, 1.0)
+    assert (first["owner_moves"], first["blunders_per_100_moves"]) == (2, 50.0)
+    assert (second["owner_moves"], second["blunders_per_100_moves"]) == (4, 25.0)
+    # Over all the moves, not the mean of the two rates.
+    assert payload["total"]["blunders_per_100_moves"] == 33.3333
 
 
 def test_performance_by_hour_buckets_in_the_callers_timezone(library: Library) -> None:

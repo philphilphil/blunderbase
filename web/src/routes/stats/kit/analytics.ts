@@ -214,9 +214,6 @@ export function total(response: StatsResponse | undefined | null): StatsBucket |
  */
 export const FEW_MOVES = 200
 
-/** The same for a rate per game, in analysed games. */
-export const FEW_GAMES = 10
-
 /** How far over the average a rate has to be before a card makes a point of it, in red. */
 export const STANDS_OUT = 1.1
 

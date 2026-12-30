@@ -29,9 +29,11 @@ PIECE_LOSS = 3
 # How much of a loss the move itself has to be to blame for. Less, and the piece was going
 # whatever was played.
 AVOIDABLE_LOSS = 2
-# A position at least this good, thrown away without turning into a worse one, is a lead
-# that was missed even where no single piece says so.
+# A position at least this good is a lead, and a mistake in it is a chance missed even where
+# no single piece says so. How bad the position is afterwards does not matter: a win thrown
+# away completely is no less of a missed one than a win that became a draw.
 WINNING = 75.0
+# Below this the mover is the worse side, so a mate on the board is the other side's.
 EVEN = 50.0
 
 _PIECE_VALUES = (
@@ -67,9 +69,11 @@ def classify(
     2. There is no refutation to read (the game's last move): no kind.
     3. A piece is lost that the best line would have kept: `hung` when it is gone at once
        and stays gone, `tactic` when it falls later.
-    4. The best line won material, or a mate, or most of a winning lead went without the
-       position turning bad: `missed`.
+    4. The best line won material, or a mate, or the position was winning: `missed`.
     5. Anything else is `positional`.
+
+    Loss comes before chance, so a move that hung a piece and missed a win is `hung`: that
+    keeps the number of hung pieces whole.
 
     Loss is measured from the better of the board before the move and the board before the
     opponent's last one. Without the second, failing to take back would read as losing
@@ -105,12 +109,7 @@ def classify(
     if (
         best - settled >= PIECE_LOSS
         or (eval_before_mate is not None and eval_before_mate > 0)
-        or (
-            win_before is not None
-            and win_after is not None
-            and win_before >= WINNING
-            and win_after >= EVEN
-        )
+        or (win_before is not None and win_before >= WINNING)
     ):
         return ErrorKind.MISSED
     return ErrorKind.POSITIONAL

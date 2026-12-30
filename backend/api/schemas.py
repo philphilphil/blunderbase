@@ -2928,8 +2928,8 @@ class CollectionResponse(Payload):
 class CollectionSummary(BaseModel):
     """The score line a collection's card leads with, from the owner's side.
 
-    The same definitions Stats uses: `points` counts a draw as half, `blunders_per_game` is
-    over the games with a finished analysis and null when none has one.
+    The same definitions Stats uses: `points` counts a draw as half, and both blunder rates
+    are over the games with a finished analysis and null when none has one.
     """
 
     games: int = 0
@@ -2939,6 +2939,7 @@ class CollectionSummary(BaseModel):
     points: float = 0.0
     avg_opponent_rating: int | None = None
     blunders_per_game: float | None = None
+    blunders_per_100_moves: float | None = None
     first_played_at: datetime | None = None
     last_played_at: datetime | None = None
 

@@ -2,9 +2,9 @@
  * Design 2a, the "This week" panel — three numbers and how they moved.
  *
  * The design names accuracy and ACPL. Neither exists in this backend, so the three are the
- * ones it does compute: blunders per game, the win percentage an average move gives away,
- * and the score. Movement comes from `/stats/compare` against the equally long window
- * before this one.
+ * ones it does compute: blunders per 100 moves (Stats' unit, so the two screens agree), the
+ * win percentage an average move gives away, and the score. Movement comes from
+ * `/stats/compare` against the equally long window before this one.
  */
 import type { MessageDescriptor } from '@lingui/core'
 import { msg, plural } from '@lingui/core/macro'
@@ -102,15 +102,15 @@ export function TrendsCard({ className }: { className?: string }) {
   const phaseDelta = comparePhase.data?.delta as DeltaPayload | undefined
 
   const games = numOr(speedTotal, 'games')
-  const perGame = num(speedTotal, 'blunders_per_game')
+  const per100 = num(speedTotal, 'blunders_per_100_moves')
   const winLoss = num(phaseTotal, 'avg_win_loss')
   const score = asPercent(num(speedTotal, 'score'))
 
   const metrics: Metric[] = [
     {
-      label: t`Blunders per game`,
-      value: perGame === null ? '—' : perGame.toFixed(1),
-      delta: num(speedDelta?.total, 'blunders_per_game'),
+      label: t`Blunders per 100 moves`,
+      value: per100 === null ? '—' : per100.toFixed(1),
+      delta: num(speedDelta?.total, 'blunders_per_100_moves'),
       lowerIsBetter: true,
       digits: 1,
     },

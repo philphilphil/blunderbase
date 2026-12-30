@@ -85,7 +85,7 @@ describe('invalidationsFor — analysis lifecycle', () => {
       expect(has(keys, queryKeys.games())).toBe(true)
       expect(has(keys, queryKeys.stats())).toBe(true)
       expect(has(keys, queryKeys.explorer())).toBe(true)
-      // The Collections cards' blunders per game is read from analysis; the plain list's
+      // The Collections cards' blunders per 100 moves are read from analysis; the plain list's
       // counts, which every chip reads, are not.
       expect(has(keys, queryKeys.collectionOverview())).toBe(true)
       expect(has(keys, queryKeys.collectionList())).toBe(false)

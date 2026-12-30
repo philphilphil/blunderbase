@@ -1846,32 +1846,16 @@ msgid "Hung piece"
 msgstr "Figur eingestellt"
 
 #: src/lib/chess/errorKinds.ts
-msgid "gone at once, or mate in one"
-msgstr "sofort weg oder matt in eins"
-
-#: src/lib/chess/errorKinds.ts
 msgid "Ran into a tactic"
 msgstr "In eine Taktik gelaufen"
-
-#: src/lib/chess/errorKinds.ts
-msgid "lost a few moves later"
-msgstr "ein paar Züge später verloren"
 
 #: src/lib/chess/errorKinds.ts
 msgid "Missed chance"
 msgstr "Chance verpasst"
 
 #: src/lib/chess/errorKinds.ts
-msgid "a win of material, or most of a lead"
-msgstr "Materialgewinn oder großer Vorteil"
-
-#: src/lib/chess/errorKinds.ts
 msgid "Positional"
 msgstr "Positionell"
-
-#: src/lib/chess/errorKinds.ts
-msgid "nothing lost, just worse"
-msgstr "nichts verloren, nur schlechter"
 
 #: src/lib/chess/moment.ts
 #: src/routes/explorer/components/MoveTreeTable.tsx
@@ -3231,10 +3215,6 @@ msgstr "Deine Bilanz"
 #: src/routes/collections/CollectionsPage.tsx
 msgid "Avg opponent"
 msgstr "Gegner im Schnitt"
-
-#: src/routes/collections/CollectionsPage.tsx
-msgid "Blunders / game"
-msgstr "Grobe Patzer / Partie"
 
 #: src/routes/collections/CollectionsPage.tsx
 msgid "Last played {lastPlayed}"
@@ -4716,11 +4696,6 @@ msgstr "Mehr grobe Patzer und mehr Punkte. Du kommst damit durch."
 #: src/routes/dashboard/TrendsCard.tsx
 msgid "More blunders and fewer points. The two usually travel together."
 msgstr "Mehr grobe Patzer und weniger Punkte. Beides geht meistens zusammen."
-
-#: src/routes/dashboard/TrendsCard.tsx
-#: src/routes/stats/cards/HourCard.tsx
-msgid "Blunders per game"
-msgstr "Grobe Patzer pro Partie"
 
 #: src/routes/dashboard/TrendsCard.tsx
 msgid "Win % given away"
@@ -9781,10 +9756,6 @@ msgid "By time of day"
 msgstr "Nach Tageszeit"
 
 #: src/routes/stats/cards/HourCard.tsx
-msgid "blunders per game, UTC"
-msgstr "Patzer pro Partie, UTC"
-
-#: src/routes/stats/cards/HourCard.tsx
 msgid "No analysed games with a time in this window."
 msgstr "Keine analysierten Partien mit Uhrzeit in diesem Zeitraum."
 
@@ -9801,16 +9772,8 @@ msgid "Blunders: {blunders} · mistakes: {mistakes} · win chance lost each time
 msgstr "Grobe Patzer: {blunders} · Fehler: {mistakes} · verschenkte Gewinnchance: im Schnitt {loss} %"
 
 #: src/routes/stats/cards/KindCard.tsx
-msgid "window before: {previous}%"
-msgstr "Zeitraum davor: {previous} %"
-
-#: src/routes/stats/cards/KindCard.tsx
 msgid "By kind"
 msgstr "Nach Art"
-
-#: src/routes/stats/cards/KindCard.tsx
-msgid "share of blunders"
-msgstr "Anteil der Patzer"
 
 #: src/routes/stats/cards/KindCard.tsx
 msgid "{unread, plural, one {# blunder has no kind, because its analysis kept no line to read it from.} other {# blunders have no kind, because their analysis kept no line to read it from.}}"
@@ -9858,10 +9821,6 @@ msgid "By speed"
 msgstr "Nach Bedenkzeit"
 
 #: src/routes/stats/cards/SpeedCard.tsx
-msgid "blunders per game"
-msgstr "Patzer pro Partie"
-
-#: src/routes/stats/cards/SpeedCard.tsx
 msgid "No games in this window."
 msgstr "Keine Partien in diesem Zeitraum."
 
@@ -9879,12 +9838,6 @@ msgstr "Gewonnen, remis und verloren"
 msgctxt "stats by speed"
 msgid "Score%"
 msgstr "Pkt%"
-
-#. Table column, very narrow: blunders per game, which the card's title line spells out
-#: src/routes/stats/cards/SpeedCard.tsx
-msgctxt "stats by speed"
-msgid "Bl/g"
-msgstr "P/P"
 
 #. The initials of win, draw and loss after each count
 #: src/routes/stats/cards/SpeedCard.tsx
@@ -10067,3 +10020,41 @@ msgstr "Ohne Haken kommen nur neue Partien dazu."
 #: src/routes/games/components/CollectionDialog.tsx
 msgid "Minutes, then the increment: 45+45 is 45 minutes plus 45 seconds a move"
 msgstr "Minuten, dann das Inkrement: 45+45 sind 45 Minuten plus 45 Sekunden pro Zug"
+
+#: src/lib/chess/errorKinds.ts
+msgid "a piece gone at once, or mate in one allowed"
+msgstr "eine Figur sofort weg oder Matt in eins zugelassen"
+
+#: src/lib/chess/errorKinds.ts
+msgid "a piece lost a few moves later, or a longer mate allowed"
+msgstr "eine Figur ein paar Züge später verloren oder ein längeres Matt zugelassen"
+
+#: src/lib/chess/errorKinds.ts
+msgid "no piece lost, but a piece, a mate or a clear lead let slip"
+msgstr "keine Figur verloren, aber Figurengewinn oder Matt verpasst oder klaren Vorteil hergegeben"
+
+#: src/lib/chess/errorKinds.ts
+msgid "no piece lost, just worse"
+msgstr "keine Figur verloren, nur schlechter"
+
+#: src/routes/collections/CollectionsPage.tsx
+msgid "Blunders / 100 moves"
+msgstr "Patzer / 100 Züge"
+
+#: src/routes/stats/cards/HourCard.tsx
+msgid "per 100 moves, UTC"
+msgstr "pro 100 Züge, UTC"
+
+#: src/routes/stats/cards/KindCard.tsx
+msgid "{share}% of blunders"
+msgstr "{share} % der groben Patzer"
+
+#: src/routes/stats/cards/SpeedCard.tsx
+msgid "blunders per 100 moves"
+msgstr "Patzer pro 100 Züge"
+
+#. Table column, very narrow: blunders per 100 moves, which the card's title line spells out
+#: src/routes/stats/cards/SpeedCard.tsx
+msgctxt "stats by speed"
+msgid "Bl/100"
+msgstr "P/100"

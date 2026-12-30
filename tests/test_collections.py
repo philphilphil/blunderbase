@@ -438,6 +438,7 @@ def test_the_summary_is_the_score_line_of_the_collection(session: Session, owner
         "avg_opponent_rating": 1850,
         # Nothing is analysed here, so there is no rate to give rather than a zero.
         "blunders_per_game": None,
+        "blunders_per_100_moves": None,
         "first_played_at": START.isoformat(),
         "last_played_at": (START + timedelta(days=7)).isoformat(),
     }

@@ -174,10 +174,21 @@ CASES: dict[str, tuple[dict[str, Any], ErrorKind | None]] = {
             "fen": ROOKS,
             "move_uci": "h2h3",
             "refutation": ["h7h6"],
-            "win_before": 75.0,
-            "win_after": 49.9,
+            "win_before": 94.0,
+            "win_after": 20.0,
         },
-        ErrorKind.POSITIONAL,
+        ErrorKind.MISSED,
+    ),
+    "a lead that went with the piece": (
+        {
+            "fen": QUEEN,
+            "move_uci": "d2d5",
+            "refutation": QUEEN_TAKEN,
+            "best_line": ["d2d4"],
+            "win_before": 94.0,
+            "win_after": 20.0,
+        },
+        ErrorKind.HUNG,
     ),
     "a smaller lead": (
         {

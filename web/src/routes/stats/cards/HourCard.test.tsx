@@ -13,7 +13,7 @@ vi.mock('recharts', async (load) => ({
     cloneElement(children, { width: 400, height: 130 }),
 }))
 
-/** Hours as `[key, analysed games, blunders per game]`, against an average of 2. */
+/** Hours as `[key, analysed moves, blunders per 100 of them]`, against an average of 6. */
 function columns(hours: [string, number, number][]) {
   const { container } = render(
     <I18nProvider i18n={i18n}>
@@ -21,13 +21,15 @@ function columns(hours: [string, number, number][]) {
         query={{
           data: {
             dimension: 'performance_by_hour',
-            buckets: hours.map(([key, analysed, rate]) => ({
+            buckets: hours.map(([key, moves, rate]) => ({
               key,
-              games: analysed,
-              analyzed_games: analysed,
-              blunders_per_game: rate,
+              games: moves / 40,
+              analyzed_games: moves / 40,
+              owner_moves: moves,
+              blunders_per_game: 2,
+              blunders_per_100_moves: rate,
             })),
-            total: { key: 'total', blunders_per_game: 2 },
+            total: { key: 'total', blunders_per_game: 2, blunders_per_100_moves: 6 },
           },
           isPending: false,
           isError: false,
@@ -47,7 +49,7 @@ const GREY = 'var(--bb-meter)'
 
 describe('HourCard', () => {
   it('reddens the worst hour, and never one with a handful of games', () => {
-    expect(columns([['04', 2, 9], ['11', 40, 3], ['18', 40, 1.8]])).toEqual([
+    expect(columns([['04', 80, 27], ['11', 1600, 9], ['18', 1600, 5.4]])).toEqual([
       [GREY, '0.4'],
       ['var(--bb-blunder)', '1'],
       [GREY, '1'],
@@ -55,7 +57,7 @@ describe('HourCard', () => {
   })
 
   it('reddens nothing when no hour stands out from the average', () => {
-    expect(columns([['11', 40, 2.1], ['18', 40, 1.9]])).toEqual([
+    expect(columns([['11', 1600, 6.3], ['18', 1600, 5.7]])).toEqual([
       [GREY, '1'],
       [GREY, '1'],
     ])
