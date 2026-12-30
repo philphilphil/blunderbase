@@ -3,11 +3,12 @@
  *
  * Three answers, and the third is the one that surprises people: *moves per position* (the
  * API's `width`), *levels* (its `stages`), and **Take a quick look at each** off (the API's
- * `tasks`), which means put the moves in the tree and calculate nothing. The sum is printed under them, level by level,
- * because the two multiply — three and three is 3 + 9 + 27 positions, an evening of one
- * engine — and nobody does that in their head while deciding. The server keeps to it: a
- * task keeps as many lines as its next level needs, and a position with fewer than that
- * stored is looked at again first.
+ * `tasks`), which means put the moves in the tree and calculate nothing. The sum is printed
+ * under them, level by level, because the two multiply — three and three is 3 + 9 + 27
+ * positions, an evening of one engine — and nobody does that in their head while deciding.
+ * The server keeps to it: a task keeps as many lines as its next level needs, and a position
+ * with fewer than that stored is looked at again first. The first level is no larger than the
+ * moves this position has; how many the later ones have, nobody knows yet.
  *
  * The moves per position are left blank by default rather than filled in: blank is the
  * deployment's **Lines per quick look**, the same rule every other correspondence number follows,
@@ -42,7 +43,7 @@ import type {
 } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
 
-import { destsFor } from '../moves'
+import { countMoves } from '../moves'
 
 /** 1 to 3, and the server clamps to the same — see `MAX_EXPAND_STAGES`. */
 const LEVELS = [1, 2, 3] as const
@@ -65,20 +66,15 @@ function width(value: string): number | null {
   return Math.max(1, Math.min(5, Math.trunc(parsed)))
 }
 
-/** How many positions each level adds: `w`, `w²`, `w³`. */
-export function expansionLevels(w: number, levels: number): number[] {
-  return Array.from({ length: levels }, (_, level) => w ** (level + 1))
+/** How many positions each level adds: the first moves, then `w` for every one before. */
+export function expansionLevels(w: number, levels: number, first = w): number[] {
+  return Array.from({ length: levels }, (_, level) => first * w ** level)
 }
 
 /** How many moves the position's shown verdict has a line for: what a first level is made of. */
 function knownMoves(node: CorrespondenceTreeNode): number {
   const shown = node.evals.find((row) => row.engine_id === node.chosen_engine_id)
   return shown?.best_lines?.length ?? 0
-}
-
-/** How many moves the position has at all; a forced reply needs no second line. */
-function legalMoves(node: CorrespondenceTreeNode): number {
-  return [...destsFor(node.fen).values()].reduce((total, dests) => total + dests.length, 0)
 }
 
 export function ExpandDialog({
@@ -100,12 +96,15 @@ export function ExpandDialog({
   const chosen = width(value) ?? defaultWidth
   const where = node.san ? notate(node.san) : t`the starting position`
   const known = knownMoves(node)
+  // A forced reply is one move, and needs no second line, however many are asked for.
+  const first = Math.min(chosen, countMoves(node.fen))
   // Without tasks there is one level, made of the moves that are known already.
-  const sizes = tasks ? expansionLevels(chosen, levels) : [Math.min(chosen, known)]
+  const sizes = tasks ? expansionLevels(chosen, levels, first) : [Math.min(chosen, known)]
   const total = sizes.reduce((sum, size) => sum + size, 0)
   const sum = sizes.join(' + ')
-  // With the tasks off no engine is needed; with them on, one has to be picked.
-  const ready = !tasks || engineId !== null
+  // With the tasks off no engine is needed, but moves that one has found already; with them
+  // on, one has to be picked.
+  const ready = tasks ? engineId !== null : known > 0
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -195,7 +194,16 @@ export function ExpandDialog({
           </div>
         ) : null}
 
-        {tasks && known < Math.min(chosen, legalMoves(node)) ? (
+        {!tasks && known === 0 ? (
+          <p className="text-meta leading-[1.55] text-dim-2">
+            <Trans>
+              No engine has found moves for this position yet, so there is nothing to add without
+              a quick look.
+            </Trans>
+          </p>
+        ) : null}
+
+        {tasks && known < first ? (
           <p className="text-meta leading-[1.55] text-dim-2">
             {node.evals.length === 0 ? (
               <Trans>
@@ -223,7 +231,9 @@ export function ExpandDialog({
           <Button
             type="submit"
             disabled={pending || !ready}
-            title={ready ? undefined : t`Pick an engine, or untick Take a quick look at each`}
+            title={
+              tasks && !ready ? t`Pick an engine, or untick Take a quick look at each` : undefined
+            }
           >
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
             <Trans>Expand</Trans>

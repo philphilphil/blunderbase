@@ -24,6 +24,7 @@
  * whole — the tree, the move list and the deadlines are one document, so there is nothing
  * to patch in place and nothing that can be half-updated.
  */
+import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   ChevronsLeft,
@@ -189,6 +190,8 @@ function CorrespondenceGameView() {
   const resumeSearch = useResumeCorrespondenceSearch()
   const stopSearch = useStopCorrespondenceSearch()
   const cancelTask = useCancelCorrespondenceTask()
+  const queuedWords = (count: number) =>
+    t`${plural(count, { one: '# position queued for an engine.', other: '# positions queued for an engine.' })}`
   // The counts are worth saying out loud: an expansion over moves that were already in the
   // tree makes nothing and still queues the engines, and a page that stayed silent would
   // read as a button that did nothing. The tree itself arrives on `correspondence.updated`.
@@ -197,13 +200,13 @@ function CorrespondenceGameView() {
       setDialog(null)
       toast.success(
         answer.created > 0 && answer.queued > 0
-          ? t`${answer.created} positions added, ${answer.queued} queued for an engine.`
+          ? t`${plural(answer.created, { one: '# position added', other: '# positions added' })}, ${answer.queued} queued for an engine.`
           : answer.created > 0
-            ? t`${answer.created} positions added.`
+            ? t`${plural(answer.created, { one: '# position added.', other: '# positions added.' })}`
             : answer.queued > 0
               ? // The fresh-branch case: nothing could be made yet, and one task carries
                 // the whole expansion until it answers.
-                t`${answer.queued} positions queued for an engine.`
+                queuedWords(answer.queued)
               : t`Those moves were already in the tree.`,
       )
     },
@@ -213,7 +216,7 @@ function CorrespondenceGameView() {
       setDialog(null)
       toast.success(
         answer.queued > 0
-          ? t`${answer.queued} positions queued for an engine.`
+          ? queuedWords(answer.queued)
           : t`There is nothing to search again there.`,
       )
     },

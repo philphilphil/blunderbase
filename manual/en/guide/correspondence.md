@@ -51,7 +51,8 @@ they carry on.
 
 1. **Eval** is what an engine says about the move, from White's side as everywhere.
 2. The number after **↳** is what the lines below lead to if both sides play their best move in your
-   tree. It shows only when it differs: orange if the move turned out worse than it looked, green if better.
+   tree. It shows when it differs: orange if the move turned out worse than it looked, green if better.
+   It stands alone where no engine has looked at the move itself.
 3. [**Expand…**](#quick-looks-and-expansion) has the engine add moves for you.
 
 Play a move on the board to add it to the tree, and walk through it with the arrow keys. **⋯** on a move

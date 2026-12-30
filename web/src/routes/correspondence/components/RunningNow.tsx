@@ -85,8 +85,9 @@ function Card({
     game ? opponentOf(game) : null,
     // A task sends no snapshots — it is a run in the analysis queue and nobody is watching
     // it half a second at a time — so what it can say about its size is its budget, which
-    // is what it was queued with.
+    // is what it was queued with: nodes, or the time a refresh gives each position.
     task && search.limit_nodes ? t`up to ${formatNodes(search.limit_nodes)} nodes` : null,
+    task && search.limit_seconds ? t`up to ${formatSpan(search.limit_seconds)}` : null,
     snapshot?.depth ? t`depth ${snapshot.depth}` : null,
     snapshot?.nodes ? t`${formatNodes(snapshot.nodes)} nodes` : null,
     live && elapsed !== null ? formatSpan(elapsed) : null,

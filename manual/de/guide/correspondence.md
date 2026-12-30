@@ -53,8 +53,9 @@ beenden, sonst laufen sie weiter.
 
 1. **Bewertung** ist, was eine Engine zu dem Zug sagt, wie überall aus der Sicht von Weiß.
 2. Die Zahl hinter **↳** ist, worauf die Varianten darunter hinauslaufen, wenn beide Seiten den besten
-   Zug aus deinem Baum spielen. Sie steht nur da, wenn sie abweicht: orange, wenn der Zug schlechter ist,
-   als er aussah, grün, wenn er besser ist.
+   Zug aus deinem Baum spielen. Sie steht da, wenn sie abweicht: orange, wenn der Zug schlechter ist,
+   als er aussah, grün, wenn er besser ist. Allein steht sie, wenn den Zug selbst noch keine Engine
+   angesehen hat.
 3. [**Erweitern …**](#quick-looks-and-expansion) lässt die Engine Züge für dich ergänzen.
 
 Spiel einen Zug auf dem Brett, und er steht im Baum; mit den Pfeiltasten gehst du hindurch. Unter

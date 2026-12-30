@@ -3267,21 +3267,20 @@ msgstr "A collection is a named, coloured group of games — a league season, th
 msgid "Start one here, or from the games list: filter it to what the collection should hold and press Make a collection…, or tick games and use Add to under the table."
 msgstr "Start one here, or from the games list: filter it to what the collection should hold and press Make a collection…, or tick games and use Add to under the table."
 
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+msgid "{count, plural, one {# position queued for an engine.} other {# positions queued for an engine.}}"
+msgstr "{count, plural, one {# position queued for an engine.} other {# positions queued for an engine.}}"
+
 #. placeholder {0}: answer.created
 #. placeholder {1}: answer.queued
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "{0} positions added, {1} queued for an engine."
-msgstr "{0} positions added, {1} queued for an engine."
+msgid "{0, plural, one {# position added} other {# positions added}}, {1} queued for an engine."
+msgstr "{0, plural, one {# position added} other {# positions added}}, {1} queued for an engine."
 
 #. placeholder {0}: answer.created
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "{0} positions added."
-msgstr "{0} positions added."
-
-#. placeholder {0}: answer.queued
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "{0} positions queued for an engine."
-msgstr "{0} positions queued for an engine."
+msgid "{0, plural, one {# position added.} other {# positions added.}}"
+msgstr "{0, plural, one {# position added.} other {# positions added.}}"
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "Those moves were already in the tree."
@@ -3887,6 +3886,10 @@ msgid "It takes every quick look of this expansion, on the later levels too. An 
 msgstr "It takes every quick look of this expansion, on the later levels too. An engine on a runner works as well."
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
+msgid "No engine has found moves for this position yet, so there is nothing to add without a quick look."
+msgstr "No engine has found moves for this position yet, so there is nothing to add without a quick look."
+
+#: src/routes/correspondence/components/ExpandDialog.tsx
 msgid "No engine has looked at this position yet, so it gets a quick look first. The branches appear when that is done."
 msgstr "No engine has looked at this position yet, so it gets a quick look first. The branches appear when that is done."
 
@@ -4213,6 +4216,11 @@ msgstr "Nothing written about this game yet."
 #: src/routes/correspondence/components/RunningNow.tsx
 msgid "up to {0} nodes"
 msgstr "up to {0} nodes"
+
+#. placeholder {0}: formatSpan(search.limit_seconds)
+#: src/routes/correspondence/components/RunningNow.tsx
+msgid "up to {0}"
+msgstr "up to {0}"
 
 #. placeholder {0}: snapshot.depth
 #: src/routes/correspondence/components/RunningNow.tsx

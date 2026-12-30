@@ -3267,21 +3267,20 @@ msgstr "Eine Sammlung ist eine Gruppe von Partien mit Namen und Farbe – eine L
 msgid "Start one here, or from the games list: filter it to what the collection should hold and press Make a collection…, or tick games and use Add to under the table."
 msgstr "Leg eine hier an oder in der Partienliste: Filtere sie auf das, was in die Sammlung gehört, und drück Sammlung anlegen …, oder hake Partien an und nimm Hinzufügen zu unter der Tabelle."
 
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+msgid "{count, plural, one {# position queued for an engine.} other {# positions queued for an engine.}}"
+msgstr "{count, plural, one {# Stellung für eine Engine eingereiht.} other {# Stellungen für eine Engine eingereiht.}}"
+
 #. placeholder {0}: answer.created
 #. placeholder {1}: answer.queued
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "{0} positions added, {1} queued for an engine."
-msgstr "{0} Stellungen hinzugefügt, {1} für eine Engine eingereiht."
+msgid "{0, plural, one {# position added} other {# positions added}}, {1} queued for an engine."
+msgstr "{0, plural, one {# Stellung hinzugefügt} other {# Stellungen hinzugefügt}}, {1} für eine Engine eingereiht."
 
 #. placeholder {0}: answer.created
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "{0} positions added."
-msgstr "{0} Stellungen hinzugefügt."
-
-#. placeholder {0}: answer.queued
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "{0} positions queued for an engine."
-msgstr "{0} Stellungen für eine Engine eingereiht."
+msgid "{0, plural, one {# position added.} other {# positions added.}}"
+msgstr "{0, plural, one {# Stellung hinzugefügt.} other {# Stellungen hinzugefügt.}}"
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "Those moves were already in the tree."
@@ -3887,6 +3886,10 @@ msgid "It takes every quick look of this expansion, on the later levels too. An 
 msgstr "Sie übernimmt jede Kurzanalyse dieser Erweiterung, auch auf den späteren Ebenen. Eine Engine auf einem Runner geht genauso."
 
 #: src/routes/correspondence/components/ExpandDialog.tsx
+msgid "No engine has found moves for this position yet, so there is nothing to add without a quick look."
+msgstr "Für diese Stellung hat noch keine Engine Züge gefunden, ohne Kurzanalyse gibt es also nichts zu ergänzen."
+
+#: src/routes/correspondence/components/ExpandDialog.tsx
 msgid "No engine has looked at this position yet, so it gets a quick look first. The branches appear when that is done."
 msgstr "Diese Stellung hat noch keine Engine angesehen, sie bekommt deshalb zuerst selbst eine Kurzanalyse. Die Äste erscheinen, sobald die fertig ist."
 
@@ -4213,6 +4216,11 @@ msgstr "Zu dieser Partie ist noch nichts geschrieben."
 #: src/routes/correspondence/components/RunningNow.tsx
 msgid "up to {0} nodes"
 msgstr "bis zu {0} Knoten"
+
+#. placeholder {0}: formatSpan(search.limit_seconds)
+#: src/routes/correspondence/components/RunningNow.tsx
+msgid "up to {0}"
+msgstr "bis zu {0}"
 
 #. placeholder {0}: snapshot.depth
 #: src/routes/correspondence/components/RunningNow.tsx

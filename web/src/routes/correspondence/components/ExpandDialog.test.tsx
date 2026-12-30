@@ -155,4 +155,21 @@ describe('the expand dialog', () => {
     draw({ node: node({ evals: [] }) })
     expect(screen.getByText(/gets a quick look first/)).toBeInTheDocument()
   })
+
+  it('promises no more positions than the position has moves', async () => {
+    // Black's king has g8 and nothing else.
+    draw({ node: node({ fen: '7k/R7/8/8/8/8/8/1R5K b - - 0 1' }) })
+    expect(screen.getByText('1 position.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: '2' }))
+    expect(screen.getByText('1 + 3 = 4 positions.')).toBeInTheDocument()
+  })
+
+  it('does not ask the server for moves nobody has found', async () => {
+    const props = draw({ node: node({ evals: [] }) })
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Take a quick look at each' }))
+    expect(screen.getByText(/there is nothing to add without a quick look/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Expand' })).toBeDisabled()
+    await userEvent.type(screen.getByLabelText('Moves per position'), '2{Enter}')
+    expect(props.onExpand).not.toHaveBeenCalled()
+  })
 })
