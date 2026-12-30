@@ -10,7 +10,7 @@ from datetime import datetime
 from importlib import import_module
 from typing import Any, Protocol
 
-from sqlalchemy import ColumnElement, func, insert, select, update
+from sqlalchemy import ColumnElement, and_, func, insert, not_, select, update
 from sqlalchemy.orm import Session
 
 from backend.adapters import openings
@@ -967,11 +967,12 @@ def analysis_role_engine(session: Session) -> Engine | None:
     return engines.engine_for_role(session, EngineRole.ANALYSIS)
 
 
-# Where a game the owner starts by hand says it came from: only `correspondence` writes
-# these, through `import_one`. The job row stays, because the game points at it, but nothing
-# was read from anywhere, so the sync history leaves it out. Told by the source rather than
-# by the game, because the row outlives a deleted game.
-ENTERED_BY_HAND: tuple[Source, ...] = (Source.MANUAL, Source.ICCF)
+# Sources only `import_one` writes: a correspondence game the owner starts, and a masters
+# game added from the reference explorer. The job row stays, because the game points at it,
+# but it is one game somebody asked for and no sync, so the sync history leaves it out. Told
+# by the source rather than by the game, because the row outlives a deleted game. The
+# explorer's Lichess games share their source with real syncs: `_in_history` tells those.
+ADDED_BY_HAND: tuple[Source, ...] = (Source.MANUAL, Source.ICCF, Source.MASTERS)
 
 
 def get_job(session: Session, job_id: int) -> ImportJob | None:
@@ -984,8 +985,8 @@ def list_jobs(
 ) -> list[ImportJob]:
     """One page of the sync history, newest first, optionally for one source.
 
-    Without a source it is every sync and import, and not the rows of `ENTERED_BY_HAND`; a
-    caller that names one of those sources still gets them.
+    Without a source it is every sync and import, and not the games added one by one; a
+    caller that names a source still gets every row of it.
 
     `id` breaks the tie under `created_at` for the same reason the games table's order
     does: two jobs written in the same second must not swap places between one page and
@@ -1002,10 +1003,21 @@ def count_jobs(session: Session, source: str | None = None) -> int:
 
 
 def _in_history(source: str | None) -> ColumnElement[bool]:
-    """Which rows the history holds: one rule for the page and for the pager's total."""
+    """Which rows the history holds: one rule for the page and for the pager's total.
+
+    A Lichess sync writes down whose games it reads before it reads any, so a finished
+    Lichess row that names nobody and has no cursor is a game from the explorer.
+    """
     if source is not None:
         return ImportJob.source == Source(source)
-    return ImportJob.source.not_in(ENTERED_BY_HAND)
+    from_the_explorer = and_(
+        ImportJob.source == Source.LICHESS,
+        ImportJob.status == JobStatus.DONE,
+        ImportJob.account_id.is_(None),
+        ImportJob.message.is_(None),
+        ImportJob.cursor.is_(None),
+    )
+    return and_(ImportJob.source.not_in(ADDED_BY_HAND), not_(from_the_explorer))
 
 
 def latest_cursor(session: Session, source: str, account_id: int | None = None) -> str | None:
