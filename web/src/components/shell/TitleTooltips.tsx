@@ -16,6 +16,10 @@
  * fixed element under the pointer's control, centred beneath the control or above it when
  * the window ends first, and gone on leave, on Escape, on a press, and on any scroll.
  *
+ * A button that is its icon alone only where its bar is narrow (`icon-only`, index.css) has
+ * its word as the title at every width, since only CSS knows which it is. While the word is
+ * on the button the box would repeat it, so it stays away.
+ *
  * Touch gets nothing: there is no hover on a phone, and a box that appears under a finger
  * is a box in the way.
  */
@@ -53,7 +57,15 @@ function takeTitle(element: Element): string | null {
     if (!named && title.trim() !== '') element.setAttribute('aria-label', title)
   }
   const text = element.getAttribute('data-title')
-  return text && text.trim() !== '' ? text : null
+  return text && text.trim() !== '' && !repeatsItsWord(element, text) ? text : null
+}
+
+/** Whether an `icon-only` button is showing the very word its title says. */
+function repeatsItsWord(element: Element, text: string): boolean {
+  if (!element.matches('[class*="icon-only"]')) return false
+  const word = element.querySelector<HTMLElement>(':scope > span')
+  // Taken off the button, the word is a 1px box kept for screen readers.
+  return word !== null && word.textContent === text && word.offsetWidth > 1
 }
 
 export function TitleTooltips() {

@@ -103,6 +103,38 @@ describe('TitleTooltips', () => {
     expect(collections).toHaveAccessibleName('Collections')
   })
 
+  it('says a button’s word only while the button does not', () => {
+    render(
+      <>
+        <button type="button" title="Clear selection" className="max-xl:icon-only">
+          <svg aria-hidden />
+          <span>Clear selection</span>
+        </button>
+        <TitleTooltips />
+      </>,
+    )
+    const button = screen.getByRole('button')
+    // jsdom lays nothing out, so the test says how wide the word is drawn.
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
+    const hover = () => {
+      fireEvent.pointerOver(button, { pointerType: 'mouse' })
+      act(() => {
+        vi.advanceTimersByTime(500)
+      })
+    }
+
+    width.mockReturnValue(120)
+    hover()
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(button).not.toHaveAttribute('title')
+    fireEvent.pointerOut(button, { relatedTarget: document.body })
+
+    width.mockReturnValue(1)
+    hover()
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Clear selection')
+    width.mockRestore()
+  })
+
   it('goes away on Escape and on a press, and never appears for touch', () => {
     render(
       <>

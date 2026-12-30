@@ -3489,6 +3489,14 @@ msgid "Open in Games"
 msgstr "Open in Games"
 
 #: src/routes/correspondence/CorrespondencePage.tsx
+msgid "Import PGN…"
+msgstr "Import PGN…"
+
+#: src/routes/correspondence/CorrespondencePage.tsx
+msgid "New game…"
+msgstr "New game…"
+
+#: src/routes/correspondence/CorrespondencePage.tsx
 msgid "Every parked search takes its slot back and goes on where it stopped"
 msgstr "Every parked search takes its slot back and goes on where it stopped"
 
@@ -3507,14 +3515,6 @@ msgstr "Every search gives its slot back and keeps its process"
 #: src/routes/correspondence/CorrespondencePage.tsx
 msgid "Pause all"
 msgstr "Pause all"
-
-#: src/routes/correspondence/CorrespondencePage.tsx
-msgid "Import PGN…"
-msgstr "Import PGN…"
-
-#: src/routes/correspondence/CorrespondencePage.tsx
-msgid "New game…"
-msgstr "New game…"
 
 #: src/routes/correspondence/CorrespondencePage.tsx
 msgid "The correspondence games could not be read."
@@ -5237,7 +5237,6 @@ msgstr "Remove {engineName}? Analysis already stored keeps its runs."
 
 #: src/routes/engines/EngineDetail.tsx
 #: src/routes/game/components/RemoveMovesDialog.tsx
-#: src/routes/games/components/TableFooter.tsx
 msgctxt "button"
 msgid "Remove"
 msgstr "Remove"

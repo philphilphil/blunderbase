@@ -21,6 +21,9 @@
  * The count beside it is `status.parked`, the warm processes, and not `status.paused`,
  * which counts rows: a restart makes every paused search cold, and a strip that read the
  * rows would go on charging the owner for memory no process is holding.
+ *
+ * At its right end stands the page's `action`, Pause all: the button that frees the slots,
+ * beside the count of them. Where a phone has no room for both, it goes under the figures.
  */
 import { t as global } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
@@ -57,7 +60,7 @@ export function formatMemory(mb: number): string {
 /**
  * The status dot's grammar (`StatusDot`): green is something alive, amber a process parked,
  * grey something waiting its turn or idle. Waiting had been the accent, which is kept for
- * what can be clicked; nothing on this strip can.
+ * what can be clicked; none of the figures can.
  */
 function Dot({ tone }: { tone: 'live' | 'warm' | 'queued' | 'idle' }) {
   return (
@@ -85,22 +88,34 @@ function Figure({ children }: { children: ReactNode }) {
   )
 }
 
-export function CapacityStrip({ status }: { status: CorrespondenceStatus | undefined }) {
-  const { t } = useLingui()
-
-  if (!status) {
-    return (
+export function CapacityStrip({
+  status,
+  action,
+}: {
+  status: CorrespondenceStatus | undefined
+  action?: ReactNode
+}) {
+  return (
+    <div className="flex flex-none flex-wrap items-center gap-x-6 gap-y-2 border-y border-hairline py-1.5 text-label text-dim">
       <div
         data-testid="correspondence-capacity"
-        className="flex flex-none flex-wrap gap-x-6 gap-y-1.5 border-y border-hairline py-2 text-label text-dim"
+        className="flex min-w-0 flex-1 basis-[16rem] flex-wrap gap-x-6 gap-y-1.5"
       >
-        <span>
-          <Trans>Reading what the engines are doing…</Trans>
-        </span>
+        {status ? (
+          <Figures status={status} />
+        ) : (
+          <span>
+            <Trans>Reading what the engines are doing…</Trans>
+          </span>
+        )}
       </div>
-    )
-  }
+      {action}
+    </div>
+  )
+}
 
+function Figures({ status }: { status: CorrespondenceStatus }) {
+  const { t } = useLingui()
   const memory = parkedMegabytes(status)
   const inUse = status.in_use ?? 0
   const slots = status.slots ?? 0
@@ -116,10 +131,7 @@ export function CapacityStrip({ status }: { status: CorrespondenceStatus | undef
   const remote = (status.hosts ?? []).filter((host) => host.runner_id !== null)
 
   return (
-    <div
-      data-testid="correspondence-capacity"
-      className="flex flex-none flex-wrap gap-x-6 gap-y-1.5 border-y border-hairline py-2 text-label text-dim"
-    >
+    <>
       <span>
         <Dot tone={inUse > 0 ? 'live' : 'idle'} /> <Figure>{t`${inUse} of ${slots}`}</Figure>{' '}
         <Trans>engine slots held by searches on this machine</Trans>
@@ -183,6 +195,6 @@ export function CapacityStrip({ status }: { status: CorrespondenceStatus | undef
           <Trans>Nothing is searching. Open a game and set an engine on a position.</Trans>
         </span>
       ) : null}
-    </div>
+    </>
   )
 }

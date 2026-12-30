@@ -104,6 +104,49 @@ describe('TableFooter — the selection', () => {
     expect(onShowEngine).toHaveBeenCalledOnce()
   })
 
+  /** The footer width (rem) under which a control loses its word, or leaves altogether. */
+  function givesWayAt(control: HTMLElement): number {
+    const width = /@max-\[(\d+)rem\]:(?:icon-only|hidden)/.exec(control.className)
+    return width ? Number(width[1]) : 0
+  }
+
+  it.each([
+    ['a plain selection', {}],
+    ['a selection in a collection', { inCollection: true, onRemoveFromCollection: vi.fn() }],
+    [
+      'one with games whose engine is hidden as well',
+      {
+        inCollection: true,
+        onRemoveFromCollection: vi.fn(),
+        heldBackCount: 1,
+        onShowEngine: vi.fn(),
+      },
+    ],
+  ])('gives way in one order as it narrows, the commands last: %s', (_, over) => {
+    setup({ selectedCount: 2, selectedGames: [{ id: 11 }, { id: 12 }], ...over })
+    const button = (name: string) => screen.queryByRole('button', { name })
+    const widths = [
+      screen.getByText('1–3 of 3'),
+      button('Clear selection'),
+      button('Remove from collection'),
+      screen.getByTitle('Rows per page'),
+      screen.getByRole('group', { name: 'Pages' }),
+      button('Delete…'),
+      button('Queue analysis'),
+    ].flatMap((control) => (control ? [givesWayAt(control)] : []))
+
+    expect(widths).not.toContain(0)
+    expect(widths).toEqual([...widths].sort((a, b) => b - a))
+    const show = button('Show the engine')
+    if (show) expect(givesWayAt(show)).toBe(givesWayAt(button('Remove from collection')!))
+  })
+
+  it('keeps Rows and the pager at every width while nothing is ticked', () => {
+    setup()
+    expect(givesWayAt(screen.getByTitle('Rows per page'))).toBe(0)
+    expect(givesWayAt(screen.getByRole('group', { name: 'Pages' }))).toBe(0)
+  })
+
   it('pages with the Rows picker and the pager', async () => {
     const user = userEvent.setup()
     const props = setup({ page: 1, pageCount: 3 })

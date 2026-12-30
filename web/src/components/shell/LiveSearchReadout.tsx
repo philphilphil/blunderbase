@@ -29,8 +29,8 @@ export const LONG_SEARCH_MS = 10_000
  * for the next one: at depth 40 an `info` line can be half a minute away, and a clock that
  * stands that long reads as a search that has hung.
  *
- * The node count leaves below `lg` the way the queue's word does: the clock alone already
- * says a search is running and for how long.
+ * The node count leaves below `lg`: the clock alone already says a search is running and for
+ * how long, and the pages with a live board have few buttons of their own in the bar.
  */
 export function LiveSearchReadout({ className }: { className?: string }) {
   const reading = useLiveSearchReading()

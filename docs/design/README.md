@@ -260,6 +260,14 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
     when there are actions), then the **Hide engine** switch, the one global left in the
     bar because it must be reachable before a game is opened. The bar's left padding is
     the page gutter (`pl-6`), so the title sits over the column it names.
+  - **A narrow bar drops words before it drops controls** (issue #81). A bar that is one
+    line at every width takes what does not fit from its title and then from the window, so
+    it gives things up in a fixed order, checked in German from a 1000px window up. In the
+    titlebar the app's own controls go first: under 1280px the queue, its Clear and Hide
+    engine are without their words, and the page's commands keep theirs. In the Games footer
+    with rows ticked it is the range text, the words beside ×, Remove and Show the engine,
+    then Rows, then the pager (`FITS` in `TableFooter`). `icon-only` (index.css) is the
+    button without its word; its `title` says it.
   - **The frame: the rail carries the app, the bar carries the page** (clarity D3-A).
     From `md` the shell is a two-column grid: the 200px rail full height (52px folded, the
     fold kept in `blunderbase.navCollapsed`), and a column of the 42px bar over the page.

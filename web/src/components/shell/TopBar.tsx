@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { dragRegion, useOverlayTitlebar } from '@/lib/desktop/titlebar'
-import { useIsMobile } from '@/lib/ui/media'
+import { NARROW_QUERY, useIsMobile, useMediaQuery } from '@/lib/ui/media'
 import { cn } from '@/lib/utils'
 
 import { useCommandPalette } from './CommandPalette'
@@ -138,6 +138,12 @@ function BackLink({ back }: { back: PageBack }) {
  * reachable *before* a game is opened, which is the only moment at which hiding a verdict
  * is worth anything, and it keeps its place at every width.
  *
+ * The title is the only part of the bar that shrinks, so whatever does not fit is taken from
+ * it, and after it from the window: at 1000px German printed no title on Correspondence and
+ * half a switch. Below `xl` the app's own controls therefore give up their words and keep
+ * their tooltips (`NARROW_QUERY` here, `max-xl:` in `QueueIndicator`): a page's commands are
+ * read, while these stand in the same place on every screen.
+ *
  * On a phone the bar spans the window (the rail is a drawer) and holds, in order: the ☰, or
  * on a detail page the back link that replaces it (`SetPageChrome`'s `back`); the title
  * alone, never under 6rem; the latest game's icon; the queue's figure (and Pause/Clear while
@@ -160,6 +166,7 @@ export function TopBar({ onOpenNav }: { onOpenNav: () => void }) {
   const { breadcrumb, actions, back } = usePageChrome()
   const palette = useCommandPalette()
   const mobile = useIsMobile()
+  const narrow = useMediaQuery(NARROW_QUERY)
   const overlay = useOverlayTitlebar()
   const { t } = useLingui()
   const pageActions = actions && !mobile ? actions : null
@@ -196,7 +203,7 @@ export function TopBar({ onOpenNav }: { onOpenNav: () => void }) {
       <LiveSearchReadout />
       <LatestGame />
       <QueueIndicator />
-      <EngineToggle compact={mobile} />
+      <EngineToggle compact={narrow} />
       <Button
         variant="ghost"
         size="icon-sm"

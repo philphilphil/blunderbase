@@ -533,9 +533,20 @@ export function GamesPage() {
         actions={
           <>
             {shownCollection ? (
-              <Button size="sm" variant="secondary" onClick={() => setEditingCollection(true)}>
+              // The pencil alone below 1440px, where the word took its room from the
+              // collection's own name: this bar has a place, a name and two commands. On a
+              // phone the commands have a row to themselves, and it keeps the word.
+              <Button
+                size="sm"
+                variant="secondary"
+                title={t`Edit collection…`}
+                onClick={() => setEditingCollection(true)}
+                className="md:max-[90rem]:icon-only"
+              >
                 <Pencil aria-hidden />
-                <Trans>Edit collection…</Trans>
+                <span>
+                  <Trans>Edit collection…</Trans>
+                </span>
               </Button>
             ) : null}
             <Button asChild size="sm" variant="secondary">
