@@ -26,7 +26,7 @@ from backend.runners import protocol
 from backend.runners.config import WS_PATH, WS_SUBPROTOCOL, RunnerConfig
 from backend.services import app_settings
 from backend.services import runners as runners_service
-from tests.conftest import running_app, socket_headers
+from tests.conftest import API_BASE_URL, running_app, socket_headers
 from tests.fake_runner import WASM_AD, FakeRunner, connect
 from tests.fake_uci import STOCKFISH_OPTIONS, fake_engine_command
 from tests.test_runner_gateway import (
@@ -105,6 +105,31 @@ def test_the_yaml_names_the_server_the_deployment_says_it_is(api: TestClient) ->
     config = RunnerConfig.from_mapping(yaml.safe_load(created["config_yaml"]))
     assert config.server == "https://blunderbase.example.com"
     assert config.ws_url == "wss://blunderbase.example.com/runner/ws"
+
+
+@pytest.mark.parametrize(
+    ("origin", "public_url", "server"),
+    [
+        # Behind a proxy nobody trusts, the request itself looks like plain http.
+        ("https://blunderbase.example.com", "", "https://blunderbase.example.com"),
+        ("http://192.168.1.5:8765", "", "http://192.168.1.5:8765"),
+        ("https://lan.example", "https://blunderbase.example.com", "https://blunderbase.example.com"),
+        # A page without an origin of its own, a native shell, and a client that is no page.
+        ("null", "", API_BASE_URL),
+        ("tauri://localhost", "", API_BASE_URL),
+        (None, "", API_BASE_URL),
+    ],
+)
+def test_the_yaml_carries_the_address_the_owners_browser_uses(
+    api: TestClient, origin: str | None, public_url: str, server: str
+) -> None:
+    api.app.state.settings.public_url = public_url
+    headers = {} if origin is None else {"origin": origin}
+
+    created = api.post("/runners", json={"name": "gpu-box"}, headers=headers)
+
+    assert created.status_code == 201, created.text
+    assert yaml.safe_load(created.json()["config_yaml"])["server"] == server
 
 
 def test_the_token_is_shown_once_and_is_readable_nowhere_else(api: TestClient) -> None:

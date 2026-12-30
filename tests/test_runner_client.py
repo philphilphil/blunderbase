@@ -16,11 +16,13 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import threading
 import time
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import replace
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +36,7 @@ from backend.db.models import Engine
 from backend.db.session import get_sessionmaker
 from backend.runners import protocol
 from backend.runners.client import (
+    DUPLICATE_PAUSE,
     EXIT_CONFIG,
     EXIT_OK,
     EXIT_REFUSED,
@@ -710,6 +713,48 @@ async def test_a_rate_limit_after_a_welcome_is_only_a_reconnect(tmp_path: Path) 
         assert not task.done(), "a session that worked is not given up on"
 
 
+async def test_too_many_wrong_tokens_exit_as_a_wrong_token(tmp_path: Path) -> None:
+    """The server says it in an `error` frame first. 2 would read as a version that is off."""
+    sockets = Sockets()
+    client = scripted_client(tmp_path, sockets)
+
+    task = asyncio.ensure_future(client.run())
+    try:
+        socket = await sockets.latest(0)
+        socket.push(protocol.error(protocol.ERROR_RATE_LIMITED, "too many attempts", fatal=True))
+        status = await asyncio.wait_for(task, SETTLE_SECONDS)
+    finally:
+        await client.stop()
+
+    assert status == EXIT_CONFIG
+
+
+async def test_a_runner_whose_place_was_taken_stays_away_for_a_while(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Two machines on one token would otherwise throw each other out without end."""
+    sockets = Sockets()
+    client = scripted_client(tmp_path, sockets)
+    waited: list[float] = []
+
+    async def pause(seconds: float) -> None:
+        waited.append(seconds)
+
+    client._pause = pause  # type: ignore[method-assign]
+
+    async with running(client):
+        first = await sockets.latest(0)
+        first.push(welcome())
+        first.push(closed_with(protocol.WS_CLOSE_DUPLICATE))
+        await sockets.latest(1)
+
+    assert waited[0] == DUPLICATE_PAUSE
+    assert (
+        "another runner connected with this token (4409). Each machine needs its own; "
+        "trying again in 60 seconds" in caplog.messages
+    )
+
+
 async def test_a_server_restarting_is_still_only_a_reconnect(tmp_path: Path) -> None:
     """1012 says the server is going away and coming back, which is what dialling again is for."""
     sockets = Sockets()
@@ -869,6 +914,159 @@ async def test_a_session_that_was_welcomed_and_then_dropped_is_not_a_socket_fail
         # It kept dialling the socket rather than reaching for the fallback.
         await sockets.latest(drops)
         assert client.polling is False
+
+
+# --- a proxy in between -----------------------------------------------------------
+
+
+class Page:
+    """An answer that did not come from Blunderbase."""
+
+    def __init__(self, status: int, location: str | None = None) -> None:
+        self.status_code = status
+        self.headers = {} if location is None else {"location": location}
+        self.text = "<!doctype html>"
+
+    def json(self) -> Any:
+        return json.loads(self.text)
+
+
+def polling_client(
+    tmp_path: Path, server: str, answer: Callable[[], Any], posted: list[float]
+) -> RunnerClient:
+    """A runner that cannot open a socket, polling something that answers with `answer()`."""
+
+    class Poller:
+        async def __aenter__(self) -> Poller:
+            return self
+
+        async def __aexit__(self, *_: object) -> None:
+            return None
+
+        async def post(self, _url: str, json: dict[str, Any]) -> Any:
+            posted.append(time.monotonic())
+            return answer()
+
+    async def refused(_config: RunnerConfig) -> Any:
+        raise ConnectionRefusedError("no socket here")
+
+    config = replace(scripted_client(tmp_path, Sockets()).config, server=server, poll_seconds=0.1)
+    return RunnerClient(config, connect=refused, http=lambda _config: Poller())
+
+
+async def test_a_polling_runner_sent_to_another_address_stops_and_names_it(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    posted: list[float] = []
+    client = polling_client(
+        tmp_path,
+        "http://owner:hunter2@blunderbase.example.com",
+        lambda: Page(301, "https://blunderbase.example.com/runner/poll"),
+        posted,
+    )
+
+    status = await asyncio.wait_for(client.run(), SETTLE_SECONDS)
+
+    assert status == EXIT_CONFIG
+    assert len(posted) == 1, "every further one would carry the token unencrypted"
+    assert (
+        "http://blunderbase.example.com redirects to https://blunderbase.example.com. "
+        "Change server: in runner.yaml to that address" in caplog.messages
+    )
+
+
+@pytest.mark.parametrize(
+    ("server", "answer", "said"),
+    [
+        (
+            "https://blunderbase.example.com",
+            Page(302, "https://sign-in.example.com/login?state=secret"),
+            "to https://sign-in.example.com, which",
+        ),
+        # Down to plain http is never the address to write down.
+        (
+            "https://blunderbase.example.com",
+            Page(301, "http://blunderbase.example.com/runner/poll"),
+            "to http://blunderbase.example.com, which",
+        ),
+        ("https://blunderbase.example.com", Page(302, "/runner/poll"), "/runner/ through"),
+        ("https://blunderbase.example.com", Page(200), "a page instead of an answer (200)"),
+    ],
+)
+async def test_a_page_in_front_of_the_server_is_waited_out_between_polls(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, server: str, answer: Page, said: str
+) -> None:
+    posted: list[float] = []
+    client = polling_client(tmp_path, server, lambda: answer, posted)
+
+    async with running(client) as task:
+        await eventually(lambda: len(posted) >= 3, "the runner kept polling")
+        assert not task.done()
+
+    assert posted[2] - posted[0] >= 0.15, "it pauses between polls"
+    assert said in caplog.text
+    assert "secret" not in caplog.text
+
+
+async def test_a_poll_session_that_breaks_is_not_started_again_at_once(tmp_path: Path) -> None:
+    """An answer nobody can read ends the session; it must not end the waiting too."""
+    happened: list[str] = []
+
+    class Nonsense(Page):
+        def json(self) -> Any:
+            happened.append("poll")
+            return {"slots": "a few"}
+
+    client = polling_client(tmp_path, "https://b.example", lambda: Nonsense(200), [])
+    pause = client._pause
+
+    async def noted(seconds: float) -> None:
+        happened.append("pause")
+        await pause(seconds)
+
+    client._pause = noted  # type: ignore[method-assign]
+
+    async with running(client):
+        await eventually(lambda: happened.count("poll") >= 4, "the runner tried again")
+
+    assert ("poll", "poll") not in set(pairwise(happened))
+
+
+@pytest.mark.parametrize("check", [False, True])
+async def test_a_redirected_socket_stops_the_runner_at_the_first_dial(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+    check: bool,
+) -> None:
+    """Over the real library: websockets refuses to follow a redirect from ws to https."""
+    asked: list[str] = []
+
+    async def redirect(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        head = (await reader.readuntil(b"\r\n\r\n")).decode()
+        path = head.split()[1]
+        asked.append(path)
+        writer.write(
+            f"HTTP/1.1 308 Permanent Redirect\r\nLocation: https://bb.example.com{path}\r\n"
+            "Content-Length: 0\r\nConnection: close\r\n\r\n".encode()
+        )
+        await writer.drain()
+        writer.close()
+
+    proxy = await asyncio.start_server(redirect, "127.0.0.1", 0)
+    port = proxy.sockets[0].getsockname()[1]
+    server = f"http://127.0.0.1:{port}"
+    client = RunnerClient(config_for(server, "bb_rnr_token", tmp_path))
+    async with proxy:
+        status = await asyncio.wait_for(client.check() if check else client.run(), SETTLE_SECONDS)
+
+    assert status == EXIT_CONFIG
+    assert asked == ["/runner/ws"]
+    said = capsys.readouterr().out if check else caplog.text
+    assert (
+        f"{server} redirects to https://bb.example.com. "
+        "Change server: in runner.yaml to that address" in said
+    )
 
 
 @pytest.mark.slow

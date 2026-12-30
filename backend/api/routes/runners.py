@@ -22,7 +22,7 @@ from typing import Any
 
 from fastapi import APIRouter, Request, Response, status
 
-from backend.api.deps import SettingsDep, server_url
+from backend.api.deps import SettingsDep, browser_url
 from backend.api.schemas import (
     RunnerCreate,
     RunnerCreated,
@@ -114,7 +114,7 @@ async def create_runner(
     The token and the `runner.yaml` around it are in this response and nowhere else: only a
     SHA-256 of it is stored, so there is no second reading of it to offer later.
     """
-    server = server_url(request)
+    server = browser_url(request)
     runner, token, config = await asyncio.to_thread(
         _create, settings, body.name, body.slots, server
     )

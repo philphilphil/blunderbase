@@ -53,9 +53,9 @@ $ blunderbase runners create gpu-box --slots 8
 Either way you get a finished `runner.yaml` with the token in it. **The token is shown only once.** If you lose it, [revoke](#revoking) the runner and
 register a new one.
 
-The address in the file comes from
-[`BLUNDERBASE_PUBLIC_URL`](deploy.md#settings-worth-knowing); on the command line, `--server` overrides
-it.
+The address in the file is the one in your browser, or
+[`BLUNDERBASE_PUBLIC_URL`](deploy.md#settings-worth-knowing) if that is set. The command line knows no
+browser and needs that setting or `--server`.
 
 ## 2. Write `runner.yaml` on the other machine
 
@@ -109,7 +109,7 @@ $ blunderbase-runner --config runner.yaml
 ```
 
 `--check` starts every engine once, connects and prints which ones the server accepted. Do not run it
-regularly: it takes over the connection of a running runner with the same token.
+regularly: a running runner with the same token loses its connection and stays away for a minute.
 
 Then give the new engines their [roles](engines.md#the-two-roles) in the app.
 
@@ -142,7 +142,8 @@ token, `2` a runner whose version does not fit the server.
 | "engine … cannot be started" | Correct its `path` on that machine |
 | `unauthorized` or `4401` | The token is wrong; register a new runner |
 | `revoked` or `4403` | The runner was revoked; register a new one |
-| `4409` | A second runner uses the same token, or you ran `--check`. Stop the other one |
+| "… redirects to …" | Enter the address it names as `server` in `runner.yaml` |
+| `4409` | You ran `--check`, or a second runner uses the same token. Register one for each machine |
 | `proto_mismatch` or `4426` | Update the runner to the server's version |
 | `rate_limited` or `4429` | Too many attempts with a wrong token. Correct it and wait a minute |
 | "falling back to polling" | It still works, but without live engines. If it stays that way, check that your [proxy](deploy.md) lets WebSockets through |

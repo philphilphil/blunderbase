@@ -83,7 +83,7 @@ then travel unencrypted, so **never do this for an address the internet can reac
 
 After five wrong passwords, sign-in from that address pauses for five seconds, then longer each time, up
 to five minutes. Behind a proxy, set [`FORWARDED_ALLOW_IPS`](deploy.md#settings-worth-knowing), or all
-visitors share that limit.
+visitors share that limit; the server's log says what to set.
 
 ## Changing the password
 

@@ -85,7 +85,8 @@ ist**.
 
 Nach fünf falschen Passwörtern ist die Anmeldung von dieser Adresse aus fünf Sekunden gesperrt, danach
 immer länger, bis zu fünf Minuten. Hinter einem Proxy setz
-[`FORWARDED_ALLOW_IPS`](deploy.md#settings-worth-knowing), sonst teilen sich alle Besucher diese Sperre.
+[`FORWARDED_ALLOW_IPS`](deploy.md#settings-worth-knowing), sonst teilen sich alle Besucher diese Sperre;
+was du setzen musst, steht im Log des Servers.
 
 ## Das Passwort ändern { #changing-the-password }
 

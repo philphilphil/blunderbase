@@ -660,7 +660,9 @@ exactly as before runners existed.
 
 **The socket is the transport, polling is the fallback.** After
 `reconnect.websocket_failures` consecutive failures the runner starts polling `/runner/poll`
-instead and keeps retrying the socket every `reconnect.retry_websocket_seconds`. Both modes
+instead and keeps retrying the socket every `reconnect.retry_websocket_seconds`. A redirect
+of the same path to another address ends the process with that address in the log: it is never
+followed, because the first hop has already carried the token. Both modes
 execute a job identically; only where the frames go differs. Stream sessions are
 unavailable while polling, and an engine advertised over a poll link reports
 `streams: false` for exactly that reason — `POST /streams` on one is refused with
@@ -914,6 +916,8 @@ request would be a write per request.
 **Failures are counted per client address.** Five consecutive wrong passwords pause that
 address for five seconds, doubling per further failure to a five-minute cap. HTTP callers
 use the ASGI peer after Uvicorn's trusted-proxy handling, never raw forwarded headers.
+A proxy that is not trusted is named in the log after a successful sign-in, and never
+trusted by the app itself: a stranger on an open port can share its address.
 Attempts are reserved under a lock before hashing, so concurrent guesses share the budget.
 The process-local map keeps at most 4,096 addresses and forgets history after five minutes
 without an admitted attempt; a success clears only that address. The legacy credential

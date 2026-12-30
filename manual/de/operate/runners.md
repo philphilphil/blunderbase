@@ -55,9 +55,9 @@ $ blunderbase runners create gpu-box --slots 8
 In beiden Fällen bekommst du eine fertige `runner.yaml` mit dem Token darin. **Das Token wird nur einmal angezeigt.** Verlierst du es,
 [widerruf](#revoking) den Runner und registrier einen neuen.
 
-Die Adresse in der Datei kommt aus
-[`BLUNDERBASE_PUBLIC_URL`](deploy.md#settings-worth-knowing); auf der Kommandozeile hat `--server`
-Vorrang.
+In der Datei steht die Adresse aus deinem Browser, oder
+[`BLUNDERBASE_PUBLIC_URL`](deploy.md#settings-worth-knowing), wenn du das gesetzt hast. Die Kommandozeile
+kennt keinen Browser und braucht diese Einstellung oder `--server`.
 
 ## 2. `runner.yaml` auf der anderen Maschine schreiben { #2-write-runneryaml-on-the-other-machine }
 
@@ -112,7 +112,8 @@ $ blunderbase-runner --config runner.yaml
 ```
 
 `--check` startet jede Engine einmal, verbindet sich und zeigt, welche der Server angenommen hat. Lass
-das nicht regelmäßig laufen: Es übernimmt die Verbindung eines laufenden Runners mit demselben Token.
+das nicht regelmäßig laufen: Ein laufender Runner mit demselben Token verliert dabei seine Verbindung und
+bleibt eine Minute weg.
 
 Gib den neuen Engines danach in der App ihre [Rollen](engines.md#the-two-roles).
 
@@ -145,7 +146,8 @@ Konfiguration, Engine-Pfad oder Token falsch sind, `2`, dass seine Version nicht
 | „engine … cannot be started“ | Ihren `path` auf diesem Rechner korrigieren |
 | `unauthorized` oder `4401` | Das Token ist falsch; registrier einen neuen Runner |
 | `revoked` oder `4403` | Der Runner wurde widerrufen; registrier einen neuen |
-| `4409` | Ein zweiter Runner benutzt dasselbe Token, oder du hast `--check` laufen lassen. Stopp den anderen |
+| „… redirects to …“ | Die genannte Adresse als `server` in die `runner.yaml` eintragen |
+| `4409` | Du hast `--check` laufen lassen, oder ein zweiter Runner benutzt dasselbe Token. Registrier für jede Maschine einen eigenen |
 | `proto_mismatch` oder `4426` | Den Runner auf die Version des Servers bringen |
 | `rate_limited` oder `4429` | Zu viele Versuche mit falschem Token. Korrigier es und warte eine Minute |
 | „falling back to polling“ | Er arbeitet weiter, aber ohne Live-Engines. Bleibt es dabei, prüf, ob dein [Proxy](deploy.md) WebSockets durchlässt |
