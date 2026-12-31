@@ -47,7 +47,12 @@ struct ThemeRequest {
     theme: String,
 }
 
-const BACKEND_READY_ATTEMPTS: usize = 240;
+/// The start after an update can rewrite the whole library (migration 0055 did), so a slow
+/// backend is not a failed one for as long as its process is there. One that hangs is still
+/// given up on.
+const BACKEND_READY_LIMIT: Duration = Duration::from_secs(30 * 60);
+/// Longer than an ordinary start takes; from here on the splash says what it is waiting for.
+const BACKEND_USUAL_START: Duration = Duration::from_secs(8);
 const BACKEND_READY_DELAY: Duration = Duration::from_millis(100);
 const MANUAL_WINDOW: &str = "manual";
 
@@ -661,6 +666,16 @@ fn take_backend<R: Runtime>(app: &AppHandle<R>) -> Option<Child> {
     slot.take()
 }
 
+/// Whether the backend's process is still there. False once a quit has taken it, too.
+fn backend_is_running<R: Runtime>(app: &AppHandle<R>) -> bool {
+    let Some(state) = app.try_state::<BackendChild>() else {
+        return false;
+    };
+    let mut slot = state.0.lock().unwrap_or_else(PoisonError::into_inner);
+    slot.as_mut()
+        .is_some_and(|child| matches!(child.try_wait(), Ok(None)))
+}
+
 fn hide_windows<R: Runtime>(app: &AppHandle<R>) {
     for window in app.webview_windows().values() {
         let _ = window.hide();
@@ -846,7 +861,15 @@ pub fn run() {
             }
             let app_handle = app.handle().clone();
             std::thread::spawn(move || {
-                for _ in 0..BACKEND_READY_ATTEMPTS {
+                let started = std::time::Instant::now();
+                let mut explained = false;
+                while started.elapsed() < BACKEND_READY_LIMIT && backend_is_running(&app_handle) {
+                    if !explained && started.elapsed() > BACKEND_USUAL_START {
+                        explained = true;
+                        let _ = window.eval(
+                            "document.getElementById('status').textContent = 'Updating your library. This can take a few minutes after an update…'",
+                        );
+                    }
                     if shutting_down(&app_handle) {
                         // Quit before the backend came up: showing the window now would
                         // put it back in front of a process that is leaving.
@@ -872,7 +895,11 @@ pub fn run() {
                     std::thread::sleep(BACKEND_READY_DELAY);
                 }
 
-                append_log(&log, "backend did not become healthy within 24 seconds");
+                if shutting_down(&app_handle) {
+                    // A quit takes the backend away, which ends the loop as a crash would.
+                    return;
+                }
+                append_log(&log, "backend stopped or did not become healthy in time");
                 let _ = window.show();
                 let _ = window.eval(
                     "document.getElementById('status').textContent = 'Blunderbase could not start. Open the app again; if the problem continues, check desktop.log in the app data folder.'",
