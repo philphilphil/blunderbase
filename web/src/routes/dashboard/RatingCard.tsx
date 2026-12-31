@@ -351,8 +351,9 @@ export function RatingCard() {
         title={t`Rating`}
         detail={period}
         // `max-md:relative`: on a phone the Speed picker's panel spans the head rather than
-        // hanging off the picker's edge (`FilterPopover`).
-        className="max-md:relative max-md:flex-wrap max-md:gap-y-2"
+        // hanging off the picker's edge (`FilterPopover`). `flex-wrap` lets the window and
+        // speed controls drop onto a second row before crowding Recent games at ~1000px.
+        className="flex-wrap gap-y-2 max-md:relative"
         end={
           <>
             <Segmented
