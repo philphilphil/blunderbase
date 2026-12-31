@@ -2775,15 +2775,14 @@ def _finished(
     return run
 
 
-def test_a_run_whose_first_row_holds_a_json_null_still_reports_its_levels(
+def test_a_run_whose_first_ply_was_not_asked_still_reports_its_levels(
     session: Session,
 ) -> None:
-    """The defect 0011 cleared: `'null'` is a value, and it answers `IS NOT NULL`.
+    """A run is read off its first row that carries a policy, not off its first row.
 
-    A ply nobody asked Maia about — the opponent's move under `maia_both_sides` off — was
-    written by a JSON column as the literal `null` rather than as SQL NULL. The run's
-    representative row is the first one carrying a policy, and picking that one made the
-    whole run report no levels, so the fill button re-queued work the library already had.
+    A ply nobody asked Maia about is the opponent's move under `maia_both_sides` off. Picking
+    that one makes the whole run report no levels, and the fill button then queues work the
+    library already has.
     """
     _engine(session)
     _maia(session)
@@ -2801,12 +2800,6 @@ def test_a_run_whose_first_row_holds_a_json_null_still_reports_its_levels(
                 maia_policy={"1500": [{"uci": "e7e5", "rank": 1}]},
             ),
         ]
-    )
-    session.commit()
-    # What the column used to write where it meant to write nothing.
-    session.execute(
-        text("UPDATE move_evals SET maia_policy = 'null' WHERE run_id = :run AND ply = 0"),
-        {"run": run.id},
     )
     session.commit()
     app_settings.set_maia_elos(session, [1500])

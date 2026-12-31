@@ -237,6 +237,9 @@ def build_parser(settings: Settings | None = None) -> argparse.ArgumentParser:
     db_commands.add_parser(
         "rebuild-book", help="recompute the explorer's precomputed book over every position"
     )
+    db_commands.add_parser(
+        "compact", help="shrink the database file to the size of what is in it"
+    )
     backup = db_commands.add_parser(
         "backup", help="write an integrity-checked copy of the complete database"
     )
@@ -770,6 +773,16 @@ def command_db(args: argparse.Namespace, settings: Settings) -> int:
             while done := explorer_service.rebuild_position_books(session):
                 settled += done
         print(f"settled the explorer book of {settled} position(s)")
+    if args.db_command == "compact":
+        # The first start after 0055 does this itself. It is here for the one that had too
+        # little free disk space, and for a library a lot was deleted from.
+        upgrade_to_head(settings)
+        try:
+            before, after = backups_service.compact_database(settings.database_path)
+        except backups_service.BackupError as exc:
+            print(f"db compact: {exc}")
+            return 1
+        print(f"{settings.database_path}: {before / 1e6:.1f} MB before, {after / 1e6:.1f} MB now")
     return 0
 
 

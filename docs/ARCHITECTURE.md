@@ -70,8 +70,11 @@ the `/data` volume" is the whole backup story. The rules that follow from it:
   constraint would be one more thing every batch migration has to recreate.
 - Timestamps are stored as naive UTC through `backend.db.types.UtcDateTime` and read back
   as aware UTC. SQLite carries no zone, so the conversion is done in Python.
-- Parsed move lists, clock times, multi-PV lines, Maia policies, note tags and per-game
-  import errors are `sqlalchemy.JSON` columns.
+- Parsed move lists, clock times, multi-PV lines, note tags and per-game import errors are
+  `sqlalchemy.JSON` columns.
+- Maia policies are dicts in Python and packed bytes in the file (`backend.db.maia_policy`,
+  the only module that knows the bytes). As JSON they were more than half of a library.
+  Raw SQL cannot look inside one: read the column through the model.
 - Migrations run with `render_as_batch=True`, because SQLite has no `ALTER` worth the name
   and a change to a column is a table copy.
 

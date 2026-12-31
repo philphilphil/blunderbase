@@ -188,6 +188,7 @@ $ blunderbase db restore /safe/place/blunderbase-2026-09-01.db --force
 | `blunderbase db rebuild-cards` | Recompute the stored card of every analysed game |
 | `blunderbase db rebuild-stats` | Recompute the stored stat summary of every analysed game |
 | `blunderbase db rebuild-book` | Recompute the explorer's precomputed opening book over every position |
+| `blunderbase db compact` | Shrink the database file to the size of what is in it. Needs up to twice the size of the file as free disk space |
 
 The three `rebuild` commands are never required. A finished analysis run rewrites what it
 touched, and anything missing is computed the slow way on the way out. `serve` runs the

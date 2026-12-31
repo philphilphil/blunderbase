@@ -39,6 +39,7 @@ from backend.db.enums import (
     Speed,
     Tier,
 )
+from backend.db.maia_policy import MaiaPolicy
 from backend.db.types import EnumString, UtcDateTime, utcnow
 
 FEN_LENGTH = 120
@@ -750,7 +751,7 @@ class MoveEval(Base):
     classification: Mapped[Classification | None] = mapped_column(EnumString(Classification))
     best_move_uci: Mapped[str | None] = mapped_column(String(UCI_LENGTH))
     # Multi-PV lines: [{"multipv": 1, "cp": 34, "mate": null, "pv": ["e2e4", ...]}, ...]
-    # `none_as_null` on both of these because "there is no policy here" has to be SQL NULL:
+    # `none_as_null` because "there is no policy here" has to be SQL NULL:
     # a plain JSON column stores Python None as the JSON literal `null`, which is a value,
     # and a row holding it answers `IS NOT NULL` while decoding to None. That is what had
     # `_settled_maia_levels` reading whole runs as carrying no Maia levels at all (0011).
@@ -765,7 +766,8 @@ class MoveEval(Base):
     depth: Mapped[int | None] = mapped_column(Integer)
     nodes: Mapped[int | None] = mapped_column(Integer)
     # Maia's predicted human move per rating level: {"1700": [{"uci": "e2e4", "p": 0.31}, ...]}
-    maia_policy: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
+    # A dict here and packed bytes in the file, where the JSON was more than half of it.
+    maia_policy: Mapped[dict[str, Any] | None] = mapped_column(MaiaPolicy)
 
     run: Mapped[AnalysisRun] = relationship(back_populates="move_evals")
     position: Mapped[Position | None] = relationship()
