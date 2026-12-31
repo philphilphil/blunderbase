@@ -992,6 +992,33 @@ def test_a_refresh_leaves_excluded_branches_alone(session: Session) -> None:
     assert tasks_on(session, deeper["tip"]["id"]) == []
 
 
+def test_a_refresh_skips_checkmate_and_stalemate_positions(session: Session) -> None:
+    add_engine(session)
+    mate_game = make_game(session, start_fen=MATE_IN_ONE)
+    mate_root = mate_game["tree"]["id"]
+    mated = correspondence_service.add_node(session, parent_id=mate_root, ucis="a1a8")
+
+    mate_result = correspondence_service.refresh_subtree(session, mate_root)
+    assert mate_result["stale"] == 1
+    assert mate_result["queued"] == 1
+    assert len(tasks_on(session, mate_root)) == 1
+    assert tasks_on(session, mated["tip"]["id"]) == []
+
+    stalemate_game = make_game(
+        session,
+        iccf_id="1234568",
+        start_fen="7k/8/5K2/8/8/8/8/6Q1 w - - 0 1",
+    )
+    stale_root = stalemate_game["tree"]["id"]
+    stalemated = correspondence_service.add_node(session, parent_id=stale_root, ucis="g1g6")
+
+    stale_result = correspondence_service.refresh_subtree(session, stale_root)
+    assert stale_result["stale"] == 1
+    assert stale_result["queued"] == 1
+    assert len(tasks_on(session, stale_root)) == 1
+    assert tasks_on(session, stalemated["tip"]["id"]) == []
+
+
 # --- cancelling, and the rows nobody may orphan ----------------------------
 
 
