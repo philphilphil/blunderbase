@@ -10,7 +10,7 @@
 4. Where you are, in half-moves, and the evaluation.
 5. [Annotate](#write-a-note), [retry your mistakes](#retry-your-mistakes),
    [practise](#practise-from-a-position). The rest is behind **⋯**.
-6. Step through the moves: `←` `→`.
+6. Step through the moves: `←` `→`, or swipe left and right on a touch screen.
 7. Jump to the previous or next mistake: `↑` `↓`.
 
 `Space` plays the engine's best move, `Enter` takes you back into the game.

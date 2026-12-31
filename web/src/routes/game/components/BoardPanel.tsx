@@ -33,6 +33,7 @@ import { glyphFor } from '@/lib/chess/classification'
 import { formatScore, type Score } from '@/lib/chess/evaluation'
 import { materialBalance, type CapturedRole, type MaterialBalance } from '@/lib/chess/material'
 import { useBoardArrowPrefs } from '@/lib/board/arrowPrefs'
+import { useSwipeStep } from '@/lib/board/swipeStep'
 import { useWheelStep } from '@/lib/board/wheelStep'
 import { cn } from '@/lib/utils'
 
@@ -391,10 +392,18 @@ export function BoardPanel({
     return drawn
   }, [hoverMove, standing])
 
-  // Wheeling over the board steps the game. The gesture is `useWheelStep`'s, shared with the
-  // eval curve, so the two surfaces on this page answer a wheel identically.
+  // Wheeling or touch-swiping over the board column steps the game. Swiping ignores touches
+  // already claimed by chessground (`defaultPrevented`) so dragging a piece stays uninterrupted,
+  // and turns off while Draw mode is active so drawing an arrow on a phone never steps the game.
   const column = useRef<HTMLDivElement>(null)
   useWheelStep(column, { cursor, onSeek, onStep })
+  useSwipeStep(column, {
+    cursor,
+    onSeek,
+    onStep,
+    interactiveBoard: Boolean(onPlayMove),
+    enabled: !drawing,
+  })
   const walksLine = lineGoesOn !== undefined && onStep !== undefined
 
   // The board's cap below budgets one line for the row under it. How many lines that row takes

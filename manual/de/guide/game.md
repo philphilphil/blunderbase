@@ -11,7 +11,7 @@
 4. Wo du stehst, in Halbzügen, und die Bewertung.
 5. [Kommentieren](#write-a-note), [Fehler verbessern](#retry-your-mistakes),
    [üben](#practise-from-a-position). Alles Weitere steckt hinter **⋯**.
-6. Zug für Zug durch die Partie: `←` `→`.
+6. Zug für Zug durch die Partie: `←` `→`, oder auf einem Touchscreen nach links und rechts wischen.
 7. Zum vorigen oder nächsten Fehler: `↑` `↓`.
 
 Die `Leertaste` spielt den besten Zug der Engine, `Enter` bringt dich zurück in die Partie.
