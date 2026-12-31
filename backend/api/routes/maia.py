@@ -17,12 +17,16 @@ from fastapi import APIRouter
 
 from backend.api.deps import SessionDep, SettingsDep
 from backend.api.schemas import (
+    MaiaModelRequest,
+    MaiaModelResponse,
+    MaiaModelSpeed,
     MaiaPolicyRequest,
     MaiaPolicyResponse,
     MaiaPredictions,
     MaiaPredictionsDeleted,
 )
 from backend.services import maia_live as maia_live_service
+from backend.services import maia_model as maia_model_service
 from backend.services import maia_switch as maia_switch_service
 
 router = APIRouter(prefix="/maia", tags=["maia"])
@@ -71,3 +75,35 @@ def delete_predictions(session: SessionDep) -> Any:
     """Only while Maia is switched off; 409 otherwise. Answers once the space is given back,
     which takes seconds on a large library. The games and their evaluations stay."""
     return maia_switch_service.delete_predictions(session)
+
+
+@router.get("/model", response_model=MaiaModelResponse, summary="The built-in Maia")
+def model(session: SessionDep) -> Any:
+    """The sizes there are, the one in use, and the download while one is running."""
+    return maia_model_service.status(session)
+
+
+@router.post("/model", response_model=MaiaModelResponse, summary="Set up the built-in Maia")
+def set_up_model(session: SessionDep, settings: SettingsDep, body: MaiaModelRequest) -> Any:
+    """Starts the download and answers at once; `GET /maia/model` says how far it is. When it
+    is done the model holds the human-move role, and a size used before is deleted."""
+    return maia_model_service.set_up(session, settings, body.size)
+
+
+@router.delete(
+    "/model/download", response_model=MaiaModelResponse, summary="Cancel the Maia download"
+)
+def cancel_model_download(session: SessionDep) -> Any:
+    return maia_model_service.cancel(session)
+
+
+@router.get(
+    "/model/speed", response_model=MaiaModelSpeed, summary="Time each Maia size on this machine"
+)
+def model_speed(session: SessionDep, settings: SettingsDep) -> Any:
+    """Takes a second or two the first time. Nothing is downloaded for it."""
+    if settings.demo:
+        raise maia_live_service.LiveMaiaUnavailableError(
+            "the demo does not run engines on the server"
+        )
+    return {"seconds": maia_model_service.seconds_per_game(session)}

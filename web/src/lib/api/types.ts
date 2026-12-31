@@ -2204,6 +2204,34 @@ export interface MaiaPredictionsDeleted extends MaiaPredictions {
   compacted: boolean
 }
 
+export type MaiaSize = 'small' | 'medium' | 'large'
+
+/** `GET /maia/model`: setting up the built-in Maia, and how far that is. */
+export interface MaiaModel {
+  sizes: {
+    size: MaiaSize
+    bytes: number
+    /** Share of the moves people really played that it puts first, 0 to 1. */
+    guessed: number
+    /** Its page at Hugging Face. */
+    page: string
+  }[]
+  /** The size that answers for human moves now. */
+  installed: MaiaSize | null
+  /** The owner's own Maia engine, where that one answers instead. */
+  other_engine: string | null
+  /** The machine the games are analysed on, where it is not this one. */
+  elsewhere: { name: string; browser: boolean } | null
+  download: { size: MaiaSize; received: number; bytes: number } | null
+  /** Why the last download did not arrive. */
+  error: 'network' | 'damaged' | 'disk_full' | 'disk' | 'failed' | null
+}
+
+/** `GET /maia/model/speed`: seconds per game on the server's machine. */
+export interface MaiaModelSpeed {
+  seconds: Record<MaiaSize, number>
+}
+
 export interface RunnersStatus {
   runners: RunnerResponse[]
   local: LocalHost

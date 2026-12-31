@@ -27,9 +27,9 @@ dir das nicht, wähl ein Format aus der Liste.
 2. **KI-Assistent**: Ein [Assistent, den du schon benutzt](assistant.md), etwa Claude, kann deine Partien
    lesen und dir etwas auf dem [Brett](board.md#with-the-ai-assistant) zeigen.
 3. **Repertoire**: [die Eröffnungen, die du spielen willst](repertoire.md), mit Weiß und mit Schwarz.
-4. **Maia**: zeigt in deinen Partien, [was ein Mensch ziehen würde](game.md#what-a-human-would-play). Dafür
-   braucht es eine [Maia-Engine](../operate/engines.md#maia); fügst du sie über die Kommandozeile oder
-   einen Runner hinzu, geht der Schalter von selbst an.
+4. **Maia**: zeigt in deinen Partien, [was ein Mensch ziehen würde](game.md#what-a-human-would-play). Ist
+   sie an, [lädst du sie](../operate/engines.md#maia) direkt darunter herunter. **Ältere Partien ergänzen**
+   holt danach die Partien nach, die du schon hast.
 5. **Notizen teilen**: gibt [deinen Notizen](notes.md#share-a-note) ein Link-Symbol. Zum Öffnen des Links
    braucht man dein Passwort.
 

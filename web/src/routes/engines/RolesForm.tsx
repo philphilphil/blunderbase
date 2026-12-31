@@ -43,6 +43,7 @@
 import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
+import type { ReactNode } from 'react'
 
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusDot } from '@/components/badges/StatusDot'
@@ -59,8 +60,10 @@ import {
 } from '@/lib/api/types'
 import type { EngineHost } from '@/lib/engines/hosts'
 import { useFeatures } from '@/lib/features'
+import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { cn } from '@/lib/utils'
 
+import { MaiaSetup } from './MaiaSetup'
 import { engineHref } from './machines'
 import { roleName } from './roles'
 
@@ -120,6 +123,7 @@ function RolePicker({
   pending,
   error,
   onAssign,
+  children,
 }: {
   status: EngineRoleStatus
   /** Every engine of a kind this role can use, roster order. */
@@ -130,6 +134,8 @@ function RolePicker({
   /** Why the last save of *this* picker was refused; the form owns its own errors. */
   error: Error | null
   onAssign: (engineId: number | null) => void
+  /** The built-in Maia's setup, under the picker it fills. */
+  children?: ReactNode
 }) {
   const { t, i18n } = useLingui()
   const tone: Tone = status.available ? 'ok' : status.configured ? 'broken' : 'absent'
@@ -197,6 +203,7 @@ function RolePicker({
           {status.reason}
         </p>
       ) : null}
+      {children}
     </div>
   )
 }
@@ -223,6 +230,7 @@ export function RolesForm({
   // which is where the refusal has to be read, beside the select that caused it.
   const assign = useSetEngineRoles()
   const { maia } = useFeatures()
+  const { read_only: demo } = useRuntimeCapabilities()
   const changed = assign.variables ? (Object.keys(assign.variables)[0] as EngineRoleName) : null
   // Which machines the roster's engines are on; an engine the status read has not placed
   // yet names nothing, so it does not count as a machine of its own.
@@ -285,7 +293,13 @@ export function RolesForm({
               pending={assign.isPending && changed === role}
               error={changed === role ? assign.error : null}
               onAssign={(engineId) => assign.mutate({ [role]: engineId })}
-            />
+            >
+              {role === 'human' && !demo ? (
+                <div className="mt-1 empty:hidden">
+                  <MaiaSetup place="engines" />
+                </div>
+              ) : null}
+            </RolePicker>
           )
         })}
       </div>

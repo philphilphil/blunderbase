@@ -45,7 +45,7 @@ from backend.services import engines as engines_service
 if TYPE_CHECKING:  # pragma: no cover - typing only
     import chess
 
-    from backend.adapters.maia import MaiaAdapter
+    from backend.adapters.maia import HumanModel
     from backend.db.models import Engine
 
 # How long the warm process survives with nobody asking it anything. Long enough that a
@@ -92,7 +92,7 @@ class LiveMaia:
         # Held for the whole of a query: Maia is one process and two boards asking at once
         # would interleave `setoption` with somebody else's `go`.
         self._lock = threading.Lock()
-        self._adapter: MaiaAdapter | None = None
+        self._adapter: HumanModel | None = None
         self._spec: Any = None
         self._timer: threading.Timer | None = None
 
@@ -154,7 +154,7 @@ class LiveMaia:
 
     def _answers(
         self,
-        adapter: MaiaAdapter,
+        adapter: HumanModel,
         engine: Engine,
         board: chess.Board,
         levels: Sequence[int],
@@ -188,7 +188,7 @@ class LiveMaia:
         }
 
     def _rollout(
-        self, adapter: MaiaAdapter, board: chess.Board, level: int, plies: int
+        self, adapter: HumanModel, board: chess.Board, level: int, plies: int
     ) -> list[dict[str, Any]]:
         """The most likely continuation, both sides conditioned at the same level.
 
@@ -243,8 +243,8 @@ class LiveMaia:
         with self._lock:
             self._close()
 
-    def _open(self, engine: Engine) -> MaiaAdapter:
-        from backend.adapters.maia import HumanModelUnavailableError, MaiaAdapter
+    def _open(self, engine: Engine) -> HumanModel:
+        from backend.adapters.maia import HumanModelUnavailableError, open_maia
 
         spec = engines_service.spec_for(engine)
         if self._adapter is not None and self._spec != spec:
@@ -254,7 +254,7 @@ class LiveMaia:
         if self._adapter is not None:
             return self._adapter
         try:
-            adapter = MaiaAdapter(engine.path, options=engine.options or {})
+            adapter = open_maia(engine.path, options=engine.options or {})
         except HumanModelUnavailableError as exc:
             raise LiveMaiaUnavailableError(f"{engine.label!r} could not be started: {exc}") from exc
         self._adapter = adapter
@@ -311,7 +311,7 @@ class LiveMaia:
     def _levels(
         self,
         session: Session,
-        adapter: MaiaAdapter,
+        adapter: HumanModel,
         *,
         elo: int | None = None,
         elos: Sequence[int] | None = None,
@@ -351,7 +351,7 @@ class LiveMaia:
 # --- module-level helpers --------------------------------------------------
 
 
-def _reported_level(adapter: MaiaAdapter, engine: Engine, level: int) -> int | None:
+def _reported_level(adapter: HumanModel, engine: Engine, level: int) -> int | None:
     """The level to say was used — which is not always the level that was asked for.
 
     A build that declares `SelfElo` was conditioned on `level` and played as that human, so
@@ -367,7 +367,7 @@ def _reported_level(adapter: MaiaAdapter, engine: Engine, level: int) -> int | N
     return fixed_weights_level(engine, adapter)
 
 
-def fixed_weights_level(engine: Engine, adapter: MaiaAdapter) -> int | None:
+def fixed_weights_level(engine: Engine, adapter: HumanModel) -> int | None:
     """The rating a one-rating Maia plays at, read off its weights file, else None.
 
     Truest source first: the command line loads a named weights file, an option may point
@@ -398,7 +398,7 @@ def read_board(fen: str) -> chess.Board:
 
 
 def _policy_at(
-    adapter: MaiaAdapter, board: chess.Board, level: int, multipv: int
+    adapter: HumanModel, board: chess.Board, level: int, multipv: int
 ) -> list[dict[str, Any]]:
     """One position at one level, in the shape `MoveEval.maia_policy` stores."""
     from backend.adapters.maia import HumanModelUnavailableError

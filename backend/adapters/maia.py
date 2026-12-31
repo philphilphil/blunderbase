@@ -23,7 +23,8 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import chess
 import chess.engine
@@ -37,6 +38,11 @@ from backend.adapters.stockfish import (
     open_engine,
     quit_engine,
 )
+
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from backend.adapters.maia3 import Maia3Adapter
+
+    type HumanModel = MaiaAdapter | Maia3Adapter
 
 # Maia loads its weights on start, which is slow enough to need its own patience.
 MAIA_START_TIMEOUT = 300.0
@@ -245,6 +251,28 @@ class MaiaAdapter:
             for rating in levels
         }
 
+    def policies(
+        self,
+        boards: Sequence[chess.Board],
+        ratings: Sequence[int],
+        *,
+        opponent_rating: int | None = None,
+        multipv: int | None = None,
+    ) -> list[dict[str, list[PolicyMove]]]:
+        """`policy_at` for many positions. A process takes them one after the other.
+
+        Each is sent as a bare position, without the moves that led to it.
+        """
+        return [
+            self.policy_at(
+                board.copy(stack=False),
+                ratings,
+                opponent_rating=opponent_rating,
+                multipv=multipv,
+            )
+            for board in boards
+        ]
+
     def close(self) -> None:
         if not self._owned:
             return
@@ -312,3 +340,27 @@ class MaiaAdapter:
         except START_ERRORS as exc:
             raise HumanModelUnavailableError(f"Maia query failed: {exc}") from exc
         return infos, probabilities
+
+
+# The weights file `maia3.py` reads itself, as opposed to a program that is started.
+WEIGHTS_SUFFIX = ".pt"
+
+
+def is_weights_path(path: str | Sequence[str] | None) -> bool:
+    """Whether this path is a Maia-3 model for this process to load, not a command to run.
+
+    `maia3-uci --model maia3-5m.pt` ends the same way and is a command: it has a flag in it.
+    """
+    if not isinstance(path, str) or not path.strip().casefold().endswith(WEIGHTS_SUFFIX):
+        return False
+    return " -" not in path or Path(path.strip()).expanduser().is_file()
+
+
+def open_maia(path: str, *, options: Mapping[str, Any] | None = None) -> HumanModel:
+    """The Maia at this path, whichever of the two kinds it is."""
+    if is_weights_path(path):
+        # Imported here: NumPy is only worth loading where a model is.
+        from backend.adapters.maia3 import Maia3Adapter
+
+        return Maia3Adapter(path.strip(), options=options)
+    return MaiaAdapter(path, options=options)

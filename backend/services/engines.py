@@ -441,6 +441,8 @@ def delete_engine(session: Session, engine_id: int, *, unqueue: bool = True) -> 
     where this host has one (a run a person asked for on that engine fails instead), same as
     it would if the runner had merely gone offline.
 
+    The built-in Maia's file goes with its row (`maia_model.forget`).
+
     Any role the engine was assigned to becomes unassigned. A setting pointing at a row
     that is gone would be a job that cannot run and cannot name what it was waiting for.
 
@@ -483,6 +485,9 @@ def delete_engine(session: Session, engine_id: int, *, unqueue: bool = True) -> 
         correspondence_service.release_tasks(
             session, tasks, reason="the engine for this quick look was deleted"
         )
+    from backend.services import maia_model as maia_model_service
+
+    maia_model_service.forget(engine)
     return True, unqueued
 
 
@@ -680,6 +685,7 @@ def probe_engine(
 
     Returns the adapter's `EngineProbe`; `as_dict()` on it is what the API and the UI want.
     """
+    from backend.adapters.maia import is_weights_path
     from backend.adapters.stockfish import EngineError
     from backend.adapters.stockfish import probe_engine as probe_binary
 
@@ -688,7 +694,9 @@ def probe_engine(
             f"{path} names an engine that lives inside a runner, not a binary on a "
             f"filesystem; there is nothing here to start and ask"
         )
-    runner = probe or probe_binary
+    if is_weights_path(path) and kind is not EngineKind.MAIA:
+        raise EngineProbeError(f"{path} is a Maia model, so its engine has to be of the kind maia")
+    runner = probe or (_probe_weights if is_weights_path(path) else probe_binary)
     timeout = MAIA_PROBE_TIMEOUT if kind is EngineKind.MAIA else UCI_PROBE_TIMEOUT
     try:
         return runner(path, timeout=timeout)
@@ -696,6 +704,13 @@ def probe_engine(
         raise EngineProbeError(f"{path} is not a usable {kind.value} engine: {exc}") from exc
     except OSError as exc:
         raise EngineProbeError(f"{path} could not be started: {exc}") from exc
+
+
+def _probe_weights(path: str, *, timeout: float) -> EngineProbe:
+    """The same question for a model this process runs itself: there is nothing to wait for."""
+    from backend.adapters.maia3 import probe
+
+    return probe(path)
 
 
 def validate_options(probed: EngineProbe, options: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -1155,9 +1170,9 @@ def _uci_sample(engine_row: Engine, board: Any, nodes: int, multipv: int) -> dic
 def _maia_sample(
     engine_row: Engine, board: Any, ratings: Sequence[int] | None, multipv: int
 ) -> dict[str, Any]:
-    from backend.adapters.maia import MaiaAdapter
+    from backend.adapters.maia import open_maia
 
-    with MaiaAdapter(engine_row.path, options=engine_row.options or {}) as adapter:
+    with open_maia(engine_row.path, options=engine_row.options or {}) as adapter:
         if ratings:
             policy = adapter.policy_at(board, list(ratings), multipv=multipv)
         else:

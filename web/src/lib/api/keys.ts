@@ -263,6 +263,9 @@ export const queryKeys = {
    * not read the first's cache entry as though it had asked for one level.
    */
   maiaPredictions: (): QueryKey => ['maia', 'predictions'],
+  maiaModel: (): QueryKey => ['maia', 'model'],
+  /** Outside `maia`: a measurement of the machine, which nothing the app does makes stale. */
+  maiaSpeed: (): QueryKey => ['maia-speed'],
   maiaPolicy: (
     fen: string,
     elos: readonly number[] | null,

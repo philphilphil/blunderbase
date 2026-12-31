@@ -1291,6 +1291,59 @@ class MaiaPredictionsDeleted(MaiaPredictions):
     )
 
 
+class MaiaModelSize(Payload):
+    """One size of the built-in Maia, as the Maia team publishes it."""
+
+    size: str = Field(description="`small`, `medium` or `large`")
+    bytes: int = Field(description="what the download takes")
+    guessed: float = Field(description="share of real moves it puts first, 0 to 1")
+    page: str = Field(description="the model's page at Hugging Face")
+
+
+class MaiaDownload(Payload):
+    """The download that is running."""
+
+    size: str
+    received: int
+    bytes: int
+
+
+class MaiaElsewhere(Payload):
+    """The machine the games are analysed on, where it is not this one."""
+
+    name: str
+    browser: bool = Field(description="it is the engine inside a browser tab")
+
+
+class MaiaModelResponse(Payload):
+    """`services.maia_model.status`: setting up the built-in Maia, and how far that is."""
+
+    sizes: list[MaiaModelSize]
+    installed: str | None = Field(description="the size that answers for human moves now")
+    other_engine: str | None = Field(
+        description="the owner's own Maia engine, where that one answers instead"
+    )
+    elsewhere: MaiaElsewhere | None = Field(
+        description="set where the games are analysed on another machine, so that Maia cannot "
+        "be set up on this one"
+    )
+    download: MaiaDownload | None
+    error: str | None = Field(
+        description="why the last download did not arrive: `network`, `damaged`, `disk_full`, "
+        "`disk` or `failed`"
+    )
+
+
+class MaiaModelRequest(Input):
+    size: str
+
+
+class MaiaModelSpeed(Payload):
+    """Seconds per game of forty moves, measured on this machine, by size."""
+
+    seconds: dict[str, float]
+
+
 class MaiaPolicyResponse(Payload):
     """`services.maia_live.live_policy`: what a human at `elo` plays here, and next.
 

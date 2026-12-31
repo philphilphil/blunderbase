@@ -115,6 +115,15 @@ export function invalidationsFor(event: AnyEvent): QueryKey[] {
         queryKeys.engines(),
         queryKeys.settings(),
       ]
+    // The built-in Maia's download is over: there may be a new engine in the human-move role,
+    // and with it levels to fill in.
+    case 'maia.updated':
+      return [
+        queryKeys.maia(),
+        queryKeys.engines(),
+        queryKeys.settings(),
+        queryKeys.analysis(),
+      ]
     case 'runner.disconnected':
       return [queryKeys.runners(), queryKeys.queue(), queryKeys.engines()]
 

@@ -1240,12 +1240,13 @@ def replace(
     )
     if maia_goes_off:
         # Imported here because the analysis service reads its settings through this module.
-        from backend.services import maia_live, maia_switch
+        from backend.services import maia_live, maia_model, maia_switch
 
         maia_switch.drop_waiting_fills(session)
     session.commit()
     if maia_goes_off:
         maia_live.shutdown()
+        maia_model.abandon()
     return wanted
 
 

@@ -183,6 +183,7 @@ msgstr "Von {moveName} bis zum Ende der Partie."
 #: src/routes/engines/BrowserRunnerPane.tsx
 #: src/routes/engines/CreateRunnerForm.tsx
 #: src/routes/engines/EngineDetail.tsx
+#: src/routes/engines/MaiaSetup.tsx
 #: src/routes/engines/RunnerPane.tsx
 #: src/routes/game/components/PracticeDialog.tsx
 #: src/routes/game/components/RemoveMovesDialog.tsx
@@ -5482,6 +5483,134 @@ msgstr "Welche Maschine was ausführt, konnte nicht gelesen werden."
 msgid "{0} running"
 msgstr "{0} laufen"
 
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Change the size"
+msgstr "Größe ändern"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Set up Maia"
+msgstr "Maia einrichten"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Bigger models guess a little better and need a faster computer. You can change the size later."
+msgstr "Größere Modelle raten etwas besser und brauchen einen schnelleren Rechner. Du kannst die Größe später ändern."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Size"
+msgstr "Größe"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Download"
+msgstr "Download"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Human moves it guesses right"
+msgstr "Richtig geratene Menschenzüge"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Measured time per game"
+msgstr "Gemessene Zeit pro Partie"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "in use"
+msgstr "in Benutzung"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "testing…"
+msgstr "wird getestet…"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "The speed could not be tested here. If you are unsure, take Small."
+msgstr "Die Geschwindigkeit ließ sich hier nicht testen. Im Zweifel nimm Klein."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Made by the <0>Maia team</0> at the University of Toronto. Downloaded from <1>Hugging Face</1>."
+msgstr "Entwickelt vom <0>Maia-Team</0> an der University of Toronto. Der Download kommt von <1>Hugging Face</1>."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "In use"
+msgstr "In Benutzung"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Download {size}"
+msgstr "{size} herunterladen"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "The download stopped: huggingface.co could not be reached."
+msgstr "Der Download ist abgebrochen: huggingface.co war nicht erreichbar."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "The file that arrived is not the one Blunderbase expects, so it was deleted."
+msgstr "Die geladene Datei ist nicht die, die Blunderbase erwartet, und wurde gelöscht."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "There is not enough free disk space for this size."
+msgstr "Für diese Größe ist nicht genug Speicherplatz frei."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "The file could not be saved in Blunderbase's data folder."
+msgstr "Die Datei ließ sich nicht im Datenordner von Blunderbase speichern."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Maia could not be set up. The log says why."
+msgstr "Maia ließ sich nicht einrichten. Der Grund steht im Log."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Downloading Maia"
+msgstr "Maia wird heruntergeladen"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "{label}, {received} of {size}. You can leave this page."
+msgstr "{label}, {received} von {size}. Du kannst die Seite verlassen."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Change size…"
+msgstr "Größe ändern…"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Maia is ready"
+msgstr "Maia ist bereit"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "{label} model, {size}. New games get its predictions on their own."
+msgstr "Modell {label}, {size}. Neue Partien bekommen die Vorhersagen von selbst."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Your older games are in the queue."
+msgstr "Deine älteren Partien sind in der Warteschlange."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Add to my older games"
+msgstr "Ältere Partien ergänzen"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Your games are analysed by the engine in your browser, and Maia cannot run there. It needs a Stockfish installed where Blunderbase runs."
+msgstr "Deine Partien analysiert die Engine in deinem Browser, und dort kann Maia nicht laufen. Dafür muss Stockfish dort installiert sein, wo Blunderbase läuft."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Your games are analysed on {name}, and Maia has to run on the same computer."
+msgstr "Deine Partien werden auf {name} analysiert, und Maia muss auf demselben Rechner laufen."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "How to set it up"
+msgstr "So richtest du es ein"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Small"
+msgstr "Klein"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Medium"
+msgstr "Mittel"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Large"
+msgstr "Groß"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "~{minutes} min"
+msgstr "~{minutes} min"
+
 #: src/routes/engines/OptionsEditor.tsx
 msgid "set per analysis"
 msgstr "pro Analyse gesetzt"
@@ -9824,8 +9953,8 @@ msgid "Maia"
 msgstr "Maia"
 
 #: src/routes/settings/FeaturesSettings.tsx
-msgid "Predicts the moves people of a given rating play, and shows them on your games beside the engine's lines. It needs a Maia engine, which you add under Settings › Engines once this is on."
-msgstr "Sagt voraus, was Menschen einer bestimmten Wertung ziehen, und zeigt es in deinen Partien neben den Varianten der Engine. Dafür braucht es eine Maia-Engine, die du nach dem Einschalten unter Einstellungen › Engines hinzufügst."
+msgid "Predicts the moves people of a given rating play, and shows them on your games beside the engine's lines."
+msgstr "Sagt voraus, was Menschen einer bestimmten Wertung ziehen, und zeigt es in deinen Partien neben den Varianten der Engine."
 
 #: src/routes/settings/FeaturesSettings.tsx
 msgid "Note sharing"

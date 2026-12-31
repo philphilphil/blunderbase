@@ -6,7 +6,12 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Providers } from '@/app/Providers'
-import { SERVER_CAPABILITIES, type AppSettings, type AppSettingsUpdate } from '@/lib/api/types'
+import {
+  SERVER_CAPABILITIES,
+  type AppSettings,
+  type AppSettingsUpdate,
+  type MaiaModel,
+} from '@/lib/api/types'
 import { RuntimeCapabilitiesProvider } from '@/lib/runtime/RuntimeCapabilitiesProvider'
 
 import { FeaturesSettings } from './FeaturesSettings'
@@ -35,6 +40,18 @@ const FRESH: AppSettings = {
   mistake_threshold: null,
   blunder_threshold: null,
   correspondence_multipv: 4,
+}
+
+/** The built-in Maia, not set up yet; `MaiaSetup.test.tsx` has the rest of its states. */
+const MODEL: MaiaModel = {
+  sizes: [
+    { size: 'small', bytes: 21_000_000, guessed: 0.56, page: 'https://huggingface.co/small' },
+  ],
+  installed: null,
+  other_engine: null,
+  elsewhere: null,
+  download: null,
+  error: null,
 }
 
 let stored: AppSettings
@@ -74,6 +91,8 @@ beforeEach(() => {
         predictions = { positions: 0, bytes: 0 }
         return json({ ...held, compacted })
       }
+      if (String(input).endsWith('/api/maia/model')) return json(MODEL)
+      if (String(input).endsWith('/api/maia/model/speed')) return json({ seconds: { small: 2 } })
       if (!String(input).endsWith('/api/settings')) return json({})
       if ((init?.method ?? 'GET') === 'PUT') {
         const body = JSON.parse(String(init?.body)) as AppSettingsUpdate
@@ -151,6 +170,15 @@ describe('the Features section of Settings › General', () => {
       expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith('/predictions'))).toBe(true),
     )
     expect(screen.queryByRole('button', { name: 'Delete…' })).not.toBeInTheDocument()
+  })
+
+  it('sets Maia up right under its switch, once that is on', async () => {
+    draw()
+    const maia = await screen.findByRole('switch', { name: 'Maia' })
+    expect(screen.queryByText('Set up Maia')).not.toBeInTheDocument()
+    await userEvent.click(maia)
+    expect(await screen.findByText('Set up Maia')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download 21 MB' })).toBeEnabled()
   })
 
   it('leaves Maia’s switch out of a save that is about another one', async () => {

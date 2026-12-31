@@ -65,8 +65,11 @@ import type {
   SyncSchedule,
   LineCreate,
   LineResponse,
+  MaiaModel,
+  MaiaModelSpeed,
   MaiaPredictions,
   MaiaPredictionsDeleted,
+  MaiaSize,
   McpKeyCreate,
   NoteCreate,
   NoteExportFormat,
@@ -2196,6 +2199,44 @@ export function useDeleteMaiaPredictions(
       void client.invalidateQueries({ queryKey: queryKeys.gameDetails() })
       options?.onSuccess?.(...args)
     },
+  })
+}
+
+/** The built-in Maia, asked twice a second while its download runs. */
+export function useMaiaModel(options?: Options<MaiaModel>) {
+  return useQuery({
+    queryKey: queryKeys.maiaModel(),
+    queryFn: api.getMaiaModel,
+    refetchInterval: (query) => (query.state.data?.download ? 500 : false),
+    ...options,
+  })
+}
+
+/** The server measures itself for this, so it is asked only where the answer is shown. */
+export function useMaiaModelSpeed(options?: Options<MaiaModelSpeed>) {
+  return useQuery({
+    queryKey: queryKeys.maiaSpeed(),
+    queryFn: api.getMaiaModelSpeed,
+    staleTime: 5 * 60_000,
+    retry: false,
+    ...options,
+  })
+}
+
+/** Start the download. The rest is `useMaiaModel`'s, and `maia.updated` when it is done. */
+export function useSetUpMaia() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (size: MaiaSize) => api.setUpMaia(size),
+    onSuccess: (model) => client.setQueryData(queryKeys.maiaModel(), model),
+  })
+}
+
+export function useCancelMaiaDownload() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.cancelMaiaDownload(),
+    onSuccess: (model) => client.setQueryData(queryKeys.maiaModel(), model),
   })
 }
 

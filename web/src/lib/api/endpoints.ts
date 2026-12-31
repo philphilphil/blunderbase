@@ -90,8 +90,11 @@ import type {
   MaiaFillStatus,
   MaiaPolicyRequest,
   MaiaPolicyResponse,
+  MaiaModel,
+  MaiaModelSpeed,
   MaiaPredictions,
   MaiaPredictionsDeleted,
+  MaiaSize,
   PracticeMoveRequest,
   PracticeMoveResponse,
   PracticeOpponents,
@@ -933,6 +936,16 @@ export const getMaiaPredictions = () => http.get<MaiaPredictions>('/maia/predict
 /** Delete them all. Refused while Maia is switched on. */
 export const deleteMaiaPredictions = () =>
   http.delete<MaiaPredictionsDeleted>('/maia/predictions')
+
+export const getMaiaModel = () => http.get<MaiaModel>('/maia/model')
+
+/** Download this size and put it to work. Answers at once, with the download running. */
+export const setUpMaia = (size: MaiaSize) => http.post<MaiaModel>('/maia/model', { body: { size } })
+
+export const cancelMaiaDownload = () => http.delete<MaiaModel>('/maia/model/download')
+
+/** How long each size takes over a game there. A second or two, measured on the spot. */
+export const getMaiaModelSpeed = () => http.get<MaiaModelSpeed>('/maia/model/speed')
 
 // --- practice -------------------------------------------------------------
 

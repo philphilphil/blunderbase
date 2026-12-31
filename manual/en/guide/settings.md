@@ -26,9 +26,9 @@ puts the month first even on a German computer. If that is wrong for you, pick a
 2. **AI assistant**: lets [an assistant you already use](assistant.md), such as Claude, read your games and
    show things on the [Board](board.md#with-the-ai-assistant).
 3. **Repertoire**: [the openings you mean to play](repertoire.md), as White and as Black.
-4. **Maia**: shows [what a human would play](game.md#what-a-human-would-play) on your games. It needs a
-   [Maia engine](../operate/engines.md#maia); adding one from the command line or a runner also switches this
-   on.
+4. **Maia**: shows [what a human would play](game.md#what-a-human-would-play) on your games. Once it
+   is on, you [download it](../operate/engines.md#maia) right below. **Add to my older games** then catches up
+   on the games you already have.
 5. **Note sharing**: adds a link icon to [your notes](notes.md#share-a-note). Opening the link takes your
    password.
 

@@ -6,7 +6,7 @@
 of a certain rating would play here, and how often. Compare the two and you see which mistakes were easy
 to make.
 
-Stockfish usually comes set up. Maia is off until you [install it and switch it on](../operate/engines.md#maia).
+Stockfish usually comes set up. Maia is off until you [switch it on and download it](../operate/engines.md#maia).
 
 ## Which pass does a game get?
 

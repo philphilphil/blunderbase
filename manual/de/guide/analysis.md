@@ -7,7 +7,7 @@ bestimmten Wertung hier ziehen würden, und wie oft. Im Vergleich siehst du, wel
 waren.
 
 Stockfish ist meist schon eingerichtet. Maia ist aus, bis du sie
-[installierst und einschaltest](../operate/engines.md#maia).
+[einschaltest und herunterlädst](../operate/engines.md#maia).
 
 ## Welche Analyse bekommt eine Partie? { #which-pass-does-a-game-get }
 

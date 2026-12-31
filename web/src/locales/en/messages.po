@@ -183,6 +183,7 @@ msgstr "From {moveName} to the end of the game."
 #: src/routes/engines/BrowserRunnerPane.tsx
 #: src/routes/engines/CreateRunnerForm.tsx
 #: src/routes/engines/EngineDetail.tsx
+#: src/routes/engines/MaiaSetup.tsx
 #: src/routes/engines/RunnerPane.tsx
 #: src/routes/game/components/PracticeDialog.tsx
 #: src/routes/game/components/RemoveMovesDialog.tsx
@@ -5482,6 +5483,134 @@ msgstr "Which machine runs what could not be read."
 msgid "{0} running"
 msgstr "{0} running"
 
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Change the size"
+msgstr "Change the size"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Set up Maia"
+msgstr "Set up Maia"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Bigger models guess a little better and need a faster computer. You can change the size later."
+msgstr "Bigger models guess a little better and need a faster computer. You can change the size later."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Size"
+msgstr "Size"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Download"
+msgstr "Download"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Human moves it guesses right"
+msgstr "Human moves it guesses right"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Measured time per game"
+msgstr "Measured time per game"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "in use"
+msgstr "in use"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "testing…"
+msgstr "testing…"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "The speed could not be tested here. If you are unsure, take Small."
+msgstr "The speed could not be tested here. If you are unsure, take Small."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Made by the <0>Maia team</0> at the University of Toronto. Downloaded from <1>Hugging Face</1>."
+msgstr "Made by the <0>Maia team</0> at the University of Toronto. Downloaded from <1>Hugging Face</1>."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "In use"
+msgstr "In use"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Download {size}"
+msgstr "Download {size}"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "The download stopped: huggingface.co could not be reached."
+msgstr "The download stopped: huggingface.co could not be reached."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "The file that arrived is not the one Blunderbase expects, so it was deleted."
+msgstr "The file that arrived is not the one Blunderbase expects, so it was deleted."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "There is not enough free disk space for this size."
+msgstr "There is not enough free disk space for this size."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "The file could not be saved in Blunderbase's data folder."
+msgstr "The file could not be saved in Blunderbase's data folder."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Maia could not be set up. The log says why."
+msgstr "Maia could not be set up. The log says why."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Downloading Maia"
+msgstr "Downloading Maia"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "{label}, {received} of {size}. You can leave this page."
+msgstr "{label}, {received} of {size}. You can leave this page."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Change size…"
+msgstr "Change size…"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Maia is ready"
+msgstr "Maia is ready"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "{label} model, {size}. New games get its predictions on their own."
+msgstr "{label} model, {size}. New games get its predictions on their own."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Your older games are in the queue."
+msgstr "Your older games are in the queue."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Add to my older games"
+msgstr "Add to my older games"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Your games are analysed by the engine in your browser, and Maia cannot run there. It needs a Stockfish installed where Blunderbase runs."
+msgstr "Your games are analysed by the engine in your browser, and Maia cannot run there. It needs a Stockfish installed where Blunderbase runs."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Your games are analysed on {name}, and Maia has to run on the same computer."
+msgstr "Your games are analysed on {name}, and Maia has to run on the same computer."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "How to set it up"
+msgstr "How to set it up"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Small"
+msgstr "Small"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Medium"
+msgstr "Medium"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Large"
+msgstr "Large"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "~{minutes} min"
+msgstr "~{minutes} min"
+
 #: src/routes/engines/OptionsEditor.tsx
 msgid "set per analysis"
 msgstr "set per analysis"
@@ -9824,8 +9953,8 @@ msgid "Maia"
 msgstr "Maia"
 
 #: src/routes/settings/FeaturesSettings.tsx
-msgid "Predicts the moves people of a given rating play, and shows them on your games beside the engine's lines. It needs a Maia engine, which you add under Settings › Engines once this is on."
-msgstr "Predicts the moves people of a given rating play, and shows them on your games beside the engine's lines. It needs a Maia engine, which you add under Settings › Engines once this is on."
+msgid "Predicts the moves people of a given rating play, and shows them on your games beside the engine's lines."
+msgstr "Predicts the moves people of a given rating play, and shows them on your games beside the engine's lines."
 
 #: src/routes/settings/FeaturesSettings.tsx
 msgid "Note sharing"

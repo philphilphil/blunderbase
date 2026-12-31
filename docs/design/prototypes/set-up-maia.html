@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up Maia: three mockups</title>
+<!-- Issue 86, part 3. The colours are copied from web/src/index.css, the times are examples. -->
+<style>
+@font-face{font-family:Geist;src:url(clarity/assets/geist-latin-wght-normal.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:"Geist Mono";src:url(clarity/assets/geist-mono-latin-wght-normal.woff2) format("woff2");font-weight:100 900}
+:root{color-scheme:dark;--void:#1d1e1f;--panel:#2c2d2e;--surface:#232424;--elevated:#303131;--raised:#363738;--raised-2:#313232;--selected:#2b4760;--control:#3c3d3e;--control-hover:#444546;--control-edge:#5d5f5e;--control-edge-strong:#777975;--control-shade:rgb(0 0 0 / 0.4);--field:#212222;--field-shade:rgb(0 0 0 / 0.25);--nav-current:#3a3b3c;--hairline:#3a3c3b;--line:#3e4040;--edge:#474949;--edge-strong:#555756;--text:#eeeeea;--body:#d8d8d3;--muted:#b6b5b0;--dim:#a3a29c;--dim-2:#9a998f;--faint:#8b8a82;--faint-2:#7c7b73;--accent:#83b7e3;--accent-hover:#9cc7ea;--accent-ink:#10202c;--blunder:#ee766e;--mistake:#dda05a;--good:#78b98c;--track:#3a3c3b;--shadow:rgb(0 0 0 / 0.5);}
+:root[data-theme=light]{color-scheme:light;--void:#e4e4e1;--panel:#efefec;--surface:#fbfbfa;--elevated:#f4f4f1;--raised:#e5e5e1;--raised-2:#e2e2de;--selected:#d3e1f0;--control:#ffffff;--control-hover:#f6f6f4;--control-edge:#aeaea9;--control-edge-strong:#828282;--control-shade:rgb(0 0 0 / 0.14);--field:#f3f3f0;--field-shade:rgb(0 0 0 / 0.06);--nav-current:#e2e2de;--hairline:#dcdcd8;--line:#d1d1cd;--edge:#c5c5c0;--edge-strong:#b6b6b1;--text:#202020;--body:#3b3b39;--muted:#5c5c59;--dim:#696966;--dim-2:#6d6d69;--faint:#767672;--faint-2:#8c8c87;--accent:#245f9e;--accent-hover:#1d4e83;--accent-ink:#ffffff;--blunder:#bb3e35;--mistake:#9b6819;--good:#34724a;--track:#dededa;--shadow:rgb(30 30 28 / 0.16);}
+*{box-sizing:border-box}
+html{font-size:120%}
+body{margin:0;background:var(--void);color:var(--body);font:.75rem/1rem Geist,system-ui,sans-serif}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:.125rem solid var(--accent);outline-offset:.125rem}
+a{color:var(--accent);text-underline-offset:.125rem}
+.mono{font-family:"Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+/* the mockup's own bar */
+.bench{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;padding:.5rem .875rem;background:var(--surface);border-bottom:2px solid var(--accent)}
+.bench label{display:flex;align-items:center;gap:.375rem;color:var(--dim);font-size:.6875rem}
+.note{flex-basis:100%;margin:0;color:var(--body);max-width:62rem}
+.note b{color:var(--text)}
+.seg{display:inline-flex;padding:.125rem;border-radius:.25rem;background:var(--field);border:1px solid var(--edge)}
+.seg button{border:1px solid transparent;background:none;border-radius:.1875rem;padding:.1875rem .5rem;color:var(--muted);cursor:pointer}
+.seg button[aria-checked=true]{background:var(--control);border-color:var(--control-edge);color:var(--text);box-shadow:inset 0 -1px var(--control-shade)}
+
+/* the app */
+.app{display:grid;grid-template-columns:10.5rem minmax(0,1fr);min-height:calc(100vh - 5rem)}
+.rail{background:var(--panel);border-right:1px solid var(--edge-strong);padding:.625rem .5rem;display:flex;flex-direction:column;gap:.125rem}
+.rail b{padding:.25rem .5rem .625rem;color:var(--text);font-size:.8125rem}
+.rail span{padding:.3125rem .5rem;border-radius:.25rem;color:var(--muted)}
+.rail .sub{margin-left:.75rem;font-size:.6875rem}
+.rail .here{background:var(--nav-current);color:var(--accent)}
+main{background:var(--surface);min-width:0}
+.crumb{height:2.0625rem;display:flex;align-items:center;gap:.375rem;padding:0 1rem;background:var(--panel);border-bottom:1px solid var(--edge-strong);color:var(--dim)}
+.crumb b{color:var(--text);font-size:.8125rem}
+.page{padding:1rem;max-width:42rem;display:flex;flex-direction:column;gap:.625rem}
+h2{margin:0;font-size:.75rem;line-height:1rem;color:var(--text);font-weight:600}
+p{margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:.3125rem;padding:.875rem}
+.row{display:flex;align-items:center;gap:.5rem 1rem;flex-wrap:wrap}
+.row>.grow{flex:1;min-width:12rem}
+.t{color:var(--text);font-weight:600;font-size:.875rem;line-height:1.25rem}
+.d{color:var(--dim);font-size:.6875rem;line-height:1rem}
+.step{margin-left:1.5rem}
+.faded{opacity:.55}
+.btn{display:inline-flex;align-items:center;gap:.375rem;height:1.75rem;padding:0 .625rem;border-radius:.25rem;border:1px solid var(--control-edge);background:var(--control);color:var(--body);font-weight:500;cursor:pointer;box-shadow:inset 0 -1px var(--control-shade);white-space:nowrap}
+.btn:hover{background:var(--control-hover);color:var(--text)}
+.btn.main{background:var(--accent);border-color:transparent;color:var(--accent-ink);font-weight:600;box-shadow:none}
+.btn.main:hover{background:var(--accent-hover)}
+.btn.link{background:none;border:0;box-shadow:none;padding:0;height:auto;color:var(--accent);text-decoration:underline;text-underline-offset:.125rem}
+.btn:disabled{background:none;border-color:var(--edge);color:var(--faint-2);box-shadow:none;cursor:not-allowed}
+.sw{position:relative;flex:none;width:1.75rem;height:1rem;border-radius:1rem;border:1px solid var(--control-edge-strong);background:var(--elevated);cursor:pointer;padding:0}
+.sw::after{content:"";position:absolute;top:50%;left:.125rem;width:.625rem;height:.625rem;border-radius:50%;background:var(--faint);transform:translateY(-50%);transition:left .15s}
+.sw[aria-checked=true]{background:color-mix(in srgb,var(--accent) 25%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.sw[aria-checked=true]::after{left:calc(100% - .75rem);background:var(--accent)}
+.dot{width:.4375rem;height:.4375rem;border-radius:50%;background:var(--good);flex:none}
+.dot.off{background:none;border:1px solid var(--faint)}
+.sel{height:2rem;width:100%;border-radius:.25rem;border:1px solid var(--edge);background:var(--field);color:var(--text);padding:0 .5rem;box-shadow:inset 0 1px var(--field-shade)}
+
+/* the sizes */
+.sizes{width:100%;border-collapse:collapse;margin-top:.625rem}
+.sizes th{font-weight:500;font-size:.6875rem;color:var(--dim);text-align:right;padding:.25rem .625rem;vertical-align:bottom;border-bottom:1px solid var(--hairline)}
+.sizes th:first-child,.sizes td:first-child{text-align:left;padding-left:.5rem}
+.sizes td{white-space:nowrap;padding:.4375rem .625rem;text-align:right;border-bottom:1px solid var(--hairline);color:var(--body)}
+.sizes tbody tr{cursor:pointer}
+.sizes tbody tr:hover{background:var(--raised)}
+.sizes tbody tr.on{background:var(--selected);color:var(--text);box-shadow:inset .125rem 0 var(--accent)}
+.sizes tr.on td{color:var(--text)}
+.sizes label{display:flex;align-items:center;gap:.5rem;cursor:pointer;font-weight:500;color:var(--text)}
+.sizes input{accent-color:var(--accent);margin:0}
+.wait{color:var(--dim)}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.5rem;margin-top:.75rem}
+.foot .d{flex:1;min-width:11rem}
+.bar{height:.1875rem;background:var(--track);border-radius:1rem;overflow:hidden;margin-top:.5rem}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.bad{color:var(--blunder)}.warn{color:var(--mistake)}
+.veil{position:fixed;inset:0;z-index:30;background:color-mix(in srgb,var(--void) 75%,transparent);display:flex;justify-content:center;align-items:flex-start;padding:14vh 1rem 1rem;overflow:auto}
+.dialog{width:100%;max-width:31rem;background:var(--panel);border:1px solid var(--line);border-radius:.3125rem;padding:1.25rem;box-shadow:0 1rem 3rem var(--shadow)}
+@media(max-width:46rem){.app{grid-template-columns:minmax(0,1fr)}.rail{display:none}.step{margin-left:.75rem}.sizes th,.sizes td{padding-inline:.25rem}.sizes th{font-size:.625rem}.sizes th:nth-child(3){max-width:4.5rem}.ab{display:none}.card.step{padding:.625rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<div class="bench" id="bench"></div>
+<div class="app">
+  <nav class="rail" id="rail" aria-label="Sidebar"></nav>
+  <main id="main"></main>
+</div>
+<div id="over"></div>
+<script>
+const SIZES=[{id:"small",name:"Small",mb:21,guess:"55.9",time:"~1 s"},{id:"medium",name:"Medium",mb:92,guess:"56.7",time:"~2 s"},{id:"large",name:"Large",mb:316,guess:"57.3",time:"~7 s"}]
+const STATES={off:"Maia off",choose:"On, not set up",measuring:"Testing this computer",notime:"The test failed",loading:"Downloading",failed:"Download failed",ready:"Ready",change:"Changing the size",elsewhere:"Stockfish on another computer"}
+const NOTES={
+A:"<b>A: a dialog.</b> The switch row gets one button. It opens a dialog with the three sizes. The settings page stays short, but there is one more step.",
+B:"<b>B: in the settings.</b> The three sizes appear under the switch, with nothing to open. Once Maia is ready, they fold into one line.",
+C:"<b>C: one click.</b> The button downloads the small model right away. The other sizes sit behind a link, for people who look for them."}
+let s={v:"B",state:"off",screen:"features",pick:"small",have:null,pct:0,open:false,more:false},timer
+const by=id=>SIZES.find(x=>x.id===id), esc=x=>x
+function set(p){Object.assign(s,p);draw()}
+function go(state){
+  clearInterval(timer)
+  const p={state,open:false,more:false}
+  if(state==="ready"||state==="change"){p.have=s.have||"small"}
+  if(["off","choose","measuring","notime","failed","elsewhere"].includes(state)&&state!=="off")p.have=null
+  if(["measuring","notime","change"].includes(state)){p.open=s.v==="A";p.more=s.v==="C"}
+  set(p)
+  if(state==="loading")load()
+  if(state==="measuring")timer=setTimeout(()=>set({state:"choose",open:s.v==="A",more:s.v==="C"}),2200)
+}
+function load(){clearInterval(timer);set({state:"loading",open:false,more:false,pct:0});timer=setInterval(()=>{s.pct+=4;if(s.pct>=100){clearInterval(timer);set({state:"ready",have:s.pick})}else draw()},130)}
+function measure(){clearTimeout(timer);set({state:s.have?"change":"measuring",open:s.v==="A",more:s.v==="C"});if(!s.have)timer=setTimeout(()=>{if(s.state==="measuring")set({state:"choose"})},1800)}
+const time=x=>s.state==="measuring"?'<span class="wait">testing…</span>':x.time
+function table(){const t=s.state!=="notime"
+  return `<table class="sizes"><thead><tr><th>Size</th><th>Download</th><th>Human moves<br>it guesses right</th>${t?"<th>Time per game<br>on this computer</th>":""}</tr></thead><tbody>${SIZES.map(x=>`<tr class="${x.id===s.pick?"on":""}" data-pick="${x.id}"><td><label><input type="radio" name="size" ${x.id===s.pick?"checked":""}>${x.name}${x.id===s.have?' <span class="d">in use</span>':""}</label></td><td class="mono">${x.mb} MB</td><td class="mono">${x.guess} %</td>${t?`<td class="mono">${time(x)}</td>`:""}</tr>`).join("")}</tbody></table>`}
+const why='<p class="d">Bigger models guess a little better and need a faster computer. You can change the size later.</p>'
+const notime=()=>s.state==="notime"?'<p class="d" style="margin-top:.5rem">The speed of this computer could not be tested. If you are unsure, take Small.</p>':""
+const REPO={small:"5M",medium:"23M",large:"79M"}
+const ln=(u,t)=>`<a href="${u}" target="_blank" rel="noreferrer">${t}</a>`
+const credit=()=>`<span class="d">Made by the ${ln("https://www.maiachess.com","Maia team")} at the University of Toronto. Downloaded from ${ln("https://huggingface.co/UofTCSSLab/Maia3-"+REPO[s.pick],"Hugging Face")}.</span>`
+const getLabel=()=>s.pick===s.have?"In use":`Download ${by(s.pick).mb} MB`
+const getBtn=()=>`<button class="btn main" data-do="load" ${s.pick===s.have?"disabled":""}>${getLabel()}</button>`
+function progress(){const x=by(s.pick),n=Math.round(x.mb*s.pct/100)
+  return `<div class="row"><div class="grow"><div class="t">Downloading Maia</div><p class="d">${x.name}, <span class="mono">${n} of ${x.mb} MB</span>. You can leave this page.</p></div><button class="btn" data-do="stop">Cancel</button></div><div class="bar"><i style="width:${s.pct}%"></i></div>`}
+const failed=()=>`<div class="row"><div class="grow"><div class="t">Set up Maia</div><p class="d bad">The download stopped: no connection to huggingface.co.</p></div><button class="btn" data-do="load">Try again</button></div>`
+const elsewhere=()=>`<div class="t">Set up Maia</div><p class="d">Your games are analysed on another computer, and Maia has to run on the same computer. <button class="btn link">How to set it up there</button></p>`
+const ready=()=>`<div class="row"><div class="grow"><div class="t">Maia is ready</div><p class="d">${by(s.have).name} model, ${by(s.have).mb} MB. New games get its predictions on their own.</p></div><button class="btn" data-do="measure">Change size…</button><button class="btn main" data-do="fill">Add to my older games</button></div>`
+function block(){
+  if(s.state==="loading")return progress()
+  if(s.state==="failed")return failed()
+  if(s.state==="elsewhere")return elsewhere()
+  if(s.state==="ready"||(s.v==="A"&&s.have))return ready()
+  if(s.v==="A")return `<div class="row"><div class="grow"><div class="t">Set up Maia</div><p class="d">Maia needs a model, a download of 21 MB or more.</p></div><button class="btn main" data-do="measure">Set up Maia…</button></div>`
+  if(s.v==="B")return `<div class="t">${s.have?"Change the size":"Set up Maia"}</div>${why}${table()}${notime()}<div class="foot">${credit()}${s.have?'<button class="btn" data-do="back">Cancel</button>':""}${getBtn()}</div>`
+  if(!s.more)return `<div class="row"><div class="grow"><div class="t">Set up Maia</div><p class="d">Downloads the small model, 21 MB. <button class="btn link" data-do="measure">Other sizes</button></p></div><button class="btn main" data-do="small">Set up Maia</button></div>`
+  return `<div class="t">${s.have?"Change the size":"Set up Maia"}</div>${why}${table()}${notime()}<div class="foot">${credit()}<button class="btn" data-do="back">Cancel</button>${getBtn()}</div>`}
+const feature=(t,d,on,extra="")=>`<div class="card ${extra}"><div class="row"><div class="grow"><div class="t">${t}</div><p class="d">${d}</p></div><button class="sw" role="switch" aria-checked="${on}" aria-label="${t}" ${t==="Maia"?'data-do="switch"':""}></button></div></div>`
+function features(){return `<div class="page"><h2>Features</h2>${feature("Repertoire","The openings you mean to play, as White and as Black.",true,"faded")}
+${feature("Maia","Predicts the moves people of a given rating play, and shows them on your games beside the engine's lines.",s.state!=="off")}
+${s.state==="off"?"":`<div class="card step">${block()}</div>`}
+${feature("Note sharing","Adds an icon to your saved notes that copies a link.",false,"faded")}</div>`}
+function engines(){const off=s.state==="off"
+  const human=off?"":`<div class="card"><div class="row"><span class="dot ${s.have?"":"off"}"></span><span class="grow d">Human moves</span></div>${s.have&&s.state!=="loading"&&!(s.state==="change"&&s.v!=="A")?`<p class="d" style="margin:.375rem 0">Says what a player at your level would have played.</p><div class="row"><select class="sel" style="flex:1;width:auto" aria-label="Human moves"><option>Maia 3 (${by(s.have).name})</option><option>Nothing assigned</option></select><button class="btn" data-do="measure">Change size…</button></div>`:`<div style="margin-top:.5rem">${block()}</div>`}</div>`
+  return `<div class="page"><h2>What runs what</h2><div class="card"><div class="row"><span class="dot"></span><span class="grow d">Analysis</span></div><p class="d" style="margin:.375rem 0">Goes over every imported game.</p><select class="sel" aria-label="Analysis"><option>Stockfish 18${s.state==="elsewhere"?" · other computer":""}</option></select></div>${human}
+${off?'<p class="d">While Maia is off, this page shows nothing of it.</p>':""}</div>`}
+function dialog(){return !s.open?"":`<div class="veil" data-do="back"><div class="dialog" role="dialog" aria-modal="true" aria-label="Set up Maia"><div class="t">${s.have?"Change the size":"Set up Maia"}</div>${why}${table()}${notime()}<div class="foot">${credit()}<button class="btn" data-do="back">Cancel</button>${getBtn()}</div></div></div>`}
+const seg=(name,opts,cur)=>`<span class="seg" role="radiogroup" aria-label="${name}">${opts.map(([v,l])=>`<button role="radio" aria-checked="${v===cur}" data-set="${name}:${v}">${l}</button>`).join("")}</span>`
+function draw(){
+  const f=document.activeElement?.dataset?.set
+  bench.innerHTML=seg("v",[["A","A: dialog"],["B","B: in the settings"],["C","C: one click"]],s.v)+seg("screen",[["features","Features"],["engines","Engines page"]],s.screen)+`<label>State <select id="state">${Object.entries(STATES).map(([k,l])=>`<option value="${k}" ${k===s.state?"selected":""}>${l}</option>`).join("")}</select></label>`+seg("theme",[["dark","Dark"],["light","Light"]],document.documentElement.dataset.theme)+`<p class="note">${NOTES[s.v]} The times are examples.</p>`
+  rail.innerHTML=`<b>Blunderbase</b><span>Games</span><span>Explorer</span><span>Board</span><span>Analysis</span><span>Settings</span><span class="sub ${s.screen==="features"?"here":""}">General</span><span class="sub ${s.screen==="engines"?"here":""}">Engines</span><span class="sub">Analysis</span>`
+  main.innerHTML=`<div class="crumb">Settings › <b>${s.screen==="features"?"General":"Engines"}</b></div>`+(s.screen==="features"?features():engines())
+  over.innerHTML=dialog()
+  if(f)document.querySelector(`[data-set="${f}"]`)?.focus()
+}
+document.addEventListener("change",e=>{if(e.target.id==="state")go(e.target.value)})
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&s.open)act("back")})
+function act(d){
+  if(d==="switch")go(s.state==="off"?(s.have?"ready":(s.v==="B"?"measuring":"choose")):"off")
+  if(d==="measure")measure()
+  if(d==="small"){s.pick="small";load()}
+  if(d==="load")load()
+  if(d==="stop"){clearInterval(timer);set({state:s.have?"ready":"choose"})}
+  if(d==="back"){clearTimeout(timer);set({open:false,more:false,state:s.have?"ready":"choose"})}
+}
+document.addEventListener("click",e=>{
+  const m=e.target.closest("[data-set]"),r=e.target.closest("[data-pick]"),d=e.target.closest("[data-do]")
+  if(m){const[k,v]=m.dataset.set.split(":");if(k==="theme"){document.documentElement.dataset.theme=v;draw()}else if(k==="v"){s.v=v;go(s.state)}else set({[k]:v});return}
+  if(r){set({pick:r.dataset.pick});return}
+  if(d){if(d.classList.contains("veil")&&e.target!==d)return;if(d.dataset.do==="fill"){d.textContent="Queued";d.disabled=true;return}act(d.dataset.do)}
+})
+const q=new URLSearchParams(location.search);if(q.get("v"))s.v=q.get("v");if(q.get("screen"))s.screen=q.get("screen");if(q.get("theme"))document.documentElement.dataset.theme=q.get("theme")
+draw();if(q.get("state"))go(q.get("state"))
+</script>

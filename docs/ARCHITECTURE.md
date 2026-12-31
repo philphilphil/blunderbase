@@ -443,8 +443,8 @@ Engines are rows, and three modules divide the work:
 - `adapters/stockfish.py` is the **UCI core**: `command_for` (a stored path is a file, a
   command line, or a name on PATH), `open_engine`, `probe_engine`, the `UciOption` /
   `EngineProbe` model, `Score` / `Candidate` / `AnalysisResult`, and the `EngineError`
-  taxonomy. `adapters/maia.py` is an lc0 build and imports all of that rather than
-  repeating it.
+  taxonomy. `adapters/maia.py` drives a Maia that speaks UCI and imports all of that rather
+  than repeating it; `adapters/maia3.py` is the one with no process at all.
 - `adapters/pool.py` keeps **warm processes per `EngineSpec`** — the spec's key covers
   path, kind and options, so editing an engine's options in the UI starts a fresh process
   instead of leaving the old settings warm. One process per caller up to the
@@ -548,6 +548,17 @@ stored stays and is not sent (`games.get_game_detail`), so switching on brings i
 `finish_run` drops the predictions of a run that was already asking, so none lands after a
 delete. Registering a new Maia (`engines.put_to_work`) switches it on; a runner that comes
 back with one it already had does not.
+
+**The built-in Maia** is Maia-3 computed with NumPy in the process (`adapters/maia3.py`), so
+neither lc0 nor PyTorch is shipped. A Maia engine whose path is a `.pt` file is loaded this way
+(`adapters.maia.open_maia`); pool, roles, runners and "the file is missing" treat it as any
+other engine row. The file is PyTorch's format, which is a pickle: the reader admits tensors of
+floats and refuses everything else. `services/maia_model.py` downloads one of three sizes, each
+pinned to a revision, a byte count and a checksum, puts it under `<data_dir>/maia` and gives it
+the human-move role. It refuses where the analysis role is on a runner or in the browser: the
+two passes of a run share a host, so a Maia here would block every analysis there. The time per
+game the setup shows is measured on the spot with networks of the same shape and no training;
+the share of human moves guessed right is ours, from 40,000 moves of rated games.
 
 **Classification** is win-percentage based, à la Lichess:
 `win% = 100 / (1 + exp(-0.00368208 × cp))` with the centipawn score clamped to ±1000 and a

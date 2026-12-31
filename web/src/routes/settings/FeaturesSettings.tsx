@@ -2,14 +2,16 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { completeUpdate, featureOn, type FeatureKey } from '@/lib/api/appSettings'
-import { useAppSettings, useMaiaPredictions, useSaveAppSettings } from '@/lib/api/queries'
+import { useAppSettings, useMaiaModel, useMaiaPredictions, useSaveAppSettings } from '@/lib/api/queries'
 import type { MaiaPredictionsDeleted } from '@/lib/api/types'
 import { inDesktopShell } from '@/lib/desktop/shell'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 
+import { MaiaSetup } from '@/routes/engines/MaiaSetup'
 import { fileSize } from '@/routes/import/format'
 
 import { DeletePredictionsDialog } from './DeletePredictionsDialog'
@@ -45,7 +47,8 @@ interface Feature {
  * The assistant's row is there only where this installation serves MCP at all; the public
  * demo does not, and a switch for a door that does not exist would be a lie.
  *
- * Maia's row is followed by a Delete while the switch is off and predictions are still stored
+ * Maia's row is followed by its setup while the switch is on (`MaiaSetup`): the switch says
+ * that you want it, and the model it needs is one more click right there. It is followed by a Delete while the switch is off and predictions are still stored
  * (`StoredPredictions`): off only hides them, so that on brings them straight back, and an
  * owner who is done with Maia gets the space back here.
  *
@@ -60,6 +63,7 @@ export function FeaturesSettings() {
   const settings = useAppSettings()
   const save = useSaveAppSettings()
   const capabilities = useRuntimeCapabilities()
+  const demo = capabilities.read_only
 
   if (!settings.data) {
     return (
@@ -139,8 +143,7 @@ export function FeaturesSettings() {
       description: (
         <Trans>
           Predicts the moves people of a given rating play, and shows them on your games beside
-          the engine's lines. It needs a Maia engine, which you add under Settings › Engines
-          once this is on.
+          the engine's lines.
         </Trans>
       ),
     },
@@ -200,9 +203,13 @@ export function FeaturesSettings() {
               hideLabel
             />
           </SettingCard>
-          {feature.key === 'maia_enabled' && !on('maia_enabled') && !save.isPending ? (
+          {feature.key !== 'maia_enabled' || save.isPending || demo ? null : on('maia_enabled') ? (
+            <div className="mt-2 ml-6 empty:hidden max-md:ml-0">
+              <MaiaSetupCard />
+            </div>
+          ) : (
             <StoredPredictions />
-          ) : null}
+          )}
         </div>
       ))}
       {save.isError ? (
@@ -211,6 +218,18 @@ export function FeaturesSettings() {
         </p>
       ) : null}
     </>
+  )
+}
+
+/** The setup in a card of its own, and no empty card where there is nothing to set up. */
+function MaiaSetupCard() {
+  const model = useMaiaModel()
+  const { other_engine: own, installed, download } = model.data ?? {}
+  if (model.isError || (own && !installed && !download)) return null
+  return (
+    <Card className="p-3.5">
+      <MaiaSetup place="settings" />
+    </Card>
   )
 }
 

@@ -13,7 +13,7 @@ services:
       disable: true
     volumes:
       - ./runner.yaml:/etc/blunderbase/runner.yaml:ro
-      # A Maia build and its weights, if this machine has them; the image ships Stockfish.
+      # For a Maia: the folder with its downloaded .pt file. The image ships Stockfish.
       # - ./engines:/opt/engines:ro
     environment:
       # Beats the token in the yaml, so the secret can stay out of a file that gets copied.

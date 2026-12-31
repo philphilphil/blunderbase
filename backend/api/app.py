@@ -23,7 +23,7 @@ from backend.db.migrate import upgrade_to_head
 from backend.db.session import get_engine, get_sessionmaker
 from backend.runtime import capabilities_for
 from backend.services import engines as engines_service
-from backend.services import explorer, import_service, maia_live, stats
+from backend.services import explorer, import_service, maia_live, maia_model, stats
 from backend.services import runners as runners_service
 from backend.services.practice import PracticeBroker
 from backend.services.streams import StreamBroker
@@ -172,6 +172,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # The warm Maia the analysis board queries is a process this one started and
         # nothing else will collect.
         await asyncio.to_thread(maia_live.shutdown)
+        await asyncio.to_thread(maia_model.shutdown)
         events.stop()
         app.state.loop = None
 
