@@ -43,7 +43,7 @@ GAME_FIELDS = (
 NOTABLE = frozenset({"inaccuracy", "mistake", "blunder"})
 
 # What only some notes have, left out of a row where it is empty or false.
-NOTE_MARKS = frozenset({"symbols", "shapes", "stray"})
+NOTE_MARKS = frozenset({"symbols", "shapes", "stray", "has_board"})
 
 # Keys whose value is a moment in time, wherever they turn up. Shortening them here means
 # a payload passed straight through from a service still goes out to the minute.
@@ -292,8 +292,10 @@ def line_row(line: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def live_state(state: Mapping[str, Any]) -> dict[str, Any]:
-    """The live board without what only a page can use: the ids a click on a move names."""
-    return {key: value for key, value in state.items() if key not in ("tree", "at")}
+    """The live board without what only a page can use: the ids a click on a move names, and
+    the note its buttons update."""
+    left_out = ("tree", "at", "note_id", "note_saved")
+    return {key: value for key, value in state.items() if key not in left_out}
 
 
 def _without_empty_marks(note: Mapping[str, Any]) -> dict[str, Any]:

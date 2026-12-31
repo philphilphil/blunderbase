@@ -16,17 +16,26 @@ neu, ist es leer. Was du behalten willst, [speicherst du als Notiz](#save-as-a-n
 **Aufstellen …** nimmt eine FEN oder ein PGN. Aus einem PGN kommen Hauptvariante und Nebenvarianten aufs Brett,
 die Kommentare nicht. **Zurücksetzen** räumt das Brett ab.
 
+**Auf dem Brett öffnen** bringt eine [Partie](game.md#try-a-move-of-your-own), eine Variante aus dem
+[Explorer](explorer.md) oder eine [Notiz](notes.md#the-notes-page) hierher. Liegt etwas auf dem Brett, das nicht
+gespeichert ist, wirst du vorher gefragt und kannst es als Notiz speichern.
+
 ## Als Notiz speichern { #save-as-a-note }
 
 **Als Notiz speichern …** schreibt eine [Notiz](notes.md) zur Stellung. Du siehst sie dann in jeder Partie, die
 diese Stellung erreicht. Deine Züge stehen schon im Textfeld. Liegt eine deiner Partien auf dem Brett, werden
-sie stattdessen bei der Partie gespeichert.
+sie stattdessen bei der Partie gespeichert. Die Notiz behält das ganze Brett samt Nebenvarianten: Mit
+**Gespeichertes Brett öffnen** an der Notiz holst du es zurück.
+
+Änderst du danach die Varianten, speichert **Notiz aktualisieren** sie in derselben Notiz. Der Text bleibt, wie
+er ist.
 
 ## Das Feld „Züge“ { #the-moves-panel }
 
 Mit `←` und `→` gehst du durch deine Züge. Gehst du zurück und spielst etwas anderes, wird daraus eine
-Nebenvariante unter dem Zug, den sie ersetzt. Ein Klick auf einen Zug bringt dich dorthin. Um eine Variante zu
-entfernen, klick mit der rechten Maustaste auf einen ihrer Züge; auf dem Handy hältst du ihn gedrückt.
+Nebenvariante unter dem Zug, den sie ersetzt. Ein Klick auf einen Zug bringt dich dorthin. Mit einem
+Rechtsklick auf einen Zug, auf dem Handy durch Gedrückthalten, machst du seine Variante zur Hauptvariante
+oder entfernst sie.
 
 **PGN kopieren** (`C`), das Symbol oben, kopiert alles samt Nebenvarianten.
 

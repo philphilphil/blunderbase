@@ -19,7 +19,7 @@ from sqlalchemy import (
     true,
 )
 from sqlalchemy.ext.hybrid import hybrid_property
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 from sqlalchemy.sql.elements import ColumnElement
 
 from backend.db.base import Base
@@ -847,6 +847,11 @@ class Note(Base):
         Integer, ForeignKey("lines.id", ondelete="SET NULL")
     )
     ply: Mapped[int | None] = mapped_column(Integer)
+    # The Board the note was saved from, every line of it (`services.live.snapshot`). Deferred,
+    # since a pasted analysis can be a thousand moves and a list of notes shows none of them;
+    # `has_board` is what a list needs to know.
+    board: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True), deferred=True)
+    has_board: Mapped[bool] = column_property(board.is_not(None))
     source: Mapped[NoteSource] = mapped_column(
         EnumString(NoteSource), nullable=False, default=NoteSource.WEB
     )

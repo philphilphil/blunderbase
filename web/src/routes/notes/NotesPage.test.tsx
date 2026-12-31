@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Providers } from '@/app/Providers'
+import { hostOpenOnBoard } from '@/lib/board/openOnBoard'
 import type { NoteResponse, TagCount } from '@/lib/api/types'
 import { ChromeActions } from '@/test/chrome'
 
@@ -529,6 +530,18 @@ describe('NotesPage', () => {
         .find((url) => url.includes('/notes/export'))
       expect(exported).toContain(both)
     })
+  })
+
+  it('opens a note on the Board, and says where one brings a whole Board back', async () => {
+    const opened: unknown[] = []
+    const unhost = hostOpenOnBoard((request) => opened.push(request))
+    listed = [{ ...LINKED, has_board: true }, NOTES[0]!, NOTES[1]!]
+    draw()
+    await userEvent.click(await screen.findByRole('link', { name: 'Open the saved Board' }))
+    // One of the two others is about no position, and has nothing to open.
+    await userEvent.click(screen.getByRole('link', { name: 'Open on Board' }))
+    expect(opened).toEqual([{ note_id: 99 }, { note_id: 1 }])
+    unhost()
   })
 
   it('offers no symbol filter while no note carries one', async () => {

@@ -875,8 +875,8 @@ ply the coach is showing, a pasted PGN or FEN, or an ad-hoc FEN with the moves p
 top of it, plus arrows, highlights and a comment. The web app calls it the Board
 (`routes/board`, `/board`) and it is always there; the owner plays on it through
 `POST /live/move`, steps along the line it is in through `POST /live/cursor/{n}`, goes to a
-move of any line through `POST /live/moves/{id}` (`DELETE` takes it away) and sets it up
-through `POST /live/setup`, while the MCP tools `show_game`, `show_position`, `make_move` and
+move of any line through `POST /live/moves/{id}` (`DELETE` takes it away,
+`/promote` makes its line the main one) and sets it up through `POST /live/setup`, while the MCP tools `show_game`, `show_position`, `make_move` and
 `annotate` drive the same state, and `GET /live` reads it. `driver` says which of the two
 last changed it. Every mutation publishes `live.updated`
 carrying the *whole* new state, so a socket that has the event never needs the route again.
@@ -893,7 +893,10 @@ and click on, and are left out of the MCP answers, where `get_live_state` has th
 Three rules hold it together. **It is ephemeral** — nothing here writes a `Game`, a
 `Position` or a `MoveEval`, and the one query in the module reads a stored game only in
 order to start from it, so the coach can play anything legal on the board without touching
-what was actually played. **Legality is the board's** — `make_move` parses the move against
+what was actually played. What is to be kept goes into a note: one saved from the board takes
+the whole tree along (`notes.board`), and `POST /live/open` puts it back, as it does a stored
+game, a PGN or a position. The board then knows its note (`note_id`) and whether that has every
+line on it (`note_saved`); `POST /live/note` brings the note up to date. **Legality is the board's** — `make_move` parses the move against
 the position as it stands, so an MCP client can never put the browser in a position that
 does not exist; playing the followed game's own next move advances `ply` and keeps the
 board on that game, and anything else lands in `moves` as a departure from it. **Watching

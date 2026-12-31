@@ -21,7 +21,8 @@
  * paragraph with no provenance is then a message from a stranger. So it says two things and
  * links both: the move and game it was written on (`gameHref`, which opens that game at that
  * move), and how many games in the library pass through the position (`explorerHref`, which
- * opens the explorer rooted there to show how they went). The variation a note hangs off
+ * opens the explorer rooted there to show how they went). The third link takes it to the Board:
+ * a note saved from there brings back every line that was on it. The variation a note hangs off
  * sits there too, for the same reason: it is about the note, not in it.
  *
  * A note written on a model game rather than one of the owner's says so beside its scope:
@@ -36,6 +37,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { MiniBoard } from '@/components/board/MiniBoard'
+import { BoardIcon } from '@/components/icons/NavIcons'
 import { CopyNoteLink } from '@/components/notes/CopyNoteLink'
 import { shapeSummary } from '@/components/notes/shapeSummary'
 import { SymbolMarks } from '@/components/notes/SymbolMarks'
@@ -44,6 +46,7 @@ import { Button } from '@/components/ui/button'
 import { TextLink } from '@/components/ui/text-link'
 import { useNoteSymbols } from '@/lib/api/queries'
 import type { NoteResponse } from '@/lib/api/types'
+import { openOnBoard } from '@/lib/board/openOnBoard'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { useRowContextMenu } from '@/lib/desktop/nativeMenu'
 import { useDateFormat, writeDateTime } from '@/lib/i18n/dateFormat'
@@ -139,6 +142,12 @@ export function NoteItem({
       : null,
     explorer
       ? { label: t`Open this position in the opening explorer`, run: () => navigate(explorer) }
+      : null,
+    note.fen
+      ? {
+          label: note.has_board ? t`Open the saved Board` : t`Open on Board`,
+          run: () => openOnBoard({ note_id: note.id }),
+        }
       : null,
   ])
   const onContextMenu = menu ? (event: React.MouseEvent) => menu(null, event) : undefined
@@ -388,6 +397,26 @@ function Provenance({ note, move }: { note: NoteResponse; move: string | null })
           >
             <Network className="size-3 flex-none text-dim" aria-hidden />
             {reach ?? t`In the opening explorer`}
+          </TextLink>
+        ) : null}
+        {note.fen ? (
+          <TextLink
+            to="/board"
+            tone="quiet"
+            // The Board may have something on it, which is asked about before going there.
+            onClick={(event) => {
+              event.preventDefault()
+              openOnBoard({ note_id: note.id })
+            }}
+            title={
+              note.has_board
+                ? t`Open the Board as it was, with every line on it`
+                : t`Open this position on the Board`
+            }
+            className="flex-none gap-1.5"
+          >
+            <BoardIcon className="size-3 flex-none text-dim" aria-hidden />
+            {note.has_board ? t`Open the saved Board` : t`Open on Board`}
           </TextLink>
         ) : null}
       </div>

@@ -1648,6 +1648,8 @@ class NoteResponse(Payload):
     position_id: int | None = None
     line_id: int | None = None
     ply: int | None = None
+    #: It was saved from the Board and keeps every line of it: `POST /live/open` puts it back.
+    has_board: bool = False
     #: Its variation was unpinned or its move taken back: `ply` names another move of the
     #: game now (`services.notes.strays`), and the note takes no symbols or shapes.
     stray: bool = False
@@ -2888,6 +2890,9 @@ class LiveState(Payload):
     # `assistant` or `owner`: who last changed the board. On air is the assistant driving.
     driver: str | None = None
     viewer_count: int = 0
+    # The note the board was saved in or opened from, and whether that has all its lines.
+    note_id: int | None = None
+    note_saved: bool = False
     updated_at: datetime | None = None
 
 
@@ -2910,6 +2915,28 @@ class LiveSetup(Input):
     says what is wrong with either, an empty paste included."""
 
     text: str
+
+
+class LiveOpenLine(Input):
+    base_ply: int = Field(ge=0)
+    moves: list[str] = Field(max_length=1000)
+
+
+class LiveOpen(Input):
+    """What to put on the board: a note, a stored game, a PGN, or a position (`fen`, the
+    initial one without it). `services.live.open_board` says how the rest is read."""
+
+    note_id: int | None = None
+    game_id: int | None = None
+    pgn: str | None = Field(default=None, max_length=100_000)
+    fen: str | None = Field(default=None, max_length=200)
+    ply: int = Field(default=0, ge=0, description="how far into the game the board stands")
+    moves: list[str] = Field(
+        default_factory=list, max_length=1000, description="moves in UCI beyond `ply`"
+    )
+    lines: list[LiveOpenLine] = Field(
+        default_factory=list, max_length=200, description="side lines to bring along"
+    )
 
 
 # --- search ----------------------------------------------------------------

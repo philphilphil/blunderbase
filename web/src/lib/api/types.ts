@@ -1913,6 +1913,8 @@ export interface NoteResponse extends Extra {
   position_id?: number | null
   line_id?: number | null
   ply?: number | null
+  /** Saved from the Board, every line of which it keeps (`openOnBoard`). */
+  has_board?: boolean
   source?: NoteSource
   fen?: string | null
   line?: LineResponse | null
@@ -2008,6 +2010,20 @@ export interface LiveTreeMove {
   given: boolean
 }
 
+/**
+ * What to put on the board: a note, a stored game, a PGN that is none, or a position (the
+ * initial one without a `fen`). The board stands `moves` beyond `ply`, with `lines` beside it.
+ */
+export interface LiveOpen {
+  note_id?: number
+  game_id?: number
+  pgn?: string
+  fen?: string
+  ply?: number
+  moves?: string[]
+  lines?: { base_ply: number; moves: string[] }[]
+}
+
 export interface LiveState extends Extra {
   position_index?: number
   position_count?: number
@@ -2039,6 +2055,10 @@ export interface LiveState extends Extra {
   /** Who last changed the board: the assistant over MCP, or the owner on the page. */
   driver?: 'assistant' | 'owner' | null
   viewer_count: number
+  /** The note the board was saved in or opened from. */
+  note_id?: number | null
+  /** That note has every line on the board. Stepping along them does not change it. */
+  note_saved?: boolean
   updated_at?: string | null
 }
 

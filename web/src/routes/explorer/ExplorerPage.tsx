@@ -44,6 +44,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 
 import { Board } from '@/components/board/Board'
+import { BoardIcon } from '@/components/icons/NavIcons'
 import { LichessConnectCard } from '@/components/lichess/ConnectLichess'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { Button } from '@/components/ui/button'
@@ -57,6 +58,7 @@ import {
   useRepertoire,
 } from '@/lib/api/queries'
 import type { Color, ExplorerMove } from '@/lib/api/types'
+import { openOnBoard } from '@/lib/board/openOnBoard'
 import { useFeatures } from '@/lib/features'
 import { BESIDE_BOARD, BOARD_COLUMN, BOARD_DIVIDER, BOARD_ROW } from '@/lib/ui/boardColumns'
 import { useIsMobile } from '@/lib/ui/media'
@@ -476,6 +478,20 @@ export function ExplorerPage() {
                 <Trans>Reset</Trans>
               </Button>
             ) : null}
+            <Button
+              variant="secondary"
+              size="sm"
+              title={t`Open this line on the Board`}
+              onClick={() =>
+                openOnBoard({
+                  fen: line.root ?? undefined,
+                  moves: line.steps.map((step) => step.uci),
+                })
+              }
+            >
+              <BoardIcon aria-hidden />
+              <Trans>Open on Board</Trans>
+            </Button>
             {/*
               In the board's own control row, exactly where the game screen puts "← Back to
               explorer" for a game opened from here: the two doors between these screens are

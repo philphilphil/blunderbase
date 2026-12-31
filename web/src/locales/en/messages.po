@@ -165,6 +165,7 @@ msgstr "From {moveName} to the end of the game."
 
 #: src/components/analysis/AnalyseDialog.tsx
 #: src/components/analysis/useEngineSetup.tsx
+#: src/components/board/OpenOnBoard.tsx
 #: src/lib/desktop/PgnDropOverlay.tsx
 #: src/routes/auth/ChangePasswordDialog.tsx
 #: src/routes/board/PromotionChooser.tsx
@@ -675,6 +676,67 @@ msgstr "Marks"
 #: src/components/board/MiniBoard.tsx
 msgid "Chess position"
 msgstr "Chess position"
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "Not opened on the Board: {message}"
+msgstr "Not opened on the Board: {message}"
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "Replace what is on the Board?"
+msgstr "Replace what is on the Board?"
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "There is only one Board. This replaces its position, with all moves and side lines."
+msgstr "There is only one Board. This replaces its position, with all moves and side lines."
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "On the Board now"
+msgstr "On the Board now"
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "Changed since it was saved in a note."
+msgstr "Changed since it was saved in a note."
+
+#. Button in the transport row that opens the note composer
+#: src/components/board/OpenOnBoard.tsx
+#: src/routes/explorer/components/MoveTreeTable.tsx
+#: src/routes/game/components/BoardPanel.tsx
+#: src/routes/notes/components/NoteEditor.tsx
+#: src/routes/notes/components/NoteRow.tsx
+msgid "Note"
+msgstr "Note"
+
+#: src/components/board/OpenOnBoard.tsx
+#: src/routes/board/SaveAsNote.tsx
+msgid "What is worth remembering here?"
+msgstr "What is worth remembering here?"
+
+#: src/components/board/OpenOnBoard.tsx
+#: src/routes/board/SaveAsNote.tsx
+msgid "The whole Board is saved with the note. You can open it again from Notes."
+msgstr "The whole Board is saved with the note. You can open it again from Notes."
+
+#: src/components/board/OpenOnBoard.tsx
+msgctxt "button"
+msgid "Replace"
+msgstr "Replace"
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "Update note and replace"
+msgstr "Update note and replace"
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "Save as note first…"
+msgstr "Save as note first…"
+
+#: src/components/board/OpenOnBoard.tsx
+#: src/routes/board/SaveAsNote.tsx
+msgid "Write something first"
+msgstr "Write something first"
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "Save and replace"
+msgstr "Save and replace"
 
 #: src/components/collections/CollectionChecklist.tsx
 msgid "{count, plural, one {This game is in} other {# games in}}"
@@ -2814,6 +2876,10 @@ msgid "connecting"
 msgstr "connecting"
 
 #: src/routes/board/BoardPage.tsx
+msgid "Open the game"
+msgstr "Open the game"
+
+#: src/routes/board/BoardPage.tsx
 msgid "The assistant's previous position"
 msgstr "The assistant's previous position"
 
@@ -3002,6 +3068,14 @@ msgid "open it"
 msgstr "open it"
 
 #: src/routes/board/SaveAsNote.tsx
+msgid "Save the Board as it is now in its note. The text stays."
+msgstr "Save the Board as it is now in its note. The text stays."
+
+#: src/routes/board/SaveAsNote.tsx
+msgid "Update note"
+msgstr "Update note"
+
+#: src/routes/board/SaveAsNote.tsx
 msgid "Write a note about the position on the board"
 msgstr "Write a note about the position on the board"
 
@@ -3022,21 +3096,9 @@ msgid "Note about this position"
 msgstr "Note about this position"
 
 #: src/routes/board/SaveAsNote.tsx
-msgid "What is worth remembering here?"
-msgstr "What is worth remembering here?"
-
-#: src/routes/board/SaveAsNote.tsx
-msgid "Write something first"
-msgstr "Write something first"
-
-#: src/routes/board/SaveAsNote.tsx
 #: src/routes/game/components/NoteComposer.tsx
 msgid "Save note"
 msgstr "Save note"
-
-#: src/routes/board/SaveAsNote.tsx
-msgid "The board's position is taken on the server, along with the game it is following and any line it has wandered into."
-msgstr "The board's position is taken on the server, along with the game it is following and any line it has wandered into."
 
 #: src/routes/board/SessionMeta.tsx
 #: src/routes/settings/AccountSettings.tsx
@@ -3149,12 +3211,12 @@ msgid "{players} · ply {ply}"
 msgstr "{players} · ply {ply}"
 
 #: src/routes/board/live.ts
-msgid "Pasted PGN · ply {ply} + {played} played"
-msgstr "Pasted PGN · ply {ply} + {played} played"
+msgid "PGN · ply {ply} + {played} played"
+msgstr "PGN · ply {ply} + {played} played"
 
 #: src/routes/board/live.ts
-msgid "Pasted PGN · ply {ply}"
-msgstr "Pasted PGN · ply {ply}"
+msgid "PGN · ply {ply}"
+msgstr "PGN · ply {ply}"
 
 #: src/routes/board/live.ts
 msgid "Starting position + {played} played"
@@ -5784,6 +5846,16 @@ msgid "Forward one move (→)"
 msgstr "Forward one move (→)"
 
 #: src/routes/explorer/ExplorerPage.tsx
+msgid "Open this line on the Board"
+msgstr "Open this line on the Board"
+
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/game/GamePage.tsx
+#: src/routes/notes/components/NoteItem.tsx
+msgid "Open on Board"
+msgstr "Open on Board"
+
+#: src/routes/explorer/ExplorerPage.tsx
 msgid "← Back to game"
 msgstr "← Back to game"
 
@@ -5940,14 +6012,6 @@ msgstr "Avg drop"
 #: src/routes/explorer/components/MoveTreeTable.tsx
 msgid "Blund"
 msgstr "Blund"
-
-#. Button in the transport row that opens the note composer
-#: src/routes/explorer/components/MoveTreeTable.tsx
-#: src/routes/game/components/BoardPanel.tsx
-#: src/routes/notes/components/NoteEditor.tsx
-#: src/routes/notes/components/NoteRow.tsx
-msgid "Note"
-msgstr "Note"
 
 #: src/routes/explorer/components/MoveTreeTable.tsx
 msgid "Continuations"
@@ -7418,6 +7482,15 @@ msgstr "The line is already pinned this far"
 #: src/routes/game/components/VariationMenu.tsx
 msgid "Pin up to here"
 msgstr "Pin up to here"
+
+#: src/routes/game/components/VariationMenu.tsx
+msgid "This is the main line already"
+msgstr "This is the main line already"
+
+#: src/routes/game/components/VariationMenu.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Promote to main"
+msgstr "Promote to main"
 
 #: src/routes/game/components/VariationMenu.tsx
 msgid "This is the last move of the line"
@@ -8958,6 +9031,10 @@ msgid "Open this position in the opening explorer"
 msgstr "Open this position in the opening explorer"
 
 #: src/routes/notes/components/NoteItem.tsx
+msgid "Open the saved Board"
+msgstr "Open the saved Board"
+
+#: src/routes/notes/components/NoteItem.tsx
 #: src/routes/notes/components/NoteRow.tsx
 msgid "Written on a model game, not one of yours"
 msgstr "Written on a model game, not one of yours"
@@ -8994,6 +9071,14 @@ msgstr "Written in {from}"
 #: src/routes/notes/components/NoteItem.tsx
 msgid "In the opening explorer"
 msgstr "In the opening explorer"
+
+#: src/routes/notes/components/NoteItem.tsx
+msgid "Open the Board as it was, with every line on it"
+msgstr "Open the Board as it was, with every line on it"
+
+#: src/routes/notes/components/NoteItem.tsx
+msgid "Open this position on the Board"
+msgstr "Open this position on the Board"
 
 #: src/routes/notes/components/NoteRow.tsx
 #: src/routes/notes/filters.ts
@@ -9516,10 +9601,6 @@ msgstr "Why this move? It saves when you click away."
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Comment on {san}"
 msgstr "Comment on {san}"
-
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "Promote to main"
-msgstr "Promote to main"
 
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Confirm — delete branch"

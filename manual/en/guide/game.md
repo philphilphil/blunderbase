@@ -110,6 +110,9 @@ in the panel's title; which ones are on offer is set in
 Just play it on the board, or press `M` and type it; `Esc` returns to the game. **Pin this line** saves
 your line with the game. Right-click a move in it to shorten or remove it.
 
+To give a line side lines of its own, choose **⋯ › Open on Board**: it takes the game and your lines to the
+[Board](board.md).
+
 ### Retry your mistakes
 
 ![A round of Retry mistakes, asking for a good move instead of 19.Nd5](../assets/shots/game-retry.webp){ width=676 }

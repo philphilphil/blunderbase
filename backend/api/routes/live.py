@@ -2,9 +2,9 @@
 
 The page reads the shared state on load and follows live.updated events. Every write here
 is a shared mutation — reset, position selection, the owner's moves, stepping along the
-line, going to a side line or removing one, and setting up from a paste — so the coach sees
-what the owner did and the owner sees what the coach did. The paths keep the old name: the
-MCP tools and the event are `live` too.
+line, going to a side line, promoting or removing one, and setting up from a paste or from
+what another page shows — so the coach sees what the owner did and the owner sees what the
+coach did. The paths keep the old name: the MCP tools and the event are `live` too.
 """
 
 from __future__ import annotations
@@ -13,8 +13,10 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Response
 
-from backend.api.schemas import LiveLine, LiveMove, LiveSetup, LiveState
+from backend.api.deps import SessionDep, not_found
+from backend.api.schemas import LiveLine, LiveMove, LiveOpen, LiveSetup, LiveState
 from backend.services import live as live_service
+from backend.services import notes as notes_service
 
 router = APIRouter(prefix="/live", tags=["live"])
 
@@ -70,6 +72,16 @@ def go_to_live_move(move_id: int) -> Any:
         raise HTTPException(status_code=422, detail=str(exc)) from None
 
 
+@router.post(
+    "/moves/{move_id}/promote", response_model=LiveState, summary="Make a line the main line"
+)
+def promote_live_line(move_id: int) -> Any:
+    try:
+        return live_service.promote_line(move_id)
+    except live_service.LiveRequestError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+
+
 @router.delete("/moves/{move_id}", response_model=LiveState, summary="Take moves off the board")
 def remove_live_moves(
     move_id: int,
@@ -93,6 +105,29 @@ def export_live_pgn() -> Response:
     except live_service.LiveRequestError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
     return Response(content=content, media_type="application/x-chess-pgn; charset=utf-8")
+
+
+@router.post("/open", response_model=LiveState, summary="Put a game, position or note on the board")
+def open_on_board(session: SessionDep, body: LiveOpen) -> Any:
+    try:
+        return live_service.open_board(session, **body.model_dump())
+    except live_service.UnknownLiveGameError as exc:
+        raise not_found("unknown_game", str(exc)) from None
+    except live_service.UnknownLiveNoteError as exc:
+        raise not_found("unknown_note", str(exc)) from None
+    except live_service.LiveRequestError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+
+
+@router.post("/note", response_model=LiveState, summary="Update the note the board belongs to")
+def update_live_note(session: SessionDep) -> Any:
+    try:
+        notes_service.update_board(session)
+    except notes_service.NoteNotFoundError as exc:
+        raise not_found("unknown_note", str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    return live_service.get_state()
 
 
 @router.post("/setup", response_model=LiveState, summary="Set up from a FEN or a PGN")

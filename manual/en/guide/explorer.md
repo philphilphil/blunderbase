@@ -15,7 +15,7 @@ Drag the line beside the board to make the board bigger or smaller; a double-cli
 [repertoire](repertoire.md) uses the same size.
 
 Click a game below the table to open it. The link under the line opens your repertoire at this position,
-or at the point where you left it.
+or at the point where you left it. **Open on Board** takes your line to the [Board](board.md).
 
 ## The Lichess reference databases
 

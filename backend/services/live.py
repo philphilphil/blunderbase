@@ -18,7 +18,10 @@ Every mutation publishes `live.updated` carrying the whole new state through
 lives here rather than in the socket, so a refresh or a reconnect restores it: the page
 fetches `/live` once and follows the events from there.
 
-**Live moves are ephemeral.** Nothing here writes a `Game`, a `Position` or a `MoveEval`.
+**Live moves are ephemeral.** Nothing here writes a `Game`, a `Position` or a `MoveEval`;
+what the owner wants to keep goes into a note, which takes the whole board along (`snapshot`)
+and can put it back (`open_board`). The board then belongs to that note, until something else
+is put on it, and knows whether its lines are still the ones the note has (`saved_as`).
 The one query in the module reads a stored game in order to *start* from it; from that
 point the board is an analysis board and the coach can play anything legal on it without
 touching what was actually played.
@@ -96,6 +99,10 @@ class UnknownLiveGameError(LiveError, LookupError):
     """No game with that id to show."""
 
 
+class UnknownLiveNoteError(LiveError, LookupError):
+    """No note with that id to open."""
+
+
 @dataclass
 class LiveState:
     """The live board and what is drawn on it.
@@ -122,6 +129,11 @@ class LiveState:
     # says the board is on air only while the assistant is the one driving it.
     driver: str | None = None
     game_positions: list[dict[str, Any]] = field(default_factory=list)
+    # The note this board was saved in or opened from, the move it is about, and the lines
+    # the note has. Where the board stands is not part of it: stepping changes nothing.
+    note_id: int | None = None
+    note_at: int = ROOT
+    note_lines: tuple[tuple[int, str], ...] = ()
 
 
 _STATE = LiveState()
@@ -247,6 +259,180 @@ def _setup_state(body: str) -> LiveState:
     tree.go(tree.line()[-1].id if game.variations else ROOT)
     state.tree, state.follows, state.headers = tree, True, dict(game.headers)
     return state
+
+
+def open_board(
+    session: Session,
+    *,
+    note_id: int | None = None,
+    game_id: int | None = None,
+    pgn: str | None = None,
+    fen: str | None = None,
+    ply: int = 0,
+    moves: Sequence[str] = (),
+    lines: Sequence[Mapping[str, Any]] = (),
+) -> dict[str, Any]:
+    """Put what the owner has in front of them on another page on the board.
+
+    A note (`note_id`), a stored game, a `pgn` that is no game of the library, or a position,
+    which is the initial one where no `fen` is named. `lines` (`base_ply` and `moves`) go on
+    as side lines, and the board stands `moves` beyond `ply`. A line that does not play is
+    taken as far as it does: a pinned line can be older than its game.
+
+    What was on the board is gone, which is the caller's to ask about.
+    """
+    if note_id is not None:
+        state = _note_state(session, int(note_id))
+        if state.tree is not None:
+            state.note_id, state.note_at = int(note_id), state.tree.at
+            state.note_lines = state.tree.lines()
+        return _show_states([state])
+    if game_id is not None:
+        state = _position_state({"game_id": game_id}, session)
+    elif pgn is not None:
+        state = _setup_state(pgn)
+    else:
+        state = _position_state({"fen": fen}, None) if fen else LiveState()
+    state.driver = OWNER
+    if state.tree is None:
+        import chess
+
+        state.tree = MoveTree(chess.Board())
+    tree = state.tree
+    stops = [ROOT, *(move.id for move in tree.moves.values() if move.given and move.id != ROOT)]
+    if not 0 <= ply < len(stops):
+        raise LiveRequestError(f"ply {ply} is outside the game, which has {len(stops) - 1}")
+    for line in lines:
+        base = int(line["base_ply"])
+        if 0 <= base < len(stops):
+            tree.add_line(stops[base], line["moves"])
+    tree.head_on()
+    tree.add_line(stops[ply], moves)
+    return _show_states([state])
+
+
+def _note_state(session: Session, note_id: int) -> LiveState:
+    """The board a note was saved from, or, for one written elsewhere, its own position: in
+    its game where it has one, with the line it hangs off."""
+    from backend.services import notes as notes_service
+
+    note = notes_service.get_note(session, note_id)
+    if note is None:
+        raise UnknownLiveNoteError(f"no note with id {note_id}")
+    kept = note.board
+    if kept is not None:
+        try:
+            tree = MoveTree.load(kept)
+        except (ValueError, LookupError, TypeError) as exc:
+            raise LiveRequestError(f"the board of this note cannot be read: {exc}") from None
+        state = LiveState(
+            tree=tree,
+            follows=bool(kept.get("follows")),
+            headers=dict(kept.get("headers") or {}),
+            arrows=list(kept.get("arrows") or ()),
+            squares=list(kept.get("squares") or ()),
+            driver=OWNER,
+        )
+        if kept.get("game") and note.game_id is not None:
+            _follow_again(session, state, note.game_id)
+        return state
+
+    if note.game_id is not None and note.ply is not None:
+        if not notes_service.left_its_line(session, note):
+            line = note.line
+            state = _position_state(
+                {"game_id": note.game_id, "ply": line.base_ply if line else note.ply}, session
+            )
+            tree = state.tree
+            if line is not None and tree is not None:
+                end = tree.at
+                tree.add_line(end, notes_service.line_moves(line))
+                walked = [end, *(move.id for move in tree.path() if not move.given)]
+                tree.go(walked[min(note.ply - line.base_ply, len(walked) - 1)])
+            state.driver = OWNER
+            return state
+    if note.position is None:
+        raise LiveRequestError("this note is not about a position")
+    state = _position_state({"fen": note.position.fen}, None)
+    state.driver = OWNER
+    return state
+
+
+def _follow_again(session: Session, state: LiveState, game_id: int) -> None:
+    """Follow the stored game a kept board was following, if it still begins with those moves.
+
+    A correspondence game goes on after the note was written, and one can be taken back; where
+    the two have parted, the board follows its own line the way it follows a pasted PGN.
+    """
+    stored = _position_state({"game_id": game_id}, session)
+    if state.tree is None or stored.tree is None:  # pragma: no cover - both have one
+        return
+    ours, theirs = state.tree.given(), stored.tree.given()
+    if state.tree.start.fen() == stored.tree.start.fen() and theirs[: len(ours)] == ours:
+        state.game_id = stored.game_id
+        state.headers = stored.headers
+        state.game_positions = stored.game_positions
+
+
+def snapshot(*, for_its_note: bool = False) -> dict[str, Any] | None:
+    """The board as a note keeps it, or None while there is nothing on it.
+
+    Only `board` is kept. `fen` and `game_id` are for the note to tell whether it is about this
+    board: a game that is deleted has its id handed out again. `note_id` is the note the board
+    belongs to, and the rest is for `saved_as`.
+
+    `for_its_note` keeps it standing at the move that note is about, while that is there, and
+    not where the owner has stepped to since.
+    """
+    with _LOCK:
+        tree = _STATE.tree
+        if tree is None:
+            return None
+        about = _STATE.note_at if for_its_note and _STATE.note_at in tree.moves else tree.at
+        return {
+            "fen": tree.board.fen(),
+            "game_id": _STATE.game_id,
+            "note_id": _STATE.note_id,
+            "tree": tree,
+            "at": about,
+            "lines": tree.lines(),
+            "board": {
+                **tree.dump(about),
+                "follows": _STATE.follows,
+                "headers": dict(_STATE.headers),
+                "arrows": [dict(arrow) for arrow in _STATE.arrows],
+                "squares": [dict(square) for square in _STATE.squares],
+            },
+        }
+
+
+def saved_as(note_id: int, snapshot: Mapping[str, Any]) -> None:
+    """The board belongs to this note, which has the lines of `snapshot`.
+
+    Not where the board has been replaced since the snapshot. A move played since is one the
+    note does not have.
+    """
+    with _LOCK:
+        if _STATE.tree is not snapshot["tree"]:
+            return
+        _STATE.note_id, _STATE.note_at = note_id, snapshot["at"]
+        _STATE.note_lines = snapshot["lines"]
+        payload = _payload()
+    _published(payload)
+
+
+def forget_note(note_id: int) -> None:
+    """Let go of a note that has just been deleted: there is nothing left to update, and its
+    id can be handed out again."""
+    with _LOCK:
+        for state in _POSITIONS:
+            if state.note_id == note_id:
+                state.note_id = None
+        if _STATE.note_id != note_id:
+            return
+        _STATE.note_id = None
+        payload = _payload()
+    _published(payload)
 
 
 def show_positions(session: Session, positions: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -408,6 +594,21 @@ def remove_moves(move_id: int, *, after: bool = False) -> dict[str, Any]:
         else:
             _STATE.driver = OWNER
             _touch()
+        payload = _payload()
+    return _published(payload)
+
+
+def promote_line(move_id: int) -> dict[str, Any]:
+    """Make the line a move is in the main line, and what was the main line a side line of it.
+
+    The board stays where it is. A followed game can be stood aside like any other line: its
+    moves are still the given ones, which is what `ply` counts, so nothing about following it
+    changes, and it is promoted back the same way.
+    """
+    with _LOCK:
+        _tree().promote(_named(move_id))
+        _STATE.driver = OWNER
+        _touch()
         payload = _payload()
     return _published(payload)
 
@@ -613,6 +814,12 @@ def _payload() -> dict[str, Any]:
         "text": _STATE.text,
         "driver": _STATE.driver if active else None,
         "viewer_count": _VIEWERS,
+        "note_id": _STATE.note_id,
+        "note_saved": (
+            _STATE.note_id is not None
+            and _STATE.tree is not None
+            and _STATE.tree.lines() == _STATE.note_lines
+        ),
         "updated_at": _STATE.updated_at.isoformat() if _STATE.updated_at else None,
     }
 

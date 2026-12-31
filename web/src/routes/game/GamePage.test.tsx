@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Providers } from '@/app/Providers'
 import { usePageChrome } from '@/components/shell/PageChrome'
+import { hostOpenOnBoard } from '@/lib/board/openOnBoard'
 import { queryKeys } from '@/lib/api/keys'
 import type {
   GameDetail,
@@ -2267,14 +2268,27 @@ describe('the board’s controls', () => {
     expect(controlRow()).toContainElement(box)
   })
 
-  it('puts the rare doors behind ⋯, and only its collections there on an ordinary game', async () => {
+  it('opens the game on the Board from ⋯, at the move on the screen', async () => {
+    const opened: unknown[] = []
+    const unhost = hostOpenOnBoard((request) => opened.push(request))
+    const user = userEvent.setup()
+    renderPage('/games/14?ply=2')
+    await screen.findByText('Scandinavian Defense')
+    await user.click(await screen.findByRole('button', { name: 'More for this game' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Open on Board' }))
+    expect(opened).toEqual([{ game_id: 14, ply: 2, moves: [], lines: [] }])
+    unhost()
+  })
+
+  it('puts the rare doors behind ⋯, and only two there on an ordinary game', async () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
     // A library game opened from the library has neither a way back to the explorer nor a
-    // correspondence tree: the one thing behind its ⋯ is where it is filed.
+    // correspondence tree: behind its ⋯ are the Board and where it is filed.
     await user.click(await screen.findByRole('button', { name: 'More for this game' }))
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Open on Board',
       'Collections…',
     ])
 

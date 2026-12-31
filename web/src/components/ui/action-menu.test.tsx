@@ -39,6 +39,25 @@ describe('ActionMenu', () => {
     rect.mockRestore()
   })
 
+  it('stays inside a pane that clips what leaves it', async () => {
+    const user = userEvent.setup()
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(230)
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.dataset.testid === 'pane' ? new DOMRect(0, 0, 500, 300) : new DOMRect(400, 0, 34, 34)
+      })
+    render(
+      <div data-testid="pane" style={{ overflowX: 'hidden' }}>
+        <ActionMenu label="More" iconOnly items={items()} />
+      </div>,
+    )
+    await user.click(screen.getByRole('button', { name: 'More' }))
+    expect(screen.getByRole('menu')).toHaveStyle({ marginLeft: '-138px' })
+    width.mockRestore()
+    rect.mockRestore()
+  })
+
   it('walks the items with the arrows, skipping a disabled one, and runs the chosen', async () => {
     const user = userEvent.setup()
     const onPgn = vi.fn()

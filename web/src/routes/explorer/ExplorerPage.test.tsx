@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 import { Providers } from '@/app/Providers'
+import { hostOpenOnBoard } from '@/lib/board/openOnBoard'
 import type { ExplorerResponse, PositionOccurrence } from '@/lib/api/types'
 import { dayStart, localDay } from '@/lib/days'
 import { BOARD_COLUMN } from '@/lib/ui/boardColumns'
@@ -515,6 +516,17 @@ describe('ExplorerPage way back to a game', () => {
     )
     expect(screen.getByRole('link', { name: /Back to game/ })).toBeInTheDocument()
 
+    vi.unstubAllGlobals()
+  })
+
+  it('hands the line to the Board, with the moves that led to it', async () => {
+    const opened: unknown[] = []
+    const unhost = hostOpenOnBoard((request) => opened.push(request))
+    stubTree()
+    renderPage('/explorer?line=e2e4')
+    await userEvent.click(await screen.findByRole('button', { name: 'Open on Board' }))
+    expect(opened).toEqual([{ fen: undefined, moves: ['e2e4'] }])
+    unhost()
     vi.unstubAllGlobals()
   })
 

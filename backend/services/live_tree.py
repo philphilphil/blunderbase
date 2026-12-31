@@ -6,7 +6,8 @@ event, no database.
 
 **A move that differs from the one already there is a side line.** The first move played from
 a position leads the line on; every other one played from it later stands beside it, and
-playing a move that is there already goes back into it rather than drawing it twice.
+playing a move that is there already goes back into it rather than drawing it twice. Which
+one leads on can be changed afterwards (`MoveTree.promote`).
 
 **Forward follows the line that was left.** Each move remembers which of its continuations was
 walked last, so a line that was taken back is the line ahead, and where nothing has been
@@ -21,7 +22,7 @@ meantime finds nothing rather than a move of the new one.
 from __future__ import annotations
 
 import itertools
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -77,6 +78,10 @@ class MoveTree:
             key = self._ahead_of(key)
         return line
 
+    def given(self) -> list[str]:
+        """The moves the board was set up with, which are one line, in order."""
+        return [move.uci for move in self.moves.values() if move.given and move.id != ROOT]
+
     def payload(self) -> list[dict[str, Any]]:
         """Every move as the page draws it from: a move comes after the one it follows, and
         the first of several with the same `parent` is the one that leads on."""
@@ -106,21 +111,91 @@ class MoveTree:
             white = not white
         return " ".join(words)
 
+    def onto(self, game: chess.pgn.GameNode) -> chess.pgn.GameNode:
+        """Put every move on a PGN that starts from the same position, and return the node the
+        board stands at. Moves the PGN has already are the ones it has."""
+        import chess
+
+        nodes = {ROOT: game}
+        for move in self.moves.values():
+            if move.parent is not None:
+                before, played = nodes[move.parent], chess.Move.from_uci(move.uci)
+                there = before.variation(played) if before.has_variation(played) else None
+                nodes[move.id] = there or before.add_variation(played)
+        return nodes[self.at]
+
     def pgn(self, headers: Mapping[str, str]) -> str:
         """All of it as a PGN, side lines included."""
-        import chess
         import chess.pgn
 
         game = chess.pgn.Game()
         game.headers.update(headers)
         game.setup(self.start)
-        nodes: dict[int, chess.pgn.GameNode] = {ROOT: game}
-        for move in self.moves.values():
-            if move.parent is not None:
-                played = chess.Move.from_uci(move.uci)
-                nodes[move.id] = nodes[move.parent].add_variation(played)
+        self.onto(game)
         exporter = chess.pgn.StringExporter(headers=True, variations=True, comments=False)
         return f"{game.accept(exporter)}\n"
+
+    # --- keeping ---------------------------------------------------------------
+
+    def lines(self) -> tuple[tuple[int, str], ...]:
+        """Every move with how deep it is, each line whole before the next one: equal for two
+        trees with the same lines in the same order, wherever either board stands."""
+        found: list[tuple[int, str]] = []
+        waiting = [(1, key) for key in reversed(self.moves[ROOT].children)]
+        while waiting:
+            depth, key = waiting.pop()
+            move = self.moves[key]
+            found.append((depth, move.uci))
+            waiting.extend((depth + 1, child) for child in reversed(move.children))
+        return tuple(found)
+
+    def dump(self, at: int) -> dict[str, Any]:
+        """All of it as plain data, for a note to keep, standing after `at`.
+
+        Each move names the one it follows by its place in the list, counted from 1, with 0
+        the start: ids are this process's own. Which way forward went is not kept.
+        """
+        places = {key: place for place, key in enumerate(self.moves)}
+        return {
+            "start": self.start.fen(),
+            "chess960": self.start.chess960,
+            "moves": [
+                [places[move.parent or ROOT], move.uci, int(move.given)]
+                for move in self.moves.values()
+                if move.id != ROOT
+            ],
+            "at": places[at],
+        }
+
+    @classmethod
+    def load(cls, kept: Mapping[str, Any]) -> MoveTree:
+        """What `dump` kept, standing where it stood. A move that is not legal is a ValueError."""
+        import chess
+
+        tree = cls(chess.Board(kept["start"], chess960=bool(kept.get("chess960"))))
+        keys = [ROOT]
+        for parent, uci, given in kept["moves"]:
+            move = TreeMove(next(_ids), keys[parent], uci, "", given=bool(given))
+            tree.moves[move.id] = move
+            tree.moves[move.parent or ROOT].children.append(move.id)
+            keys.append(move.id)
+        # One board that plays and takes back, as in `add_variations`.
+        board = tree.start.copy()
+        waiting = [iter(tree.moves[ROOT].children)]
+        while waiting:
+            key = next(waiting[-1], None)
+            if key is None:
+                waiting.pop()
+                if waiting:
+                    board.pop()
+                continue
+            move = tree.moves[key]
+            played = board.parse_uci(move.uci)
+            move.san = board.san(played)
+            board.push(played)
+            waiting.append(iter(move.children))
+        tree.go(keys[kept["at"]])
+        return tree
 
     # --- moving ----------------------------------------------------------------
 
@@ -157,6 +232,56 @@ class MoveTree:
         if key in self._path_to(self.at):
             self.go(parent)
         self._forget(key)
+
+    def add_line(self, key: int, ucis: Iterable[str]) -> int:
+        """Play a line from after `key` and stand at its end, or before its first move that is
+        not legal there. What was played there already is gone along with."""
+        self.go(key)
+        for uci in ucis:
+            try:
+                move = self.board.parse_uci(uci)
+            except ValueError:
+                break
+            self.play(move)
+        return self.at
+
+    def head_on(self) -> None:
+        """Forward follows the main line everywhere, as on a board nobody has walked yet."""
+        for move in self.moves.values():
+            move.ahead = None
+
+    def promote(self, key: int) -> None:
+        """Make the line `key` is in the main one, all the way from the start.
+
+        One step and not a level at a time: a side line of a side line leads on at every fork
+        before it. What led on there stands beside it now, with everything it had. The board
+        stays where it is, and so does the way back into the line it is in; from there on, and
+        in every other line, forward goes along the new main line.
+        """
+        path = self._path_to(key)
+        behind = {ROOT, *self._path_to(self.at)} - {self.at}
+        before = ROOT
+        for step in path:
+            parent = self.moves[before]
+            parent.children.remove(step)
+            parent.children.insert(0, step)
+            if before not in behind:
+                parent.ahead = step
+            before = step
+        # Chosen is as good as walked: the rest of an engine line must not go with the next
+        # move once it is the main line.
+        line: int | None = path[0]
+        while line is not None:
+            self.moves[line].seen = True
+            line = next(iter(self.moves[line].children), None)
+        # `payload` and `pgn` read the order of the moves off the dict.
+        ordered: dict[int, TreeMove] = {}
+        waiting = [ROOT]
+        while waiting:
+            move = self.moves[waiting.pop()]
+            ordered[move.id] = move
+            waiting.extend(reversed(move.children))
+        self.moves = ordered
 
     def add_variations(self, game: chess.pgn.Game) -> None:
         """Every move of a parsed PGN, its main line as the given one.

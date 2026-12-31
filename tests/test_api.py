@@ -2189,6 +2189,27 @@ def test_the_page_goes_to_a_side_line_and_removes_it(api: TestClient) -> None:
     assert "cannot be removed" in refused.json()["detail"]
 
 
+def test_the_page_opens_a_note_with_the_board_it_was_saved_from(api: TestClient) -> None:
+    api.post("/live/open", json={"moves": ["e2e4", "e7e6"]})
+    tree = api.post("/live/cursor/1").json()["tree"]
+    api.post("/live/move", json={"uci": "c7c5"})
+    note = api.post("/notes", json={"text": "either way", "from_live": True}).json()
+    assert note["has_board"] is True
+    api.post("/live/reset")
+    assert api.post(f"/live/moves/{tree[0]['id']}").status_code == 422
+
+    opened = api.post("/live/open", json={"note_id": note["id"]}).json()
+    assert [move["san"] for move in opened["tree"]] == ["e4", "e6", "c5"]
+    assert opened["last_move"] == "c7c5"
+    assert api.post("/live/move", json={"uci": "g1f3"}).json()["note_saved"] is False
+    assert api.post("/live/note").json()["note_saved"] is True
+    assert api.post("/live/reset").json()["note_id"] is None
+    assert api.post("/live/note").status_code == 422
+    assert api.post("/live/open", json={"note_id": 999}).status_code == 404
+    assert api.post("/live/open", json={"game_id": 999}).status_code == 404
+    assert api.post("/live/open", json={"fen": "nonsense"}).status_code == 422
+
+
 def test_the_page_copies_the_board_as_pgn(api: TestClient) -> None:
     assert api.get("/live/pgn").status_code == 422
     api.post("/live/setup", json={"text": "1. e4 e6 (1... c5) 2. d4"})

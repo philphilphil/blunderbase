@@ -35,6 +35,7 @@ import {
 } from '@/lib/api/queries'
 import type { LineResponse, MoveRow, OwnSymbol, ReferenceSource } from '@/lib/api/types'
 import { cachedReplay } from '@/lib/board/linePreview'
+import { openOnBoard } from '@/lib/board/openOnBoard'
 import { useLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
 import { useMoveSound } from '@/lib/board/moveSound'
 import { useLinePreview, type HoveredLine } from '@/lib/board/useLinePreview'
@@ -1918,6 +1919,28 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         ]
       : []
 
+  /**
+   * The game on the Board, where a side line can have side lines of its own: at the move that
+   * is on this one, with every line of the move list. Not while the page is holding something
+   * back, since the Board would show it.
+   */
+  const toBoard =
+    detail && !practiceGame && !retrying
+      ? [
+          {
+            id: 'open-on-board',
+            label: <Trans>Open on Board</Trans>,
+            onSelect: () =>
+              openOnBoard({
+                ...(gameId === null ? { pgn: plainPgn } : { game_id: gameId }),
+                ply: exploring && analysis ? analysis.base : boardIndex,
+                moves: exploring && analysis ? analysis.moves.slice(0, analysis.cursor) : [],
+                lines: rows.map((row) => ({ base_ply: row.base, moves: row.moves })),
+              }),
+          },
+        ]
+      : []
+
   const orientation: Side = useMemo(() => {
     const owner = detail?.game.color === 'black' ? 'black' : 'white'
     return flipped ? (owner === 'white' ? 'black' : 'white') : owner
@@ -2828,10 +2851,11 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
                   ),
                 onSelect: () => moveFigure.set(figure === 'eval' ? 'clock' : 'eval'),
               },
+              ...toBoard,
               ...copyPlain,
               ...studioMenu.items,
             ]
-          : [...copyPlain, ...studioMenu.items]
+          : [...toBoard, ...copyPlain, ...studioMenu.items]
       }
       // The phone has no player rows to hang the toggles and the readouts on, so there they
       // stay in the control row, where they have always been.

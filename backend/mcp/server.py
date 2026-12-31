@@ -1017,7 +1017,8 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
         `from_live` writes the note against the board you and the owner are looking at
         right now, moves played on it included; nothing else needs to be given. They are kept
         as a line of the game the board follows, or, where the note is not on that game,
-        written under the text.
+        written under the text. The note also keeps the whole board, side lines included, and
+        the owner can open it again from their Notes page.
         `symbols` annotate the move that led to `ply`, so they need a game and a ply above
         0 — a move get_game lists at ply 4 is reached at 5 here. One of `!` `!!` `!?` `?!`
         `?` `??` `□` (only move), one of `=` `∞` (unclear) `⩲` `⩱` `±`

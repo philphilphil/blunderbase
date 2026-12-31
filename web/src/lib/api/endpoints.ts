@@ -83,6 +83,7 @@ import type {
   LichessConnectRequest,
   LichessConnectStarted,
   LineResponse,
+  LiveOpen,
   LiveState,
   MaiaFillReceipt,
   MaiaFillStatus,
@@ -954,12 +955,19 @@ export const playLiveLine = (ucis: string[], stand: number) =>
 export const stepLiveLine = (cursor: number) => http.post<LiveState>(`/live/cursor/${cursor}`)
 /** Stand after any move on the board, by its id in `LiveState.tree`. */
 export const goToLiveMove = (id: number) => http.post<LiveState>(`/live/moves/${id}`)
+/** Make the line a move is in the main line; the board stays where it is. */
+export const promoteLiveLine = (id: number) =>
+  http.post<LiveState>(`/live/moves/${id}/promote`)
 /** Take a move away with everything after it, or with `after` only what follows it. */
 export const removeLiveMoves = (id: number, after: boolean) =>
   http.delete<LiveState>(`/live/moves/${id}`, { query: { after } })
 /** Everything on the board as PGN, side lines included. */
 export const getLivePgn = async (): Promise<string> =>
   (await requestDownload('/live/pgn')).blob.text()
+/** Keep the board as it is now in the note it belongs to (`LiveState.note_id`). */
+export const updateLiveNote = () => http.post<LiveState>('/live/note')
+/** Put a game, a position or a note on the board, in place of what is there. */
+export const openLive = (body: LiveOpen) => http.post<LiveState>('/live/open', { body })
 /** Set the board up from a pasted FEN or PGN; `422` says what is wrong with it. */
 export const setUpLive = (text: string) => http.post<LiveState>('/live/setup', { body: { text } })
 
