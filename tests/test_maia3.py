@@ -185,6 +185,38 @@ def test_a_finished_game_has_no_moves(maia: maia3.Maia3Adapter) -> None:
     assert answers[0] == {"1500": []} and answers[1]["1500"]
 
 
+@pytest.mark.parametrize(
+    ("fen", "move", "result", "score"),
+    [
+        ("7k/8/6K1/8/8/8/8/5Q2 w - - 0 1", "f1f7", (0, 1000, 0), 0.5),  # stalemate
+        ("7k/8/6K1/8/8/8/8/5Q2 w - - 0 1", "f1f8", (1000, 0, 0), 1.0),  # mate
+        ("5q2/8/8/8/8/6k1/8/7K b - - 0 1", "f8f1", (1000, 0, 0), 1.0),  # mate by Black
+        ("8/8/8/8/3k4/8/1r6/K7 w - - 0 1", "a1b2", (0, 1000, 0), 0.5),  # bare kings
+    ],
+)
+def test_a_move_that_ends_the_game_is_scored_by_the_rules(
+    maia: maia3.Maia3Adapter, fen: str, move: str, result: tuple[int, int, int], score: float
+) -> None:
+    board = chess.Board(fen)
+    for moves in maia.policy_at(board, [1500, 1900], multipv=99).values():
+        assert len(moves) == board.legal_moves.count()
+        found = next(entry for entry in moves if entry.uci == move)
+        assert (found.win_permille, found.draw_permille, found.loss_permille) == result
+        assert found.expected_score == score
+
+
+def test_a_finished_move_does_not_shift_the_results_of_the_others(
+    maia: maia3.Maia3Adapter,
+) -> None:
+    ending, start = chess.Board("7k/8/6K1/8/8/8/8/5Q2 w - - 0 1"), chess.Board()
+    together = maia.policies([ending, start], [1500, 1900], multipv=99)
+    alone = maia.policy_at(start, [1500, 1900], multipv=99)
+    for level, moves in alone.items():
+        for left, right in zip(together[1][level], moves, strict=True):
+            assert left.uci == right.uci
+            assert left.win_permille == pytest.approx(right.win_permille, abs=1)
+
+
 def test_the_ratings_change_the_answer(model: Path) -> None:
     tokens = maia3._tokens(maia3._history(chess.Board()))
     asked = [(tokens, pair) for pair in ((1100, 1100), (2600, 2600), (1100, 2600))]

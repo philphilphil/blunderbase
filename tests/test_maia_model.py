@@ -244,12 +244,13 @@ def test_switching_maia_off_stops_the_download(
     assert engines.list_engines(session) == [] and folder(settings) == []
 
 
+@pytest.mark.parametrize("place", ["mine", "mine/maia"])
 def test_removing_the_engine_removes_its_file_and_no_other(
-    settings: Settings, session: Session, hub: respx.MockRouter, tmp_path: Path
+    settings: Settings, session: Session, hub: respx.MockRouter, tmp_path: Path, place: str
 ) -> None:
     set_up(session, settings, "small")
     engine = engines.engine_for_role(session, EngineRole.HUMAN)
-    own = write_model(tmp_path / "mine" / "maia3-5m.pt")
+    own = write_model(tmp_path / place / "maia3-5m.pt")
     mine = engines.add_engine(session, "mine", str(own), kind=EngineKind.MAIA)
     assert engine is not None
     engines.delete_engine(session, engine.id)

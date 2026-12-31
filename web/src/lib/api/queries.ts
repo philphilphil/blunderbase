@@ -1555,6 +1555,9 @@ export function useEngineRoles(options?: Options<Awaited<ReturnType<typeof api.l
  * to the stored value until the refetch landed, which reads as a save that did not take. The
  * `['engines']` invalidation on top of that is for everything else that names a role — the
  * roster's badges and the detail card.
+ *
+ * The built-in Maia is an engine row in a role, so this and the three writes below also ask for
+ * its card again.
  */
 export function useSetEngineRoles(
   options?: UseMutationOptions<
@@ -1570,6 +1573,7 @@ export function useSetEngineRoles(
     onSuccess: (...args) => {
       client.setQueryData(queryKeys.engineRoles(), args[0])
       void client.invalidateQueries({ queryKey: queryKeys.engines() })
+      void client.invalidateQueries({ queryKey: queryKeys.maiaModel() })
       options?.onSuccess?.(...args)
     },
   })
@@ -1584,6 +1588,7 @@ export function useAddEngine(
     ...options,
     onSuccess: (...args) => {
       void client.invalidateQueries({ queryKey: queryKeys.engines() })
+      void client.invalidateQueries({ queryKey: queryKeys.maiaModel() })
       options?.onSuccess?.(...args)
     },
   })
@@ -1602,6 +1607,7 @@ export function useUpdateEngine(
     ...options,
     onSuccess: (...args) => {
       void client.invalidateQueries({ queryKey: queryKeys.engines() })
+      void client.invalidateQueries({ queryKey: queryKeys.maiaModel() })
       options?.onSuccess?.(...args)
     },
   })
@@ -1617,6 +1623,7 @@ export function useDeleteEngine(
     ...options,
     onSuccess: (...args) => {
       void client.invalidateQueries({ queryKey: queryKeys.engines() })
+      void client.invalidateQueries({ queryKey: queryKeys.maiaModel() })
       void client.invalidateQueries({ queryKey: queryKeys.runners() })
       void client.invalidateQueries({ queryKey: queryKeys.queue() })
       options?.onSuccess?.(...args)

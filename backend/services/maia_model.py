@@ -33,7 +33,7 @@ from backend.adapters.maia_download import (
     download,
     is_complete,
 )
-from backend.config import Settings
+from backend.config import Settings, get_settings
 from backend.db.enums import EngineKind, EngineRole
 from backend.db.models import Engine, Runner
 from backend.db.session import get_sessionmaker
@@ -244,9 +244,14 @@ def abandon() -> None:
 
 
 def forget(engine: Engine) -> None:
-    """The engine row is gone, so the file it used is too, where it was ours to begin with."""
-    if _model_of(engine) is not None:
-        _remove(Path(engine.path))
+    """The engine row is gone, so the file it used is too, where it was ours to begin with.
+
+    Ours is what lies in the data directory. The owner may keep the same file in a `maia`
+    folder of their own, and that one is not ours to delete.
+    """
+    path = Path(engine.path)
+    if _model_of(engine) is not None and path.parent.resolve() == folder(get_settings()).resolve():
+        _remove(path)
 
 
 def shutdown() -> None:

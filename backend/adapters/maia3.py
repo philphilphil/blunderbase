@@ -598,41 +598,65 @@ class Maia3Adapter:
         policy = _run(network, asked, 0)
 
         after: list[tuple[Array, tuple[int, int]]] = []
-        kept: list[list[tuple[chess.Move, float]]] = []
+        kept: list[list[tuple[chess.Move, float, tuple[int, int, int] | None]]] = []
         for index, board in enumerate(boards):
             legal = list(board.legal_moves)
             columns = [_move_index(board, move) for move in legal]
             next_tokens: dict[chess.Move, Array] = {}
+            finished: dict[chess.Move, tuple[int, int, int]] = {}
             for level, (own, other) in enumerate(pairs):
-                moves: list[tuple[chess.Move, float]] = []
+                moves: list[tuple[chess.Move, float, tuple[int, int, int] | None]] = []
                 if legal:
                     shares = _softmax(policy[index * len(pairs) + level][columns])
                     for place in np.argsort(-shares, kind="stable")[:wanted]:
                         move = legal[place]
-                        if move not in next_tokens:
+                        if move not in next_tokens and move not in finished:
                             played = board.copy(stack=False)
                             played.push(move)
-                            next_tokens[move] = _tokens([*histories[index], _planes(played)])
-                        moves.append((move, float(shares[place])))
-                        after.append((next_tokens[move], (other, own)))
+                            ended = _ended(played)
+                            if ended is None:
+                                next_tokens[move] = _tokens([*histories[index], _planes(played)])
+                            else:
+                                finished[move] = ended
+                        moves.append((move, float(shares[place]), finished.get(move)))
+                        if move in next_tokens:
+                            after.append((next_tokens[move], (other, own)))
                 kept.append(moves)
         results = iter(_run(network, after, 1)) if after else iter(())
 
         answers = [
             [
-                _policy_move(boards[number // len(pairs)], rank, move, share, next(results))
-                for rank, (move, share) in enumerate(moves, 1)
+                _policy_move(
+                    boards[number // len(pairs)],
+                    rank,
+                    move,
+                    share,
+                    # The raw result is the opponent's: their loss is this side's win.
+                    _permille(next(results)) if ended is None else ended,
+                )
+                for rank, (move, share, ended) in enumerate(moves, 1)
             ]
             for number, moves in enumerate(kept)
         ]
         return [answers[at : at + len(pairs)] for at in range(0, len(answers), len(pairs))]
 
 
+def _ended(played: chess.Board) -> tuple[int, int, int] | None:
+    """Win, draw and loss for whoever just moved, or None while the game goes on.
+
+    The network only ever saw positions somebody still had to move in. Asked about a finished
+    one it guesses, and calls stalemate with a queen up a sure win.
+    """
+    outcome = played.outcome()
+    if outcome is None:
+        return None
+    return (0, 1000, 0) if outcome.winner is None else (1000, 0, 0)
+
+
 def _policy_move(
-    board: chess.Board, rank: int, move: chess.Move, share: float, raw: Array
+    board: chess.Board, rank: int, move: chess.Move, share: float, result: tuple[int, int, int]
 ) -> PolicyMove:
-    # The raw result is the opponent's: their loss is this side's win.
-    win, draw, loss = _permille(raw)
+    win, draw, loss = result
     return PolicyMove(
         rank=rank,
         uci=board.uci(move),

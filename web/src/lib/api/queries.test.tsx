@@ -11,8 +11,10 @@ import { toast } from '@/lib/toast'
 
 import { queryKeys } from './keys'
 import {
+  useAddEngine,
   useAddToCollection,
   useCollectionOverview,
+  useDeleteEngine,
   useDeleteGames,
   useDeleteNote,
   useGameColumnsPref,
@@ -20,7 +22,9 @@ import {
   useResetSyncedGames,
   useSaveAppSettings,
   useSaveGameColumns,
+  useSetEngineRoles,
   useUpdateCollection,
+  useUpdateEngine,
   useUpdateRepertoireMove,
 } from './queries'
 import {
@@ -31,7 +35,11 @@ import {
 } from './types'
 
 const fake = vi.hoisted(() => ({
+  addEngine: vi.fn(),
   addToCollection: vi.fn(),
+  deleteEngine: vi.fn(),
+  setEngineRoles: vi.fn(),
+  updateEngine: vi.fn(),
   deleteGames: vi.fn(),
   deleteNote: vi.fn(),
   resetSyncedGames: vi.fn(),
@@ -203,6 +211,26 @@ describe('deleting a note', () => {
 
     expect(client.getQueryData(queryKeys.note(12))).toBeUndefined()
     expect(client.getQueryData(queryKeys.note(11))).toBeDefined()
+  })
+})
+
+describe('engine writes', () => {
+  it.each([
+    ['adding', fake.addEngine, useAddEngine],
+    ['changing', fake.updateEngine, useUpdateEngine],
+    ['deleting', fake.deleteEngine, useDeleteEngine],
+    ['giving roles to', fake.setEngineRoles, useSetEngineRoles],
+  ])('ask for the built-in Maia again after %s an engine', async (_, endpoint, useWrite) => {
+    endpoint.mockResolvedValue({})
+    const { client, wrapper } = harness()
+    client.setQueryData(queryKeys.maiaModel(), { installed: 'small' })
+    const { result } = renderHook(() => useWrite() as { mutateAsync: (body: unknown) => unknown }, {
+      wrapper,
+    })
+    await act(async () => {
+      await result.current.mutateAsync({})
+    })
+    expect(client.getQueryState(queryKeys.maiaModel())?.isInvalidated).toBe(true)
   })
 })
 
