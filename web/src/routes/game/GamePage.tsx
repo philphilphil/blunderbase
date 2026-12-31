@@ -1,7 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { DrawShape } from '@lichess-org/chessground/draw'
 import { charToRole } from 'chessops/util'
-import { Swords, Target } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronUp, Swords, Target } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
@@ -46,6 +46,7 @@ import type { Thresholds } from '@/lib/runner/protocol'
 import { toast } from '@/lib/toast'
 import { useEngineHidden } from '@/lib/ui/engineVisibility'
 import { useIsMobile } from '@/lib/ui/media'
+import { togglePaneCollapsed, useCollapsedPanes } from '@/lib/ui/paneCollapsePrefs'
 import { rootPx } from '@/lib/ui/scale'
 import { WAY_BACK } from '@/lib/ui/wayBack'
 import { cn } from '@/lib/utils'
@@ -380,6 +381,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * different order under a different set of parents.
    */
   const mobile = useIsMobile()
+  const collapsedPanes = useCollapsedPanes()
   /**
    * Which panel the phone is showing. Page state, not persisted: a game is opened to look
    * at the game, and landing on the moves every time is the predictable thing. Held here
@@ -2453,7 +2455,26 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   //
   // A practice game with its answers hidden is the same silence for the same reason, and
   // leaves the same panels out (`quiet`); the practice strip takes the band's row instead.
-  const maiaPanel = quiet ? null : (
+  const maiaPanel = quiet ? null : !mobile && collapsedPanes.engine ? (
+    <div
+      data-testid="maia-panel-collapsed"
+      className="col-span-2 flex h-[2.1875rem] min-w-0 items-center justify-between border-b border-edge-strong bg-surface px-2.5"
+    >
+      <span className="truncate text-label font-medium text-dim">
+        <Trans>Maia & engine</Trans>
+      </span>
+      <button
+        type="button"
+        onClick={() => togglePaneCollapsed('engine')}
+        aria-label={t`Expand engine band`}
+        aria-expanded={false}
+        title={t`Expand engine band`}
+        className="inline-flex size-6 flex-none items-center justify-center rounded-md text-dim transition-colors hover:bg-raised hover:text-ink"
+      >
+        <ChevronDown className="size-3.5" aria-hidden />
+      </button>
+    </div>
+  ) : (
     <MaiaPanel
       rating={maia?.rating ?? null}
       human={human}
@@ -2507,6 +2528,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // and taking no margin of its own — a pane is bounded by the rules around it, not by
       // a gap. On the phone it is one of a stack of cards, and `MobileGameView`'s pane
       // already spaces those.
+      onCollapse={mobile ? undefined : () => togglePaneCollapsed('engine')}
       className={mobile ? undefined : 'col-span-2 border-b border-edge-strong'}
     />
   )
@@ -2842,7 +2864,26 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     />
   )
 
-  const evalGraph = quiet ? null : (
+  const evalGraph = quiet ? null : !mobile && collapsedPanes.evalGraph ? (
+    <div
+      data-testid="eval-graph-collapsed"
+      className="col-span-2 flex h-[2.1875rem] min-w-0 items-center justify-between border-t border-edge-strong bg-surface px-2.5"
+    >
+      <span className="truncate text-label font-medium text-dim">
+        <Trans>Evaluation</Trans>
+      </span>
+      <button
+        type="button"
+        onClick={() => togglePaneCollapsed('evalGraph')}
+        aria-label={t`Expand evaluation`}
+        aria-expanded={false}
+        title={t`Expand evaluation`}
+        className="inline-flex size-6 flex-none items-center justify-center rounded-md text-dim transition-colors hover:bg-raised hover:text-ink"
+      >
+        <ChevronUp className="size-3.5" aria-hidden />
+      </button>
+    </div>
+  ) : (
     <EvalGraph
       points={curve}
       plyCount={plyCount}
@@ -2890,6 +2931,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       }
       // A drag along the curve walks the game. Only here: see `EvalGraph`'s own note.
       scrub={mobile}
+      onCollapse={mobile ? undefined : () => togglePaneCollapsed('evalGraph')}
     />
   )
 
@@ -3043,7 +3085,26 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     : detail.book?.[String(boardIndex)]
   const bookQuiet =
     asking || (round !== null && !mayRead(round, exploring && branch ? branch.base : boardIndex))
-  const notesTrack = (
+  const notesTrack = !mobile && collapsedPanes.notes ? (
+    <div
+      data-testid="notes-track-collapsed"
+      className="flex min-h-0 w-8 flex-col items-center gap-2 border-l border-edge-strong bg-surface py-1.5"
+    >
+      <button
+        type="button"
+        onClick={() => togglePaneCollapsed('notes')}
+        aria-label={t`Expand notes`}
+        aria-expanded={false}
+        title={t`Expand notes`}
+        className="inline-flex size-6 flex-none items-center justify-center rounded-md text-dim transition-colors hover:bg-raised hover:text-ink"
+      >
+        <ChevronLeft className="size-3.5" aria-hidden />
+      </button>
+      <span className="select-none text-label font-medium text-dim [writing-mode:vertical-rl]">
+        <Trans>Notes</Trans>
+      </span>
+    </div>
+  ) : (
     <NotesTrack
       book={
         bookQuiet && bookHere
@@ -3073,6 +3134,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       emptyNotes={readOnly ? readOnlyNotes : undefined}
       tab={notesTab}
       onTabChange={setNotesTab}
+      onCollapse={mobile ? undefined : () => togglePaneCollapsed('notes')}
       // On the phone the whole tab scrolls, the box and this under it (`MobileGameView`).
       className={mobile ? 'flex-none' : undefined}
     />
@@ -3391,15 +3453,19 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           data-testid="moves-column"
           className={cn(
             'grid min-h-0 min-w-[26.875rem] grow-0',
-            'grid-cols-[15.625rem_minmax(0,1fr)]',
-            // The middle band starts at 1440 rather than at 1280. At exactly 1280 — a very
-            // common laptop — the rail (200), the board column's floor (420) and this
-            // column's 508 come to 1271, which fits; the 1280 band asked for 508 more than
-            // it had and the notes track was clipped off the right edge of a window that
-            // cannot scroll sideways. The bands themselves are unchanged, they just start
-            // one step later. `BANDS` switches at the same widths.
-            'min-[90rem]:min-w-[31.75rem] min-[90rem]:grid-cols-[18.75rem_minmax(0,1fr)]',
-            'min-[100rem]:min-w-[35.25rem] min-[100rem]:grid-cols-[21.25rem_minmax(0,1fr)]',
+            collapsedPanes.notes
+              ? 'grid-cols-[minmax(0,1fr)_2rem] min-[90rem]:min-w-[31.75rem] min-[100rem]:min-w-[35.25rem]'
+              : [
+                  'grid-cols-[15.625rem_minmax(0,1fr)]',
+                  // The middle band starts at 1440 rather than at 1280. At exactly 1280 — a very
+                  // common laptop — the rail (200), the board column's floor (420) and this
+                  // column's 508 come to 1271, which fits; the 1280 band asked for 508 more than
+                  // it had and the notes track was clipped off the right edge of a window that
+                  // cannot scroll sideways. The bands themselves are unchanged, they just start
+                  // one step later. `BANDS` switches at the same widths.
+                  'min-[90rem]:min-w-[31.75rem] min-[90rem]:grid-cols-[18.75rem_minmax(0,1fr)]',
+                  'min-[100rem]:min-w-[35.25rem] min-[100rem]:grid-cols-[21.25rem_minmax(0,1fr)]',
+                ],
             // Untouched, this column takes everything the board column does not: the board
             // is bounded by the height left after its chrome, and whatever width that leaves
             // belongs here rather than to empty padding. The `min-w-*` above are the floors

@@ -1,6 +1,7 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
+import { ChevronDown } from 'lucide-react'
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Area, AreaChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 
@@ -26,7 +27,7 @@ import { usePlyLabel } from '../plyNumbering'
 import { padForBars, PlotBars, PlotMarks, PlotScale, type PlotPoint } from './graphParts'
 import { FILL_BLACK, FILL_WHITE } from './graphTokens'
 import { MoveTimePlot, TimeTallies } from './MoveTimeGraph'
-import { TAB_ROW } from './paneTabs'
+import { PANE_TOOL, TAB_ROW } from './paneTabs'
 import { PaneTab, PaneTabList } from './PaneTabList'
 
 const AXIS = 50
@@ -136,6 +137,7 @@ export function EvalGraph({
   time,
   tab: controlledTab,
   onTabChange,
+  onCollapse,
   className,
 }: {
   /**
@@ -170,6 +172,8 @@ export function EvalGraph({
    * scrubbing the desktop curve would be a behaviour change nobody asked for.
    */
   scrub?: boolean
+  /** When given (desktop Game page), shows a quiet button to fold the graph down to a strip. */
+  onCollapse?: () => void
   className?: string
 }) {
   const domain = useMemo<[number, number]>(
@@ -250,6 +254,18 @@ export function EvalGraph({
             label={<Trans>only mine</Trans>}
             className="self-center gap-1.5 text-label text-soft enabled:hover:text-ink"
           />
+        ) : null}
+        {onCollapse ? (
+          <button
+            type="button"
+            onClick={onCollapse}
+            aria-label={t`Collapse evaluation`}
+            aria-expanded
+            title={t`Collapse evaluation`}
+            className={cn(PANE_TOOL, 'ml-1 self-center')}
+          >
+            <ChevronDown className="size-3.5" aria-hidden />
+          </button>
         ) : null}
       </div>
 

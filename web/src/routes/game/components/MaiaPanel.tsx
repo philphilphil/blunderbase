@@ -1,5 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import { User } from 'lucide-react'
+import { ChevronUp, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { AnalyseButton, type AnalyseButtonProps } from '@/components/analysis/AnalyseButton'
@@ -165,6 +165,8 @@ export interface MaiaPanelProps {
    * Left out where nothing can be queued — a model game nobody has added to the library.
    */
   analyse?: Omit<AnalyseButtonProps, 'variant'>
+  /** When given (desktop Game page), shows a quiet button to fold the band down to a strip. */
+  onCollapse?: () => void
   className?: string
 }
 
@@ -236,6 +238,7 @@ export function MaiaPanel({
   onPlayLine,
   search,
   analyse,
+  onCollapse,
   className,
 }: MaiaPanelProps) {
   const { t } = useLingui()
@@ -380,6 +383,18 @@ export function MaiaPanel({
           />
           <div className="flex-1" />
           {showHuman && live ? <LivePill pending={live.pending} /> : null}
+          {comparing && onCollapse ? (
+            <button
+              type="button"
+              onClick={onCollapse}
+              aria-label={t`Collapse engine band`}
+              aria-expanded
+              title={t`Collapse engine band`}
+              className="inline-flex size-6 flex-none items-center justify-center rounded-md text-dim transition-colors hover:bg-raised hover:text-ink"
+            >
+              <ChevronUp className="size-3.5" aria-hidden />
+            </button>
+          ) : null}
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-[0.4375rem] py-1.5">
@@ -535,6 +550,18 @@ export function MaiaPanel({
               them.
             */}
             {analyse && !searching ? <AnalyseButton {...analyse} variant="strip" /> : null}
+            {onCollapse ? (
+              <button
+                type="button"
+                onClick={onCollapse}
+                aria-label={t`Collapse engine band`}
+                aria-expanded
+                title={t`Collapse engine band`}
+                className="inline-flex size-6 flex-none items-center justify-center rounded-md text-dim transition-colors hover:bg-raised hover:text-ink"
+              >
+                <ChevronUp className="size-3.5" aria-hidden />
+              </button>
+            ) : null}
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[0.4375rem] py-1.5">

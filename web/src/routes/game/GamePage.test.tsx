@@ -24,6 +24,7 @@ import { rememberBlunders, rememberTrail, resetTrail } from '@/routes/games/game
 import { toast } from '@/lib/toast'
 import { setEngineHidden } from '@/lib/ui/engineVisibility'
 import { MOBILE_QUERY } from '@/lib/ui/media'
+import { COLLAPSED_PANES_KEY, resetCollapsedPanes } from '@/lib/ui/paneCollapsePrefs'
 
 import { COMPOSER_TEXT_ID } from './components/NoteComposer'
 import { GamePage, MOVES_WIDTH_KEY } from './GamePage'
@@ -4556,6 +4557,40 @@ describe('GamePage reached by a link to a note', () => {
         expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/lines'))).toBe(true),
       )
       expect(panel(/^Moves/)).toHaveAttribute('aria-selected', 'true')
+    })
+  })
+
+  describe('collapsible desktop panes', () => {
+    beforeEach(() => {
+      window.localStorage.removeItem(COLLAPSED_PANES_KEY)
+      resetCollapsedPanes()
+    })
+
+    afterEach(() => {
+      window.localStorage.removeItem(COLLAPSED_PANES_KEY)
+      resetCollapsedPanes()
+    })
+
+    it('folds and unfolds the engine band, notes track, and evaluation graph', async () => {
+      const user = userEvent.setup()
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+
+      await user.click(screen.getByRole('button', { name: 'Collapse engine band' }))
+      expect(screen.getByTestId('maia-panel-collapsed')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Expand engine band' }))
+      expect(screen.getByTestId('maia-panel')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Collapse notes' }))
+      expect(screen.getByTestId('notes-track-collapsed')).toBeInTheDocument()
+      expect(movesColumn()).toHaveClass('grid-cols-[minmax(0,1fr)_2rem]')
+      await user.click(screen.getByRole('button', { name: 'Expand notes' }))
+      expect(screen.queryByTestId('notes-track-collapsed')).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Collapse evaluation' }))
+      expect(screen.getByTestId('eval-graph-collapsed')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Expand evaluation' }))
+      expect(screen.queryByTestId('eval-graph-collapsed')).not.toBeInTheDocument()
     })
   })
 })

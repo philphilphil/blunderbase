@@ -32,7 +32,7 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
-import { ArrowUpRight, Library, SlidersHorizontal } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, Library, SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -120,6 +120,8 @@ export interface NotesTrackProps {
   /** The open tab, when the page holds it. */
   tab?: NotesTrackTab
   onTabChange?: (tab: NotesTrackTab) => void
+  /** When given (desktop Game page), shows a quiet button to fold the track to a slim rail. */
+  onCollapse?: () => void
   className?: string
 }
 
@@ -140,6 +142,7 @@ export function NotesTrack({
   emptyNotes,
   tab,
   onTabChange,
+  onCollapse,
   className,
 }: NotesTrackProps) {
   const { t, i18n } = useLingui()
@@ -276,6 +279,18 @@ export function NotesTrack({
             className={cn(PANE_TOOL, 'ml-1 self-center')}
           >
             <ArrowUpRight className="size-3.5" aria-hidden />
+          </button>
+        ) : null}
+        {onCollapse ? (
+          <button
+            type="button"
+            onClick={onCollapse}
+            aria-label={t`Collapse notes`}
+            aria-expanded
+            title={t`Collapse notes`}
+            className={cn(PANE_TOOL, 'ml-1 self-center')}
+          >
+            <ChevronRight className="size-3.5" aria-hidden />
           </button>
         ) : null}
       </div>
