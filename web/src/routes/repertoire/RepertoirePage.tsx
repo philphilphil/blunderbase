@@ -85,6 +85,7 @@ import {
 } from '@/lib/api/queries'
 import type { Color, RepertoireNode } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
+import { toast } from '@/lib/toast'
 import { BESIDE_BOARD, BOARD_COLUMN, BOARD_DIVIDER, BOARD_ROW } from '@/lib/ui/boardColumns'
 import { useIsMobile } from '@/lib/ui/media'
 import { isTyping } from '@/lib/ui/shortcuts'
@@ -649,6 +650,11 @@ function ColorToggle({ color, onChange }: { color: Color; onChange: (next: Color
  * draft to the move it was typed on before the box follows the new one. `onComment` takes
  * that move's id rather than reading the page's current move, which by then is the next.
  *
+ * The tree can also change under the box, since the assistant and other tabs write it too.
+ * A changed draft outlives a new comment on its move: only what Escape goes back to is
+ * replaced. A draft whose write fails once the box has left it — its move was deleted
+ * meanwhile — has nowhere on the page to be kept, so a toast holds the text until closed.
+ *
  * On a line that transposes, `node` may be the move by which the *other* order gets here:
  * the comment is about arriving in this position, so there is one of it. The two buttons
  * are about the move just played, and are gone where the repertoire does not hold that one:
@@ -694,8 +700,10 @@ function NodeEditor({
   })
   // Read through a ref so the unmount flush below writes with the latest callback.
   const onCommentRef = useRef(onComment)
+  const sayLost = useRef<(comment: string) => void>(() => {})
   useEffect(() => {
     onCommentRef.current = onComment
+    sayLost.current = (comment) => toast.keep(t`Comment not saved`, comment, t`Close`)
   })
 
   /**
@@ -711,11 +719,15 @@ function NodeEditor({
     held.stored = held.text
     // The failure is already on screen through the mutation's own error; catching it here
     // is only so a rejected write is not also an unhandled rejection. A draft still in the
-    // box goes back to changed, so the next blur tries again. It answers whether it landed.
-    return onCommentRef.current(held.id, held.text === '' ? null : held.text).then(
+    // box goes back to changed, so the next blur tries again; one the box has left is handed
+    // back in a toast. It answers whether it landed.
+    const sent = held.text
+    return onCommentRef.current(held.id, sent === '' ? null : sent).then(
       () => true,
       () => {
-        if (held.stored === held.text) held.stored = before
+        if (draft.current !== held) {
+          if (sent !== '') sayLost.current(sent)
+        } else if (held.stored === held.text) held.stored = before
         return false
       },
     )
@@ -724,16 +736,27 @@ function NodeEditor({
   // The box follows the selection: walking the tree must never carry one move's text onto
   // another, and a refetch after a write is what puts the saved text back under the box.
   // A draft typed on the move being left is written to *that* move first (see the doc
-  // above); a refetch of the same move replaces the text as it always did.
+  // above); a refetch of the same move replaces the text only where nothing is typed.
   useEffect(() => {
-    if (draft.current.id !== id) void flush()
+    const held = draft.current
+    if (held.id === id && held.text !== held.stored) {
+      held.stored = stored
+      return
+    }
+    if (held.id !== id) void flush()
     draft.current = { id, text: stored, stored }
     setText(stored)
     setConfirming(false)
   }, [id, stored, flush])
 
   // And a page left with the cursor still in the box keeps what was typed in it.
-  useEffect(() => () => void flush(), [flush])
+  useEffect(
+    () => () => {
+      void flush()
+      draft.current = { id: null, text: '', stored: '' }
+    },
+    [flush],
+  )
 
   useEffect(() => {
     if (!flash) return

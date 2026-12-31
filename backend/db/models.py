@@ -825,9 +825,13 @@ class Note(Base):
     """
 
     __tablename__ = "notes"
+    # AUTOINCREMENT, so an id is never handed out twice. The assistant rewrites notes by id,
+    # and one it still holds after the owner deleted the note must find nothing rather than
+    # the note that was written next.
     __table_args__ = (
         Index("ix_notes_created_at", "created_at"),
         Index("ix_notes_game_id", "game_id"),
+        {"sqlite_autoincrement": True},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

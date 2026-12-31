@@ -8,8 +8,8 @@ manage, and also no way to take back one link — deleting the note is that, and
 link previews off closes all of them at once.
 
 **What is signed is the note's id and when it was written.** The id alone would not do:
-SQLite hands the highest id out again once its row is deleted, and an old link would then
-open whatever note was written next.
+until migration 0054 SQLite handed the highest id out again once its row was deleted, and a
+link from then would open whatever note was written next.
 
 **What a stranger is shown is `SharedNote` and nothing else.** It is a list of what is
 public rather than a note payload with things taken out, so a field added to a note one day

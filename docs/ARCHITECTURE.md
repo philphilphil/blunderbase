@@ -979,8 +979,8 @@ switches of Settings › Features stand in front of it, both off by default. The
 exception to `PUT /settings` being a replace: left out they keep their value, so a stale
 settings page cannot reopen links, and sharing switched off clears the previews. A link is
 `/s/<note id>-<signature>`; `services/note_links.py` signs the id *and* `created_at` with a
-random secret in its own `app_settings` row (`note_link_secret`), because SQLite reuses the
-id of a deleted note. There is no table of shares, so nothing revokes a single link short
+random secret in its own `app_settings` row (`note_link_secret`), because an id deleted before
+migration 0054 may have been given to a later note. There is no table of shares, so nothing revokes a single link short
 of deleting the note. A bad signature is a 404 for everyone; a good one redirects the owner
 into the app, and everybody else too unless previews are on, in which case they get
 `api/note_page.py`: script-free HTML with a hash-only content policy, showing exactly the

@@ -1229,8 +1229,8 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
         give replaces the old value whole, so send the full new `text` and every tag, and an
         empty value clears it. `symbols` and `arrows` are written as in save_note. The game
         or position the note is on does not change, and a note cannot be emptied entirely.
-        A note whose `source` is `web` was written by the owner: change one only when they
-        ask you to."""
+        Only a note whose `source` is `mcp` is surely yours. `web` was written by the owner and
+        `live` may have been: change one of those only when they ask you to."""
         with coach.session() as session:
             note = notes_service.update_note(
                 session,

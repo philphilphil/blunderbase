@@ -22,4 +22,11 @@ export const toast = {
   error: (message: string) => sonnerToast.error(message),
   success: (message: string) => sonnerToast.success(message),
   info: (message: string) => sonnerToast(message),
+  /** An error that hands back text the owner typed and nothing else holds: it stays until closed. */
+  keep: (message: string, typed: string, close: string) =>
+    sonnerToast.error(message, {
+      description: typed,
+      duration: Infinity,
+      cancel: { label: close, onClick: () => {} },
+    }),
 }
