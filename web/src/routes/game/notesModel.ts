@@ -165,22 +165,7 @@ export function noteRows(
       anchor,
       context,
       onLine: anchor.kind === 'line',
-      elsewhere,
-      from:
-        elsewhere && typeof note.game_id === 'number'
-          ? gameLabel(note.game, note.game_id)
-          : null,
-      opponent: elsewhere ? opponentOf(note.game) : null,
-      // A stray's own game does not have the position: the note hung on a line that was
-      // unpinned since or a move taken back, or is about what the game could have reached.
-      inLine: elsewhere && Boolean(note.move?.on_line || note.stray),
-      originMove: elsewhere ? originMove(note, notate) : null,
-      // The note's `ply` here is where *this* game reached the position (`game_notes`
-      // swaps it), so the link takes the ply from the move it was written on *there* —
-      // on a transposition the two differ, and the link must land on the other game's move.
-      originHref: elsewhere
-        ? (gameHref({ ...note, ply: note.move?.ply ?? null }) ?? explorerHref(note.fen))
-        : null,
+      ...noteOrigin(note, elsewhere, notate),
     }
   })
 
@@ -189,6 +174,37 @@ export function noteRows(
     if (at !== 0) return at
     return Date.parse(right.note.created_at) - Date.parse(left.note.created_at)
   })
+}
+
+/** Whether a note is from somewhere else, and then from where and the way over to it. */
+export function noteOrigin(
+  note: GameNote,
+  elsewhere: boolean,
+  notate: Notate,
+): Pick<NoteRow, 'elsewhere' | 'from' | 'opponent' | 'inLine' | 'originMove' | 'originHref'> {
+  if (!elsewhere) {
+    return {
+      elsewhere,
+      from: null,
+      opponent: null,
+      inLine: false,
+      originMove: null,
+      originHref: null,
+    }
+  }
+  return {
+    elsewhere,
+    from: typeof note.game_id === 'number' ? gameLabel(note.game, note.game_id) : null,
+    opponent: opponentOf(note.game),
+    // A stray's own game does not have the position: the note hung on a line that was
+    // unpinned since or a move taken back, or is about what the game could have reached.
+    inLine: Boolean(note.move?.on_line || note.stray),
+    originMove: originMove(note, notate),
+    // The note's `ply` here is where *this* game reached the position (`game_notes`
+    // swaps it), so the link takes the ply from the move it was written on *there* —
+    // on a transposition the two differ, and the link must land on the other game's move.
+    originHref: gameHref({ ...note, ply: note.move?.ply ?? null }) ?? explorerHref(note.fen),
+  }
 }
 
 /** Who the owner played in the game a note was written on, where that is a name. */
@@ -277,6 +293,20 @@ export function notedLineIndices(
   return byLine
 }
 
+/** A game's notes with the ones its kept lines bring along, each once. */
+export function withLineNotes(
+  notes: readonly GameNote[],
+  lines: readonly LineResponse[],
+): GameNote[] {
+  const byId = new Map(notes.map((note) => [note.id, note]))
+  for (const line of lines) {
+    for (const note of line.notes ?? []) {
+      if (!byId.has(note.id)) byId.set(note.id, { ...note, scope: 'line' } as GameNote)
+    }
+  }
+  return [...byId.values()]
+}
+
 // --- writing one ----------------------------------------------------------
 
 /** The line the board is walking, as `analysisLine` replayed it. */
@@ -310,9 +340,10 @@ export interface NoteTarget {
    * `game` is the note about the game entire — no ply, no position, no line — which is
    * what the composer writes when opened from the Notes tab's *game* row. It is the same note the
    * correspondence screen's journal keeps, and the notes page filters as having no position.
+   * `position` is a note on the Board while it follows no game: a position and no move.
    */
-  kind: 'mainline' | 'line' | 'game'
-  gameId: number
+  kind: 'mainline' | 'line' | 'game' | 'position'
+  gameId: number | null
   /** The half-move count to send as `ply`; null for a note on the game entire. */
   ply: number | null
   /** The position to send as `fen`; null for a note on the game entire. */
@@ -321,6 +352,8 @@ export interface NoteTarget {
   line: { game_id: number; base_ply: number; moves: string[] } | null
   /** What the composer says it is about: `2…d5`, `the starting position`, `1…c6`. */
   label: string
+  /** Written on the Board, which a new note takes along with every line on it. */
+  keepsBoard?: boolean
 }
 
 export function noteTarget(input: {
@@ -380,6 +413,10 @@ export function noteTarget(input: {
  */
 export function targetPlace(target: NoteTarget): string {
   const { line, ply } = target
+  // Without the move counters, as the server tells positions apart.
+  if (target.kind === 'position') {
+    return `position:${(target.fen ?? '').split(' ').slice(0, 4).join(' ')}`
+  }
   const walked = line && ply !== null ? line.moves.slice(0, ply - line.base_ply).join(',') : ''
   return `${target.gameId}:${target.kind}:${ply}:${line ? `${line.base_ply}/${walked}` : ''}`
 }

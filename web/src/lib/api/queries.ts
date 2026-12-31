@@ -2174,6 +2174,19 @@ export function useLiveState(options?: Options<Awaited<ReturnType<typeof api.get
   return useQuery({ queryKey: queryKeys.live(), queryFn: api.getLiveState, ...options })
 }
 
+/** The notes on the Board's moves; the last answer stays up while a move is added. */
+export function useLiveNotes(
+  board: string,
+  options?: Options<Awaited<ReturnType<typeof api.getLiveNotes>>>,
+) {
+  return useQuery({
+    queryKey: queryKeys.boardNotes(board),
+    queryFn: api.getLiveNotes,
+    placeholderData: (previous) => previous,
+    ...options,
+  })
+}
+
 // --- correspondence -------------------------------------------------------
 
 /**

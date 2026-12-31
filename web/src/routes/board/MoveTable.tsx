@@ -15,6 +15,7 @@ import { Trans } from '@lingui/react/macro'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useMoveMenu, type MenuAnchor } from '@/components/move-menu/useMoveMenu'
+import { SymbolMarks } from '@/components/notes/SymbolMarks'
 import type { LiveState, LiveTreeMove } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { cn } from '@/lib/utils'
@@ -36,17 +37,23 @@ const NO_MOVES: LiveTreeMove[] = []
 /** The deepest a side line is indented: past it the moves would have no width left. */
 const MAX_INDENT = 5
 
+/** How many of a move's signs are drawn; the rest are counted, as in game review. */
+const MAX_SIGNS = 3
+
 type RootFen = string | null | undefined
 type OpenMenu = (id: number, anchor: MenuAnchor) => void
 
 export function MoveTable({
   state,
+  signs,
   onGoTo,
   onPromote,
   onRemove,
   className,
 }: {
   state: LiveState | undefined
+  /** What the owner has marked the moves with, by move id. Only a game's moves can be. */
+  signs?: ReadonlyMap<number, string[]>
   /** Stand after any move, by its id. */
   onGoTo: (id: number) => void
   /** Make the line a move is in the main line. */
@@ -114,6 +121,8 @@ export function MoveTable({
             menuOn={menu && (row.white?.id === menu.id || row.black?.id === menu.id) ? menu.id : null}
             whiteGoing={Boolean(row.white && going?.has(row.white.id))}
             blackGoing={Boolean(row.black && going?.has(row.black.id))}
+            whiteSigns={row.white && signs?.get(row.white.id)}
+            blackSigns={row.black && signs?.get(row.black.id)}
             onGoTo={onGoTo}
             onMenu={openMenu}
           />
@@ -129,6 +138,7 @@ export function MoveTable({
                   walked={line.moves.filter((move) => path.has(move.id)).length}
                   menuAt={menu ? line.moves.findIndex((move) => move.id === menu.id) : -1}
                   goingFrom={going ? line.moves.findIndex((move) => going.has(move.id)) : -1}
+                  signs={signs}
                   onGoTo={onGoTo}
                   onMenu={openMenu}
                 />
@@ -174,6 +184,8 @@ const Pair = memo(function Pair({
   menuOn,
   whiteGoing,
   blackGoing,
+  whiteSigns,
+  blackSigns,
   onGoTo,
   onMenu,
 }: {
@@ -186,6 +198,8 @@ const Pair = memo(function Pair({
   /** Struck through: what the removal pointed at would take. */
   whiteGoing: boolean
   blackGoing: boolean
+  whiteSigns: string[] | undefined
+  blackSigns: string[] | undefined
   onGoTo: (id: number) => void
   onMenu: OpenMenu
 }) {
@@ -213,7 +227,7 @@ const Pair = memo(function Pair({
         {...(move.given ? undefined : asksForMenu?.(black ? 1 : 0))}
         data-going={going ? 'true' : undefined}
         className={cn(
-          'flex h-full min-w-0 items-center pr-1.5 pl-2 text-left focus-visible:outline-offset-[-0.125rem]',
+          'flex h-full min-w-0 items-center gap-1 pr-1.5 pl-2 text-left focus-visible:outline-offset-[-0.125rem]',
           edge,
           move.id === current
             ? 'bg-selected text-bright'
@@ -225,6 +239,7 @@ const Pair = memo(function Pair({
         )}
       >
         <span className="truncate">{san}</span>
+        <SymbolMarks symbols={black ? blackSigns : whiteSigns} max={MAX_SIGNS} />
       </button>
     )
   }
@@ -256,6 +271,7 @@ const Line = memo(function Line({
   walked,
   menuAt,
   goingFrom,
+  signs,
   onGoTo,
   onMenu,
 }: {
@@ -269,6 +285,7 @@ const Line = memo(function Line({
   menuAt: number
   /** Struck through from this move on, or -1. */
   goingFrom: number
+  signs: ReadonlyMap<number, string[]> | undefined
   onGoTo: (id: number) => void
   onMenu: OpenMenu
 }) {
@@ -311,7 +328,7 @@ const Line = memo(function Line({
               {...asksForMenu?.(index)}
               data-going={going ? 'true' : undefined}
               className={cn(
-                'rounded-sm px-0.5 pointer-coarse:px-1.5',
+                'inline-flex items-baseline gap-0.5 rounded-sm px-0.5 pointer-coarse:px-1.5',
                 index === current
                   ? 'bg-selected text-bright'
                   : cn(
@@ -323,6 +340,7 @@ const Line = memo(function Line({
               )}
             >
               {san}
+              <SymbolMarks symbols={signs?.get(move.id)} max={MAX_SIGNS} />
             </button>
           </span>
         )

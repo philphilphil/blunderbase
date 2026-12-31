@@ -37,7 +37,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from weakref import WeakKeyDictionary
 
-from sqlalchemy import ColumnElement, and_, case, delete, func, or_, select, text, update
+from sqlalchemy import ColumnElement, and_, case, delete, false, func, or_, select, text, update
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session
 
@@ -313,6 +313,7 @@ def save_note(
     source: NoteSource | str = NoteSource.WEB,
     from_live: bool = False,
     live_moves: bool = False,
+    keep_board: bool = False,
     symbols: Sequence[str] = (),
     shapes: Sequence[Mapping[str, Any]] = (),
 ) -> Note:
@@ -332,6 +333,12 @@ def save_note(
     the caller's to ask for, because the Board's own form shows them to the owner first, who
     may have taken them out. A note about the position on the board also keeps the board
     itself, with every line on it, for the Board to be opened again as it was.
+
+    `keep_board` keeps that board and nothing else of it: the anchors are the caller's own. It
+    is for the Board's note box, whose note is about a position the owner may have stepped away
+    from by the time it is saved, so the board is kept standing there. Where the position is on
+    no line of the board, the note is saved without one. The board does not become the note's
+    (`live.saved_as`): it is a remark on one position, one of several.
 
     `symbols` (`services.note_symbols`) judge a move, so they need a game or a line and a
     `ply` after a move of it. `shapes` are drawn on a position, so they need one. With
@@ -404,6 +411,12 @@ def save_note(
         raise ValueError(SHAPES_NEED_A_POSITION)
     position_id = get_or_create_position(session, anchor).id if anchor is not None else None
 
+    kept = snapshot
+    if keep_board and snapshot is None and anchor is not None:
+        from backend.services import live as live_service
+
+        kept = live_service.snapshot(at_epd=normalize_fen(anchor)[0])
+
     note = Note(
         text=body,
         tags=normalize_tags(tags),
@@ -413,7 +426,7 @@ def save_note(
         position_id=position_id,
         line_id=stored_line.id if stored_line is not None else None,
         ply=ply,
-        board=_kept_board(snapshot, anchor, game_id),
+        board=_kept_board(kept, anchor, game_id),
         source=kind,
     )
     session.add(note)
@@ -503,6 +516,55 @@ def latest_note_by_fen(session: Session, fens: Iterable[str]) -> dict[str, Note]
         if note is not None:
             found[fen] = note
     return found
+
+
+def board_notes(session: Session) -> list[dict[str, Any]]:
+    """The notes on every position on the Board, in the order its moves are read: each as
+    `note`, with the `move_id` it stands at there (None for the start).
+
+    A note of the game the Board follows is listed as that game lists it, symbols and all, at
+    the move it was written on. Any other only shares the position, so the rule is the one of
+    every list beside a position (`says_something_anywhere`), and `scope` says `position`, as
+    in `games.game_notes`. One whose position is on the Board twice is listed once.
+    """
+    from backend.services import live as live_service
+
+    game_id, places = live_service.positions()
+    at: dict[str, list[int]] = {}
+    for index, (_move_id, _depth, _given, epd) in enumerate(places):
+        at.setdefault(epd, []).append(index)
+    known = select(Position.id, Position.fen).where(Position.fen.in_(at))
+    epds = {position_id: epd for position_id, epd in session.execute(known)}
+    own = Note.game_id == game_id if game_id is not None else false()
+    found = session.scalars(
+        select(Note)
+        .where(
+            Note.position_id.in_(epds),
+            or_(says_something_anywhere(), and_(own, _says_something())),
+        )
+        .order_by(Note.created_at.desc(), Note.id.desc())
+    ).all()
+
+    def place(note: Note) -> int:
+        """Of several places with the position, a note of this game stands at its own move."""
+        here = at[epds[note.position_id]]
+        if game_id is None or note.game_id != game_id:
+            return here[0]
+        on_line = note.line_id is not None
+        return min(
+            here,
+            key=lambda index: (places[index][1] != note.ply, places[index][2] == on_line, index),
+        )
+
+    mine = [note for note in found if game_id is not None and note.game_id == game_id]
+    others = [note for note in found if game_id is None or note.game_id != game_id]
+    rows: list[tuple[int, dict[str, Any]]] = []
+    for scope, some in (("game", mine), ("position", others)):
+        payloads = note_payloads(session, some, at_position=scope == "position")
+        for note, payload in zip(some, payloads, strict=True):
+            rows.append((place(note), {**payload, "scope": scope}))
+    rows.sort(key=lambda row: row[0])
+    return [{"move_id": places[index][0], "note": payload} for index, payload in rows]
 
 
 def search_notes(

@@ -2,7 +2,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import type { DrawShape } from '@lichess-org/chessground/draw'
 import { charToRole } from 'chessops/util'
 import { Swords, Target } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { AnalyseDialog } from '@/components/analysis/AnalyseDialog'
@@ -18,22 +18,17 @@ import { getGamePgn } from '@/lib/api/endpoints'
 import {
   useAppSettings,
   useDeleteLine,
-  useDeleteNote,
   useGame,
   useGameLines,
   useMaiaElos,
-  useNoteSymbols,
   useNoteTags,
   usePositionBook,
   usePracticeOpponents,
   useReferenceGame,
   useSaveLine,
-  useSaveNote,
-  useSaveNoteSymbols,
   useShortenLine,
-  useUpdateNote,
 } from '@/lib/api/queries'
-import type { LineResponse, MoveRow, OwnSymbol, ReferenceSource } from '@/lib/api/types'
+import type { LineResponse, MoveRow, ReferenceSource } from '@/lib/api/types'
 import { cachedReplay } from '@/lib/board/linePreview'
 import { openOnBoard } from '@/lib/board/openOnBoard'
 import { useLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
@@ -42,7 +37,7 @@ import { useLinePreview, type HoveredLine } from '@/lib/board/useLinePreview'
 import { isFlagged } from '@/lib/chess/classification'
 import { whiteWinPercent } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
-import { MAX_PINS, QUICK_MARKS, toggleSymbol } from '@/lib/chess/noteSymbols'
+import { QUICK_MARKS, toggleSymbol } from '@/lib/chess/noteSymbols'
 import { copyText } from '@/lib/clipboard'
 import { useLibraryPlace } from '@/lib/libraryPlace'
 import { readUci } from '@/lib/runner/board'
@@ -79,7 +74,7 @@ import { GameLoadError, GameViewSkeleton } from './components/GameStates'
 import { MaiaPanel } from './components/MaiaPanel'
 import { MobileGameView, type MobileTab } from './components/MobileGameView'
 import { MoveList, type BetterLine, type MoveListVariation } from './components/MoveList'
-import { COMPOSER_TEXT_ID, NoteComposer, type ComposerFocus } from './components/NoteComposer'
+import { COMPOSER_TEXT_ID, NoteComposer } from './components/NoteComposer'
 import { NotesTrack, type NotesTrackTab } from './components/NotesTrack'
 import { PGN_BUTTON_ID } from './components/PgnButton'
 import { PracticeBar } from './components/PracticeBar'
@@ -135,11 +130,12 @@ import {
   targetHasMove,
   targetKey,
   targetPlace,
+  withLineNotes,
   type NoteRow,
   type NoteTarget,
   type WalkedLine,
 } from './notesModel'
-import { NoteWriter, type NotePatch } from './noteWriter'
+import type { NotePatch } from './noteWriter'
 import { buildPgn } from './pgn'
 import { referenceDetail } from './referenceGame'
 import {
@@ -164,9 +160,12 @@ import { isPrefix, useSessionVariations } from './sessionVariations'
 import { variationRows } from './variationRows'
 import { useAnalysisRequest } from './useAnalysisRequest'
 import { useBoardKeys } from './useBoardKeys'
+import { useComposerFocus } from './useComposerFocus'
 import { useLiveMaia } from './useLiveMaia'
+import { useNoteWriter } from './useNoteWriter'
 import { usePractice, type PracticeSetup } from './usePractice'
 import { useRetry, useRetryJudge } from './useRetry'
+import { useSymbolKeeping } from './useSymbolKeeping'
 
 // --- the right column's width ---------------------------------------------
 //
@@ -447,36 +446,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const removeLine = useDeleteLine()
   const { mutateAsync: deletePinned } = removeLine
   const { mutateAsync: shortenPinned } = useShortenLine()
-  const saveNote = useSaveNote()
-  const updateNote = useUpdateNote()
-  const removeNote = useDeleteNote()
   /** Every write to a note goes through it, one at a time for each place (`./noteWriter`). */
-  const [writer] = useState(() => new NoteWriter())
-  /** The place the note box is showing, or null while there is no box, or no page any more. */
-  const boxPlace = useRef<string | null>(null)
-  useSyncExternalStore(writer.subscribe, writer.snapshot)
-  const { mutateAsync: postNote } = saveNote
-  const { mutateAsync: patchNote } = updateNote
-  const { mutateAsync: dropNote } = removeNote
-  useEffect(() => {
-    writer.connect({
-      save: (body) => postNote(body),
-      update: (id, body) => patchNote({ id, body }),
-      remove: (id) => dropNote(id),
-      failed: (at, error) => {
-        // The box says it itself while it is still on that move.
-        if (boxPlace.current === targetPlace(at)) return
-        const { label } = at
-        const { message } = error
-        toast.error(t`Note not saved (${label}): ${message}`)
-      },
-    })
-  }, [dropNote, patchNote, postNote, t, writer])
-  const noteSymbols = useNoteSymbols()
-  const ownSymbols = noteSymbols.data?.own
-  const pinnedSymbols = noteSymbols.data?.pinned
-  const saveOwn = useSaveNoteSymbols()
-  const savePins = useSaveNoteSymbols()
+  const { writer, boxPlace } = useNoteWriter()
+  const symbolKeeping = useSymbolKeeping()
   const tags = useNoteTags()
   /**
    * A note the reader named rather than a position they walked to — the Notes tab hands one
@@ -645,44 +617,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   /**
    * Put the keyboard in the note box, turning the mode on where it is off: `N`, `⇧N`, a row of
    * the Notes tab.
-   *
-   * The box may not be there yet, on the phone because it is in another tab, so the focus
-   * waits for the render, which is what the counter and its effect below are for. A box that
-   * is there takes it at once, and hands it on to the next one if the same press has also
-   * moved it to another place (`composerCarry`).
    */
-  const carried = useRef<ComposerFocus | null>(null)
-  useEffect(() => {
-    // Handed on within a commit or not at all: a box that opens later was not being typed in.
-    carried.current = null
-  })
-  const composerCarry = useMemo(
-    () => ({
-      take: () => carried.current,
-      leave: (focus: ComposerFocus) => {
-        carried.current = focus
-      },
-    }),
-    [],
-  )
-  const [composerFocus, setComposerFocus] = useState(0)
+  const { carry: composerCarry, focus: focusBox, blur: blurComposer } = useComposerFocus()
   const focusComposer = useCallback(() => {
     // Retrying without the Notes switch there is no box, and nowhere to go for one.
     if (retrying && !retryNotes) return
     // The round's own tab carries the box while there is one.
     if (!retrying) setAnnotating(true)
     if (mobile) setMobileTab(retrying ? 'retry' : 'notes')
-    else document.getElementById(COMPOSER_TEXT_ID)?.focus()
-    setComposerFocus((request) => request + 1)
-  }, [mobile, retrying, retryNotes])
-  useEffect(() => {
-    if (composerFocus === 0) return
-    document.getElementById(COMPOSER_TEXT_ID)?.focus()
-  }, [composerFocus])
-  const blurComposer = useCallback(() => {
-    const box = document.getElementById(COMPOSER_TEXT_ID)
-    if (box && box === document.activeElement) box.blur()
-  }, [])
+    focusBox()
+  }, [focusBox, mobile, retrying, retryNotes])
   const [written, setWritten] = useState<{ question: number | null; ids: number[] }>({
     question: null,
     ids: [],
@@ -746,16 +690,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * payload (which carries them again, with the line). Deduped by id, game payload first —
    * it is the one that knows a position note's ply in *this* game.
    */
-  const everyNote = useMemo<GameNote[]>(() => {
-    const byId = new Map<number, GameNote>()
-    for (const note of notes) byId.set(note.id, note)
-    for (const pinned of allLines) {
-      for (const note of pinned.notes ?? []) {
-        if (!byId.has(note.id)) byId.set(note.id, { ...note, scope: 'line' } as GameNote)
-      }
-    }
-    return [...byId.values()]
-  }, [allLines, notes])
+  const everyNote = useMemo(() => withLineNotes(notes, allLines), [allLines, notes])
   /** The same, less what a round is holding back: the reader's own words about a mistake. */
   const allNotes = useMemo(() => {
     if (!round) return everyNote
@@ -1470,52 +1405,11 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     () => writer.clear(target, editedNote),
     [editedNote, target, writer],
   )
-  /**
-   * A sign of the owner's own being added right now. It is put on the move in the same gesture
-   * (`SymbolPicker`), and the server refuses a sign it has not heard of, so the note waits.
-   */
-  const addingOwn = useRef<Promise<unknown> | null>(null)
-  const { mutateAsync: putOwn } = saveOwn
-  const saveOwnSymbols = useCallback(
-    (own: OwnSymbol[]) => {
-      // Each save replaces the whole list, so none goes out before the lists have been read.
-      if (!ownSymbols || !pinnedSymbols) return
-      // Somebody who makes a sign means to use it, so a new one is pinned as well.
-      const made = own.map((entry) => entry.sign).filter(
-        (sign) => !ownSymbols.some((entry) => entry.sign === sign),
-      )
-      const sent = putOwn(
-        made.length > 0 ? { own, pinned: [...pinnedSymbols, ...made].slice(0, MAX_PINS) } : { own },
-      )
-      addingOwn.current = sent
-      const done = () => {
-        if (addingOwn.current === sent) addingOwn.current = null
-      }
-      sent.then(done, done)
-    },
-    [ownSymbols, pinnedSymbols, putOwn],
-  )
-  const { mutate: putPins } = savePins
-  const togglePin = useCallback(
-    (sign: string) => {
-      if (!pinnedSymbols) return
-      putPins({
-        pinned: pinnedSymbols.includes(sign)
-          ? pinnedSymbols.filter((pin) => pin !== sign)
-          : [...pinnedSymbols, sign],
-      })
-    },
-    [pinnedSymbols, putPins],
-  )
+  const { whenKnown } = symbolKeeping
   const toggleMark = useCallback(
-    (sign: string) => {
-      const put = () =>
-        writeNote((current) => ({ symbols: toggleSymbol(current.symbols, sign) }))
-      // Refused, the picker says why and the move is left as it was.
-      if (addingOwn.current) addingOwn.current.then(put, () => {})
-      else put()
-    },
-    [writeNote],
+    (sign: string) =>
+      whenKnown(() => writeNote((current) => ({ symbols: toggleSymbol(current.symbols, sign) }))),
+    [whenKnown, writeNote],
   )
 
   /** Whether the note box is there: by the mode, and in a round by the round's own switch. */
@@ -3106,15 +3000,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
               : undefined
       }
       knownTags={tagNames}
-      ownSymbols={ownSymbols}
-      pinned={pinnedSymbols}
-      onPin={togglePin}
-      onSaveOwn={saveOwnSymbols}
-      symbolsLoaded={noteSymbols.data !== undefined}
-      savingOwn={saveOwn.isPending}
-      ownError={
-        saveOwn.error ?? savePins.error ?? (noteSymbols.data ? null : noteSymbols.error)
-      }
+      {...symbolKeeping.box}
       onWrite={writeNote}
       onToggleSymbol={toggleMark}
       onDelete={forgetNote}

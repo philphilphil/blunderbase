@@ -22,7 +22,7 @@ meantime finds nothing rather than a move of the new one.
 from __future__ import annotations
 
 import itertools
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -134,6 +134,38 @@ class MoveTree:
         self.onto(game)
         exporter = chess.pgn.StringExporter(headers=True, variations=True, comments=False)
         return f"{game.accept(exporter)}\n"
+
+    def positions(self) -> Iterator[tuple[TreeMove, int, str]]:
+        """Every move with how deep it is and the position after it, the start first.
+
+        In the order they are read: a move, the side lines beside it, each whole, and then what
+        follows the move.
+        """
+        board = self.start.copy(stack=False)
+        yield self.moves[ROOT], 0, board.epd()
+        # What is still to be read, and whether the move itself has been.
+        waiting = [(ROOT, board, 0, True)]
+        while waiting:
+            key, board, depth, told = waiting.pop()
+            if not told:
+                yield self.moves[key], depth, board.epd()
+            after = []
+            for child in self.moves[key].children:
+                played = board.copy(stack=False)
+                played.push_uci(self.moves[child].uci)
+                after.append((child, played, depth + 1, not after))
+            if after:
+                child, played, _depth, _told = after[0]
+                yield self.moves[child], depth + 1, played.epd()
+            # The last in is read next: the side lines in their order, the main one after them.
+            waiting += [after[0], *reversed(after[1:])] if after else []
+
+    def find(self, epd: str) -> int | None:
+        """The move after which the board has this position, or None where no line reaches it.
+        The one the board stands at comes first: a position can be reached more than once."""
+        if self.board.epd() == epd:
+            return self.at
+        return next((move.id for move, _depth, here in self.positions() if here == epd), None)
 
     # --- keeping ---------------------------------------------------------------
 

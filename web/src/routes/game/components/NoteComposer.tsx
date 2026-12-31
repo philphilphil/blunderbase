@@ -51,6 +51,8 @@ export interface NoteComposerProps {
   /** Take everything off this move. */
   onDelete?: () => void
   onClose: () => void
+  /** The note here is still being read: nothing is typed over what may be there. */
+  waiting?: boolean
   /** Leave annotating: the box goes. Absent where it is not a mode's (the phone, a round). */
   onDone?: () => void
   /** Open the symbols and the tags upwards: low in a column there is no room below. */
@@ -132,6 +134,7 @@ export function NoteComposer({
   onToggleSymbol,
   onDelete,
   onClose,
+  waiting = false,
   onDone,
   opensUp = false,
   canDraw = false,
@@ -314,34 +317,37 @@ export function NoteComposer({
           )}
           {/* Beside a name the signs wrap within what is left of the row; beside the two tabs of
               an answered mistake that would be a narrow column, so there they go under them. */}
-          <div
-            role="group"
-            aria-label={t`Symbols`}
-            className={cn(
-              'flex flex-wrap items-center gap-1 md:@max-[34rem]:gap-0.5',
-              !lead && 'min-w-0 flex-1',
-            )}
-          >
-            {QUICK_MARKS.map((mark, index) =>
-              sign(mark, t`${symbolMeaning(mark)} (${index + 1})`),
-            )}
-            {signs.length > 0 ? <span aria-hidden className="w-1" /> : null}
-            {signs.map((mark) => sign(mark, symbolMeaning(mark, ownSymbols)))}
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              aria-expanded={picking}
-              aria-haspopup="dialog"
-              disabled={!hasMove}
-              onClick={() => setPicking((open) => !open)}
-              aria-label={t`More symbols`}
-              title={t`More symbols`}
-              className="px-1.5 md:@max-[34rem]:px-1"
+          {/* A sign judges a move of a game. The Board without one has only a position. */}
+          {target.kind === 'position' ? null : (
+            <div
+              role="group"
+              aria-label={t`Symbols`}
+              className={cn(
+                'flex flex-wrap items-center gap-1 md:@max-[34rem]:gap-0.5',
+                !lead && 'min-w-0 flex-1',
+              )}
             >
-              <Plus aria-hidden />
-            </Button>
-          </div>
+              {QUICK_MARKS.map((mark, index) =>
+                sign(mark, t`${symbolMeaning(mark)} (${index + 1})`),
+              )}
+              {signs.length > 0 ? <span aria-hidden className="w-1" /> : null}
+              {signs.map((mark) => sign(mark, symbolMeaning(mark, ownSymbols)))}
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                aria-expanded={picking}
+                aria-haspopup="dialog"
+                disabled={!hasMove}
+                onClick={() => setPicking((open) => !open)}
+                aria-label={t`More symbols`}
+                title={t`More symbols`}
+                className="px-1.5 md:@max-[34rem]:px-1"
+              >
+                <Plus aria-hidden />
+              </Button>
+            </div>
+          )}
         </div>
         {/* Out of the row, so that it stays in the corner when the row wraps. */}
         {onDone ? (
@@ -363,6 +369,7 @@ export function NoteComposer({
         ref={textRef}
         id={COMPOSER_TEXT_ID}
         value={text}
+        readOnly={waiting}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
@@ -465,6 +472,7 @@ export function NoteComposer({
           ))}
           <input
             value={draft}
+            readOnly={waiting}
             onChange={(event) => setDraft(event.target.value)}
             onFocus={() => setTagging(true)}
             onBlur={() => setTagging(false)}
@@ -493,7 +501,7 @@ export function NoteComposer({
         ) : null}
         {/* The saved note's link: its own anchor, and not the board's. The game's payload leaves
             the game's id out of its notes, so it is put back here. */}
-        {note && content.id === note.id ? (
+        {note && content.id === note.id && target.gameId !== null ? (
           <CopyNoteLink
             key={note.id}
             note={{ ...note, game_id: target.gameId }}

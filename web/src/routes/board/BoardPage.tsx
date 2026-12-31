@@ -2,12 +2,14 @@ import type { Api } from '@lichess-org/chessground/api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
+  Bot,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
   FlipVertical2,
   RotateCcw,
+  StickyNote,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -15,6 +17,7 @@ import { InfiniteAnalysisPanel } from '@/components/analysis/InfiniteAnalysisPan
 import { StatusDot } from '@/components/badges/StatusDot'
 import { Board, type BoardOrientation, type Square } from '@/components/board/Board'
 import { BOARD_SETTINGS_ID, BoardSettingsButton } from '@/components/board/BoardSettings'
+import { NO_DRAWINGS, toDrawShapes, toNoteShapes } from '@/components/board/noteShapes'
 import { PositionKnowledge, type KnowledgeKind } from '@/components/position-knowledge/PositionKnowledge'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { Button } from '@/components/ui/button'
@@ -35,23 +38,29 @@ import {
   updateLiveNote,
 } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/keys'
-import { useGame, useLiveState, usePositionKnowledge } from '@/lib/api/queries'
+import { useGame, useLiveState, useNoteTags, usePositionKnowledge } from '@/lib/api/queries'
 import type { LiveState } from '@/lib/api/types'
 import { useLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
 import { useLinePreview, type HoveredLine } from '@/lib/board/useLinePreview'
 import { whiteWinPercent } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
+import { QUICK_MARKS } from '@/lib/chess/noteSymbols'
 import { useEvents, useLiveUpdates } from '@/lib/events/EventsProvider'
 import { useFeatures } from '@/lib/features'
+import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { NARROW_QUERY, useIsMobile, useMediaQuery } from '@/lib/ui/media'
 import { useBoardColumn, type BoardScreen } from '@/lib/ui/useBoardColumn'
 import { cn } from '@/lib/utils'
 import { ColumnSplitter } from '@/routes/game/components/ColumnSplitter'
 import { EvalBar } from '@/routes/game/components/EvalBar'
+import { NoteComposer } from '@/routes/game/components/NoteComposer'
+import { NoteList } from '@/routes/game/components/NotesTrack'
 import { PaneTab, PaneTabList } from '@/routes/game/components/PaneTabList'
 import { TAB_ROW } from '@/routes/game/components/paneTabs'
 import { PGN_BUTTON_ID, PgnButton } from '@/routes/game/components/PgnButton'
+import { targetHasMove } from '@/routes/game/notesModel'
 import { useBoardKeys } from '@/routes/game/useBoardKeys'
+import { useComposerFocus } from '@/routes/game/useComposerFocus'
 
 import { AssistantPane, hasSomething } from './AssistantPane'
 import { MoveTable } from './MoveTable'
@@ -69,6 +78,8 @@ import {
   onAir,
   orientationFor,
 } from './live'
+import type { BoardNoteRow } from './boardNotes'
+import { useBoardNotes } from './useBoardNotes'
 
 /** How long the board keeps its ring after an update, so a move is felt as well as seen. */
 const FLASH_MS = 700
@@ -90,7 +101,7 @@ const PANES_REM = 26.875
 const ONE_PANE_REM = 20
 
 /** What a tab beside or under the board can show. */
-type BoardTab = 'moves' | 'engine' | KnowledgeKind
+type BoardTab = 'moves' | 'engine' | 'notes' | KnowledgeKind
 
 /** Whose move a FEN says it is. */
 function turnOf(fen: string | null): BoardOrientation {
@@ -156,13 +167,19 @@ function ConnectionStatus() {
  * window cannot hold side by side goes into tabs: under `xl` the moves join the notes, on a
  * phone the engine does too, below the board.
  *
- * Everything that is about the assistant — on air, its comment and the positions it pushed,
- * the socket's status in the bar — is drawn only while the assistant is switched on. Off, this
- * is a plain analysis board and says nothing about an assistant at all.
+ * Annotating is game review's too: the same mode, the same box under the moves and, while the
+ * Board follows a game, the same notes (`useBoardNotes`). "Save as note…" is the other thing,
+ * the whole Board put away under one text.
+ *
+ * What the assistant does — on air, its comment and the positions it pushed, the socket's
+ * status in the bar — is drawn only while the assistant is switched on. The one thing about it
+ * that is always here is its button, since nobody looks for what they do not know exists
+ * (the owner, 2026-12-31); not where the installation serves no MCP to connect to.
  */
 export function BoardPage() {
   const client = useQueryClient()
   const { assistant, repertoire } = useFeatures()
+  const { mcp } = useRuntimeCapabilities()
   const [failure, setFailure] = useState<string | null>(null)
   const boardApi = useRef<Api | null>(null)
   const live = useLiveState()
@@ -253,8 +270,17 @@ export function BoardPage() {
 
   // The ring says "the board moved under you". A move the owner made themselves is not
   // news, and with the assistant off nothing else moves it.
+  /** Whether the Assistant's pane is open where the owner said so; null leaves it to whether
+   *  there is something in it. */
+  const [assistantOpen, setAssistantOpen] = useState<boolean | null>(null)
+  const said = useRef<string | null>(null)
+  useEffect(() => {
+    said.current = state?.text ?? null
+  }, [state?.text])
   useLiveUpdates((next) => {
     if (!assistant || next.driver === 'owner') return
+    // New words open a pane that was closed over the old ones.
+    if (next.text && next.text !== said.current) setAssistantOpen(null)
     setFlash(true)
     if (timer.current !== null) clearTimeout(timer.current)
     timer.current = setTimeout(() => setFlash(false), FLASH_MS)
@@ -335,8 +361,8 @@ export function BoardPage() {
    * The game view's keyboard, from the same table (`lib/ui/shortcuts.ts`) through the same
    * hook, so a key means on this board what it means on that one: the arrows and Home / End
    * walk the line, ⇧ takes five moves, F flips, E starts and stops the engine, Space plays
-   * its move, S opens the board settings. The keys that need a stored game behind them
-   * (flagged moves, notes, Analyse game…, practice, the graphs) are left unbound and fall
+   * its move, N annotates, S opens the board settings. The keys that need a stored game behind them
+   * (flagged moves, Analyse game…, practice, the graphs) are left unbound and fall
    * through. Off while a promotion is being chosen; a step while the last one is still on
    * its way is dropped, which is also what keeps a held key from queueing a burst.
    */
@@ -361,6 +387,57 @@ export function BoardPage() {
     },
     [standAfter],
   )
+  const mobile = useIsMobile()
+  const narrow = useMediaQuery(NARROW_QUERY)
+  // What was chosen can be gone, on a wider window or with the repertoire switched off, and is
+  // back when that is. Until then the first tab stands in.
+  const [picked, setPicked] = useState<BoardTab>('moves')
+
+  /*
+   * Annotating, as in game review (`GamePage`): a mode with the box under the moves, and on a
+   * phone no mode but the box in the Notes tab. What is drawn on the board while the box is
+   * there is the note's; without it an arrow is a thought that goes with the next move.
+   */
+  const notes = useBoardNotes(state, fen)
+  const tagNames = (useNoteTags().data ?? []).map((row) => row.tag)
+  const [annotating, setAnnotating] = useState(false)
+  const composer = useComposerFocus()
+  const { focus: focusComposer } = composer
+  const writeNote = useCallback(() => {
+    setAnnotating(true)
+    if (mobile) setPicked('notes')
+    focusComposer()
+  }, [focusComposer, mobile])
+  /** A note of the list: to its move, and into the box where the box can rewrite it. */
+  const { pick: pickNote } = notes
+  const openNote = (row: BoardNoteRow) => {
+    if (busy) return
+    if (row.moveId === null) walk(0)
+    else if (row.moveId !== state?.at) goToMove(row.moveId)
+    if (row.elsewhere) return
+    pickNote(row.note.id)
+    writeNote()
+  }
+  const boxInSight = mobile ? picked === 'notes' : annotating
+  const { boxPlace, place: notePlace } = notes
+  useEffect(() => {
+    boxPlace.current = boxInSight ? notePlace : null
+    return () => {
+      boxPlace.current = null
+    }
+  }, [boxInSight, boxPlace, notePlace])
+  /** Where the touch switch for drawing was turned on. It ends with the move it was for. */
+  const [drawingAt, setDrawingAt] = useState<string | null>(null)
+  if (drawingAt !== null && (drawingAt !== notePlace || !boxInSight)) setDrawingAt(null)
+  const keepsDrawing = boxInSight && notes.ready
+  const { shapes: noted } = notes.content
+  const drawn = useMemo(() => toDrawShapes(noted), [noted])
+  const shapes = useMemo(
+    () => (previewing || keepsDrawing ? preview.shapes : [...drawn, ...preview.shapes]),
+    [drawn, keepsDrawing, preview.shapes, previewing],
+  )
+  const canMark = boxInSight && notes.ready && targetHasMove(notes.target)
+
   const best = stream.snapshot?.lines[0]?.pv
   useBoardKeys(
     {
@@ -372,6 +449,9 @@ export function BoardPage() {
       // The engine's own move, with the rest of its line kept ahead — a click on the
       // line's first move. Unbound while there is no line, so Space stays the browser's.
       playBest: best && best.length > 0 ? () => playLine(best, 0) : undefined,
+      note: writeNote,
+      mark: canMark ? (index) => notes.toggleMark(QUICK_MARKS[index]!) : undefined,
+      exitLine: annotating && !mobile ? () => setAnnotating(false) : undefined,
       boardSettings: () => document.getElementById(BOARD_SETTINGS_ID)?.click(),
       // Presses the button, which says whether it worked (`PGN_BUTTON_ID`).
       copyPgn: () => document.getElementById(PGN_BUTTON_ID)?.click(),
@@ -380,20 +460,15 @@ export function BoardPage() {
   )
 
   const score = liveScore(stream.snapshot, fen)
-  const mobile = useIsMobile()
-  const narrow = useMediaQuery(NARROW_QUERY)
   const boardColumn = useBoardColumn(narrow ? ONE_PANE_REM : PANES_REM, SCREEN)
   const known = usePositionKnowledge(fen).data
   const tabs: { name: BoardTab; label: string; count?: number }[] = [
     ...(narrow ? [{ name: 'moves' as const, label: t`Moves` }] : []),
     ...(mobile ? [{ name: 'engine' as const, label: t`Engine` }] : []),
-    { name: 'notes', label: t`Notes`, count: known?.notes.length },
+    { name: 'notes', label: t`Notes`, count: notes.rows?.length },
     { name: 'games', label: t`Games`, count: known?.games.total },
     ...(repertoire ? [{ name: 'repertoire' as const, label: t`Repertoire` }] : []),
   ]
-  // What was chosen can be gone, on a wider window or with the repertoire switched off, and is
-  // back when that is. Until then the first tab stands in.
-  const [picked, setPicked] = useState<BoardTab>('moves')
   const tab = tabs.some(({ name }) => name === picked) ? picked : tabs[0]!.name
 
   const pgn = (
@@ -402,6 +477,7 @@ export function BoardPage() {
   const moves = (
     <MoveTable
       state={state}
+      signs={notes.signs}
       onGoTo={goToMove}
       onPromote={(id) => promote.mutate(id)}
       onRemove={(id, after) => removal.mutate({ id, after })}
@@ -420,15 +496,40 @@ export function BoardPage() {
       orientation={orientation}
     />
   )
+  const spoken = assistant && hasSomething(state)
   const words =
-    assistant && hasSomething(state) ? (
+    assistantOpen ?? spoken ? (
       <AssistantPane
         state={state}
+        enabled={assistant}
         pending={control.isPending}
         onPosition={(index) => control.mutate(index)}
         className={cn('border-edge-strong', mobile ? 'border-b' : 'border-t')}
       />
     ) : null
+  const noteBox = (
+    <NoteComposer
+      // One box for each place, so what is typed stays with the move it was typed on.
+      key={notePlace}
+      target={notes.target}
+      content={notes.content}
+      note={notes.note}
+      waiting={!notes.ready}
+      knownTags={tagNames}
+      {...notes.symbols.box}
+      onWrite={notes.write}
+      onToggleSymbol={notes.toggleMark}
+      onDelete={notes.clear}
+      onClose={composer.blur}
+      onDone={mobile ? undefined : () => setAnnotating(false)}
+      opensUp={!mobile}
+      canDraw={keepsDrawing}
+      drawing={drawingAt === notePlace}
+      onDrawing={(on) => setDrawingAt(on ? notePlace : null)}
+      carry={composer.carry}
+      className={mobile ? 'flex-none border-b border-line' : 'flex-none border-t border-edge-strong'}
+    />
+  )
   const tabbed = (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
       <div className={cn(TAB_ROW, '@container pr-1 max-md:h-[2.5rem] max-md:border-t max-md:pr-0')}>
@@ -466,7 +567,23 @@ export function BoardPage() {
         ) : tab === 'engine' ? (
           <div className="min-h-0 flex-1 overflow-y-auto">{engine}</div>
         ) : (
-          <PositionKnowledge fen={fen} show={tab} className="min-h-0 flex-1 overflow-y-auto" />
+          <>
+            {mobile && tab === 'notes' ? noteBox : null}
+            {tab === 'notes' ? (
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                {notes.rows ? (
+                  <NoteList
+                    notes={notes.rows}
+                    activeNoteId={notes.note?.id ?? null}
+                    onSelect={openNote}
+                    empty={t`No notes on these moves yet.`}
+                  />
+                ) : null}
+              </div>
+            ) : (
+              <PositionKnowledge fen={fen} show={tab} className="min-h-0 flex-1 overflow-y-auto" />
+            )}
+          </>
         )}
       </div>
     </section>
@@ -547,7 +664,14 @@ export function BoardPage() {
                 <Trans>on air</Trans>
               </span>
             ) : null}
-            <p className="min-w-0 truncate text-label text-dim" title={on}>
+            <p
+              // The narrowest row has room for one of the two, and the link says there is a game.
+              className={cn(
+                'min-w-0 truncate text-label text-dim',
+                state?.game_id && '@max-[18rem]:hidden',
+              )}
+              title={on}
+            >
               <span className="text-soft">{on}</span>
               {game?.opening ? <span className="max-md:hidden"> · {game.opening}</span> : null}
             </p>
@@ -557,7 +681,7 @@ export function BoardPage() {
               <TextLink
                 to={`/games/${state.game_id}?ply=${state.ply ?? 0}`}
                 tone="quiet"
-                className="flex-none text-label"
+                className="flex-none text-label @max-[18rem]:min-w-0 @max-[18rem]:shrink @max-[18rem]:overflow-hidden @max-[18rem]:whitespace-nowrap"
               >
                 <Trans>Open the game</Trans>
               </TextLink>
@@ -565,6 +689,26 @@ export function BoardPage() {
             <div className="flex-1" />
             {/* On the Moves strip where there is one; beside tabs it would leave with its tab. */}
             {narrow ? pgn : null}
+            {mcp ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                aria-pressed={words !== null}
+                onClick={() => {
+                  setAssistantOpen(words === null)
+                  // On a phone its words stand in the Moves tab.
+                  if (mobile) setPicked('moves')
+                }}
+                aria-label={t`Assistant`}
+                title={t`What your AI assistant writes about this Board`}
+                className="flex-none"
+              >
+                <Bot aria-hidden />
+                <span className="@max-[24rem]:hidden">
+                  <Trans>Assistant</Trans>
+                </span>
+              </Button>
+            ) : null}
             <Button
               size="sm"
               variant="secondary"
@@ -574,7 +718,7 @@ export function BoardPage() {
               className="flex-none"
             >
               <FlipVertical2 aria-hidden />
-              <span className="@max-[26rem]:hidden">
+              <span className="@max-[36rem]:hidden">
                 <Trans>Flip</Trans>
               </span>
             </Button>
@@ -646,7 +790,14 @@ export function BoardPage() {
                     }
                     arrows={previewing || preview.shapes.length > 0 ? [] : boardArrows(state)}
                     squares={previewing ? [] : boardSquares(state)}
-                    shapes={preview.shapes}
+                    shapes={shapes}
+                    drawings={keepsDrawing ? (previewing ? NO_DRAWINGS : drawn) : undefined}
+                    onDraw={
+                      keepsDrawing && !previewing
+                        ? (kept) => notes.write({ shapes: toNoteShapes(kept) })
+                        : undefined
+                    }
+                    drawing={keepsDrawing && !previewing && drawingAt === notePlace}
                     turnColor={previewing ? turnOf(preview.fen) : shown ? turnOf(shown.fen) : turn}
                     // The board is played on, so it is never view-only: a drag is a move, and a
                     // right-drag is the owner's own arrow over whatever the assistant drew.
@@ -690,11 +841,29 @@ export function BoardPage() {
               disabled={!active || busy}
               title={active ? t`Back to the starting position` : t`The board is at the starting position`}
               onClick={() => control.mutate(null)}
+              aria-label={t`Reset`}
               className="max-md:-order-1"
             >
               <RotateCcw aria-hidden />
-              <Trans>Reset</Trans>
+              <span className="md:@max-[42rem]:hidden">
+                <Trans>Reset</Trans>
+              </span>
             </Button>
+            {/* A phone has the box in its Notes tab, which is there to be found. */}
+            {mobile ? null : (
+              <Button
+                size="sm"
+                variant="secondary"
+                aria-pressed={annotating}
+                // The mode is worked from the board, so the button does not take the focus.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => setAnnotating((on) => !on)}
+                title={t`Annotate this position: comments and arrows (N)`}
+              >
+                <StickyNote aria-hidden />
+                <Trans comment="Button that turns annotating the game on and off">Annotate</Trans>
+              </Button>
+            )}
             <SaveAsNote
               active={active}
               moves={state?.game_id ? null : notate(state?.movetext ?? '')}
@@ -748,6 +917,7 @@ export function BoardPage() {
                   {tabbed}
                 </div>
               </div>
+              {annotating ? noteBox : null}
               {words}
             </div>
           </>

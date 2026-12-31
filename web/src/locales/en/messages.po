@@ -968,10 +968,6 @@ msgid "Your notes on this position"
 msgstr "Your notes on this position"
 
 #: src/components/position-knowledge/PositionKnowledge.tsx
-msgid "No notes on this position"
-msgstr "No notes on this position"
-
-#: src/components/position-knowledge/PositionKnowledge.tsx
 #: src/routes/explorer/components/PositionNotes.tsx
 #: src/routes/game/components/NotesTrack.tsx
 #: src/routes/notes/components/NoteItem.tsx
@@ -2847,6 +2843,7 @@ msgid "the server answered {status}"
 msgstr "the server answered {status}"
 
 #: src/routes/board/AssistantPane.tsx
+#: src/routes/board/BoardPage.tsx
 #: src/routes/notes/filters.ts
 msgid "Assistant"
 msgstr "Assistant"
@@ -2876,6 +2873,30 @@ msgstr "The assistant's next position"
 msgid "Already on the assistant's last position"
 msgstr "Already on the assistant's last position"
 
+#: src/routes/board/AssistantPane.tsx
+msgid "Look at my Blunderbase Board and explain the position to me."
+msgstr "Look at my Blunderbase Board and explain the position to me."
+
+#: src/routes/board/AssistantPane.tsx
+msgid "Nothing from your assistant yet. Ask it about this Board where you chat with it, for example:"
+msgstr "Nothing from your assistant yet. Ask it about this Board where you chat with it, for example:"
+
+#: src/routes/board/AssistantPane.tsx
+msgid "Copy the question"
+msgstr "Copy the question"
+
+#: src/routes/board/AssistantPane.tsx
+msgid "The AI assistant you already use, such as Claude, can work on this Board with you: it sees your moves, plays and draws on it, and writes to you here."
+msgstr "The AI assistant you already use, such as Claude, can work on this Board with you: it sees your moves, plays and draws on it, and writes to you here."
+
+#: src/routes/board/AssistantPane.tsx
+msgid "Connect it"
+msgstr "Connect it"
+
+#: src/routes/board/AssistantPane.tsx
+msgid "Switch it on in the settings"
+msgstr "Switch it on in the settings"
+
 #: src/routes/board/BoardPage.tsx
 #: src/routes/engines/browserRunner.ts
 msgid "connecting"
@@ -2884,6 +2905,10 @@ msgstr "connecting"
 #: src/routes/board/BoardPage.tsx
 msgid "Board panels"
 msgstr "Board panels"
+
+#: src/routes/board/BoardPage.tsx
+msgid "No notes on these moves yet."
+msgstr "No notes on these moves yet."
 
 #: src/routes/board/BoardPage.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
@@ -2934,6 +2959,10 @@ msgid "Open the game"
 msgstr "Open the game"
 
 #: src/routes/board/BoardPage.tsx
+msgid "What your AI assistant writes about this Board"
+msgstr "What your AI assistant writes about this Board"
+
+#: src/routes/board/BoardPage.tsx
 #: src/routes/game/components/BoardPanel.tsx
 msgid "Flip the board (F)"
 msgstr "Flip the board (F)"
@@ -2967,6 +2996,17 @@ msgstr "The board is at the starting position"
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Reset"
 msgstr "Reset"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Annotate this position: comments and arrows (N)"
+msgstr "Annotate this position: comments and arrows (N)"
+
+#. Button that turns annotating the game on and off
+#. Button that turns annotating the game on and off
+#: src/routes/board/BoardPage.tsx
+#: src/routes/game/components/BoardPanel.tsx
+msgid "Annotate"
+msgstr "Annotate"
 
 #: src/routes/board/BoardPage.tsx
 msgid "Board column width"
@@ -3029,6 +3069,7 @@ msgid "Save as note…"
 msgstr "Save as note…"
 
 #: src/routes/board/SaveAsNote.tsx
+#: src/routes/game/components/NotesTrack.tsx
 msgid "About this position"
 msgstr "About this position"
 
@@ -3072,6 +3113,22 @@ msgstr "Paste something first"
 #: src/routes/board/SetUpBoard.tsx
 msgid "Set up"
 msgstr "Set up"
+
+#: src/routes/board/boardNotes.ts
+#: src/routes/correspondence/components/NotesPane.tsx
+msgid "This position"
+msgstr "This position"
+
+#. Breadcrumb crumb for the position the line is replayed from.
+#. Stands in for a move number at the starting position
+#: src/routes/board/boardNotes.ts
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+#: src/routes/explorer/components/LineBreadcrumb.tsx
+#: src/routes/game/components/EvalGraph.tsx
+#: src/routes/game/notesModel.ts
+#: src/routes/notes/presentation.ts
+msgid "start"
+msgstr "start"
 
 #: src/routes/board/live.ts
 #: src/routes/correspondence/components/NewGameDialog.tsx
@@ -3274,16 +3331,6 @@ msgstr "Next move (→)"
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "End of this line"
 msgstr "End of this line"
-
-#. Breadcrumb crumb for the position the line is replayed from.
-#. Stands in for a move number at the starting position
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-#: src/routes/explorer/components/LineBreadcrumb.tsx
-#: src/routes/game/components/EvalGraph.tsx
-#: src/routes/game/notesModel.ts
-#: src/routes/notes/presentation.ts
-msgid "start"
-msgstr "start"
 
 #. placeholder {0}: node.ply
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
@@ -4138,10 +4185,6 @@ msgstr "Comment on the move"
 #: src/routes/correspondence/components/NotesPane.tsx
 msgid "Goes into the PGN beside the move. Enter saves, Shift+Enter breaks the line."
 msgstr "Goes into the PGN beside the move. Enter saves, Shift+Enter breaks the line."
-
-#: src/routes/correspondence/components/NotesPane.tsx
-msgid "This position"
-msgstr "This position"
 
 #: src/routes/correspondence/components/NotesPane.tsx
 msgid "This game"
@@ -6091,10 +6134,6 @@ msgid "“{id}” is not a game id."
 msgstr "“{id}” is not a game id."
 
 #: src/routes/game/GamePage.tsx
-msgid "Note not saved ({label}): {message}"
-msgstr "Note not saved ({label}): {message}"
-
-#: src/routes/game/GamePage.tsx
 msgid "Line not pinned: {message}"
 msgstr "Line not pinned: {message}"
 
@@ -6203,11 +6242,6 @@ msgstr "Write a note about this position (N)"
 #: src/routes/game/components/BoardPanel.tsx
 msgid "Annotate this game: symbols, comments and arrows (N)"
 msgstr "Annotate this game: symbols, comments and arrows (N)"
-
-#. Button that turns annotating the game on and off
-#: src/routes/game/components/BoardPanel.tsx
-msgid "Annotate"
-msgstr "Annotate"
 
 #: src/routes/game/components/BoardPanel.tsx
 msgid "Leave the analysis line and go back to the game (Esc)"
@@ -6843,10 +6877,6 @@ msgid "What was this game about? Click to write."
 msgstr "What was this game about? Click to write."
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "About a position this game reached"
-msgstr "About a position this game reached"
-
-#: src/routes/game/components/NotesTrack.tsx
 msgid "On a pinned variation"
 msgstr "On a pinned variation"
 
@@ -7428,6 +7458,10 @@ msgstr "ply {count}"
 #: src/routes/game/useAnalysisRequest.ts
 msgid "Stockfish in this tab"
 msgstr "Stockfish in this tab"
+
+#: src/routes/game/useNoteWriter.ts
+msgid "Note not saved ({label}): {message}"
+msgstr "Note not saved ({label}): {message}"
 
 #: src/routes/game/usePractice.ts
 msgid "No move came back for this position."

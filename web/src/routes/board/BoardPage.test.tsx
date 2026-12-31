@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
@@ -263,6 +263,7 @@ describe('BoardPage', () => {
     async (enabled, shown) => {
       stubFetch({
         '/api/live': IDLE,
+        '/api/live/notes': [],
         '/api/positions/knowledge': {
           ...KNOWN_NOTHING,
           games: { ...KNOWN_NOTHING.games, reference_games: 2 },
@@ -271,10 +272,10 @@ describe('BoardPage', () => {
       })
       renderPage(<BoardPage />)
 
-      expect(await screen.findByText('No notes on this position')).toBeInTheDocument()
+      expect(await screen.findByText('No notes on these moves yet.')).toBeInTheDocument()
       await userEvent.click(screen.getByRole('tab', { name: 'Games' }))
       expect(screen.getByText('Also in 2 model games')).toBeInTheDocument()
-      expect(screen.queryByText('No notes on this position')).not.toBeInTheDocument()
+      expect(screen.queryByText('No notes on these moves yet.')).not.toBeInTheDocument()
       if (shown) {
         await userEvent.click(await screen.findByRole('tab', { name: 'Repertoire' }))
         expect(screen.getByText('Not in your repertoire')).toBeInTheDocument()
@@ -835,4 +836,139 @@ it('keeps the assistant’s queue out of sight while the assistant is off', asyn
   await screen.findByText('kn1ghtmare — phib · ply 1')
   expect(screen.queryByText('1 / 2')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: "The assistant's next position" })).not.toBeInTheDocument()
+})
+
+/** The bodies of the notes that were written, in order. */
+function savedNotes(): Record<string, unknown>[] {
+  return vi
+    .mocked(fetch)
+    .mock.calls.filter(([input, init]) => String(input) === '/api/notes' && init?.method === 'POST')
+    .map(([, init]) => JSON.parse(String(init?.body)) as Record<string, unknown>)
+}
+
+describe('annotating', () => {
+  const NOTHING_KNOWN = {
+    fen: AFTER_E4,
+    side_to_move: 'black',
+    notes: [],
+    games: { total: 0, wins: 0, draws: 0, losses: 0, score: null, reference_games: 0, recent: [] },
+    repertoire: [],
+  }
+  const written = {
+    id: 5,
+    text: 'x',
+    tags: [],
+    created_at: '2026-12-31T09:00:00Z',
+    updated_at: '2026-12-31T09:00:00Z',
+  }
+
+  it('writes a note about the position, which takes the Board along', async () => {
+    stubFetch({ '/api/live': PLAYED, '/api/positions/knowledge': NOTHING_KNOWN, '/api/notes': written })
+    renderPage(<BoardPage />)
+    await screen.findByText('Starting position + 1 played')
+    expect(screen.queryByTestId('note-composer')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Annotate' }))
+    const text = await screen.findByLabelText('Note text')
+    await waitFor(() => expect(text).not.toHaveAttribute('readonly'))
+    // A sign judges a move of a game, and there is none here.
+    expect(screen.queryByRole('group', { name: 'Symbols' })).not.toBeInTheDocument()
+    await userEvent.type(text, 'Best by test{Enter}')
+    await waitFor(() => expect(savedNotes()).toHaveLength(1))
+    expect(savedNotes()[0]).toMatchObject({ text: 'Best by test', fen: AFTER_E4, keep_board: true })
+    expect(savedNotes()[0]).not.toHaveProperty('game_id')
+  })
+
+  it('marks the move of the game on the Board', async () => {
+    stubFetch({
+      '/api/live': SHOWING,
+      '/api/games/7': GAME,
+      '/api/games/7/lines': [],
+      '/api/positions/knowledge': NOTHING_KNOWN,
+      '/api/notes': written,
+    })
+    renderPage(<BoardPage />)
+    await screen.findByText('kn1ghtmare — phib · ply 1')
+    await userEvent.keyboard('n')
+    expect(await screen.findByLabelText('Note text')).toHaveFocus()
+    const signs = await screen.findByRole('group', { name: 'Symbols' })
+    await waitFor(() => expect(screen.getByLabelText('Note text')).not.toHaveAttribute('readonly'))
+    await userEvent.click(within(signs).getByRole('button', { name: 'Mistake' }))
+    await waitFor(() => expect(savedNotes()).toHaveLength(1))
+    expect(savedNotes()[0]).toMatchObject({ symbols: ['?'], game_id: 7, ply: 1, keep_board: true })
+  })
+
+  it('lists the notes of every move, and goes to one and into its box', async () => {
+    const on = (id: number, move_id: number, text: string, fen: string) => ({
+      move_id,
+      note: { ...written, id, text, fen, scope: 'position' },
+    })
+    const older = { ...written, id: 6, text: 'an older one', fen: AFTER_E4 }
+    stubFetch({
+      '/api/live': { ...PLAYED, at: 2, line_cursor: 2, fen: FRENCH },
+      '/api/live/notes': [on(8, 1, 'Best by test', AFTER_E4), on(6, 1, 'an older one', AFTER_E4)],
+      '/api/live/moves/1': PLAYED,
+      '/api/positions/knowledge': { ...NOTHING_KNOWN, notes: [{ ...older, id: 8 }, older] },
+    })
+    renderPage(<BoardPage />)
+    // The board stands a move further on.
+    const row = await screen.findByRole('button', { name: /an older one/ })
+    expect(row).toHaveTextContent('1.e4')
+    expect(screen.getByRole('button', { name: /Best by test/ })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Notes/ })).toHaveTextContent('2')
+
+    await userEvent.click(row)
+    expect(liveWrites).toContainEqual({ path: '/api/live/moves/1', body: null })
+    // The one that was clicked, not the newest there.
+    await waitFor(() => expect(screen.getByLabelText('Note text')).toHaveValue('an older one'))
+  })
+
+  it('has the box in the Notes tab on a phone', async () => {
+    windowIs(390)
+    stubFetch({ '/api/live': PLAYED, '/api/positions/knowledge': NOTHING_KNOWN })
+    renderPage(<BoardPage />)
+    await userEvent.click(await screen.findByRole('tab', { name: 'Notes' }))
+    expect(screen.getByTestId('note-composer')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Annotate' })).not.toBeInTheDocument()
+  })
+})
+
+describe('the Assistant button', () => {
+  it('says what an assistant could do here, and where to switch it on', async () => {
+    stubFetch({ '/api/live': SHOWING, '/api/games/7': GAME })
+    renderPage(<BoardPage />)
+    const button = await screen.findByRole('button', { name: 'Assistant' })
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(button)
+    expect(screen.getByRole('link', { name: 'Switch it on in the settings' })).toHaveAttribute(
+      'href',
+      '/settings/general#features',
+    )
+    // What one wrote before it was switched off stays out of sight.
+    expect(screen.queryByText(SHOWING.text!)).not.toBeInTheDocument()
+  })
+
+  it('leads to the keys while there are none, and has a question to take along once there are', async () => {
+    stubFetch({ '/api/live': PLAYED, '/api/mcp-keys': [], ...ASSISTANT_ON })
+    const { unmount } = renderPage(<BoardPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Assistant' }))
+    expect(await screen.findByRole('link', { name: 'Connect it' })).toHaveAttribute('href', '/settings/ai')
+    unmount()
+
+    const key = { id: 1, name: 'claude', created_at: '2026-12-31T09:00:00Z' }
+    stubFetch({ '/api/live': PLAYED, '/api/mcp-keys': [key], ...ASSISTANT_ON })
+    renderPage(<BoardPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Assistant' }))
+    expect(await screen.findByRole('button', { name: 'Copy the question' })).toBeInTheDocument()
+  })
+
+  it('closes over the words, and opens again with new ones', async () => {
+    stubFetch({ '/api/live': SHOWING, '/api/games/7': GAME, ...ASSISTANT_ON })
+    renderPage(<BoardPage />)
+    await screen.findByText(SHOWING.text!)
+    await userEvent.click(screen.getByRole('button', { name: 'Assistant' }))
+    expect(screen.queryByText(SHOWING.text!)).not.toBeInTheDocument()
+    deliver({ event: 'live.updated', ...SHOWING, driver: 'assistant', text: 'Look again.' })
+    expect(await screen.findByText('Look again.')).toBeInTheDocument()
+  })
 })

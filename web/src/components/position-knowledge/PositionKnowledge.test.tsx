@@ -10,7 +10,7 @@ import type {
   PositionOccurrence,
 } from '@/lib/api/types'
 
-import { PositionKnowledge, type KnowledgeKind } from './PositionKnowledge'
+import { PositionKnowledge, PositionNotesCard, type KnowledgeKind } from './PositionKnowledge'
 
 const FEN = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3'
 const EPD = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -'
@@ -85,13 +85,17 @@ function stubFetch() {
   )
 }
 
-function draw(show: KnowledgeKind) {
+function draw(show: KnowledgeKind | 'notes') {
   stubFetch()
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <PositionKnowledge fen={FEN} show={show} />
+        {show === 'notes' ? (
+          <PositionNotesCard fen={FEN} />
+        ) : (
+          <PositionKnowledge fen={FEN} show={show} />
+        )}
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -105,14 +109,13 @@ afterEach(() => {
 describe('PositionKnowledge', () => {
   it('asks for the position on the board', async () => {
     answer = empty()
-    draw('notes')
-    await screen.findByText('No notes on this position')
+    draw('games')
+    await screen.findByText('None of your games reached this position')
     expect(requested[0]).toContain('/positions/knowledge?fen=')
     expect(decodeURIComponent(requested[0]!.replace(/\+/g, ' '))).toContain(FEN)
   })
 
   it.each([
-    ['notes', 'No notes on this position'],
     ['games', 'None of your games reached this position'],
     ['repertoire', 'Not in your repertoire'],
   ] as const)('answers one question, and says so when it has nothing (%s)', async (show, line) => {

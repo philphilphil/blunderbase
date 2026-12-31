@@ -20,7 +20,7 @@
  * always writes a new one.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Check, Loader2, StickyNote } from 'lucide-react'
+import { Check, Loader2, Save } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
@@ -154,7 +154,7 @@ export function SaveAsNote({ active, moves, note, busy, onUpdate }: SaveAsNotePr
         onClick={toggle}
         className="aria-expanded:bg-raised aria-expanded:shadow-none"
       >
-        <StickyNote aria-hidden />
+        <Save aria-hidden />
         <Trans>Save as note…</Trans>
       </Button>
 

@@ -20,9 +20,15 @@ die Kommentare nicht. **Zurücksetzen** räumt das Brett ab.
 [Explorer](explorer.md) oder eine [Notiz](notes.md#the-notes-page) hierher. Liegt etwas auf dem Brett, das nicht
 gespeichert ist, wirst du vorher gefragt und kannst es als Notiz speichern.
 
+## Eine Stellung kommentieren { #annotate-a-position }
+
+**Kommentieren** (`N`) öffnet unter den Zügen das Feld für die Stellung auf dem Brett, wie
+[in einer Partie](game.md#write-a-note). Es speichert von selbst. Liegt eine deiner Partien auf dem Brett, hast du
+dort auch die Symbole, und alles, was du notierst, steht auch in der Partie.
+
 ## Als Notiz speichern { #save-as-a-note }
 
-**Als Notiz speichern …** schreibt eine [Notiz](notes.md) zur Stellung. Du siehst sie dann in jeder Partie, die
+**Als Notiz speichern …** legt das ganze Brett in einer [Notiz](notes.md) ab. Du siehst sie dann in jeder Partie, die
 diese Stellung erreicht. Deine Züge stehen schon im Textfeld. Liegt eine deiner Partien auf dem Brett, werden
 sie stattdessen bei der Partie gespeichert. Die Notiz behält das ganze Brett samt Nebenvarianten: Mit
 **Gespeichertes Brett öffnen** an der Notiz holst du es zurück.
@@ -37,7 +43,7 @@ er ist.
 1. Die [Engine](#the-engine)
 2. Die [Züge](#the-moves-panel), die Hauptvariante als Tabelle
 3. Eine Nebenvariante, unter dem Zug, den sie ersetzt. Ihre eigenen Nebenvarianten stehen eingerückt darunter.
-4. Deine [Notizen, Partien und dein Repertoire](#what-you-know-here) zu dieser Stellung
+4. Deine [Notizen, Partien und dein Repertoire](#what-you-know-here)
 
 Ziehst du an der Linie neben dem Brett, wird das Brett größer oder kleiner, ein Doppelklick setzt es zurück. In
 einem schmalen Fenster teilen sich die Felder einen Platz und haben je einen Tab.
@@ -59,8 +65,9 @@ ein Klick auf einen Zug in einer ihrer Varianten spielt die Variante bis dorthin
 
 ## Notizen, Partien und Repertoire { #what-you-know-here }
 
-Alles, was du zu dieser Stellung schon hast, egal über welche Zugfolge: deine Notizen, deine Partien mit
-Ergebnis und nächstem Zug und deine vorbereiteten Züge, wenn das [Repertoire](repertoire.md) eingeschaltet ist.
+**Notizen** zeigt, was du zu irgendeinem Zug auf dem Brett geschrieben hast; ein Klick springt dorthin. Die anderen
+Reiter gelten für die aktuelle Stellung, egal über welche Zugfolge: deine Partien mit Ergebnis und nächstem Zug und
+deine vorbereiteten Züge, wenn das [Repertoire](repertoire.md) eingeschaltet ist.
 
 ## Mit dem KI-Assistenten { #with-the-ai-assistant }
 
@@ -68,5 +75,5 @@ Hast du [deinen Assistenten verbunden](assistant.md), teilt ihr euch dieses Bret
 kann selbst eine Partie oder Stellung auflegen, ziehen und Pfeile zeichnen. Solange er das tut, steht dort
 **läuft**.
 
-Was er dir schreibt, erscheint unter **Assistent**, unterhalb der Züge. Legt er mehrere Stellungen auf, wechselst du
-dort mit den Pfeilen zwischen ihnen.
+**Assistent** über dem Brett öffnet, was er dir schreibt, unterhalb der Züge. Neue Worte öffnen es von
+selbst. Legt er mehrere Stellungen auf, wechselst du dort mit den Pfeilen zwischen ihnen.

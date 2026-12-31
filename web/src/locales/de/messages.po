@@ -968,10 +968,6 @@ msgid "Your notes on this position"
 msgstr "Deine Notizen zu dieser Stellung"
 
 #: src/components/position-knowledge/PositionKnowledge.tsx
-msgid "No notes on this position"
-msgstr "Keine Notizen zu dieser Stellung"
-
-#: src/components/position-knowledge/PositionKnowledge.tsx
 #: src/routes/explorer/components/PositionNotes.tsx
 #: src/routes/game/components/NotesTrack.tsx
 #: src/routes/notes/components/NoteItem.tsx
@@ -2847,6 +2843,7 @@ msgid "the server answered {status}"
 msgstr "der Server antwortete mit {status}"
 
 #: src/routes/board/AssistantPane.tsx
+#: src/routes/board/BoardPage.tsx
 #: src/routes/notes/filters.ts
 msgid "Assistant"
 msgstr "Assistent"
@@ -2876,6 +2873,30 @@ msgstr "Die nächste Stellung des Assistenten"
 msgid "Already on the assistant's last position"
 msgstr "Schon auf der letzten Stellung des Assistenten"
 
+#: src/routes/board/AssistantPane.tsx
+msgid "Look at my Blunderbase Board and explain the position to me."
+msgstr "Schau auf mein Blunderbase-Brett und erkläre mir die Stellung."
+
+#: src/routes/board/AssistantPane.tsx
+msgid "Nothing from your assistant yet. Ask it about this Board where you chat with it, for example:"
+msgstr "Noch nichts von deinem Assistenten. Frag ihn dort, wo du mit ihm chattest, nach diesem Brett, zum Beispiel:"
+
+#: src/routes/board/AssistantPane.tsx
+msgid "Copy the question"
+msgstr "Frage kopieren"
+
+#: src/routes/board/AssistantPane.tsx
+msgid "The AI assistant you already use, such as Claude, can work on this Board with you: it sees your moves, plays and draws on it, and writes to you here."
+msgstr "Der KI-Assistent, den du schon nutzt, etwa Claude, kann an diesem Brett mitarbeiten: Er sieht deine Züge, zieht und zeichnet darauf und schreibt dir hier."
+
+#: src/routes/board/AssistantPane.tsx
+msgid "Connect it"
+msgstr "Verbinden"
+
+#: src/routes/board/AssistantPane.tsx
+msgid "Switch it on in the settings"
+msgstr "In den Einstellungen einschalten"
+
 #: src/routes/board/BoardPage.tsx
 #: src/routes/engines/browserRunner.ts
 msgid "connecting"
@@ -2884,6 +2905,10 @@ msgstr "verbindet"
 #: src/routes/board/BoardPage.tsx
 msgid "Board panels"
 msgstr "Bereiche neben dem Brett"
+
+#: src/routes/board/BoardPage.tsx
+msgid "No notes on these moves yet."
+msgstr "Noch keine Notizen zu diesen Zügen."
 
 #: src/routes/board/BoardPage.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
@@ -2934,6 +2959,10 @@ msgid "Open the game"
 msgstr "Partie öffnen"
 
 #: src/routes/board/BoardPage.tsx
+msgid "What your AI assistant writes about this Board"
+msgstr "Was dein KI-Assistent zu diesem Brett schreibt"
+
+#: src/routes/board/BoardPage.tsx
 #: src/routes/game/components/BoardPanel.tsx
 msgid "Flip the board (F)"
 msgstr "Brett drehen (F)"
@@ -2967,6 +2996,17 @@ msgstr "Das Brett steht in der Ausgangsstellung"
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Reset"
 msgstr "Zurücksetzen"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Annotate this position: comments and arrows (N)"
+msgstr "Diese Stellung kommentieren: Text und Pfeile (N)"
+
+#. Button that turns annotating the game on and off
+#. Button that turns annotating the game on and off
+#: src/routes/board/BoardPage.tsx
+#: src/routes/game/components/BoardPanel.tsx
+msgid "Annotate"
+msgstr "Kommentieren"
 
 #: src/routes/board/BoardPage.tsx
 msgid "Board column width"
@@ -3029,6 +3069,7 @@ msgid "Save as note…"
 msgstr "Als Notiz speichern …"
 
 #: src/routes/board/SaveAsNote.tsx
+#: src/routes/game/components/NotesTrack.tsx
 msgid "About this position"
 msgstr "Zu dieser Stellung"
 
@@ -3072,6 +3113,22 @@ msgstr "Erst etwas einfügen"
 #: src/routes/board/SetUpBoard.tsx
 msgid "Set up"
 msgstr "Aufstellen"
+
+#: src/routes/board/boardNotes.ts
+#: src/routes/correspondence/components/NotesPane.tsx
+msgid "This position"
+msgstr "Diese Stellung"
+
+#. Breadcrumb crumb for the position the line is replayed from.
+#. Stands in for a move number at the starting position
+#: src/routes/board/boardNotes.ts
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+#: src/routes/explorer/components/LineBreadcrumb.tsx
+#: src/routes/game/components/EvalGraph.tsx
+#: src/routes/game/notesModel.ts
+#: src/routes/notes/presentation.ts
+msgid "start"
+msgstr "Start"
 
 #: src/routes/board/live.ts
 #: src/routes/correspondence/components/NewGameDialog.tsx
@@ -3274,16 +3331,6 @@ msgstr "Nächster Zug (→)"
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "End of this line"
 msgstr "Ende dieser Variante"
-
-#. Breadcrumb crumb for the position the line is replayed from.
-#. Stands in for a move number at the starting position
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-#: src/routes/explorer/components/LineBreadcrumb.tsx
-#: src/routes/game/components/EvalGraph.tsx
-#: src/routes/game/notesModel.ts
-#: src/routes/notes/presentation.ts
-msgid "start"
-msgstr "Start"
 
 #. placeholder {0}: node.ply
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
@@ -4138,10 +4185,6 @@ msgstr "Kommentar zum Zug"
 #: src/routes/correspondence/components/NotesPane.tsx
 msgid "Goes into the PGN beside the move. Enter saves, Shift+Enter breaks the line."
 msgstr "Steht im PGN neben dem Zug. Enter speichert, Shift+Enter bricht die Zeile um."
-
-#: src/routes/correspondence/components/NotesPane.tsx
-msgid "This position"
-msgstr "Diese Stellung"
 
 #: src/routes/correspondence/components/NotesPane.tsx
 msgid "This game"
@@ -6091,10 +6134,6 @@ msgid "“{id}” is not a game id."
 msgstr "„{id}“ ist keine Partie-ID."
 
 #: src/routes/game/GamePage.tsx
-msgid "Note not saved ({label}): {message}"
-msgstr "Notiz nicht gespeichert ({label}): {message}"
-
-#: src/routes/game/GamePage.tsx
 msgid "Line not pinned: {message}"
 msgstr "Variante nicht angeheftet: {message}"
 
@@ -6203,11 +6242,6 @@ msgstr "Eine Notiz zu dieser Stellung schreiben (N)"
 #: src/routes/game/components/BoardPanel.tsx
 msgid "Annotate this game: symbols, comments and arrows (N)"
 msgstr "Diese Partie kommentieren: Symbole, Text und Pfeile (N)"
-
-#. Button that turns annotating the game on and off
-#: src/routes/game/components/BoardPanel.tsx
-msgid "Annotate"
-msgstr "Kommentieren"
 
 #: src/routes/game/components/BoardPanel.tsx
 msgid "Leave the analysis line and go back to the game (Esc)"
@@ -6843,10 +6877,6 @@ msgid "What was this game about? Click to write."
 msgstr "Worum ging es in dieser Partie? Klicken zum Schreiben."
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "About a position this game reached"
-msgstr "Zu einer Stellung, die diese Partie erreicht hat"
-
-#: src/routes/game/components/NotesTrack.tsx
 msgid "On a pinned variation"
 msgstr "An einer angehefteten Variante"
 
@@ -7428,6 +7458,10 @@ msgstr "Halbzug {count}"
 #: src/routes/game/useAnalysisRequest.ts
 msgid "Stockfish in this tab"
 msgstr "Stockfish in diesem Tab"
+
+#: src/routes/game/useNoteWriter.ts
+msgid "Note not saved ({label}): {message}"
+msgstr "Notiz nicht gespeichert ({label}): {message}"
 
 #: src/routes/game/usePractice.ts
 msgid "No move came back for this position."

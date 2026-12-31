@@ -2,12 +2,12 @@
  * "What do I already know about this position?" — one tab's worth of it beside the Board,
  * answered from `GET /positions/knowledge` as the owner moves.
  *
- * Three questions, one at a time (`show`): what the owner **wrote** here (notes), what they
- * **played** from here (their games), and what they **mean** to play (the repertoire). They
- * were three sections of one card until the Board took game review's panes, where the tab names
- * them and the pane scrolls. Each says so in one quiet line when it has nothing: "no notes on
- * this position" is itself an answer. The repertoire page takes only the notes, as
- * `PositionNotesCard`.
+ * Two questions, one at a time (`show`): what the owner **played** from here (their games), and
+ * what they **mean** to play (the repertoire). They were sections of one card until the Board
+ * took game review's panes, where the tab names them and the pane scrolls. Each says so in one
+ * quiet line when it has nothing, which is itself an answer. What they **wrote** here is only on
+ * the repertoire page, as `PositionNotesCard`: the Board's Notes tab lists the notes of all its
+ * moves, because a list of one position's emptied itself with every step.
  *
  * The games are a dense ledger — date, opponent, the move played next, the result — in mono for
  * everything that is a figure or a move and sans for the name, the way the explorer's "games in
@@ -44,7 +44,7 @@ import { formatGameDate, formatResult, outcomeTone } from '@/routes/games/format
 import { explorerHref, gameHref, gameLabel, wordless } from '@/routes/notes/presentation'
 
 /** The questions, in the order a screen lists them. */
-export type KnowledgeKind = 'notes' | 'games' | 'repertoire'
+export type KnowledgeKind = 'games' | 'repertoire'
 
 export function PositionKnowledge({
   fen,
@@ -53,7 +53,7 @@ export function PositionKnowledge({
 }: {
   fen: string
   /**
-   * Which of the three is drawn. The caller offers the repertoire only while that is switched
+   * Which of the two is drawn. The caller offers the repertoire only while that is switched
    * on: off, the server reports none, and "Not in your repertoire" would be a claim about a
    * feature that is not there.
    */
@@ -70,9 +70,7 @@ export function PositionKnowledge({
       className={cn('@container flex flex-col gap-1.5 px-3 py-2.5', className)}
     >
       {data ? (
-        show === 'notes' ? (
-          <Notes notes={data.notes} />
-        ) : show === 'games' ? (
+        show === 'games' ? (
           <Games games={data.games} fen={data.fen} />
         ) : (
           <Repertoire entries={data.repertoire} />
@@ -91,7 +89,7 @@ export function PositionKnowledge({
  * box that holds the repertoire's comment on the move, the notes the owner wrote on the
  * same position elsewhere — in a game, on the Board, in the explorer.
  *
- * It draws nothing while there are none, unlike the Board's tab. There the empty line
+ * It draws nothing while there are none, unlike a tab on the Board. There the empty line
  * is the answer to a tab that was asked; here it stood next to a comment box with text in it and read
  * as "no notes" about a move that plainly had one. The title names them as notes from the
  * Notes screen for the same reason: two kinds of text about one position have to be
@@ -128,23 +126,6 @@ function Empty({ children }: { children: ReactNode }) {
 }
 
 // --- notes --------------------------------------------------------------------
-
-function Notes({ notes }: { notes: NoteResponse[] }) {
-  if (notes.length === 0) {
-    return (
-      <Empty>
-        <Trans>No notes on this position</Trans>
-      </Empty>
-    )
-  }
-  return (
-    <ul className="flex flex-col gap-1.5">
-      {notes.map((note) => (
-        <NoteRow key={note.id} note={note} />
-      ))}
-    </ul>
-  )
-}
 
 /**
  * One note: its words (or what was drawn, where it has none), its tags, and where it was written as the link back. A note that

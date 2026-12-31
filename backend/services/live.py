@@ -374,7 +374,7 @@ def _follow_again(session: Session, state: LiveState, game_id: int) -> None:
         state.game_positions = stored.game_positions
 
 
-def snapshot(*, for_its_note: bool = False) -> dict[str, Any] | None:
+def snapshot(*, for_its_note: bool = False, at_epd: str | None = None) -> dict[str, Any] | None:
     """The board as a note keeps it, or None while there is nothing on it.
 
     Only `board` is kept. `fen` and `game_id` are for the note to tell whether it is about this
@@ -382,15 +382,21 @@ def snapshot(*, for_its_note: bool = False) -> dict[str, Any] | None:
     belongs to, and the rest is for `saved_as`.
 
     `for_its_note` keeps it standing at the move that note is about, while that is there, and
-    not where the owner has stepped to since.
+    not where the owner has stepped to since. `at_epd` keeps it standing at that position, and
+    is None where no line on the board reaches it.
     """
     with _LOCK:
         tree = _STATE.tree
         if tree is None:
             return None
         about = _STATE.note_at if for_its_note and _STATE.note_at in tree.moves else tree.at
+        if at_epd is not None:
+            found = tree.find(at_epd)
+            if found is None:
+                return None
+            about = found
         return {
-            "fen": tree.board.fen(),
+            "fen": at_epd or tree.board.fen(),
             "game_id": _STATE.game_id,
             "note_id": _STATE.note_id,
             "tree": tree,
@@ -404,6 +410,22 @@ def snapshot(*, for_its_note: bool = False) -> dict[str, Any] | None:
                 "squares": [dict(square) for square in _STATE.squares],
             },
         }
+
+
+def positions() -> tuple[int | None, list[tuple[int | None, int, bool, str]]]:
+    """The game the board follows, and every position on the board in reading order: the id of
+    the move that leads to it (None for the start), how many moves deep it is, whether that move
+    is one the board was set up with, and the position as an EPD. A board with nothing on it is
+    at the starting position, as the page draws it."""
+    import chess
+
+    with _LOCK:
+        if _STATE.tree is None:
+            return None, [(None, 0, True, chess.Board().epd())]
+        return _STATE.game_id, [
+            (move.id or None, depth, move.given, epd)
+            for move, depth, epd in _STATE.tree.positions()
+        ]
 
 
 def saved_as(note_id: int, snapshot: Mapping[str, Any]) -> None:

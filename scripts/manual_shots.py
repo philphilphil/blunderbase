@@ -424,9 +424,9 @@ SHOTS: tuple[Shot, ...] = (
         crop=(Named("button", "Set up…"), '[data-shot="set-up-board"]'),
         columns='[data-shot="set-up-board"]',
         # The form opens upwards, over the board, from the button under it.
-        margin=(0, 0, 6, 0),
+        margin=(0, 0, 44, 0),
         viewport=(1600, 900),
-        annotations=(Arrow(Named("button", "Set up…"), side="right"),),
+        annotations=(Arrow(Named("button", "Set up…"), side="below"),),
     ),
     Shot(
         "board-panels",

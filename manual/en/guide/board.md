@@ -19,9 +19,15 @@ the server it is empty, so [save as a note](#save-as-a-note) or [copy](#the-move
 [note](notes.md#the-notes-page) here. If something is on the Board that is not saved, you are asked first and can save
 it as a note.
 
+## Annotate a position
+
+**Annotate** (`N`) opens the box under the moves for the position on the board, as [in a game](game.md#write-a-note).
+It saves by itself. While one of your games is on the Board you also have the symbols there, and everything you
+note shows in that game too.
+
 ## Save as a note
 
-**Save as note…** writes a [note](notes.md) about the position. You then see it in every game that reaches it.
+**Save as note…** puts the whole Board away in one [note](notes.md). You then see it in every game that reaches it.
 The note keeps the whole Board, side lines included: **Open the saved Board** on the note brings it back.
 Your moves are already in the box, unless one of your games is on the Board: then they are kept with the game.
 
@@ -34,7 +40,7 @@ If you change the lines afterwards, **Update note** saves them in the same note.
 1. The [engine](#the-engine)
 2. The [moves](#the-moves-panel), main line as a table
 3. A side line, under the move it replaces. Its own side lines are indented below it.
-4. Your [notes, games and repertoire](#what-you-know-here) for this position
+4. Your [notes, games and repertoire](#what-you-know-here)
 
 Drag the line beside the board to make the board bigger or smaller; a double-click resets it. On a narrow window
 the panels share one place, with a tab for each.
@@ -55,13 +61,14 @@ plays its best move, and a click on a move in one of its lines plays the line up
 
 ## Notes, games and repertoire { #what-you-know-here }
 
-Everything you already have on this position, whatever the move order: your notes, your games with the result
-and the next move, and your prepared moves if the [repertoire](repertoire.md) is switched on.
+**Notes** lists what you wrote on any move on the Board; a click goes there. The other tabs are about the position
+on the board, whatever the move order: your games with the result and the next move, and your prepared moves if the
+[repertoire](repertoire.md) is switched on.
 
 ## With the AI assistant
 
 Once you have [connected your assistant](assistant.md), you share this Board. It sees what you play, and it can put
 up a game or a position, play moves and draw arrows. While it does, you see **on air**.
 
-What it writes to you appears under **Assistant**, below the moves. If it puts up several positions, the arrows
-there take you from one to the next.
+**Assistant** above the board opens what it writes to you, below the moves. New words open it by themselves.
+If it puts up several positions, the arrows there take you from one to the next.

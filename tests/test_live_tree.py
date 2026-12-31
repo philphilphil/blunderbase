@@ -555,6 +555,48 @@ def test_a_note_about_another_position_does_not_take_the_board_along(session: Se
     assert live.open_board(session, note_id=note.id)["fen"] == FRENCH.replace("0 2", "0 1")
 
 
+def test_a_note_from_the_boards_note_box_keeps_the_board_where_it_was_written(
+    session: Session,
+) -> None:
+    """It is saved when the box is left, and by then the board may stand somewhere else."""
+    live.set_up(BUSHY)
+    about = live.go_to_move(named("c3"))["fen"]
+    before = drawn()
+    live.go_to_move(named("e6"))
+    first = notes.save_note(session, "the Alapin", fen=about, keep_board=True)
+    assert (first.source, first.game_id, first.text) == (NoteSource.WEB, None, "the Alapin")
+    # A remark on one position: the board is not that note's to update.
+    assert first.has_board and live.get_state()["note_id"] is None
+
+    live.clear()
+    after = live.open_board(session, note_id=first.id)
+    assert (after["fen"], drawn(after)) == (about, before)
+
+
+def test_the_note_box_of_a_board_that_has_been_replaced_saves_the_words(session: Session) -> None:
+    live.set_up(BUSHY)
+    about = live.get_state()["fen"]
+    live.clear()
+    assert not notes.save_note(session, "gone", fen=about, keep_board=True).has_board
+    play("a2a3")
+    assert not notes.save_note(session, "gone", fen=about, keep_board=True).has_board
+    assert live.get_state()["note_id"] is None
+
+
+def test_a_note_on_a_line_of_the_boards_game_keeps_both(session: Session, game: Game) -> None:
+    live.show_game(session, game.id, ply=2)
+    fen = play("a2a3")["fen"]
+    live.go_to(0)
+    line = {"game_id": game.id, "base_ply": 2, "moves": ["a2a3"]}
+    note = notes.save_note(
+        session, "", symbols=["?"], game_id=game.id, line=line, ply=3, fen=fen, keep_board=True
+    )
+    assert (note.ply, note.line.moves, note.symbols) == (3, ["a2a3"], ["?"])
+    live.clear()
+    state = live.open_board(session, note_id=note.id)
+    assert (state["game_id"], state["ply"], state["moves"]) == (game.id, 2, ["a2a3"])
+
+
 def test_a_note_from_a_game_opens_the_game_at_its_move(session: Session, game: Game) -> None:
     on_move = notes.save_note(session, "here", game_id=game.id, ply=3)
     state = live.open_board(session, note_id=on_move.id)
@@ -717,3 +759,49 @@ def test_a_board_has_no_note_to_update(session: Session) -> None:
     note = notes.save_note(session, "y", from_live=True)
     notes.delete_note(session, note.id)
     assert saved(live.get_state()) == (None, False)
+
+
+# --- the notes on its moves -----------------------------------------------------
+
+
+def listed(session: Session) -> list[tuple[str | None, str]]:
+    """The Board's notes as the SAN each stands at and its words."""
+    sans = {move["id"]: move["san"] for move in live.get_state()["tree"]}
+    return [
+        (sans.get(row["move_id"]), row["note"]["text"]) for row in notes.board_notes(session)
+    ]
+
+
+def test_the_notes_on_every_move_are_listed_as_the_moves_are_read(session: Session) -> None:
+    assert notes.board_notes(session) == []
+    live.set_up("1. e4 e5 (1... c5 2. Nf3 (2. c3)) (1... e6) 2. Bc4 *")
+    for san in ("Bc4", "c3", "Nf3", "e6", "c5", "e5"):
+        notes.save_note(session, san, fen=live.go_to_move(named(san))["fen"], keep_board=True)
+    notes.save_note(session, "start", fen=chess.STARTING_FEN)
+    notes.save_note(session, "elsewhere", fen=chess.Board("8/8/8/8/8/4k3/8/4K3 w - - 0 1").fen())
+
+    in_order = ["e5", "c5", "Nf3", "c3", "e6", "Bc4"]
+    assert listed(session) == [(None, "start"), *((san, san) for san in in_order)]
+    # Wherever the board stands.
+    live.go_to(0)
+    assert [san for san, _ in listed(session)] == [None, *in_order]
+    live.remove_moves(named("c5"))
+    assert [san for san, _ in listed(session)] == [None, "e5", "e6", "Bc4"]
+    # With nothing on it, the board shows the starting position.
+    live.clear()
+    assert listed(session) == [(None, "start")]
+
+
+def test_the_games_own_notes_keep_their_symbols(session: Session, game: Game) -> None:
+    mine = notes.save_note(session, "", symbols=["?"], game_id=game.id, ply=2)
+    live.open_board(session, game_id=game.id, ply=2)
+    fen = live.get_state()["fen"]
+    free = notes.save_note(session, "about the position", fen=fen)
+    rows = {row["note"]["id"]: row for row in notes.board_notes(session)}
+    assert set(rows) == {mine.id, free.id}
+    assert (rows[mine.id]["note"]["symbols"], rows[mine.id]["note"]["scope"]) == (["?"], "game")
+    assert rows[free.id]["note"]["scope"] == "position"
+
+    # Without the game, a mark says nothing and the words still do.
+    live.show_position(fen)
+    assert [row["note"]["id"] for row in notes.board_notes(session)] == [free.id]
