@@ -58,8 +58,9 @@ Ask it about your games, openings, statistics and notes, for example:
 - "Go through every move I marked `??`."
 
 It can also write and edit notes, save lines, import model games, queue analyses or clear the queue, create
-collections, and add games to them or take them out. With the [repertoire](repertoire.md) switched on, it can add lines and comments
-there. And it can show you positions on the [Board](board.md#with-the-ai-assistant).
+collections, and add games to them or take them out. With the [repertoire](repertoire.md)
+switched on, it can add lines and comments there, choose the main move, and delete moves with everything after
+them. And it can show you positions on the [Board](board.md#with-the-ai-assistant).
 
 ## What it cannot do
 

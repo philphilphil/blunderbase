@@ -26,6 +26,8 @@ REPERTOIRE_TOOLS = {
     "repertoire_deviations",
     "add_repertoire_line",
     "set_repertoire_comment",
+    "promote_repertoire_move",
+    "delete_repertoire_move",
 }
 
 

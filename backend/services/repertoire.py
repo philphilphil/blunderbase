@@ -156,7 +156,7 @@ def update_move(
     return move_payload(row)
 
 
-def delete_move(session: Session, move_id: int) -> None:
+def delete_move(session: Session, move_id: int) -> dict[str, Any]:
     """Forget a move and everything the repertoire said after it.
 
     The move goes from the *position*: a second branch that reaches the position and holds
@@ -166,13 +166,35 @@ def delete_move(session: Session, move_id: int) -> None:
     The descendants are collected in Python and deleted by id rather than left to a
     cascade: SQLite enforces foreign keys only where the pragma is on for the connection,
     and a repertoire is small enough to be read whole.
+
+    There is no undo, so the answer is what one needs: the `move` as it was, whether it was
+    the main one, the `lines` that went, each whole from the start as `add_line` takes it,
+    and the `comments` that stood on them. What stayed because another move order leads to it
+    is in neither.
     """
     row = _get(session, move_id)
     color, position = row.color, _position_before(session, row)
     removed = [
         move for move in _moves_from(session, color, position) if move.move_uci == row.move_uci
     ]
-    doomed, regrown = _keep_reachable(_rows(session, color), removed)
+    rows = _rows(session, color)
+    by_id = {each.id: each for each in rows}
+    # Read before anything moves: what survives is hung onto another branch below.
+    paths = {each.id: [step["uci"] for step in _path(each, by_id)] for each in rows}
+    parents = {each.id: each.parent_id for each in rows}
+    comments = {each.id: each.comment for each in rows if each.comment}
+    answer: dict[str, Any] = {
+        "color": str(color),
+        "move": move_payload(row),
+        "was_main": row.rank == 0,
+    }
+    doomed, regrown = _keep_reachable(rows, removed)
+    continued = {parents[each] for each in doomed}
+    answer["removed"] = len(doomed)
+    answer["lines"] = [paths[each] for each in doomed if each not in continued]
+    answer["comments"] = [
+        {"line": paths[each], "comment": comments[each]} for each in doomed if each in comments
+    ]
     session.flush()
     session.execute(delete(RepertoireMove).where(RepertoireMove.id.in_(doomed)))
     session.flush()
@@ -182,6 +204,7 @@ def delete_move(session: Session, move_id: int) -> None:
     for epd in {position, *regrown}:
         _apply_ranks(_moves_from(session, color, epd))
     session.commit()
+    return answer
 
 
 def subtrees_at(session: Session, color: Color, fen: str) -> list[dict[str, Any]]:

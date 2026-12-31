@@ -738,6 +738,60 @@ async def test_the_coach_writes_a_comment_on_a_move(coach: MCPServer) -> None:
     assert tree["moves"][0]["children"][0]["comment"] == "the open game, on purpose"
 
 
+async def test_the_coach_replaces_the_main_move(coach: MCPServer) -> None:
+    await call(coach, "add_repertoire_line", color="white", ucis=["e2e4", "e7e5", "f1c4"])
+    added = await call(coach, "add_repertoire_line", color="white", ucis=["e2e4", "e7e5", "g1f3"])
+    assert added["tip"]["rank"] == 1
+    promoted = await call(coach, "promote_repertoire_move", move_id=added["tip"]["id"])
+    assert (promoted["san"], promoted["rank"]) == ("Nf3", 0)
+    held = await call(coach, "get_repertoire", color="white", moves="e4 e5")
+    answers = held["matches"][0]["node"]["children"]
+    assert [(move["san"], move["rank"]) for move in answers] == [("Nf3", 0), ("Bc4", 1)]
+
+
+async def test_what_the_coach_deletes_can_be_put_back_from_the_answer(coach: MCPServer) -> None:
+    for tail in (["g1f3", "b8c6"], ["g1f3", "g8f6"], ["f1c4"]):
+        await call(coach, "add_repertoire_line", color="white", ucis=["e2e4", "e7e5", *tail])
+    before = await call(coach, "get_repertoire", color="white")
+    knight = before["moves"][0]["children"][0]["children"][0]
+    await call(coach, "set_repertoire_comment", move_id=knight["id"], comment="the plan")
+
+    gone = await call(coach, "delete_repertoire_move", move_id=knight["id"])
+    assert (gone["move"]["san"], gone["was_main"], gone["removed"]) == ("Nf3", True, 3)
+    assert sorted(gone["lines"]) == [
+        ["e2e4", "e7e5", "g1f3", "b8c6"],
+        ["e2e4", "e7e5", "g1f3", "g8f6"],
+    ]
+    assert gone["comments"] == [{"line": ["e2e4", "e7e5", "g1f3"], "comment": "the plan"}]
+    left = await call(coach, "get_repertoire", color="white", moves="e4 e5")
+    assert [move["san"] for move in left["matches"][0]["node"]["children"]] == ["Bc4"]
+
+    for line in gone["lines"]:
+        await call(coach, "add_repertoire_line", color="white", ucis=line)
+    back = await call(coach, "get_repertoire", color="white", moves="e4 e5")
+    restored = back["matches"][0]["node"]["children"][1]
+    assert {move["san"] for move in restored["children"]} == {"Nc6", "Nf6"}
+
+
+async def test_a_repertoire_move_that_is_not_there_is_a_structured_error(
+    coach: MCPServer,
+) -> None:
+    for tool in ("promote_repertoire_move", "delete_repertoire_move"):
+        assert (await failure(coach, tool, move_id=9999))["error"] == "not_found"
+
+
+def test_a_delete_names_only_what_really_went(session: Session) -> None:
+    """The line behind 1.d4 is still reached by 1.c4, so only 1.d4 Nf6 2.c4 itself goes."""
+    repertoire_service.add_line(session, Color.WHITE, [*QUEENS_GAMBIT, "e7e6"])
+    repertoire_service.add_line(session, Color.WHITE, ENGLISH_INTO_IT)
+    queen_pawn = repertoire_service.tree(session, Color.WHITE)["moves"][0]
+    assert queen_pawn["san"] == "d4"
+    gone = repertoire_service.delete_move(session, queen_pawn["id"])
+    assert (gone["removed"], gone["lines"]) == (3, [QUEENS_GAMBIT])
+    [kept] = repertoire_service.subtrees_at(session, Color.WHITE, TRANSPOSED)
+    assert [move["san"] for move in kept["node"]["children"]] == ["e6"]
+
+
 async def test_a_line_the_coach_cannot_play_is_a_structured_error(coach: MCPServer) -> None:
     payload = await failure(coach, "add_repertoire_line", color="white", ucis=["e2e4", "e2e4"])
     assert payload["error"] == "bad_argument"

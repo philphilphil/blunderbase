@@ -879,8 +879,8 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
         starting position, e.g. ["e2e4","e7e5","g1f3"]. Moves already in the tree are
         reused rather than duplicated, also when another move order leads to them, so
         extending a line means sending it whole from move one. A new move goes in as an
-        alternative below its siblings; promote it to the main line from the web app. An
-        illegal move stores nothing at all."""
+        alternative below its siblings; promote_repertoire_move makes it the main one.
+        An illegal move stores nothing at all."""
         side = args.color(color)
         if side is None:
             raise CoachError(BAD_ARGUMENT, "a color is required", allowed=["white", "black"])
@@ -900,6 +900,30 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
         there."""
         with coach.session() as session:
             payload = repertoire_service.update_move(session, int(move_id), comment=comment)
+        return payloads.result(payload)
+
+    @server.tool()
+    @guarded
+    def promote_repertoire_move(move_id: int) -> TextContent:
+        """Make one repertoire move the main line of its position (`rank` 0). The others keep
+        their order below it, and nothing is removed, so promoting the old main move puts it
+        back. `move_id` comes from get_repertoire."""
+        with coach.session() as session:
+            payload = repertoire_service.update_move(session, int(move_id), promote=True)
+        return payloads.result(payload)
+
+    @server.tool()
+    @guarded
+    def delete_repertoire_move(move_id: int) -> TextContent:
+        """Take one move out of a repertoire, with everything prepared after it. There is no
+        undo: do this only when the owner asked for this move to go, and tell them first how
+        much stands behind it. To play something else, add the new move and promote it; the
+        old one can stay as an alternative. What another move order still leads to is kept.
+        `move_id` comes from get_repertoire. The answer is what putting it back takes: the
+        `lines` that went, for add_repertoire_line, the `comments` that were on them, and
+        `was_main`, whether it was the main move of its position."""
+        with coach.session() as session:
+            payload = repertoire_service.delete_move(session, int(move_id))
         return payloads.result(payload)
 
 

@@ -61,6 +61,8 @@ REPERTOIRE = OptionalFeature(
             "repertoire_deviations",
             "add_repertoire_line",
             "set_repertoire_comment",
+            "promote_repertoire_move",
+            "delete_repertoire_move",
         }
     ),
     enabled=app_settings_service.get_repertoire_enabled,
