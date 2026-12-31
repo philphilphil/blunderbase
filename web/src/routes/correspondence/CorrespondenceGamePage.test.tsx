@@ -213,11 +213,11 @@ beforeEach(() => {
   )
 })
 
-function draw() {
+function draw(entry = '/correspondence/7') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <Providers client={client}>
-      <MemoryRouter initialEntries={['/correspondence/7']}>
+      <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route path="/correspondence/:id" element={<CorrespondenceGamePage />} />
         </Routes>
@@ -615,5 +615,25 @@ describe('the correspondence game view: tasks and expansion', () => {
     expect(
       screen.queryByRole('button', { name: 'Next correspondence game' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('selects the deep-linked node from the query string and lets clicks move off it', async () => {
+    draw('/correspondence/7?node=3')
+    const target = await screen.findByTestId('tree-node-3')
+    await waitFor(() => expect(target).toHaveAttribute('data-selected', 'true'))
+
+    await userEvent.click(screen.getByTestId('tree-node-2'))
+    await waitFor(() =>
+      expect(screen.getByTestId('tree-node-2')).toHaveAttribute('data-selected', 'true'),
+    )
+    expect(target).not.toHaveAttribute('data-selected', 'true')
+  })
+
+  it('falls back to the game position when the deep-linked node does not exist', async () => {
+    draw('/correspondence/7?node=999')
+    const first = await screen.findByTestId('tree-node-2')
+    await waitFor(() => expect(first).not.toHaveAttribute('data-selected'))
+    expect(screen.getByTestId('tree-node-3')).not.toHaveAttribute('data-selected')
+    expect(screen.getByTestId('tree-node-4')).not.toHaveAttribute('data-selected')
   })
 })
