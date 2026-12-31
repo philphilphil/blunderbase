@@ -202,6 +202,24 @@ def subtrees_at(session: Session, color: Color, fen: str) -> list[dict[str, Any]
     ]
 
 
+def moves_by_position(session: Session, color: Color) -> dict[str, list[dict[str, str]]]:
+    """Everything one repertoire holds, keyed by position: what is prepared in each.
+
+    Every position of the tree is a key, the ones a line ends on with an empty list, so
+    "is this position prepared" and "what is prepared here" are both one lookup. Each move
+    is there once, main move first, whichever branches hold it. Empty for an empty
+    repertoire: the start position is in every tree that has a move, and in no other.
+    """
+    rows = _rows(session, color)
+    epds = {row.id: row.epd for row in rows}
+    found: dict[str, dict[str, dict[str, str]]] = {epd: {} for epd in epds.values()}
+    for row in rows:
+        before = START_EPD if row.parent_id is None else epds[row.parent_id]
+        moves = found.setdefault(before, {})
+        moves.setdefault(row.move_uci, {"uci": row.move_uci, "san": row.move_san})
+    return {epd: list(moves.values()) for epd, moves in found.items()}
+
+
 def export_pgn(session: Session, color: Color) -> str:
     """One colour's repertoire as a single PGN game with variations.
 

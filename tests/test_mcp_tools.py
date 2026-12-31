@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.config import MAIA_DEFAULT_RATING
 from backend.db.enums import (
     Classification,
+    Color,
     EngineKind,
     Platform,
     RunStatus,
@@ -27,11 +28,13 @@ from backend.mcp import payloads
 from backend.mcp import server as mcp_server
 from backend.mcp.server import build_server
 from backend.services import analysis as analysis_service
+from backend.services import app_settings
 from backend.services import collections as collections_service
 from backend.services import engines as engines_service
 from backend.services import games as games_service
 from backend.services import live as live_service
 from backend.services import notes as notes_service
+from backend.services import repertoire as repertoire_service
 from backend.services import runners as runners_service
 from backend.services import stats as stats_service
 from backend.services.import_service import run_import
@@ -197,13 +200,13 @@ async def tools_of(coach: MCPServer) -> list[Tool]:
         return (await client.list_tools()).tools
 
 
-async def call(coach: MCPServer, name: str, **arguments: Any) -> Any:
+async def call(coach: MCPServer, name: str, /, **arguments: Any) -> Any:
     result = await invoke(coach, name, arguments)
     assert not result.is_error, text_of(result)
     return json.loads(text_of(result))
 
 
-async def failure(coach: MCPServer, name: str, **arguments: Any) -> dict[str, Any]:
+async def failure(coach: MCPServer, name: str, /, **arguments: Any) -> dict[str, Any]:
     result = await invoke(coach, name, arguments)
     assert result.is_error, text_of(result)
     payload = json.loads(text_of(result))
@@ -230,7 +233,9 @@ async def test_only_the_id_arguments_are_required(coach: MCPServer) -> None:
     assert required["search_games"] == set()
     assert required["get_game"] == {"game_id"}
     assert required["get_analysis_status"] == {"run_id"}
-    assert required["find_positions"] == {"fen"}
+    # A FEN or the moves to it: either names the position, so neither is required alone.
+    assert required["find_positions"] == required["get_position"] == set()
+    assert required["update_note"] == {"note_id"}
     # Words, a symbol or an arrow: any one of them is a note, so none is required.
     assert required["save_note"] == set()
 
@@ -492,7 +497,9 @@ async def test_get_game_reads_a_game_move_by_move(
 def test_a_move_row_says_who_moved_as_the_service_numbered_it() -> None:
     """A game set up with Black to move has Black on ply 0; the coach reads that, not parity."""
     row = payloads.move_row(
-        {"ply": 0, "move_number": 20, "color": "black", "san": "Kd7"}, include_lines=False
+        {"ply": 0, "move_number": 20, "color": "black", "san": "Kd7"},
+        include_lines=False,
+        include_maia=False,
     )
     assert (row["ply"], row["move_number"], row["color"]) == (0, 20, "black")
 
@@ -519,7 +526,15 @@ async def test_get_game_only_classifies_the_moves_that_went_wrong(
     assert by_ply[4]["classification"] == "blunder"
     assert by_ply[4]["win_loss"] == 45.0
     assert by_ply[4]["best_move_uci"] == "f1c4"
-    assert by_ply[2]["maia"] == {"1700": [{"uci": "b1c3", "p": 0.41}]}
+
+
+async def test_get_game_leaves_maia_out_until_it_is_asked_for(
+    coach: MCPServer, analysed: dict[str, Game]
+) -> None:
+    without = await call(coach, "get_game", game_id=analysed["qg000001"].id)
+    assert all("maia" not in move for move in without["moves"])
+    asked = await call(coach, "get_game", game_id=analysed["qg000001"].id, include_maia=True)
+    assert asked["moves"][2]["maia"] == {"1700": [{"uci": "b1c3", "p": 0.41}]}
 
 
 async def test_get_game_leaves_the_engine_lines_out_until_they_are_asked_for(
@@ -636,6 +651,68 @@ async def test_find_positions_answers_have_i_been_here_before(
     assert first["move_san"]
 
 
+async def test_find_positions_takes_the_moves_of_an_opening_and_the_filters(
+    coach: MCPServer, analysed: dict[str, Game]
+) -> None:
+    page = await call(
+        coach, "find_positions", moves="1. e4 e5 2. Nf3 Nc6", opening_plies=5, limit=2
+    )
+    assert (page["total"], page["count"], page["offset"]) == (4, 2, 0)
+    assert page["games"][0]["opening_moves"] == "e4 e5 Nf3 Nc6 Bc4"
+    rest = await call(coach, "find_positions", moves="e4 e5 Nf3 Nc6", limit=2, offset=2)
+    listed = {row["game"]["id"] for row in (*page["games"], *rest["games"])}
+    assert listed == {analysed[f"qg00000{number}"].id for number in (1, 2, 3, 6)}
+
+    blitz = await call(coach, "find_positions", moves=["e2e4", "e7e5"], speeds=["blitz"])
+    assert blitz["total"] == 2
+    spring = await call(coach, "find_positions", moves="e4", since="2026-03-01", until="2026-03-10")
+    assert [row["game"]["id"] for row in spring["games"]] == [analysed["qg000005"].id]
+
+
+async def test_find_positions_filters_by_collection(coach: MCPServer, league: int) -> None:
+    filed = await call(coach, "find_positions", moves="e4", collection="blitz league")
+    assert filed["total"] == 2
+    unknown = await failure(coach, "find_positions", moves="e4", collection="nope")
+    assert unknown["error"] == "unknown_collection"
+
+
+async def test_a_position_is_named_one_way(coach: MCPServer) -> None:
+    for tool in ("find_positions", "get_position"):
+        assert (await failure(coach, tool))["error"] == "bad_argument"
+        both = await failure(coach, tool, fen=START_FEN, moves="e4")
+        assert "not both" in both["message"]
+        illegal = await failure(coach, tool, moves="e4 e5 Ke3")
+        assert illegal["error"] == "bad_argument" and "Ke3" in illegal["message"]
+
+
+async def test_opening_explorer_enters_by_moves_and_names_the_line(
+    coach: MCPServer, analysed: dict[str, Game]
+) -> None:
+    tree = await call(coach, "opening_explorer", moves="e4 e5 Nf3 Nc6")
+    assert tree["totals"]["games"] == 4
+    assert {move["san"] for move in tree["moves"]} == {"Bb5", "Bc4"}
+    assert tree["opening"]["name"]
+
+
+async def test_get_position_says_what_is_known_there(
+    coach: MCPServer, analysed: dict[str, Game], session: Session
+) -> None:
+    await call(coach, "save_note", text="play the Italian", fen=FRENCH)
+    known = await call(coach, "get_position", moves="e4 e6")
+    assert [note["text"] for note in known["notes"]] == ["play the Italian"]
+    assert known["games"]["total"] == 0
+
+    open_game = await call(coach, "get_position", moves="e4 e5")
+    assert (open_game["games"]["total"], open_game["games"]["score"]) == (4, 0.625)
+    assert "source_id" not in open_game["games"]["recent"][0]["game"]
+    # Off under Settings › Features, the repertoire is not there; on, it says its moves.
+    repertoire_service.add_line(session, Color.WHITE, ["e2e4", "e7e5", "g1f3"])
+    assert open_game["repertoire"] == []
+    app_settings.set_value(session, app_settings.REPERTOIRE_ENABLED, 1)
+    [held] = (await call(coach, "get_position", moves="e4 e5"))["repertoire"]
+    assert (held["color"], [move["san"] for move in held["moves"]]) == ("white", ["Nf3"])
+
+
 async def test_find_positions_rejects_a_typo_as_a_bad_fen(coach: MCPServer) -> None:
     payload = await failure(coach, "find_positions", fen="8/8/not a position")
     assert payload["error"] == "bad_fen"
@@ -744,6 +821,29 @@ async def test_get_stats_answers_every_dimension_it_advertises(
         assert "buckets" in payload
 
 
+async def test_openings_are_cut_to_the_most_played_and_the_same_ones_in_both_periods(
+    coach: MCPServer, analysed: dict[str, Game], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    whole = await call(coach, "get_stats", dimension="performance_by_opening")
+    assert "buckets_left_out" not in whole
+    monkeypatch.setattr(mcp_server, "MAX_OPENINGS", 1)
+    cut = await call(coach, "get_stats", dimension="performance_by_opening")
+    assert [bucket["key"] for bucket in cut["buckets"]] == ["C50"]
+    assert cut["buckets_left_out"] == len(whole["buckets"]) - 1
+    assert cut["total"] == whole["total"]
+
+    windows = {
+        "then_start": "2026-01-01", "then_end": "2026-02-01",
+        "now_start": "2026-02-02", "now_end": "2026-04-01",
+    }
+    compared = await call(
+        coach, "compare_periods", dimension="performance_by_opening", **windows
+    )
+    assert [bucket["key"] for bucket in compared["now"]["buckets"]] == ["C50"]
+    assert [bucket["key"] for bucket in compared["delta"]["buckets"]] == ["C50"]
+    assert compared["then"]["buckets"] == [] and compared["buckets_left_out"] == 4
+
+
 async def test_an_unknown_dimension_is_a_structured_error(coach: MCPServer) -> None:
     payload = await failure(coach, "get_stats", dimension="blunders_by_vibe")
     assert payload["error"] == "unknown_dimension"
@@ -795,6 +895,19 @@ async def test_list_collections_names_each_with_its_count_and_rule(
     assert blitz["rule"] == {"source": "lichess", "time_control": "300+3", "rated": True}
     # Nulls are dropped like everywhere else in a coach payload.
     assert "description" not in blitz
+
+
+async def test_create_collection_makes_an_empty_one_to_fill(
+    coach: MCPServer, analysed: dict[str, Game]
+) -> None:
+    made = (await call(coach, "create_collection", name="Ruy  Lopez"))["collection"]
+    assert (made["name"], made["game_count"]) == ("Ruy Lopez", 0)
+    filled = await call(
+        coach, "add_to_collection", collection=made["id"], game_ids=[analysed["qg000001"].id]
+    )
+    assert filled["collection"]["game_count"] == 1
+    for name in ("ruy lopez", "  "):
+        assert (await failure(coach, "create_collection", name=name))["error"] == "bad_argument"
 
 
 async def test_add_to_collection_takes_a_name_in_any_case(
@@ -1245,6 +1358,26 @@ async def test_save_note_annotates_a_move(
     notes_service.delete_line(session, plain["line_id"])
     rows = (await call(coach, "get_game", game_id=game.id))["notes"]
     assert {row["id"]: row.get("stray") for row in rows} == {marked["id"]: None, plain["id"]: True}
+
+
+async def test_update_note_replaces_what_it_is_given_and_leaves_the_rest(
+    coach: MCPServer, analysed: dict[str, Game]
+) -> None:
+    game = analysed["qg000001"]
+    note = await call(
+        coach, "save_note", text="too eager", tags=["plan"], game_id=game.id, ply=5, symbols=["?"]
+    )
+    changed = await call(coach, "update_note", note_id=note["id"], text="too slow", arrows=["f1c4"])
+    assert (changed["id"], changed["text"], changed["tags"]) == (note["id"], "too slow", ["plan"])
+    assert changed["symbols"] == ["?"] and changed["shapes"][0]["dest"] == "c4"
+    cleared = await call(coach, "update_note", note_id=note["id"], tags=[], symbols=[], arrows=[])
+    assert cleared["tags"] == [] and not {"symbols", "shapes"} & set(cleared)
+    assert (await call(coach, "search_notes", game_id=game.id))["count"] == 1
+
+    assert (await failure(coach, "update_note", note_id=note["id"], text=""))["error"] == (
+        "bad_argument"
+    )
+    assert (await failure(coach, "update_note", note_id=9999, text="x"))["error"] == "unknown_note"
 
 
 async def test_save_note_says_what_is_wrong_with_an_annotation(

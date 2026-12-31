@@ -177,6 +177,12 @@ def time_control(value: str | None) -> tuple[tuple[Speed, ...] | None, str | Non
         return None, text
 
 
+def speeds(value: Sequence[str] | None) -> list[Speed]:
+    """Several speeds, for the tools that filter by a set of them. Empty is no filter."""
+    chosen = [member(Speed, speed, "speed") for speed in tags(value)]
+    return [speed for speed in chosen if speed is not None]
+
+
 def when(value: str | None, field: str = "date") -> datetime | None:
     """An ISO date or timestamp, or a relative window like "30d", as an aware UTC time."""
     if value is None:
@@ -215,6 +221,29 @@ def fen(value: str | None, *, required: bool = True) -> str | None:
     except ValueError as exc:
         raise CoachError(BAD_FEN, f"{text!r} is not a position: {exc}") from None
     return text
+
+
+def position(
+    fen_value: str | None,
+    moves_value: str | Sequence[str] | None,
+    *,
+    required: bool = True,
+) -> tuple[str | None, list[str]]:
+    """A position named by its FEN or by the moves that lead to it, and those moves as UCI.
+
+    One or the other: two answers to "which position" that disagree have no right reading,
+    and a model that sent both should hear so rather than have one of them dropped.
+    """
+    if not moves_value:
+        if required and not (fen_value or "").strip():
+            raise CoachError(BAD_ARGUMENT, "a position is required: give a fen, or the moves to it")
+        return fen(fen_value, required=required), []
+    if (fen_value or "").strip():
+        raise CoachError(BAD_ARGUMENT, "give a fen or moves, not both")
+
+    from backend.services.explorer import read_line
+
+    return read_line(moves_value)
 
 
 def capped(value: int | None, default: int, maximum: int) -> int:

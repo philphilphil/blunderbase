@@ -1482,6 +1482,82 @@ def test_find_positions_caps_the_newest_games_in_the_database(library: Library) 
     assert [row["game"]["source_id"] for row in rows] == ["qg000006", "qg000005"]
 
 
+def test_a_line_is_read_however_it_is_written() -> None:
+    fen, ucis = explorer.read_line("e4 c5 Nf3")
+    assert ucis == ["e2e4", "c7c5", "g1f3"]
+    for same in ("1. e4 c5 2. Nf3", "1.e4 c5 2.Nf3!?", "1. e4 1... c5 2. Nf3", ucis):
+        assert explorer.read_line(same) == (fen, ucis), same
+    castled, _ = explorer.read_line("e4 e5 Nf3 Nc6 Bc4 Bc5 O-O")
+    assert " b kq " in castled
+
+
+@pytest.mark.parametrize(
+    ("line", "message"),
+    [
+        ("e4 c5 Ke3", "'Ke3' cannot be played after e4 c5"),
+        ("Qh5", "from the starting position"),
+        ("e4 --", "'--' cannot be played"),
+        ("0000", "'0000' cannot be played"),
+        ("1.", "at least one move"),
+        ([], "at least one move"),
+    ],
+)
+def test_a_line_that_cannot_be_played_names_the_move(line: Any, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        explorer.read_line(line)
+
+
+def test_games_through_pages_and_counts_what_the_tree_counts(library: Library) -> None:
+    session = library.session
+    first = explorer.games_through(session, START_EPD, limit=4)
+    rest = explorer.games_through(session, START_EPD, limit=4, offset=4)
+    assert first["total"] == rest["total"] == 6
+    ids = [row["game"]["id"] for row in (*first["games"], *rest["games"])]
+    listed = explorer.find_positions(session, START_EPD)
+    assert ids == [row["game"]["id"] for row in listed]
+    assert "opening_moves" not in first["games"][0] and "visits" not in first["games"][0]
+
+    fen, _ = explorer.read_line("e4 e5 Nf3 Nc6")
+    for color in (None, Color.WHITE, Color.BLACK):
+        tree = explorer.opening_explorer(session, fen=fen, color=color)
+        assert explorer.games_through(session, fen, color)["total"] == tree["totals"]["games"]
+    unseen, _ = explorer.read_line("a4 a5")
+    assert explorer.games_through(session, unseen) == {"games": [], "total": 0}
+
+
+def test_a_game_that_stood_there_twice_is_one_game_through_it(
+    library: Library, tmp_path: Path
+) -> None:
+    session = library.session
+    path = tmp_path / "shuffle.pgn"
+    path.write_text(
+        '[Site "https://lichess.org/shuffle1"]\n[Date "2026.04.01"]\n[White "blunderbase"]\n'
+        '[Black "x"]\n[Result "1/2-1/2"]\n\n1. Nf3 Nf6 2. Ng1 Ng8 3. e4 e5 1/2-1/2\n'
+    )
+    assert run_import(session, Source.PGN, path=str(path)).games_imported == 1
+
+    page = explorer.games_through(session, START_EPD, limit=50, opening_plies=5)
+    assert page["total"] == len(page["games"]) == 7
+    newest = page["games"][0]
+    assert (newest["visits"], newest["ply"], newest["move_san"]) == (2, 0, "Nf3")
+    assert newest["opening_moves"] == "Nf3 Nf6 Ng1 Ng8 e4"
+    # The board's list is of visits, and still says both.
+    assert len(explorer.find_positions(session, START_EPD, limit=50)) == 8
+
+
+def test_performance_by_opening_counts_per_code(analysed: Library) -> None:
+    payload = stats.get_stats(analysed.session, stats.BY_OPENING)
+    buckets = {bucket["key"]: bucket for bucket in payload["buckets"]}
+    assert payload["buckets"][0]["key"] == "C50"
+    assert (buckets["C50"]["games"], buckets["C50"]["score"]) == (2, 0.75)
+    assert buckets["D06"]["name"] == "Queen's Gambit"
+    assert payload["total"]["games"] == 6
+    black = stats.get_stats(
+        analysed.session, stats.BY_OPENING, filters=GameFilters(color=Color.BLACK)
+    )
+    assert [bucket["key"] for bucket in black["buckets"]] == ["B50"]
+
+
 def test_only_the_positions_enough_games_reach_are_worth_a_book(library: Library) -> None:
     """The long tail is deliberately left out: a six-game library is entirely long tail."""
     session = library.session
@@ -2273,6 +2349,8 @@ def test_the_dashboard_matches_every_dimension_but_reads_games_once(
             **({"bucket": "week"} if dimension == "rating_trend" else {}),
         )
         for dimension in stats.DIMENSIONS
+        # The page has no card for openings, so it does not pay for them.
+        if dimension != stats.BY_OPENING
     }
     assert dashboard["dimensions"] == expected
 
