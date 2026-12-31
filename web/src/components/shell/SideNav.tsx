@@ -564,7 +564,9 @@ function EnginesLine({ correspondence }: { correspondence: boolean }) {
   const engines = useEngines()
   const collapsed = useCollapsed()
   const { t } = useLingui()
-  const list = engines.data ?? []
+  // A Maia that is switched off does nothing, like a disabled engine, and has no line here.
+  const { maia } = useFeatures()
+  const list = (engines.data ?? []).filter((engine) => maia || engine.kind !== 'maia')
   const enabled = list.filter((engine) => engine.enabled)
   const none = engines.data !== undefined && list.length === 0
   const allDisabled = list.length > 0 && enabled.length === 0

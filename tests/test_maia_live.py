@@ -31,6 +31,8 @@ from backend.services.maia_live import (
 )
 from tests.conftest import running_app
 
+pytestmark = pytest.mark.usefixtures("maia_switched_on")
+
 STARTING = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 MATE_IN_ONE = "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"
 

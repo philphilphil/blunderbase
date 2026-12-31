@@ -44,6 +44,8 @@ from backend.services import live as live_service
 from backend.services.games import GameFilters
 from backend.services.import_service import run_import
 
+pytestmark = pytest.mark.usefixtures("maia_switched_on")
+
 OWNER = "blunderbase"
 START_EPD = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -"
 AFTER_E4_E5 = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -"

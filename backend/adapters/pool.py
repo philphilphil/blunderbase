@@ -31,11 +31,14 @@ import time
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
-from backend.adapters.maia import MaiaAdapter
+from backend.adapters.maia import MaiaAdapter, open_maia
 from backend.adapters.stockfish import StockfishAdapter
 from backend.config import Settings, default_analysis_concurrency, get_settings
+
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from backend.adapters.maia3 import Maia3Adapter
 
 IDLE_SECONDS = 600.0
 REAP_INTERVAL_SECONDS = 30.0
@@ -47,7 +50,7 @@ MAIA_KIND = "maia"
 UCI_KIND = "uci"
 
 T = TypeVar("T")
-Adapter = StockfishAdapter | MaiaAdapter
+type Adapter = StockfishAdapter | MaiaAdapter | Maia3Adapter
 Clock = Callable[[], float]
 
 
@@ -107,7 +110,7 @@ class EngineSpec:
 
 def build_adapter(spec: EngineSpec) -> Adapter:
     if spec.kind == MAIA_KIND:
-        return MaiaAdapter(spec.path, options=spec.option_dict)
+        return open_maia(spec.path, options=spec.option_dict)
     return StockfishAdapter(spec.path, options=spec.option_dict)
 
 

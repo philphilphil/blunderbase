@@ -218,7 +218,17 @@ describe('invalidationsFor — runners', () => {
     at: '2026-08-26T10:00:00Z',
   }
 
+  it('reads the engines, the setup and the settings again when Maia’s download is over', () => {
+    const keys = invalidationsFor({ event: 'maia.updated', at: '2026-12-31T10:00:00Z' })
+    for (const key of [queryKeys.maia(), queryKeys.engines(), queryKeys.settings()]) {
+      expect(has(keys, key)).toBe(true)
+    }
+  })
+
   it('refetches the runners, the queue split and the engines when a link comes or goes', () => {
+    // A new Maia on a runner turns Maia's switch on.
+    expect(has(invalidationsFor(connected), queryKeys.settings())).toBe(true)
+
     for (const event of ['runner.connected', 'runner.disconnected'] as const) {
       const keys = invalidationsFor({ ...connected, event })
       expect(has(keys, queryKeys.runners())).toBe(true)

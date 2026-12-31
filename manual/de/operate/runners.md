@@ -92,9 +92,8 @@ engines:
     instances: 2                 # höchstens so viele Prozesse; sonst einer je Auftrag
 
   - name: maia3
-    path: /engines/maia3/bin/maia3-5m
+    path: /engines/maia3-5m.pt   # das heruntergeladene Modell
     kind: maia
-    instances: 1                 # ein Prozess auf der Grafikkarte für alle Aufträge
 ```
 
 Nimm `instances: 1` für eine Engine, die eine Grafikkarte benutzt, sonst startet jeder Auftrag eine eigene
@@ -127,7 +126,8 @@ und deine `runner.yaml` in einen Ordner und starte ihn:
 $ BLUNDERBASE_RUNNER_TOKEN=bb_rnr_… docker compose -f docker-compose.runner.yml up -d
 ```
 
-Stockfish ist unter `/usr/games/stockfish` dabei. Für Maia nimmst du beim Volume `./engines` das
+Stockfish ist unter `/usr/games/stockfish` dabei. Für Maia legst du
+[das Modell](engines.md#maia-on-another-machine) in `./engines` und nimmst bei diesem Volume das
 Kommentarzeichen weg; die Dateien liegen dann unter `/opt/engines`.
 
 ## Bei der Arbeit zusehen { #watching-it-work }
@@ -168,5 +168,5 @@ fertig wurde, kommt zurück in die Warteschlange.
 ## Ein Durchlauf, eine Maschine { #one-run-one-machine }
 
 Eine Analyse mit menschlichen Zügen braucht die Suchengine und [Maia](engines.md#maia) auf derselben
-Maschine. Liegen sie auf verschiedenen, lehnt Blunderbase sie ab. Installier Maia neben der Engine und
-gib ihr die Rolle **Menschliche Züge**, oder lass diese Rolle leer.
+Maschine. Liegen sie auf verschiedenen, lehnt Blunderbase sie ab. [Leg Maia neben die Engine](engines.md#maia-on-another-machine)
+und gib ihr die Rolle **Menschliche Züge**, oder lass diese Rolle leer.

@@ -88,6 +88,9 @@ ROLE_LABELS: dict[EngineRole, str] = {
     EngineRole.HUMAN: "human moves",
 }
 
+# Why nothing asks Maia while its switch is off, and where the switch is.
+MAIA_OFF = "Maia is switched off; the owner can turn it on under Settings › Features › Maia"
+
 # An engine path that names a scheme instead of a file. `wasm:stockfish-18` is a build a
 # browser tab loads inside itself: there is no binary anywhere on any filesystem, and the
 # string is an identifier only the runner that advertised it understands. The column stays
@@ -262,8 +265,20 @@ def add_engine(
     )
     session.add(engine)
     session.commit()
-    assign_default_roles(session, engine)
+    put_to_work(session, engine)
     return engine
+
+
+def put_to_work(session: Session, engine: Engine) -> None:
+    """What a newly registered engine sets going: its roles, and the Maia switch.
+
+    Somebody who registers a Maia means to use it, whether on the command line or in a
+    runner's yaml, so the switch goes on with it. New engines only: a runner that dials in
+    again with the Maia it always had must not undo the owner's switching it off.
+    """
+    assign_default_roles(session, engine)
+    if engine.kind is EngineKind.MAIA and engine.enabled:
+        app_settings_service.set_value(session, app_settings_service.MAIA_ENABLED, 1)
 
 
 def find_stockfish() -> str | None:
@@ -426,6 +441,8 @@ def delete_engine(session: Session, engine_id: int, *, unqueue: bool = True) -> 
     where this host has one (a run a person asked for on that engine fails instead), same as
     it would if the runner had merely gone offline.
 
+    The built-in Maia's file goes with its row (`maia_model.forget`).
+
     Any role the engine was assigned to becomes unassigned. A setting pointing at a row
     that is gone would be a job that cannot run and cannot name what it was waiting for.
 
@@ -468,6 +485,9 @@ def delete_engine(session: Session, engine_id: int, *, unqueue: bool = True) -> 
         correspondence_service.release_tasks(
             session, tasks, reason="the engine for this quick look was deleted"
         )
+    from backend.services import maia_model as maia_model_service
+
+    maia_model_service.forget(engine)
     return True, unqueued
 
 
@@ -636,7 +656,7 @@ def sync_runner_engines(
     # keep: `set_role_engine_id` commits on its own, and a role pointing at a half-written
     # engine is worse than a role nobody filled.
     for engine in fresh:
-        assign_default_roles(session, engine)
+        put_to_work(session, engine)
     return results
 
 
@@ -665,6 +685,7 @@ def probe_engine(
 
     Returns the adapter's `EngineProbe`; `as_dict()` on it is what the API and the UI want.
     """
+    from backend.adapters.maia import is_weights_path
     from backend.adapters.stockfish import EngineError
     from backend.adapters.stockfish import probe_engine as probe_binary
 
@@ -673,7 +694,9 @@ def probe_engine(
             f"{path} names an engine that lives inside a runner, not a binary on a "
             f"filesystem; there is nothing here to start and ask"
         )
-    runner = probe or probe_binary
+    if is_weights_path(path) and kind is not EngineKind.MAIA:
+        raise EngineProbeError(f"{path} is a Maia model, so its engine has to be of the kind maia")
+    runner = probe or (_probe_weights if is_weights_path(path) else probe_binary)
     timeout = MAIA_PROBE_TIMEOUT if kind is EngineKind.MAIA else UCI_PROBE_TIMEOUT
     try:
         return runner(path, timeout=timeout)
@@ -681,6 +704,13 @@ def probe_engine(
         raise EngineProbeError(f"{path} is not a usable {kind.value} engine: {exc}") from exc
     except OSError as exc:
         raise EngineProbeError(f"{path} could not be started: {exc}") from exc
+
+
+def _probe_weights(path: str, *, timeout: float) -> EngineProbe:
+    """The same question for a model this process runs itself: there is nothing to wait for."""
+    from backend.adapters.maia3 import probe
+
+    return probe(path)
 
 
 def validate_options(probed: EngineProbe, options: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -714,11 +744,16 @@ def engine_for_role(
     no substitute: a role served by an engine nobody chose is work the owner cannot account
     for, and `role_status` is where the reason is put into words.
 
+    None too for human moves while Maia is switched off (`maia_enabled`): everything that
+    asks a Maia asks here first, so this is the one place the switch has to hold.
+
     `local_only` is what the local worker set asks with, and it narrows rather than
     substitutes: an assigned engine that lives on a runner is a binary this host cannot
     start, and answering with a different one would run the role on an engine nobody chose.
     """
     role = EngineRole(role)
+    if role is EngineRole.HUMAN and not app_settings_service.get_maia_enabled(session):
+        return None
     engine_id = app_settings_service.get_role_engine_id(session, role)
     if engine_id is None:
         return None
@@ -765,6 +800,9 @@ def role_status(session: Session, role: EngineRole) -> RoleStatus:
     role = EngineRole(role)
     label = ROLE_LABELS[role]
     engine_id = app_settings_service.get_role_engine_id(session, role)
+    if role is EngineRole.HUMAN and not app_settings_service.get_maia_enabled(session):
+        # The owner's choice rather than a fault. The assignment is kept, and named here.
+        return RoleStatus(role=role, engine_id=engine_id, reason=MAIA_OFF)
     if engine_id is None:
         # Not a fault, and not to be shown as one on a deployment that has nothing to
         # assign yet: `configured=False` is how a UI tells "you have not chosen one" from
@@ -1132,9 +1170,9 @@ def _uci_sample(engine_row: Engine, board: Any, nodes: int, multipv: int) -> dic
 def _maia_sample(
     engine_row: Engine, board: Any, ratings: Sequence[int] | None, multipv: int
 ) -> dict[str, Any]:
-    from backend.adapters.maia import MaiaAdapter
+    from backend.adapters.maia import open_maia
 
-    with MaiaAdapter(engine_row.path, options=engine_row.options or {}) as adapter:
+    with open_maia(engine_row.path, options=engine_row.options or {}) as adapter:
         if ratings:
             policy = adapter.policy_at(board, list(ratings), multipv=multipv)
         else:

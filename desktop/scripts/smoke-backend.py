@@ -47,7 +47,17 @@ def main() -> None:
             opening = connection.execute("SELECT eco, opening_name FROM games").fetchone()
             if opening is None or not all(opening):
                 raise RuntimeError(f"packaged backend could not name the opening: {opening}")
-    print("Packaged backend smoke test passed: migrated, imported, and named an opening.")
+        # Maia computes with NumPy, whose libraries have to have come along. Adding an engine
+        # asks it for a move, and this tiny model has learned nothing but answers.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        from tests.maia_models import write_model
+
+        model = write_model(root / "maia3-5m.pt")
+        subprocess.run(
+            [str(executable), "engines", "add", "maia", str(model), "--kind", "maia"],
+            cwd=root, env=environment, check=True, timeout=60,
+        )
+    print("Packaged backend smoke test passed: migrated, imported, named an opening, ran Maia.")
 
 
 if __name__ == "__main__":

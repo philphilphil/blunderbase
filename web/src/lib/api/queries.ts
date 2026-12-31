@@ -65,6 +65,11 @@ import type {
   SyncSchedule,
   LineCreate,
   LineResponse,
+  MaiaModel,
+  MaiaModelSpeed,
+  MaiaPredictions,
+  MaiaPredictionsDeleted,
+  MaiaSize,
   McpKeyCreate,
   NoteCreate,
   NoteExportFormat,
@@ -236,6 +241,13 @@ export function useSaveAppSettings(
         featureOn(before, 'note_previews_enabled') !== featureOn(args[0], 'note_previews_enabled')
       ) {
         void client.invalidateQueries({ queryKey: queryKeys.notes() })
+      }
+      // Maia's switch decides what a game carries, who has a role and what a practice game
+      // can be against, so whatever was read under the other position is read again.
+      if (featureOn(before, 'maia_enabled') !== featureOn(args[0], 'maia_enabled')) {
+        void client.invalidateQueries({ queryKey: queryKeys.gameDetails() })
+        void client.invalidateQueries({ queryKey: queryKeys.engines() })
+        void client.invalidateQueries({ queryKey: queryKeys.queue() })
       }
       void client.invalidateQueries({ queryKey: queryKeys.auth() })
       void client.invalidateQueries({ queryKey: queryKeys.maia() })
@@ -1543,6 +1555,9 @@ export function useEngineRoles(options?: Options<Awaited<ReturnType<typeof api.l
  * to the stored value until the refetch landed, which reads as a save that did not take. The
  * `['engines']` invalidation on top of that is for everything else that names a role — the
  * roster's badges and the detail card.
+ *
+ * The built-in Maia is an engine row in a role, so this and the three writes below also ask for
+ * its card again.
  */
 export function useSetEngineRoles(
   options?: UseMutationOptions<
@@ -1558,6 +1573,7 @@ export function useSetEngineRoles(
     onSuccess: (...args) => {
       client.setQueryData(queryKeys.engineRoles(), args[0])
       void client.invalidateQueries({ queryKey: queryKeys.engines() })
+      void client.invalidateQueries({ queryKey: queryKeys.maiaModel() })
       options?.onSuccess?.(...args)
     },
   })
@@ -1572,6 +1588,7 @@ export function useAddEngine(
     ...options,
     onSuccess: (...args) => {
       void client.invalidateQueries({ queryKey: queryKeys.engines() })
+      void client.invalidateQueries({ queryKey: queryKeys.maiaModel() })
       options?.onSuccess?.(...args)
     },
   })
@@ -1590,6 +1607,7 @@ export function useUpdateEngine(
     ...options,
     onSuccess: (...args) => {
       void client.invalidateQueries({ queryKey: queryKeys.engines() })
+      void client.invalidateQueries({ queryKey: queryKeys.maiaModel() })
       options?.onSuccess?.(...args)
     },
   })
@@ -1605,6 +1623,7 @@ export function useDeleteEngine(
     ...options,
     onSuccess: (...args) => {
       void client.invalidateQueries({ queryKey: queryKeys.engines() })
+      void client.invalidateQueries({ queryKey: queryKeys.maiaModel() })
       void client.invalidateQueries({ queryKey: queryKeys.runners() })
       void client.invalidateQueries({ queryKey: queryKeys.queue() })
       options?.onSuccess?.(...args)
@@ -2161,6 +2180,70 @@ export function useMaiaFill(
       void client.invalidateQueries({ queryKey: queryKeys.analysis() })
       options?.onSuccess?.(...args)
     },
+  })
+}
+
+/** What Maia's stored predictions take, for the Delete button under its switch. */
+export function useMaiaPredictions(options?: Options<MaiaPredictions>) {
+  return useQuery({
+    queryKey: queryKeys.maiaPredictions(),
+    queryFn: api.getMaiaPredictions,
+    ...options,
+  })
+}
+
+/** Delete them. The coverage and every game that showed one are read again afterwards. */
+export function useDeleteMaiaPredictions(
+  options?: UseMutationOptions<MaiaPredictionsDeleted, Error, void>,
+) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.deleteMaiaPredictions(),
+    ...options,
+    onSuccess: (...args) => {
+      void client.invalidateQueries({ queryKey: queryKeys.maia() })
+      void client.invalidateQueries({ queryKey: queryKeys.analysis() })
+      void client.invalidateQueries({ queryKey: queryKeys.gameDetails() })
+      options?.onSuccess?.(...args)
+    },
+  })
+}
+
+/** The built-in Maia, asked twice a second while its download runs. */
+export function useMaiaModel(options?: Options<MaiaModel>) {
+  return useQuery({
+    queryKey: queryKeys.maiaModel(),
+    queryFn: api.getMaiaModel,
+    refetchInterval: (query) => (query.state.data?.download ? 500 : false),
+    ...options,
+  })
+}
+
+/** The server measures itself for this, so it is asked only where the answer is shown. */
+export function useMaiaModelSpeed(options?: Options<MaiaModelSpeed>) {
+  return useQuery({
+    queryKey: queryKeys.maiaSpeed(),
+    queryFn: api.getMaiaModelSpeed,
+    staleTime: 5 * 60_000,
+    retry: false,
+    ...options,
+  })
+}
+
+/** Start the download. The rest is `useMaiaModel`'s, and `maia.updated` when it is done. */
+export function useSetUpMaia() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (size: MaiaSize) => api.setUpMaia(size),
+    onSuccess: (model) => client.setQueryData(queryKeys.maiaModel(), model),
+  })
+}
+
+export function useCancelMaiaDownload() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.cancelMaiaDownload(),
+    onSuccess: (model) => client.setQueryData(queryKeys.maiaModel(), model),
   })
 }
 

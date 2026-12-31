@@ -1,7 +1,8 @@
 # Engines
 
 Zum Analysieren braucht Blunderbase eine Engine. **Stockfish** ist im Docker-Image dabei, jede andere
-UCI-Engine geht auch. **Maia**, das menschliche Züge vorhersagt, lädst du extra herunter.
+UCI-Engine geht auch. **Maia**, das menschliche Züge vorhersagt, ist
+[einen Klick entfernt](#maia).
 
 ## Stockfish beim ersten Start { #stockfish-on-first-start }
 
@@ -38,7 +39,7 @@ Drück oben auf der Seite **Engine hinzufügen**.
 |---|---|
 | Pfad | Eine Datei, ein Befehl mit Argumenten oder ein Name im `PATH`. Bei Docker ein Pfad im Container |
 | Name | Ein Name, den es noch nicht gibt. Er wird auch zur ID |
-| Art | **Normale Engine** oder **Menschliche Züge (Maia)** |
+| Art | **Normale Engine** oder, solange [Maia](#maia) eingeschaltet ist, **Menschliche Züge (Maia)** |
 
 Die Engine läuft auf der Maschine, auf der Blunderbase läuft. Ist die passende Rolle noch frei, bekommt
 sie sie. Engines auf anderen Rechnern kommen über einen [externen Runner](runners.md#remote-runners)
@@ -96,36 +97,38 @@ Nötig ist HTTPS oder `localhost`, und ein Proxy darf
 ## Maia { #maia }
 
 Maia antwortet mit dem Zug, den ein Spieler einer bestimmten Wertung machen würde, nicht mit dem besten.
-Blunderbase liefert es nicht mit.
+Schalte **Maia** unter [Einstellungen › Allgemein › Funktionen](../guide/settings.md#features) ein, wähl
+eine Größe und lade sie herunter. Größere Modelle raten etwas besser und brauchen länger. Die Zeit pro
+Partie wird auf dem Rechner gemessen, auf dem Blunderbase läuft. **Groß** braucht dort mindestens 1 GB
+Arbeitsspeicher.
 
-1. Installier einen Maia-Build samt Gewichten auf der Maschine, auf der er laufen soll. Bei Docker
-   hängst du ihn ein, zum Beispiel mit `./engines:/engines:ro` unter `volumes:`.
-2. [Füg ihn](#adding-an-engine) als **Menschliche Züge (Maia)** hinzu. Der Pfad ist der ganze Befehl samt
-   Ordner mit den Gewichten, damit nichts aus dem Internet geladen wird:
-
-    ```
-    /engines/maia3/bin/maia3-5m --use-uci-history --cache-dir /engines/maia3/models --local-files-only
-    ```
-
-3. Sieh nach, ob er die Rolle **Menschliche Züge** hat.
+Blunderbase holt das Modell des [Maia-Teams](https://www.maiachess.com) von
+[Hugging Face](https://huggingface.co/UofTCSSLab) und legt es im Datenordner unter `maia` ab. Über dich
+oder deine Partien wird nichts gesendet. Die Größe änderst du später an derselben Stelle oder auf dieser
+Seite bei **Menschliche Züge**, mit **Größe ändern…**.
 
 Nach welchen Wertungen Maia gefragt wird, stellst du unter
 [Einstellungen › Analyse](../guide/settings.md#what-is-maia-asked) ein.
 
-## Von der Kommandozeile { #from-the-command-line }
+### Maia auf einem anderen Rechner { #maia-on-another-machine }
 
-```console
-$ blunderbase engines add sf-local stockfish --option Threads=4 --role analysis
-engine 'sf-local' Stockfish 18 registered: uci at stockfish
-serves the analysis role
-$ blunderbase engines list
-$ blunderbase engines remove sf-local
+Analysiert ein [Runner](runners.md) deine Partien, muss auch Maia dort laufen. Lade die `.pt`-Datei von der
+Seite des Modells ([klein](https://huggingface.co/UofTCSSLab/Maia3-5M),
+[mittel](https://huggingface.co/UofTCSSLab/Maia3-23M),
+[groß](https://huggingface.co/UofTCSSLab/Maia3-79M)), behalte ihren Namen und trag sie in die
+`runner.yaml` ein:
+
+```yaml
+  - name: maia3
+    path: /engines/maia3-5m.pt
+    kind: maia
 ```
 
-Die Befehle nehmen die ID der Engine. `--replace` ändert eine vorhandene Engine, etwa wenn sie jetzt
-woanders liegt. Alle Optionen: [Kommandozeile](cli.md#engines).
+Analysiert die Engine in deinem Browser deine Partien, kann Maia nicht laufen: Dafür braucht es ein
+Stockfish auf einem Rechner.
 
-## Engines auf einer anderen Maschine { #engines-on-another-machine }
+### Eine eigene Maia-Engine { #your-own-maia-engine }
 
-Ein Rechner mit freien Kernen kann für diese Installation mitrechnen: siehe
-[Externe Runner](runners.md#remote-runners).
+Jede Maia, die UCI spricht, geht auch, zum Beispiel eine auf der Grafikkarte.
+[Füg sie](#adding-an-engine) als **Menschliche Züge (Maia)** mit ihrem ganzen Befehl hinzu und gib ihr
+dann die Rolle **Menschliche Züge**.

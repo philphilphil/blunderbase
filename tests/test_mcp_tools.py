@@ -39,6 +39,8 @@ from backend.services import runners as runners_service
 from backend.services import stats as stats_service
 from backend.services.import_service import run_import
 
+pytestmark = pytest.mark.usefixtures("maia_switched_on")
+
 OWNER = "blunderbase"
 START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 FRENCH = "rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"

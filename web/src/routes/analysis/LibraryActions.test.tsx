@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { queryKeys } from '@/lib/api/keys'
 import type { AnalysisCoverage } from '@/lib/api/types'
 
 import { LibraryActions } from './LibraryActions'
@@ -71,8 +72,11 @@ function coverage(overrides: Partial<AnalysisCoverage> = {}): AnalysisCoverage {
   }
 }
 
-function draw(data = coverage()) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+function draw(data = coverage(), maiaEnabled = 1) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  })
+  client.setQueryData(queryKeys.settings(), { maia_enabled: maiaEnabled })
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>

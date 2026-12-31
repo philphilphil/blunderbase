@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useEngineRoles, useEngines, useRunnersStatus } from '@/lib/api/queries'
 import type { EngineResponse } from '@/lib/api/types'
 import { hostByEngineId } from '@/lib/engines/hosts'
+import { useFeatures } from '@/lib/features'
 import { browserRunnerSupport, useBrowserRunner } from '@/lib/runner'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 
@@ -76,6 +77,7 @@ type Pane =
 export function EnginesPage() {
   const { t } = useLingui()
   const capabilities = useRuntimeCapabilities()
+  const { maia } = useFeatures()
   const engines = useEngines()
   const roles = useEngineRoles()
   const status = useRunnersStatus()
@@ -89,7 +91,9 @@ export function EnginesPage() {
   if (capabilities.read_only) return <DemoEngines />
 
   const remote = capabilities.remote_runners
-  const list = engines.data ?? []
+  // While Maia is switched off its engines do nothing, so the page is about the others; the
+  // rows stay on the server and are back with the switch.
+  const list = (engines.data ?? []).filter((engine) => maia || engine.kind !== 'maia')
   const hostKnown = status.isSuccess
   const localName = localMachineName(remote)
   const machines = status.data

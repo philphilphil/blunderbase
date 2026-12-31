@@ -41,7 +41,7 @@ Blunderbase läuft. Etwas anderes ist die
    an da.
 2. Wenn nicht, installiere Stockfish und starte Blunderbase neu, oder
    [füg selbst eine Engine hinzu](../operate/engines.md#adding-an-engine). Ohne Engine wird nichts analysiert.
-3. Willst du sehen, was ein Mensch ziehen würde, füg auch [Maia](../operate/engines.md#maia) hinzu.
+3. Willst du sehen, was ein Mensch ziehen würde, richte auch [Maia](../operate/engines.md#maia) ein.
 
 ## Partien importieren { #import-games }
 

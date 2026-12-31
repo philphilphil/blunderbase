@@ -120,7 +120,7 @@ export function PracticeDialog({
     <Frame
       labelledBy="practice-dialog-title"
       title={<Trans>Practise from here</Trans>}
-      description={t`Play this position out against the computer. The evaluation, the engine lines and Maia stay hidden until you press H; the moves land in the move list as a line you can keep.`}
+      description={t`Play this position out against the computer. The evaluation and the engine columns stay hidden until you press H; the moves land in the move list as a line you can keep.`}
       onClose={onClose}
     >
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">

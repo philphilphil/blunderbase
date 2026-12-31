@@ -497,8 +497,16 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
 ]
 
 /** The groups worth printing on this screen: the global ones, plus whatever matches. */
-export function shortcutsFor(pathname: string): ShortcutGroup[] {
-  return SHORTCUT_GROUPS.filter((group) => !group.where || group.where.test(pathname))
+export function shortcutsFor(pathname: string, { maia = true } = {}): ShortcutGroup[] {
+  const groups = SHORTCUT_GROUPS.filter((group) => !group.where || group.where.test(pathname))
+  if (maia) return groups
+  // With Maia switched off its pane is not on the screen, and its key does nothing.
+  return groups.map((group) => ({
+    ...group,
+    shortcuts: group.shortcuts.filter(
+      (shortcut) => !('action' in shortcut) || shortcut.action !== 'maia-compare',
+    ),
+  }))
 }
 
 /**

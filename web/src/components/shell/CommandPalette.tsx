@@ -189,7 +189,7 @@ const PAGES: PageRoute[] = [
   },
   {
     label: msg`Features`,
-    hint: msg`switch on correspondence, the AI assistant and the repertoire`,
+    hint: msg`switch on correspondence, the AI assistant, the repertoire and Maia`,
     icon: SettingsIcon,
     to: '/settings/general#features',
   },
@@ -270,6 +270,8 @@ function matches(query: string, ...fields: (string | undefined)[]): boolean {
  * (`capabilities`) and what the owner has switched on under Settings › General › Features
  * (`features`).
  */
+const ANALYSIS_WITHOUT_MAIA = msg`engine passes and move labels`
+
 function pageItems(
   i18n: I18n,
   query: string,
@@ -286,7 +288,9 @@ function pageItems(
     if (!features.correspondence && page.to === '/settings/correspondence') continue
     if (!features.repertoire && page.to === '/repertoire') continue
     const label = i18n._(page.label)
-    const hint = i18n._(page.hint)
+    const hint = i18n._(
+      page.to === '/settings/analysis' && !features.maia ? ANALYSIS_WITHOUT_MAIA : page.hint,
+    )
     if (!matches(query, label, hint)) continue
     items.push({
       id: `page:${page.to}`,

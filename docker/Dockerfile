@@ -74,8 +74,8 @@ ENV PYTHONUNBUFFERED=1 \
     BLUNDERBASE_PORT=8765
 
 # Stockfish ships (Debian's package puts it at /usr/games/stockfish; the symlink is what
-# makes the bare name resolve for a `stockfish` engine row). Maia is an lc0 build with
-# its own weights and stays out: register it against a mounted binary instead.
+# makes the bare name resolve for a `stockfish` engine row). Maia runs on
+# NumPy inside the server; its model is downloaded into /data when the owner asks for it.
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends ca-certificates curl stockfish; \

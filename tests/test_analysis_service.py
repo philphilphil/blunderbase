@@ -32,6 +32,8 @@ from backend.services import engines as engines_service
 from backend.services import games as games_service
 from backend.services.engines import EngineUnavailableError
 
+pytestmark = pytest.mark.usefixtures("maia_switched_on")
+
 THRESHOLDS = analysis.Thresholds(inaccuracy=10.0, mistake=20.0, blunder=30.0)
 
 
@@ -514,6 +516,12 @@ class _FakeMaia:
             for level in levels
         }
 
+    def policies(
+        self, boards: Any, ratings: Any, *, multipv: int | None = None
+    ) -> list[dict[str, list[PolicyMove]]]:
+        self.boards = list(boards)
+        return [self.policy_at(board, ratings, multipv=multipv) for board in boards]
+
 
 def _rows(plan: analysis.RunPlan) -> list[MoveEval]:
     return [MoveEval(run_id=plan.run_id, ply=ply) for ply in plan.maia_plies()]
@@ -530,6 +538,17 @@ def test_every_configured_level_is_stored_on_every_ply(session: Session) -> None
     assert rows[0].maia_policy["1900"][0]["p"] == 0.19
     # One query per ply, carrying both levels — not one pass of the game per level.
     assert adapter.asked == [[1500, 1900]] * 6
+
+
+def test_maia_is_given_the_moves_that_led_to_a_position(session: Session) -> None:
+    """And a search engine is not: `replay` hands out bare positions unless asked."""
+    app_settings.set_maia_elos(session, [1500])
+    plan = _plan(session)
+    adapter = _FakeMaia()
+
+    analysis.apply_maia(plan, _rows(plan), adapter)  # type: ignore[arg-type]
+    assert [len(board.move_stack) for board in adapter.boards] == [0, 1, 2, 3, 4, 5]
+    assert all(not board.move_stack for _ply, board in analysis.replay(plan))
 
 
 def test_the_levels_asked_for_are_clamped_to_what_the_build_declares(

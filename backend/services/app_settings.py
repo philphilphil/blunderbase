@@ -5,7 +5,7 @@ boot (`backend/config.py`). These are not: they are the ones a person changes wh
 app is running and expects to take effect on the next thing they click, so they live in
 the database and are read where they are used rather than cached in the process.
 
-There are twenty-five of them, in nine groups, plus seven rows that are not settings at all
+There are twenty-six of them, in nine groups, plus seven rows that are not settings at all
 (`queue_paused`, `tour_seen`, `engine_discovery_done`, `game_columns`, `note_symbols`,
 `note_symbol_pins` and `note_link_secret`, at the bottom).
 
@@ -85,6 +85,10 @@ every request to `/mcp`, so the switch takes effect without a restart. The third
 `repertoire_enabled`, hides the repertoire's page and its section of the Board's position
 panel (`services.position_knowledge` reads no tree while it is off); an installation that
 already held a repertoire move has it switched on by migration `0038_repertoire_switch`.
+`maia_enabled` is the human-move model: while it is off no engine holds the human-move role,
+so nothing asks Maia, and no surface shows what it said before (`services.maia_switch`).
+Migration `0056_maia_switch` switches it on where a Maia engine or a stored prediction was
+there already, and registering a new Maia engine does too.
 The last two belong together: `note_sharing_enabled` puts a copy-link button on notes, and
 `note_previews_enabled` makes those links public ones that show the note without the
 password (`services.note_links`). The second means nothing while the first is off, which
@@ -92,6 +96,8 @@ password (`services.note_links`). The second means nothing while the first is of
 note to whoever holds its link is only ever the owner's own decision. `replace` holds to
 that twice: a save that does not name these two leaves them as they are, and one that
 leaves sharing off clears the previews, so sharing switched on again starts without them.
+A save that does not name `maia_enabled` leaves it too: a runner may have switched it on
+behind an open page.
 
 **How many engine processes this host runs at once** — `analysis_concurrency`, the one cap
 the analysis workers, the analysis boards and the correspondence searches on this host all
@@ -232,13 +238,17 @@ ASSISTANT_ENABLED = "assistant_enabled"
 # its MCP tools. A flag for the reason the other two are: most owners keep their openings
 # in an app that drills them, and should not be shown a second place to put them.
 REPERTOIRE_ENABLED = "repertoire_enabled"
+# Maia, the human-move model: its columns, its passes, its role and its MCP tools. Off only
+# stops asking and showing; what is stored stays until the owner deletes it
+# (`services.maia_switch`).
+MAIA_ENABLED = "maia_enabled"
 # Links to notes: the copy button, and under it whether a copied link shows the board and
 # the note to somebody without the password. Two flags because the second gives something
 # away and the first does not.
 NOTE_SHARING_ENABLED = "note_sharing_enabled"
 NOTE_PREVIEWS_ENABLED = "note_previews_enabled"
-# The two a save has to name to change; see `replace`.
-SHARING_KEYS = (NOTE_SHARING_ENABLED, NOTE_PREVIEWS_ENABLED)
+# The three a save has to name to change; see `replace`.
+KEPT_KEYS = (MAIA_ENABLED, NOTE_SHARING_ENABLED, NOTE_PREVIEWS_ENABLED)
 # Engine processes this host may run at once — passes, boards and correspondence searches
 # together. Applied live (a save resizes the running workers) and overridden by the
 # environment variable of the same name; see the module docstring.
@@ -339,6 +349,7 @@ CORRESPONDENCE_ENABLED_DEFAULT = 0
 # switch existed is turned on by its migration instead, so nobody loses a screen.
 ASSISTANT_ENABLED_DEFAULT = 0
 REPERTOIRE_ENABLED_DEFAULT = 0
+MAIA_ENABLED_DEFAULT = 0
 NOTE_SHARING_ENABLED_DEFAULT = 0
 NOTE_PREVIEWS_ENABLED_DEFAULT = 0
 # Three candidate moves is the shape of correspondence work: the question is which of a
@@ -482,6 +493,13 @@ SETTINGS: tuple[Setting, ...] = (
     Setting(
         key=REPERTOIRE_ENABLED,
         default=REPERTOIRE_ENABLED_DEFAULT,
+        low=FLAG_OFF,
+        high=FLAG_ON,
+        whole=True,
+    ),
+    Setting(
+        key=MAIA_ENABLED,
+        default=MAIA_ENABLED_DEFAULT,
         low=FLAG_OFF,
         high=FLAG_ON,
         whole=True,
@@ -983,8 +1001,9 @@ def _flag(session: Session, key: str) -> bool:
 
 def get_maia_on_analysis(session: Session) -> bool:
     """Whether a run queued now — the import pass or one a person asked for — also asks the
-    human-move model. Copied onto the run as `AnalysisRun.maia` when it is queued."""
-    return _flag(session, MAIA_ON_ANALYSIS)
+    human-move model. Copied onto the run as `AnalysisRun.maia` when it is queued. Never
+    while Maia is switched off, whatever this setting is left at."""
+    return get_maia_enabled(session) and _flag(session, MAIA_ON_ANALYSIS)
 
 
 def get_maia_both_sides(session: Session) -> bool:
@@ -1053,6 +1072,15 @@ def get_repertoire_enabled(session: Session) -> bool:
     The stored trees are untouched by the switch; off only stops showing them.
     """
     return _flag(session, REPERTOIRE_ENABLED)
+
+
+def get_maia_enabled(session: Session) -> bool:
+    """Whether Maia exists for this owner: asked by runs and the Board, shown on games.
+
+    Off, no engine holds the human-move role (`engines.engine_for_role`), which is the one
+    gate every caller goes through. The assignment and the stored predictions stay.
+    """
+    return _flag(session, MAIA_ENABLED)
 
 
 def get_note_previews_enabled(session: Session) -> bool:
@@ -1179,11 +1207,15 @@ def replace(
     null — cleared, back to its default. That is what makes the answer to a save the state
     of the deployment rather than a diff someone has to apply in their head.
 
-    The two switches of note sharing are the exception: left out, they stay as they are, and
-    only a null clears them. A settings page that has been open for a while saves the values
-    it was loaded with, and carrying these along would reopen links the owner has closed
-    since. For the same reason the previews never outlive sharing: with that off they are
-    cleared, whatever was sent.
+    The two switches of note sharing and Maia's are the exception: left out, they stay as
+    they are, and only a null clears them. A settings page that has been open for a while
+    saves the values it was loaded with, and carrying these along would reopen links the
+    owner has closed since, or switch off the Maia a runner has just brought along. For the
+    same reason the previews never outlive sharing: with that off they are cleared, whatever
+    was sent.
+
+    Switching Maia off also takes the waiting fills out of the queue, in the same commit,
+    and stops the Board's warm process.
 
     The clamps run first and the ordering rule second, on the values that would actually be
     in force, so that "inaccuracy 30, mistake 20" is refused whether the numbers came from
@@ -1192,7 +1224,7 @@ def replace(
     """
     wanted: dict[str, int | float | None] = {}
     for key in KEYS:
-        if key in SHARING_KEYS and key not in values:
+        if key in KEPT_KEYS and key not in values:
             wanted[key] = stored(session, key)
             continue
         value = values.get(key)
@@ -1200,12 +1232,21 @@ def replace(
     if not wanted[NOTE_SHARING_ENABLED]:
         wanted[NOTE_PREVIEWS_ENABLED] = None
     _require_rising_thresholds(wanted)
+    maia_goes_off = get_maia_enabled(session) and not wanted[MAIA_ENABLED]
 
     session.execute(delete(AppSetting).where(AppSetting.key.in_(KEYS)))
     session.add_all(
         [AppSetting(key=key, value=value) for key, value in wanted.items() if value is not None]
     )
+    if maia_goes_off:
+        # Imported here because the analysis service reads its settings through this module.
+        from backend.services import maia_live, maia_model, maia_switch
+
+        maia_switch.drop_waiting_fills(session)
     session.commit()
+    if maia_goes_off:
+        maia_live.shutdown()
+        maia_model.abandon()
     return wanted
 
 

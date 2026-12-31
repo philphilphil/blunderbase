@@ -65,5 +65,6 @@ Deine bisherige Bibliothek bleibt im Volume. Um zu ihr zurückzukehren, schreib 
 
 ## Was in beidem nicht steckt { #what-is-not-in-either }
 
-Die Engine-Programme, die Gewichte von Maia und die `runner.yaml` auf anderen Rechnern.
+Die Engine-Programme, das Maia-Modell (die Einstellungen bieten den Download wieder an) und die
+`runner.yaml` auf anderen Rechnern.
 [Runner](runners.md) verbinden sich mit der wiederhergestellten Datenbank über ihr altes Token.

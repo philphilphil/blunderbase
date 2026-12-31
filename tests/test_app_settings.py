@@ -47,8 +47,9 @@ def test_nothing_is_configured_until_somebody_configures_it(session: Session) ->
     assert app_settings.get_analysis_nodes(session) == 500_000
     assert app_settings.get_analysis_multipv(session) == 2
     assert app_settings.get_thresholds(session) == (5.0, 10.0, 15.0)
-    # The analysis pass pays for Maia, over both sides of the board.
-    assert app_settings.get_maia_on_analysis(session) is True
+    # Maia is off, and with it the pass, whose own setting would pay for it on both sides.
+    assert app_settings.get_maia_enabled(session) is False
+    assert app_settings.get_maia_on_analysis(session) is False
     assert app_settings.get_maia_both_sides(session) is True
     # A new game shows what the pass found, as every game before the setting existed did.
     assert app_settings.get_hide_engine_new_games(session) == app_settings.HIDE_ENGINE_NEVER
@@ -82,6 +83,7 @@ def test_hiding_the_engine_on_new_games_is_a_speed_and_everything_slower(
     assert app_settings.get_hide_engine_new_games(session) == app_settings.HIDE_ENGINE_NEVER
 
 
+@pytest.mark.usefixtures("maia_switched_on")
 def test_the_maia_pass_is_one_switch_over_every_run(session: Session) -> None:
     assert app_settings.get_maia_on_analysis(session) is True
 

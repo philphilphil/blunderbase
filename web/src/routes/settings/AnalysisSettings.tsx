@@ -1,6 +1,6 @@
 /**
  * **Settings › Analysis**: the two sections that configure a pass, **Engine passes** and
- * **Maia**, stacked on one page in that order.
+ * **Maia**, stacked on one page in that order; Maia's is there only while Maia is switched on.
  *
  * One Settings page once held both, plus the board preferences and the danger zone, which
  * meant a form of eleven boxes where nothing said which of them belonged together or which
@@ -53,6 +53,7 @@ import {
   MAX_MAIA_ELOS,
   type AppSettings,
 } from '@/lib/api/types'
+import { useFeatures } from '@/lib/features'
 
 type EngineKey =
   | 'analysis_nodes'
@@ -166,6 +167,7 @@ function LoadingOrError({
 export function AnalysisSettingsPage() {
   const { t } = useLingui()
   const settings = useAppSettings()
+  const { maia } = useFeatures()
   return (
     <PageBody>
       <SetPageChrome
@@ -178,9 +180,11 @@ export function AnalysisSettingsPage() {
           <Section title={t`Engine passes`} bodyClassName="pt-3">
             <EnginePassesSection />
           </Section>
-          <Section title="Maia" bodyClassName="pt-3">
-            <MaiaSection />
-          </Section>
+          {maia ? (
+            <Section title="Maia" bodyClassName="pt-3">
+              <MaiaSection />
+            </Section>
+          ) : null}
         </div>
       ) : null}
     </PageBody>

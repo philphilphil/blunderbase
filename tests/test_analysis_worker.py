@@ -35,6 +35,8 @@ from backend.services import engines as engines_service
 from backend.services import games as games_service
 from backend.workers import AnalysisWorkers, analysis_queue
 
+pytestmark = pytest.mark.usefixtures("maia_switched_on")
+
 # The fixture game: 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6, six plies and seven positions, the
 # owner playing White at 1712.
 PLAYED = ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6"]

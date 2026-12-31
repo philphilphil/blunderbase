@@ -65,5 +65,5 @@ instead of `-` in the second command, and leave out `< backup.db`.
 
 ## What is not in either
 
-Engine programs, Maia's weights and the `runner.yaml` on other machines. [Runners](runners.md) reconnect
+Engine programs, the Maia model (Settings offers the download again) and the `runner.yaml` on other machines. [Runners](runners.md) reconnect
 to a restored database with the token they already have.

@@ -1,14 +1,20 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { completeUpdate, featureOn, type FeatureKey } from '@/lib/api/appSettings'
-import { useAppSettings, useSaveAppSettings } from '@/lib/api/queries'
+import { useAppSettings, useMaiaModel, useMaiaPredictions, useSaveAppSettings } from '@/lib/api/queries'
+import type { MaiaPredictionsDeleted } from '@/lib/api/types'
 import { inDesktopShell } from '@/lib/desktop/shell'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 
+import { MaiaSetup } from '@/routes/engines/MaiaSetup'
+import { fileSize } from '@/routes/import/format'
+
+import { DeletePredictionsDialog } from './DeletePredictionsDialog'
 import { SettingCard } from './SettingCard'
 
 interface Feature {
@@ -41,6 +47,11 @@ interface Feature {
  * The assistant's row is there only where this installation serves MCP at all; the public
  * demo does not, and a switch for a door that does not exist would be a lie.
  *
+ * Maia's row is followed by its setup while the switch is on (`MaiaSetup`): the switch says
+ * that you want it, and the model it needs is one more click right there. It is followed by a Delete while the switch is off and predictions are still stored
+ * (`StoredPredictions`): off only hides them, so that on brings them straight back, and an
+ * owner who is done with Maia gets the space back here.
+ *
  * Note sharing is two steps, because they are two different decisions. The first only adds an
  * icon, and what it copies still asks for the password; the second lets anyone holding a
  * copied link read that note without it. So the second is a row of its own, set in under the
@@ -52,6 +63,7 @@ export function FeaturesSettings() {
   const settings = useAppSettings()
   const save = useSaveAppSettings()
   const capabilities = useRuntimeCapabilities()
+  const demo = capabilities.read_only
 
   if (!settings.data) {
     return (
@@ -124,6 +136,17 @@ export function FeaturesSettings() {
         </Trans>
       ),
     },
+    {
+      key: 'maia_enabled',
+      title: <Trans>Maia</Trans>,
+      label: t`Maia`,
+      description: (
+        <Trans>
+          Predicts the moves people of a given rating play, and shows them on your games beside
+          the engine's lines.
+        </Trans>
+      ),
+    },
     ...(inDesktopShell()
       ? []
       : [
@@ -180,6 +203,13 @@ export function FeaturesSettings() {
               hideLabel
             />
           </SettingCard>
+          {feature.key !== 'maia_enabled' || save.isPending || demo ? null : on('maia_enabled') ? (
+            <div className="mt-2 ml-6 empty:hidden max-md:ml-0">
+              <MaiaSetupCard />
+            </div>
+          ) : (
+            <StoredPredictions />
+          )}
         </div>
       ))}
       {save.isError ? (
@@ -188,5 +218,77 @@ export function FeaturesSettings() {
         </p>
       ) : null}
     </>
+  )
+}
+
+/** The setup in a card of its own, and no empty card where there is nothing to set up. */
+function MaiaSetupCard() {
+  const model = useMaiaModel()
+  const { other_engine: own, installed, download } = model.data ?? {}
+  if (model.isError || (own && !installed && !download)) return null
+  return (
+    <Card className="p-3.5">
+      <MaiaSetup place="settings" />
+    </Card>
+  )
+}
+
+/**
+ * What Maia left behind, set in under its switch: how much it takes, and the way to be rid of
+ * it. Nothing at all where nothing is stored, which is every installation that never had a
+ * Maia. After a delete it says what became of the space, because the library file can only be
+ * rewritten smaller where the disk has room for a second copy of it.
+ */
+function StoredPredictions() {
+  const { read_only: demo } = useRuntimeCapabilities()
+  const predictions = useMaiaPredictions({ enabled: !demo })
+  const [asking, setAsking] = useState(false)
+  const [deleted, setDeleted] = useState<MaiaPredictionsDeleted | null>(null)
+
+  if (deleted) {
+    const size = fileSize(deleted.bytes)
+    return (
+      <p role="status" className="mt-2 ml-6 text-label leading-[1.5] text-dim">
+        {deleted.compacted ? (
+          <Trans>Deleted {size} of predictions.</Trans>
+        ) : (
+          <Trans>
+            Deleted {size} of predictions. The library file keeps its size for now, because the
+            disk has no room to rewrite it; new games use the space.
+          </Trans>
+        )}
+      </p>
+    )
+  }
+  if (!predictions.data || predictions.data.positions === 0) return null
+  const size = fileSize(predictions.data.bytes)
+  return (
+    <div className="mt-2 ml-6">
+      <SettingCard
+        title={<Trans>Stored predictions</Trans>}
+        description={
+          <Trans>{size} from when Maia was on. They come back when you switch it on again.</Trans>
+        }
+      >
+        <Button
+          type="button"
+          variant="destructive-outline"
+          size="sm"
+          onClick={() => setAsking(true)}
+        >
+          <Trans>Delete…</Trans>
+        </Button>
+      </SettingCard>
+      {asking ? (
+        <DeletePredictionsDialog
+          size={size}
+          onClose={() => setAsking(false)}
+          onDone={(result) => {
+            setAsking(false)
+            setDeleted(result)
+          }}
+        />
+      ) : null}
+    </div>
   )
 }

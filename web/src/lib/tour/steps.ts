@@ -77,7 +77,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'engines',
     title: msg`Set up your engines`,
-    body: msg`Register Stockfish and Maia here and give each job one. Nothing is analysed until you do.`,
+    body: msg`Register an engine such as Stockfish here and give it its job. Nothing is analysed until you do.`,
     anchor: 'engines',
     route: ({ demo }) => (demo ? null : '/settings/engines'),
     side: 'right',

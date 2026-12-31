@@ -61,8 +61,17 @@ pnpm build
 rm -rf "$pyinstaller_dir"
 mkdir -p "$pyinstaller_dir/dist" "$pyinstaller_dir/work" "$pyinstaller_dir/spec"
 
+# The backend is frozen from an environment of its own, resolved for the oldest macOS the app
+# says it runs on (`minimumSystemVersion` in tauri.conf.json). Left to itself uv picks wheels
+# for the Mac that builds, and NumPy has one that needs macOS 14: the app would then start on
+# this machine and not on an older one. The developer's own `.venv` is left alone.
+export UV_PROJECT_ENVIRONMENT="$desktop_dir/.venv-build"
+mac=aarch64-apple-darwin
+MACOSX_DEPLOYMENT_TARGET=$(sed -n 's/.*"minimumSystemVersion": "\([^"]*\)".*/\1/p' "$tauri_dir/tauri.conf.json")
+export MACOSX_DEPLOYMENT_TARGET
+
 cd "$repo_dir"
-UV_CACHE_DIR="$repo_dir/.uv-desktop-cache" uv run --frozen --group desktop-build pyinstaller \
+UV_CACHE_DIR="$repo_dir/.uv-desktop-cache" uv run --frozen --python-platform "$mac" --group desktop-build pyinstaller \
   --noconfirm \
   --clean \
   --onedir \
@@ -111,7 +120,8 @@ if [ -n "${APPLE_SIGNING_IDENTITY:-}" ] && [ -d "$internal/Python.framework" ]; 
   codesign --verify --strict "$internal/Python"
 fi
 
-UV_CACHE_DIR="$repo_dir/.uv-desktop-cache" uv run python "$desktop_dir/scripts/smoke-backend.py" \
+UV_CACHE_DIR="$repo_dir/.uv-desktop-cache" uv run --frozen --python-platform "$mac" --group desktop-build \
+  python "$desktop_dir/scripts/smoke-backend.py" \
   "$pyinstaller_dir/dist/blunderbase-desktop/blunderbase-desktop"
 
 cd "$desktop_dir"

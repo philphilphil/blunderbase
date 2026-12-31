@@ -102,7 +102,7 @@ INSTRUCTION_SECTIONS: tuple[tuple[str | None, str], ...] = (
     (
         None,
         """Blunderbase is the owner's personal chess database: every game they
-have played, with pre-computed Stockfish and Maia analysis.
+have played, with pre-computed engine analysis.
 
 Answer chess questions from these tools rather than from the board — the engine numbers
 here are the truth, and your job is to read them, plan training and remember.
@@ -140,11 +140,18 @@ games left the repertoire, and who left it.""",
 everyone else's games rather than theirs, where opening_explorer is the owner's own. Keep
 the two apart when you quote numbers. A model game worth studying can be brought in with
 import_reference_game: it becomes a library game they did not play, analysed and
-annotatable, and still counts in nothing.
+annotatable, and still counts in nothing.""",
+    ),
+    (
+        mcp_tools_service.MAIA.key,
+        """Maia predicts what a human at a rating plays, beside the engine's best move.
 Maia is asked at every level this deployment is configured for, so the reading is a
 comparison: get_game carries them per ply with `include_maia`, maia_policy asks a live position, and
-maia_fill backfills a level a game was analysed before.
-The owner may have Blunderbase open beside this chat: show_game, show_position, make_move
+maia_fill backfills a level a game was analysed before.""",
+    ),
+    (
+        None,
+        """The owner may have Blunderbase open beside this chat: show_game, show_position, make_move
 and annotate drive the board they are looking at, so show a position rather than spelling
 one out. Those moves are an analysis board — they never change a stored game.""",
     ),
@@ -483,9 +490,10 @@ def _register_query(server: MCPServer, coach: Coach) -> None:
         and `win_after` are from the side of the player who made the move: positive is good
         for them, also for Black.
         `include_maia` adds what Maia expects a human to play in each position, at every
-        level a Maia pass has run for. That is ten times the rest of the answer, so ask for
-        it with a ply range, for the moves in question. Its `expected_score` (0-1) and `wdl`
-        (win, draw, loss, per thousand) are from the same player's side.
+        level a Maia pass has run for, and nothing while the owner has Maia switched off.
+        That is ten times the rest of the answer, so ask for it with a ply range, for the
+        moves in question. Its `expected_score` (0-1) and `wdl` (win, draw, loss, per
+        thousand) are from the same player's side.
         Each move says its `color` and `move_number`; read those rather than ply parity,
         since a game with a `start_fen` may begin with Black or deep into the game.
         Narrow a long game with a ply range (half-moves, end exclusive); `include_lines` adds
@@ -960,7 +968,8 @@ def _register_analysis(server: MCPServer, coach: Coach) -> None:
         only. Re-analysis never overwrites an old run. `elos` asks Maia at those ratings
         for this run only; left out, the run uses the deployment's configured levels,
         which is what keeps games comparable. `maia` says whether this run asks the
-        human-move model at all; left out, the deployment's setting decides."""
+        human-move model at all; left out, the deployment's setting decides. Both are refused
+        while the owner has Maia switched off."""
         window = args.ply_range(ply_start, ply_end)
         levels = args.ratings(elos)
         multipv = args.lines(lines)

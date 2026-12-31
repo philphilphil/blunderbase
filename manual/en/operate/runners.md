@@ -90,9 +90,8 @@ engines:
     instances: 2                 # most processes at once; default one for every job
 
   - name: maia3
-    path: /engines/maia3/bin/maia3-5m
+    path: /engines/maia3-5m.pt   # the downloaded model
     kind: maia
-    instances: 1                 # one process on the graphics card, shared by all jobs
 ```
 
 Set `instances: 1` for an engine that uses a graphics card, or every job starts its own copy. A key the
@@ -123,8 +122,8 @@ and your `runner.yaml` in one folder and start it:
 $ BLUNDERBASE_RUNNER_TOKEN=bb_rnr_… docker compose -f docker-compose.runner.yml up -d
 ```
 
-Stockfish is included at `/usr/games/stockfish`. For Maia, uncomment the `./engines` volume; its files
-are then under `/opt/engines`.
+Stockfish is included at `/usr/games/stockfish`. For Maia, put [the model](engines.md#maia-on-another-machine)
+in `./engines` and uncomment that volume; its files are then under `/opt/engines`.
 
 ## Watching it work
 
@@ -164,5 +163,5 @@ to the queue.
 ## One run, one machine
 
 An analysis with human moves needs the search engine and [Maia](engines.md#maia) on the same machine. If
-yours are on different ones, Blunderbase refuses it. Install a Maia next to the engine and give it the
-**Human moves** role, or leave that role empty.
+yours are on different ones, Blunderbase refuses it. [Put a Maia next to the engine](engines.md#maia-on-another-machine)
+and give it the **Human moves** role, or leave that role empty.

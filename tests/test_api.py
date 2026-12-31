@@ -46,6 +46,8 @@ from backend.services import live as live_service
 from tests.conftest import running_app, socket_headers
 from tests.fake_uci import STOCKFISH_OPTIONS, fake_engine_command
 
+pytestmark = pytest.mark.usefixtures("maia_switched_on")
+
 OWNER = "blunderbase"
 FRENCH = "rnbqkbnr/pppp1ppp/4p3/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 2"
 START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"

@@ -39,6 +39,7 @@ import { whiteWinPercent } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { QUICK_MARKS, toggleSymbol } from '@/lib/chess/noteSymbols'
 import { copyText } from '@/lib/clipboard'
+import { useFeatures } from '@/lib/features'
 import { useLibraryPlace } from '@/lib/libraryPlace'
 import { readUci } from '@/lib/runner/board'
 import { terminalScore } from '@/lib/runner/plan'
@@ -1604,6 +1605,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   // different humans. Runs stored before a level was configured are keyed by whatever they
   // were computed at, which is what `preferredLevel` falls back to; the reader's own pick
   // (`maiaPreferences`) wins over both, resolved against what this position actually has.
+  const { maia: maiaEnabled } = useFeatures()
   const elos = useMaiaElos()
   const targetElo = elos?.[0] ?? null
   const pick = useMaiaEloPick()
@@ -1622,7 +1624,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     // the deployment's first level rather than to the middle of what came back.
     pick ?? targetElo,
   )
-  const maia = exploring ? (live.view?.level ?? null) : stored
+  const maia = !maiaEnabled ? null : exploring ? (live.view?.level ?? null) : stored
   /**
    * Whether the human column has anything to say here at all: stored data on the game line,
    * and off it only where the live query is switched on (`LIVE_MAIA`) and the deployment has
@@ -2395,7 +2397,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       copyPgn: () => document.getElementById(PGN_BUTTON_ID)?.click(),
       // The compare grid is the human column's, so the key is bound only where that column
       // is drawn: with hints off there is no Maia on the screen to switch.
-      maiaCompare: shownHints && humanColumn ? () => setMaiaCompare(!compare) : undefined,
+      maiaCompare: maiaEnabled && shownHints && humanColumn ? () => setMaiaCompare(!compare) : undefined,
       // The graph pane is engine, and gone under ⇧E; the time tab exists only with a clock.
       // The phone reaches these panes through its own tab strip, so the keys are desktop's.
       graphEval: mobile || quiet ? undefined : () => setGraphTab('eval'),
@@ -2455,6 +2457,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   // leaves the same panels out (`quiet`); the practice strip takes the band's row instead.
   const maiaPanel = quiet ? null : (
     <MaiaPanel
+      humanPane={maiaEnabled}
       rating={maia?.rating ?? null}
       human={human}
       levels={levelOptions}

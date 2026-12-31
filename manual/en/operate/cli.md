@@ -118,7 +118,7 @@ $ blunderbase engines remove sf-local
 
 | Flag | Default | What it does |
 |---|---|---|
-| `--kind` | `uci` | `uci` or `maia` |
+| `--kind` | `uci` | `uci` or `maia`. A new Maia also [switches Maia on](../guide/settings.md#features) |
 | `--option NAME=VALUE` | — | A UCI option, validated against what the binary declares. Repeatable |
 | `--role` | — | `analysis` or `human`, taken from whatever holds it. Repeatable. Without it, only unassigned roles are filled |
 | `--replace` | off | Update the engine of this name instead of refusing, and enable it |

@@ -593,6 +593,8 @@ class AnalysisWorkers:
             run = analysis.require_run(session, run_id)
             if run.status is not RunStatus.RUNNING:
                 return None
+            if analysis.cancel_fill_while_off(session, run):
+                return None
             named = session.get(Engine, run.engine_id) if run.engine_id else None
             engine = named
             if engine is None or not engine.enabled or engine.runner_id is not None:

@@ -101,8 +101,8 @@ auch [in deinem Browser](../operate/engines.md#the-engine-in-your-browser) laufe
 
 Maia zeigt, welche Züge Spieler einer bestimmten Wertung hier wählen würden, und wie oft. Die Wertung
 wechselst du im Titel des Felds; welche es gibt, legst du unter
-[Einstellungen › Analyse](settings.md#what-is-maia-asked) fest. Maia muss dafür
-[installiert](../operate/engines.md#maia) sein.
+[Einstellungen › Analyse](settings.md#what-is-maia-asked) fest. Zu sehen ist das erst, wenn Maia
+[eingerichtet und eingeschaltet](../operate/engines.md#maia) ist.
 
 ### Eine Partie ohne Engine lesen { #read-a-game-without-the-engine }
 

@@ -25,6 +25,8 @@ from backend.services import engines as engines_service
 from backend.services import games as games_service
 from backend.services import import_service
 from backend.services import maia_live as maia_live_service
+from backend.services import maia_model as maia_model_service
+from backend.services import maia_switch as maia_switch_service
 from backend.services import mcp_keys as mcp_keys_service
 from backend.services import notes as notes_service
 from backend.services import practice as practice_service
@@ -134,6 +136,10 @@ MAPPINGS: tuple[tuple[type[Exception], int, str], ...] = (
     # the deployment is in, not a failure to retry.
     (maia_live_service.LivePolicyRequestError, 422, "invalid_request"),
     (maia_live_service.LiveMaiaUnavailableError, 409, "maia_unavailable"),
+    (maia_model_service.UnknownMaiaSizeError, 422, "unknown_maia_size"),
+    (maia_model_service.MaiaDownloadRunningError, 409, "maia_download_running"),
+    (maia_model_service.MaiaElsewhereError, 409, "maia_elsewhere"),
+    (maia_switch_service.MaiaStillOnError, 409, "maia_enabled"),
     # The reference databases are somebody else's service, so their failures are about the
     # owner's token or about Lichess itself, never about this library. 409 for both token
     # states because there is nothing to retry until a person pastes one; 502 for the rest,

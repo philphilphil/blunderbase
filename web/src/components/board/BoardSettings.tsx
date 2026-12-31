@@ -55,6 +55,7 @@ import {
 } from '@/lib/board/moveSoundPrefs'
 import { hasLocalLetters, type NotationStyle } from '@/lib/chess/notation'
 import { setNotationPrefs, useNotationPrefs } from '@/lib/chess/notationPrefs'
+import { useFeatures } from '@/lib/features'
 import { DEFAULT_LOCALE, isLocale } from '@/lib/i18n/locale'
 import {
   setEvalGraphPrefs,
@@ -266,6 +267,7 @@ function BoardSettingsDialog({
 function BoardPage() {
   const { t, i18n } = useLingui()
   const arrows = useBoardArrowPrefs()
+  const { maia } = useFeatures()
   const sound = useMoveSoundPrefs()
   const notation = useNotationPrefs()
   // Whether the UI's language writes its pieces differently from English — which rows of
@@ -335,7 +337,7 @@ function BoardPage() {
         {/* One wrapping line: three switches, read across in a glance, rather than three
             stacked paragraphs. */}
         <div className="flex flex-wrap gap-x-5 gap-y-2">
-          {ARROWS.map((arrow) => (
+          {ARROWS.filter((arrow) => arrow.key !== 'maia' || maia).map((arrow) => (
             <div key={arrow.key} className="flex items-center gap-2">
               <span
                 aria-hidden

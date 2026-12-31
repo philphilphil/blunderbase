@@ -273,6 +273,7 @@ function stubFetch(
       }
       return json(MAIA_LIVE)
     }
+    if (url.endsWith('/api/settings')) return json(overrides['/settings'] ?? { maia_enabled: 1 })
     if (url.includes('/practice/opponents')) return json(PRACTICE_OPPONENTS)
     if (url.includes('/practice/move')) {
       const body = init?.body ? (JSON.parse(String(init.body)) as { fen: string }) : null
@@ -1130,6 +1131,22 @@ describe('GamePage', () => {
       'compare',
     )
     expect(screen.getByTestId('maia-panel')).not.toHaveTextContent('All levels')
+  })
+
+  it('gives the engine lines the whole band while Maia is switched off, and l does nothing', async () => {
+    const user = userEvent.setup()
+    setMaiaCompare(false)
+    vi.stubGlobal('fetch', stubFetch({ '/settings': { maia_enabled: 0 } }))
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+
+    const band = screen.getByTestId('maia-panel')
+    expect(within(band).getByTestId('maia-engine-lines')).toBeInTheDocument()
+    expect(band.children).toHaveLength(1)
+    expect(screen.queryByText(/Maia/)).not.toBeInTheDocument()
+    await user.keyboard('l')
+    expect(band.children).toHaveLength(1)
+    expect(within(band).getByTestId('maia-engine-lines')).toBeInTheDocument()
   })
 
   it('turns hints off and on with h', async () => {

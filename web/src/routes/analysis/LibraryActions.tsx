@@ -7,7 +7,9 @@ import { type ComponentType, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useClearQueue, useMaiaFill, useQueueStatus, useStartBackfill } from '@/lib/api/queries'
 import type { AnalysisCoverage } from '@/lib/api/types'
+import { useFeatures } from '@/lib/features'
 import { formatCount } from '@/lib/i18n/number'
+import { cn } from '@/lib/utils'
 
 import { estimateLabel } from './estimate'
 
@@ -304,20 +306,23 @@ function ClearQueueCard() {
 
 export function LibraryActions({ coverage }: { coverage: AnalysisCoverage }) {
   const { concurrency } = coverage.estimates
+  const { maia } = useFeatures()
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className={cn('grid items-stretch gap-3 sm:grid-cols-2', maia && 'xl:grid-cols-3')}>
         <BackfillCard
           pending={coverage.missing}
           seconds={coverage.estimates.analysis_seconds}
           concurrency={concurrency}
         />
-        <MaiaFillCard
-          missing={coverage.maia.missing_games}
-          seconds={coverage.estimates.maia_seconds}
-          concurrency={concurrency}
-        />
+        {maia ? (
+          <MaiaFillCard
+            missing={coverage.maia.missing_games}
+            seconds={coverage.estimates.maia_seconds}
+            concurrency={concurrency}
+          />
+        ) : null}
         <ClearQueueCard />
       </div>
       <p className="text-meta leading-[1.5] text-dim-2">

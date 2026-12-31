@@ -63,7 +63,7 @@ from backend.services import stats as stats_service
 if TYPE_CHECKING:  # pragma: no cover - typing only
     import chess
 
-    from backend.adapters.maia import MaiaAdapter
+    from backend.adapters.maia import HumanModel
     from backend.adapters.stockfish import Score, StockfishAdapter
 
 # Who queued a run decides where it waits. The queue's own work — the pass on import, a
@@ -87,6 +87,9 @@ MATE_CP_CAP = 10
 # are what makes "and a 1700 would have considered" answerable — and what gives the human
 # column of the game panel the same depth as Stockfish's (`DEFAULT_MULTIPV = 5`).
 MAIA_POLICY_MOVES = 5
+# The moves before a position that go to Maia with it. The built-in one looks at the last
+# eight positions, and guesses about two moves in a hundred more for knowing them.
+MAIA_HISTORY = 7
 SELF_ELO = "SelfElo"
 
 STALE_RUN_MESSAGE = "the process running this pass stopped before it finished"
@@ -677,6 +680,8 @@ def request_analysis(
         if ply_range is not None:
             raise AnalysisRequestError("a run over a FEN has no ply range")
 
+    if (maia or elos) and not app_settings_service.get_maia_enabled(session):
+        raise AnalysisRequestError(engines_service.MAIA_OFF)
     run_elos = None if elos is None else app_settings_service.clean_maia_elos(list(elos))
     # Before `_run_defaults`, not after: the one-host rule is asked only of a run that
     # carries a Maia pass, and a run about to drop its own must not be refused by it.
@@ -1003,11 +1008,28 @@ def cancel_run(session: Session, run_id: int) -> bool:
         )
     if run.status not in (RunStatus.QUEUED, RunStatus.RUNNING):
         return False
+    _drop_run(session, run)
+    return True
+
+
+def cancel_fill_while_off(session: Session, run: AnalysisRun) -> bool:
+    """Drop a claimed Maia fill whose switch has gone off since. Whether it was one.
+
+    The waiting fills leave the queue with the switch (`maia_switch.drop_waiting_fills`), so
+    this is for the one a worker or a runner already held. Dropped rather than failed: the
+    owner's choice is not an error to list, or to retry.
+    """
+    if not run.maia_only or app_settings_service.get_maia_enabled(session):
+        return False
+    _drop_run(session, run)
+    return True
+
+
+def _drop_run(session: Session, run: AnalysisRun) -> None:
     event = run_event(EVENT_RUN_CANCELLED, run)
     session.delete(run)
     session.commit()
     emit_run_event(event)
-    return True
 
 
 # --- filling in the Maia levels a game was never analysed at ---------------
@@ -1033,8 +1055,13 @@ def maia_fill_targets(
 def _maia_fill_picture(
     session: Session, game_ids: Sequence[int] | None = None
 ) -> tuple[dict[int, list[int]], int, list[int], dict[int, set[str]]]:
-    """The fill targets plus the settled-level scan the coverage page also renders."""
+    """The fill targets plus the settled-level scan the coverage page also renders.
+
+    Nothing to fill and nothing settled while Maia is switched off, and no scan for it.
+    """
     configured = app_settings_service.get_maia_elos(session)
+    if not app_settings_service.get_maia_enabled(session):
+        return {}, 0, configured, {}
     wanted = [str(level) for level in configured]
     only = None if game_ids is None else {int(game_id) for game_id in game_ids}
 
@@ -1161,6 +1188,8 @@ def queue_maia_fill(session: Session, game_ids: Sequence[int] | None = None) -> 
     Refused whole where there is no human-move model at all: a fill with nothing to ask is
     a queue full of runs that will each degrade to "predictions skipped".
     """
+    if not app_settings_service.get_maia_enabled(session):
+        raise AnalysisRequestError(engines_service.MAIA_OFF)
     if _enabled_maia(session) is None:
         raise AnalysisRequestError(
             "no human-move model is chosen, so there are no Maia levels to fill in; "
@@ -1517,9 +1546,13 @@ def retry_failed(session: Session, run_ids: Sequence[int] | None = None) -> dict
             key = _retry_key(later)
             latest_live[key] = max(latest_live.get(key, 0), int(later.id))
 
+    maia_enabled = app_settings_service.get_maia_enabled(session)
     role_engine: Engine | None = None
     queued: list[AnalysisRun] = []
     for run in sorted(candidates, key=lambda row: row.id):
+        if run.maia_only and not maia_enabled:
+            skipped += 1
+            continue
         if latest_live.get(_retry_key(run), 0) > run.id:
             skipped += 1
             continue
@@ -1531,7 +1564,7 @@ def retry_failed(session: Session, run_ids: Sequence[int] | None = None) -> dict
             engine = role_engine
         # The one-host rule, as at any enqueue — but per run, since each names its own engine,
         # and as a skip rather than a refusal of the whole press.
-        wants_maia = bool(run.maia or run.maia_only)
+        wants_maia = maia_enabled and bool(run.maia or run.maia_only)
         if engine is None or (wants_maia and engines_service.stranded_maia(session, engine)):
             skipped += 1
             continue
@@ -2307,7 +2340,16 @@ def finish_run(
     it *is* its Maia pass, so a fill with a note did none of its work, and marking it done
     would settle its levels (`_settled_maia_levels`) and keep the fill button from ever
     asking for them again. It fails instead, through the ordinary retry.
+
+    A run that was already asking Maia when the owner switched it off keeps its evaluations
+    and stores no prediction, so that none can turn up after they were deleted.
     """
+    if not app_settings_service.get_maia_enabled(session):
+        _require_attempt(run, attempt_token)
+        if cancel_fill_while_off(session, run):
+            return RunStatus.DONE
+        for row in evals:
+            row.maia_policy = None
     if note and run.maia_only:
         return fail_run(session, run, note, stderr, retry=True, attempt_token=attempt_token)
     complete_run(session, run, evals, attempt_token=attempt_token)
@@ -2580,14 +2622,14 @@ def analyse_plan(
 def apply_maia(
     plan: RunPlan,
     rows: Sequence[MoveEval],
-    adapter: MaiaAdapter,
+    adapter: HumanModel,
     engine: WeightsSource | None = None,
 ) -> int:
     """Add Maia's predicted human moves to the rows of the plies it is asked about.
 
-    Every configured level, on the one warm process, ply by ply: `policy_at` conditions the
-    engine per level and hands back one policy per level, so the row ends up with the whole
-    comparison — `{"1500": [...], "1900": [...]}` — rather than one column of it.
+    Every configured level of every ply, asked at once: `policies` hands back one policy per
+    level for each position, so the row ends up with the whole comparison —
+    `{"1500": [...], "1900": [...]}` — rather than one column of it.
 
     Runs after the evaluation pass rather than beside it: the two engines share one
     concurrency cap, and a worker that held a slot for Stockfish while waiting for one for
@@ -2612,13 +2654,11 @@ def apply_maia(
         # The run still succeeds — its evaluations never depended on Maia.
         return 0
 
-    boards = dict(replay(plan))
+    boards = dict(replay(plan, history=MAIA_HISTORY))
     by_ply = {row.ply: row for row in rows}
     wanted = [ply for ply in plan.maia_plies() if ply in by_ply and ply in boards]
-    answers = {
-        ply: adapter.policy_at(boards[ply], levels, multipv=MAIA_POLICY_MOVES) for ply in wanted
-    }
-    for ply, policy in answers.items():
+    answers = adapter.policies([boards[ply] for ply in wanted], levels, multipv=MAIA_POLICY_MOVES)
+    for ply, policy in zip(wanted, answers, strict=True):
         row = by_ply[ply]
         merged = dict(row.maia_policy or {})
         merged.update(
@@ -2629,7 +2669,7 @@ def apply_maia(
 
 
 def _levels_this_build_can_answer(
-    plan: RunPlan, adapter: MaiaAdapter, engine: WeightsSource | None = None
+    plan: RunPlan, adapter: HumanModel, engine: WeightsSource | None = None
 ) -> list[int]:
     """The plan's levels narrowed to the ones this engine can actually be asked for.
 
@@ -2679,7 +2719,7 @@ class WeightsSource(Protocol):
     path: str
 
 
-def _adapter_level(adapter: MaiaAdapter, engine: WeightsSource | None = None) -> int | None:
+def _adapter_level(adapter: HumanModel, engine: WeightsSource | None = None) -> int | None:
     """The rating a fixed-weights build plays at, read off whatever names its weights.
 
     The same sources the live board reads, in the same order of truthfulness: the command
@@ -2737,8 +2777,11 @@ def policy_rows(plan: RunPlan) -> list[MoveEval]:
     return rows
 
 
-def replay(plan: RunPlan) -> Iterator[tuple[int, chess.Board]]:
+def replay(plan: RunPlan, *, history: int = 0) -> Iterator[tuple[int, chess.Board]]:
     """Every position this plan needs, as its own board, keyed by ply.
+
+    Each remembers the last `history` moves that led to it, which is none unless asked for:
+    a search engine is given bare positions.
 
     The moves before `ply_start` are still replayed — a ply range narrows what is
     evaluated, not what has to be walked to get there.
@@ -2762,7 +2805,7 @@ def replay(plan: RunPlan) -> Iterator[tuple[int, chess.Board]]:
     last = wanted.stop - 1
     for ply in range(last + 1):
         if ply >= wanted.start:
-            yield ply, board.copy(stack=False)
+            yield ply, board.copy(stack=history)
         if ply >= last or ply >= len(plan.moves_uci):
             break
         board.push(board.parse_uci(plan.moves_uci[ply]))
@@ -2854,7 +2897,7 @@ def _is_best(board: chess.Board, played: str, best: str | None) -> bool:
         return played == best
 
 
-def maia_bounds(adapter: MaiaAdapter) -> dict[str, int]:
+def maia_bounds(adapter: HumanModel) -> dict[str, int]:
     """Clamp to the rating range this build declares, where it declares one.
 
     Shared with the live policy service, so a level the analysis board reports and a level

@@ -49,6 +49,7 @@ from backend.db.models import (
     MoveEval,
     Note,
 )
+from backend.services import app_settings as app_settings_service
 from backend.services import events as events_service
 
 # What a game was for the owner. `None` for a game no account of theirs played in.
@@ -1226,7 +1227,8 @@ def get_game_detail(
     somebody asked for over any import pass, then the newer — so a requested look at the
     endgame shows up for the endgame and the import pass answers everywhere else. Maia's
     policy is merged the same way but separately, because it usually arrives from a run of
-    its own.
+    its own. While Maia is switched off neither its predictions nor its fills are in the
+    answer, for the browser and for the coach alike; they come back with the switch.
 
     `book` is the explorer's answer for the positions this game stood in, keyed by ply and
     carried *with* the game rather than fetched as the reader steps through it — see
@@ -1241,7 +1243,13 @@ def get_game_detail(
         return None
 
     runs = analysis_runs(session, game_id)
+    maia_enabled = app_settings_service.get_maia_enabled(session)
+    if not maia_enabled:
+        # A fill evaluated nothing, so with Maia off it has nothing to show.
+        runs = [run for run in runs if not run.maia_only]
     evals, maia = merge_run_evals(session, runs, ply_range=ply_range)
+    if not maia_enabled:
+        maia = {}
 
     start, end = _ply_bounds(game, ply_range)
     offset = ply_offset(start_fen(game))

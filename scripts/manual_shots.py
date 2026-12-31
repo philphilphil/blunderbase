@@ -530,7 +530,8 @@ SHOTS: tuple[Shot, ...] = (
             Marker(1, Named("switch", "Correspondence"), side="below"),
             Marker(2, Named("switch", "AI assistant"), side="below"),
             Marker(3, Named("switch", "Repertoire"), side="below"),
-            Marker(4, Named("switch", "Note sharing"), side="below"),
+            Marker(4, Named("switch", "Maia"), side="below"),
+            Marker(5, Named("switch", "Note sharing"), side="below"),
         ),
     ),
     Shot(

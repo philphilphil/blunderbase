@@ -41,7 +41,7 @@ server.
    start.
 2. If not, install Stockfish and restart Blunderbase, or
    [add an engine yourself](../operate/engines.md#adding-an-engine). Without one, nothing is analysed.
-3. If you want to see what a human would play, add [Maia](../operate/engines.md#maia) as well.
+3. If you want to see what a human would play, set up [Maia](../operate/engines.md#maia) as well.
 
 ## Import games
 

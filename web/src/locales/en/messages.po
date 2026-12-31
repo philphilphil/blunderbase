@@ -183,6 +183,7 @@ msgstr "From {moveName} to the end of the game."
 #: src/routes/engines/BrowserRunnerPane.tsx
 #: src/routes/engines/CreateRunnerForm.tsx
 #: src/routes/engines/EngineDetail.tsx
+#: src/routes/engines/MaiaSetup.tsx
 #: src/routes/engines/RunnerPane.tsx
 #: src/routes/game/components/PracticeDialog.tsx
 #: src/routes/game/components/RemoveMovesDialog.tsx
@@ -193,6 +194,7 @@ msgstr "From {moveName} to the end of the game."
 #: src/routes/mcp/McpKeys.tsx
 #: src/routes/notes/components/NoteEditor.tsx
 #: src/routes/repertoire/PgnTransfer.tsx
+#: src/routes/settings/DeletePredictionsDialog.tsx
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -1245,8 +1247,8 @@ msgid "Features"
 msgstr "Features"
 
 #: src/components/shell/CommandPalette.tsx
-msgid "switch on correspondence, the AI assistant and the repertoire"
-msgstr "switch on correspondence, the AI assistant and the repertoire"
+msgid "switch on correspondence, the AI assistant, the repertoire and Maia"
+msgstr "switch on correspondence, the AI assistant, the repertoire and Maia"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
@@ -1323,6 +1325,10 @@ msgstr "saved filter"
 #: src/components/shell/CommandPalette.tsx
 msgid "collection"
 msgstr "collection"
+
+#: src/components/shell/CommandPalette.tsx
+msgid "engine passes and move labels"
+msgstr "engine passes and move labels"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/routes/import/DeletedGamesCard.tsx
@@ -2287,8 +2293,8 @@ msgid "Set up your engines"
 msgstr "Set up your engines"
 
 #: src/lib/tour/steps.ts
-msgid "Register Stockfish and Maia here and give each job one. Nothing is analysed until you do."
-msgstr "Register Stockfish and Maia here and give each job one. Nothing is analysed until you do."
+msgid "Register an engine such as Stockfish here and give it its job. Nothing is analysed until you do."
+msgstr "Register an engine such as Stockfish here and give it its job. Nothing is analysed until you do."
 
 #: src/lib/tour/steps.ts
 msgid "The board settings"
@@ -5477,6 +5483,134 @@ msgstr "Which machine runs what could not be read."
 msgid "{0} running"
 msgstr "{0} running"
 
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Change the size"
+msgstr "Change the size"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Set up Maia"
+msgstr "Set up Maia"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Bigger models guess a little better and need a faster computer. You can change the size later."
+msgstr "Bigger models guess a little better and need a faster computer. You can change the size later."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Size"
+msgstr "Size"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Download"
+msgstr "Download"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Human moves it guesses right"
+msgstr "Human moves it guesses right"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Measured time per game"
+msgstr "Measured time per game"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "in use"
+msgstr "in use"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "testing…"
+msgstr "testing…"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "The speed could not be tested here. If you are unsure, take Small."
+msgstr "The speed could not be tested here. If you are unsure, take Small."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Made by the <0>Maia team</0> at the University of Toronto. Downloaded from <1>Hugging Face</1>."
+msgstr "Made by the <0>Maia team</0> at the University of Toronto. Downloaded from <1>Hugging Face</1>."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "In use"
+msgstr "In use"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Download {size}"
+msgstr "Download {size}"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "The download stopped: huggingface.co could not be reached."
+msgstr "The download stopped: huggingface.co could not be reached."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "The file that arrived is not the one Blunderbase expects, so it was deleted."
+msgstr "The file that arrived is not the one Blunderbase expects, so it was deleted."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "There is not enough free disk space for this size."
+msgstr "There is not enough free disk space for this size."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "The file could not be saved in Blunderbase's data folder."
+msgstr "The file could not be saved in Blunderbase's data folder."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Maia could not be set up. The log says why."
+msgstr "Maia could not be set up. The log says why."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Downloading Maia"
+msgstr "Downloading Maia"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "{label}, {received} of {size}. You can leave this page."
+msgstr "{label}, {received} of {size}. You can leave this page."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Change size…"
+msgstr "Change size…"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Maia is ready"
+msgstr "Maia is ready"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "{label} model, {size}. New games get its predictions on their own."
+msgstr "{label} model, {size}. New games get its predictions on their own."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Your older games are in the queue."
+msgstr "Your older games are in the queue."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Add to my older games"
+msgstr "Add to my older games"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Your games are analysed by the engine in your browser, and Maia cannot run there. It needs a Stockfish installed where Blunderbase runs."
+msgstr "Your games are analysed by the engine in your browser, and Maia cannot run there. It needs a Stockfish installed where Blunderbase runs."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Your games are analysed on {name}, and Maia has to run on the same computer."
+msgstr "Your games are analysed on {name}, and Maia has to run on the same computer."
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "How to set it up"
+msgstr "How to set it up"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Small"
+msgstr "Small"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Medium"
+msgstr "Medium"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "Large"
+msgstr "Large"
+
+#: src/routes/engines/MaiaSetup.tsx
+msgid "~{minutes} min"
+msgstr "~{minutes} min"
+
 #: src/routes/engines/OptionsEditor.tsx
 msgid "set per analysis"
 msgstr "set per analysis"
@@ -6297,12 +6431,12 @@ msgid "Hints are off (H): the standing arrows on the board. The engine is hidden
 msgstr "Hints are off (H): the standing arrows on the board. The engine is hidden anyway (⇧E)."
 
 #: src/routes/game/components/BoardPanel.tsx
-msgid "Hints are on (H): the board's arrows and marks, and the engine and Maia columns. Off, to read the position yourself first."
-msgstr "Hints are on (H): the board's arrows and marks, and the engine and Maia columns. Off, to read the position yourself first."
+msgid "Hints are on (H): the board's arrows and marks, and the engine columns. Off, to read the position yourself first."
+msgstr "Hints are on (H): the board's arrows and marks, and the engine columns. Off, to read the position yourself first."
 
 #: src/routes/game/components/BoardPanel.tsx
-msgid "Hints are off (H): turn on the board's arrows and marks, and the engine and Maia columns."
-msgstr "Hints are off (H): turn on the board's arrows and marks, and the engine and Maia columns."
+msgid "Hints are off (H): turn on the board's arrows and marks, and the engine columns."
+msgstr "Hints are off (H): turn on the board's arrows and marks, and the engine columns."
 
 #: src/routes/game/components/BoardPanel.tsx
 msgid "Type a move (M)"
@@ -6948,8 +7082,8 @@ msgid "Nothing to take back yet"
 msgstr "Nothing to take back yet"
 
 #: src/routes/game/components/PracticeBar.tsx
-msgid "Show or hide the evaluation, the engine lines and Maia (H)"
-msgstr "Show or hide the evaluation, the engine lines and Maia (H)"
+msgid "Show or hide the evaluation and the engine columns (H)"
+msgstr "Show or hide the evaluation and the engine columns (H)"
 
 #: src/routes/game/components/PracticeBar.tsx
 msgid "Hide the engine"
@@ -6988,8 +7122,8 @@ msgid "Practise from here"
 msgstr "Practise from here"
 
 #: src/routes/game/components/PracticeDialog.tsx
-msgid "Play this position out against the computer. The evaluation, the engine lines and Maia stay hidden until you press H; the moves land in the move list as a line you can keep."
-msgstr "Play this position out against the computer. The evaluation, the engine lines and Maia stay hidden until you press H; the moves land in the move list as a line you can keep."
+msgid "Play this position out against the computer. The evaluation and the engine columns stay hidden until you press H; the moves land in the move list as a line you can keep."
+msgstr "Play this position out against the computer. The evaluation and the engine columns stay hidden until you press H; the moves land in the move list as a line you can keep."
 
 #: src/routes/game/components/PracticeDialog.tsx
 msgid "You play"
@@ -7695,6 +7829,7 @@ msgid "Delete collection"
 msgstr "Delete collection"
 
 #: src/routes/games/components/CollectionDialog.tsx
+#: src/routes/settings/FeaturesSettings.tsx
 msgid "Delete…"
 msgstr "Delete…"
 
@@ -8527,6 +8662,7 @@ msgid "Type your password first"
 msgstr "Type your password first"
 
 #: src/routes/import/ResetSyncedGamesDialog.tsx
+#: src/routes/settings/DeletePredictionsDialog.tsx
 msgid "Delete them"
 msgstr "Delete them"
 
@@ -9780,6 +9916,18 @@ msgstr "A quick look searches one position up to a fixed limit, through the ordi
 msgid "Forty million nodes is a minute or two for Stockfish and far longer for Leela. The line count is also how many moves per position Expand… adds, unless you type another number there."
 msgstr "Forty million nodes is a minute or two for Stockfish and far longer for Leela. The line count is also how many moves per position Expand… adds, unless you type another number there."
 
+#: src/routes/settings/DeletePredictionsDialog.tsx
+msgid "Delete Maia's predictions"
+msgstr "Delete Maia's predictions"
+
+#: src/routes/settings/DeletePredictionsDialog.tsx
+msgid "This deletes what Maia predicted for every game, {size}. Your games and their engine analysis stay."
+msgstr "This deletes what Maia predicted for every game, {size}. Your games and their engine analysis stay."
+
+#: src/routes/settings/DeletePredictionsDialog.tsx
+msgid "To have the predictions again you would switch Maia on and let it go over the games once more."
+msgstr "To have the predictions again you would switch Maia on and let it go over the games once more."
+
 #: src/routes/settings/FeaturesSettings.tsx
 msgid "The settings could not be read."
 msgstr "The settings could not be read."
@@ -9801,6 +9949,14 @@ msgid "One tree of the openings you mean to play as White and one as Black, buil
 msgstr "One tree of the openings you mean to play as White and one as Black, built by playing the moves, with a comment on each; adds Repertoire to the sidebar and to the Board's position panel. It has no drills."
 
 #: src/routes/settings/FeaturesSettings.tsx
+msgid "Maia"
+msgstr "Maia"
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Predicts the moves people of a given rating play, and shows them on your games beside the engine's lines."
+msgstr "Predicts the moves people of a given rating play, and shows them on your games beside the engine's lines."
+
+#: src/routes/settings/FeaturesSettings.tsx
 msgid "Note sharing"
 msgstr "Note sharing"
 
@@ -9815,6 +9971,22 @@ msgstr "Link previews"
 #: src/routes/settings/FeaturesSettings.tsx
 msgid "Copied links show the board and the start of the note in chat apps. Anyone who has a copied link can see that note and its position without the password, and nothing else."
 msgstr "Copied links show the board and the start of the note in chat apps. Anyone who has a copied link can see that note and its position without the password, and nothing else."
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Deleted {size} of predictions."
+msgstr "Deleted {size} of predictions."
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Deleted {size} of predictions. The library file keeps its size for now, because the disk has no room to rewrite it; new games use the space."
+msgstr "Deleted {size} of predictions. The library file keeps its size for now, because the disk has no room to rewrite it; new games use the space."
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "Stored predictions"
+msgstr "Stored predictions"
+
+#: src/routes/settings/FeaturesSettings.tsx
+msgid "{size} from when Maia was on. They come back when you switch it on again."
+msgstr "{size} from when Maia was on. They come back when you switch it on again."
 
 #: src/routes/settings/GeneralSettings.tsx
 msgid "Display"

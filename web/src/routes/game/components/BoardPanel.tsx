@@ -1161,8 +1161,8 @@ function BoardTools({
               ? t`Hints are on (H): the standing arrows on the board. The engine is hidden anyway (⇧E).`
               : t`Hints are off (H): the standing arrows on the board. The engine is hidden anyway (⇧E).`
             : hints
-              ? t`Hints are on (H): the board's arrows and marks, and the engine and Maia columns. Off, to read the position yourself first.`
-              : t`Hints are off (H): turn on the board's arrows and marks, and the engine and Maia columns.`
+              ? t`Hints are on (H): the board's arrows and marks, and the engine columns. Off, to read the position yourself first.`
+              : t`Hints are off (H): turn on the board's arrows and marks, and the engine columns.`
         }
         className={shape}
       >

@@ -39,6 +39,7 @@ export const EVENT_NAMES = [
   'stream.started',
   'stream.snapshot',
   'stream.ended',
+  'maia.updated',
   'runner.connected',
   'runner.disconnected',
   'runner.updated',
@@ -311,6 +312,12 @@ export interface StreamEndedEvent {
 }
 
 export type StreamEvent = StreamStartedEvent | StreamSnapshotEvent | StreamEndedEvent
+
+/** The built-in Maia's download is over, whichever way it ended. */
+export interface MaiaUpdatedEvent {
+  event: 'maia.updated'
+  at: string
+}
 
 export interface RunnerConnectedEvent {
   event: 'runner.connected'

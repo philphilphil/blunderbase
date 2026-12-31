@@ -1,7 +1,7 @@
 # Engines
 
 Blunderbase needs an engine to analyse. **Stockfish** comes with the Docker image, and any other UCI
-engine works too. **Maia**, which predicts human moves, is a separate download.
+engine works too. **Maia**, which predicts human moves, is [one click away](#maia).
 
 ## Stockfish on first start
 
@@ -38,7 +38,7 @@ Press **Add an engine** at the top of the page.
 |---|---|
 | Path | A file, a command line with arguments, or a name on `PATH`. In Docker, a path inside the container |
 | Name | Any name not taken yet. It also becomes the ID |
-| Kind | **Normal engine** or **Human moves (Maia)** |
+| Kind | **Normal engine**, or **Human moves (Maia)** while [Maia](#maia) is switched on |
 
 The engine runs on the machine Blunderbase runs on. If nothing holds the matching role yet, it takes it.
 Engines on other machines come in through a [remote runner](runners.md#remote-runners).
@@ -91,37 +91,36 @@ It needs HTTPS or `localhost`, and a proxy must leave
 
 ## Maia
 
-Maia answers with what a player of a certain rating would play, not with the best move. Blunderbase
-does not ship it.
+Maia answers with what a player of a certain rating would play, not with the best move. Switch on **Maia**
+under [Settings › General › Features](../guide/settings.md#features), pick a size and press **Download**.
+Bigger models guess a little better and take longer. The time per game is measured on the machine
+Blunderbase runs on. **Large** needs at least 1 GB of memory there.
 
-1. Install a Maia build and its weights on the machine that runs it. In Docker, mount them, for example
-   with `./engines:/engines:ro` under `volumes:`.
-2. [Add it](#adding-an-engine) as **Human moves (Maia)**. The path is the whole command line, including
-   the folder with the weights, so it loads nothing from the internet:
-
-    ```
-    /engines/maia3/bin/maia3-5m --use-uci-history --cache-dir /engines/maia3/models --local-files-only
-    ```
-
-3. Check that it holds the **Human moves** role.
+Blunderbase fetches the model of the [Maia team](https://www.maiachess.com) from
+[Hugging Face](https://huggingface.co/UofTCSSLab) and keeps it in its data folder, under `maia`. Nothing
+about you or your games is sent. To change the size later, press **Change size…** there or under
+**Human moves** on this page.
 
 Which ratings it is asked about is set in
 [Settings › Analysis](../guide/settings.md#what-is-maia-asked).
 
-## From the command line
+### Maia on another machine
 
-```console
-$ blunderbase engines add sf-local stockfish --option Threads=4 --role analysis
-engine 'sf-local' Stockfish 18 registered: uci at stockfish
-serves the analysis role
-$ blunderbase engines list
-$ blunderbase engines remove sf-local
+If a [remote runner](runners.md) analyses your games, Maia has to run there too. Download the `.pt` file
+from the model's page ([small](https://huggingface.co/UofTCSSLab/Maia3-5M),
+[medium](https://huggingface.co/UofTCSSLab/Maia3-23M),
+[large](https://huggingface.co/UofTCSSLab/Maia3-79M)), keep its name, and add it to `runner.yaml`:
+
+```yaml
+  - name: maia3
+    path: /engines/maia3-5m.pt
+    kind: maia
 ```
 
-These commands take the engine's ID. `--replace` updates an existing engine, for example after its path
-changed. All flags: [Command line](cli.md#engines).
+If the engine in your browser analyses your games, Maia cannot run: it needs a Stockfish on a machine.
 
-## Engines on another machine
+### Your own Maia engine
 
-A computer with cores to spare can do the work for this installation: see
-[Remote runners](runners.md#remote-runners).
+Any Maia that speaks UCI works too, for example one on a graphics card.
+[Add it](#adding-an-engine) as **Human moves (Maia)** with its whole command line, then give it the
+**Human moves** role.

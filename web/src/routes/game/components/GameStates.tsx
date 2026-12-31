@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError } from '@/lib/api/client'
+import { useFeatures } from '@/lib/features'
 import { cn } from '@/lib/utils'
-
 
 /** A pane's title strip, as every pane on the screen draws it (`paneTabs.TAB_ROW`'s box). */
 const STRIP = 'h-[2.1875rem] flex-none border-b border-line bg-panel'
@@ -31,6 +31,7 @@ const STRIP = 'h-[2.1875rem] flex-none border-b border-line bg-panel'
  * one plain pane stands in for the tabbed one.
  */
 export function GameViewSkeleton() {
+  const { maia } = useFeatures()
   return (
     <div
       className="flex min-h-0 flex-1 flex-col max-md:overflow-y-auto"
@@ -69,10 +70,16 @@ export function GameViewSkeleton() {
             'min-[100rem]:min-w-[35.25rem] min-[100rem]:grid-cols-[21.25rem_minmax(0,1fr)]',
           )}
         >
-          {/* the engine band: Maia and Stockfish as two cells divided by a rule, spanning
-              both tracks and ruled off from the table below */}
-          <div className="col-span-2 grid grid-cols-[minmax(9rem,1fr)_minmax(0,3fr)] border-b border-edge-strong">
-            {[0, 1].map((cell) => (
+          {/* the engine band: Maia and Stockfish as two cells divided by a rule, Stockfish
+              alone while Maia is switched off, spanning both tracks and ruled off from the
+              table below */}
+          <div
+            className={cn(
+              'col-span-2 grid border-b border-edge-strong',
+              maia && 'grid-cols-[minmax(9rem,1fr)_minmax(0,3fr)]',
+            )}
+          >
+            {(maia ? [0, 1] : [0]).map((cell) => (
               <div
                 key={cell}
                 className={cn('flex flex-col', cell === 1 && 'border-l border-edge-strong')}
