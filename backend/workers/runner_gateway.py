@@ -1473,6 +1473,8 @@ class RunnerGateway:
             if token is None:  # pragma: no cover - every claim writes one
                 analysis.abandon_run(session, run)
                 return None
+            if analysis.cancel_fill_while_off(session, run):
+                return None
             try:
                 plan = analysis.build_plan(session, run)
             except analysis.AnalysisError as exc:

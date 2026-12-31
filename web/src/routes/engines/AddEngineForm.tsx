@@ -10,6 +10,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { probeEngine } from '@/lib/api/endpoints'
 import { useAddEngine } from '@/lib/api/queries'
 import type { EngineKind, EngineResponse, ProbeResponse } from '@/lib/api/types'
+import { useFeatures } from '@/lib/features'
 
 /**
  * Add an engine by path.
@@ -35,6 +36,8 @@ export function AddEngineForm({
   onCancel: () => void
 }) {
   const { t } = useLingui()
+  // A Maia is added once Maia is switched on (Settings › Features).
+  const { maia } = useFeatures()
   const [name, setName] = useState('')
   const [path, setPath] = useState('')
   const [kind, setKind] = useState<EngineKind>('uci')
@@ -146,7 +149,7 @@ export function AddEngineForm({
             className="h-8"
           >
             <option value="uci">{t`Normal engine`}</option>
-            <option value="maia">{t`Human moves (Maia)`}</option>
+            {maia ? <option value="maia">{t`Human moves (Maia)`}</option> : null}
           </NativeSelect>
         </div>
       </div>
@@ -156,10 +159,12 @@ export function AddEngineForm({
 
       <div className="flex items-center gap-2">
         <p className="flex-1 text-label text-dim">
-          <Trans>
-            A Maia model is a network behind an lc0-style binary — give the command line as the
-            path.
-          </Trans>
+          {maia ? (
+            <Trans>
+              A Maia model is a network behind an lc0-style binary — give the command line as the
+              path.
+            </Trans>
+          ) : null}
         </p>
         <Button type="button" variant="secondary" size="sm" onClick={onCancel}>
           <Trans>Cancel</Trans>

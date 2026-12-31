@@ -262,6 +262,7 @@ export const queryKeys = {
    * 1500-and-1900 and a query for 1500 alone are different requests, and the second must
    * not read the first's cache entry as though it had asked for one level.
    */
+  maiaPredictions: (): QueryKey => ['maia', 'predictions'],
   maiaPolicy: (
     fen: string,
     elos: readonly number[] | null,

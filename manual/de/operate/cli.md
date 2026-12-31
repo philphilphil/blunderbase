@@ -121,7 +121,7 @@ $ blunderbase engines remove sf-local
 
 | Flag | Standard | Wirkung |
 |---|---|---|
-| `--kind` | `uci` | `uci` oder `maia` |
+| `--kind` | `uci` | `uci` oder `maia`. Eine neue Maia [schaltet Maia auch ein](../guide/settings.md#features) |
 | `--option NAME=VALUE` | — | Eine UCI-Option, geprüft gegen das, was das Programm angibt. Mehrfach möglich |
 | `--role` | — | `analysis` oder `human`, weggenommen von dem, der die Rolle gerade hält. Mehrfach möglich. Ohne die Angabe werden nur unbesetzte Rollen gefüllt |
 | `--replace` | aus | Die Engine dieses Namens aktualisieren, statt abzulehnen, und einschalten |

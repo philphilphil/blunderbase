@@ -5,15 +5,16 @@ two 0/1 flags over the Maia pass itself, the analysis pass's node budget and lin
 the three classification thresholds, whether new games arrive with the engine hidden, the
 machine's engine cap, and the four that correspondence mode is configured with — whether it
 exists at all, how many lines a search keeps, a task's budget and line count — and the
-other switches of Settings › Features: the AI assistant, the repertoire, note sharing and
-its link previews. They are stored settings rather than environment variables because they
+other switches of Settings › Features: the AI assistant, the repertoire, Maia, note sharing
+and its link previews. They are stored settings rather than environment variables because they
 are the ones an owner changes as their play changes, and a restart is not a thing to ask of
 them for that. `services/app_settings.py` owns what they mean; this is the form's two calls
 over it.
 
 A PUT is the whole of the settings, not a patch: a field sent as null — or left out, or an
 empty body — clears that setting back to its default. Only the two switches of note sharing
-stay as they are when left out, so that a stale page cannot reopen links. A value outside
+and Maia's stay as they are when left out, so that a stale page cannot reopen links or
+switch off the Maia a runner brought along. A value outside
 what a setting can mean is clamped rather than refused, so the answer to a PUT is what is
 actually in force, which is not always what was sent. The exception is a set of
 classification thresholds that does not rise, which is refused whole with a 422 the page

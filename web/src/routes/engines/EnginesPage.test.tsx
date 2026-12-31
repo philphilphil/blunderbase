@@ -106,6 +106,20 @@ describe('EnginesPage — what runs what', () => {
     ).toBeInTheDocument()
   })
 
+  it('lists no Maia and no role for one while Maia is switched off', async () => {
+    stubFetch({
+      ...ROUTES,
+      '/api/engines': [STOCKFISH, MAIA],
+      '/api/settings': { ...SETTINGS, maia_enabled: 0 },
+    })
+    renderPage()
+
+    expect(await screen.findByLabelText('Analysis')).toBeInTheDocument()
+    expect(await within(await list()).findByRole('button', { name: /^stockfish/i })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Human moves')).not.toBeInTheDocument()
+    expect(within(await list()).queryByRole('button', { name: /^maia3/ })).not.toBeInTheDocument()
+  })
+
   it('offers one picker per role, each saying what the job is', async () => {
     stubFetch({
       '/api/engines': [STOCKFISH, MAIA],

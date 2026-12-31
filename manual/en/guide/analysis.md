@@ -6,7 +6,7 @@
 of a certain rating would play here, and how often. Compare the two and you see which mistakes were easy
 to make.
 
-Stockfish usually comes set up, Maia you [install yourself](../operate/engines.md#maia).
+Stockfish usually comes set up. Maia is off until you [install it and switch it on](../operate/engines.md#maia).
 
 ## Which pass does a game get?
 
@@ -41,6 +41,7 @@ in your mistakes is sorted out under [Statistics](stats.md#what-kind-of-blunder)
    card estimates how long that takes.
 3. **Fill missing levels** has Maia look at games again that lack a rating you chose in
    [Settings › Analysis](settings.md#what-is-maia-asked). It leaves the evaluations alone and is quick.
+   It is there while Maia is switched on.
 4. **Clear the queue** drops everything still waiting, including what you asked for yourself. Nothing
    already analysed is lost.
 5. **Retry them all** tries the failed runs again.

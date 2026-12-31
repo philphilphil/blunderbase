@@ -290,6 +290,8 @@ class LiveMaia:
 
     def _require_engine(self, session: Session) -> Engine:
         """The Maia on this host, or a named reason there is nothing to ask."""
+        if not app_settings_service.get_maia_enabled(session):
+            raise LiveMaiaUnavailableError(engines_service.MAIA_OFF)
         engine = engines_service.maia_engine_for_host(session, None)
         if engine is not None:
             return engine

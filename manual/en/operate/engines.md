@@ -38,7 +38,7 @@ Press **Add an engine** at the top of the page.
 |---|---|
 | Path | A file, a command line with arguments, or a name on `PATH`. In Docker, a path inside the container |
 | Name | Any name not taken yet. It also becomes the ID |
-| Kind | **Normal engine** or **Human moves (Maia)** |
+| Kind | **Normal engine**, or **Human moves (Maia)** while [Maia](#maia) is switched on |
 
 The engine runs on the machine Blunderbase runs on. If nothing holds the matching role yet, it takes it.
 Engines on other machines come in through a [remote runner](runners.md#remote-runners).
@@ -96,14 +96,16 @@ does not ship it.
 
 1. Install a Maia build and its weights on the machine that runs it. In Docker, mount them, for example
    with `./engines:/engines:ro` under `volumes:`.
-2. [Add it](#adding-an-engine) as **Human moves (Maia)**. The path is the whole command line, including
+2. Switch on **Maia** under [Settings › General › Features](../guide/settings.md#features). While it is off,
+   this page shows nothing of Maia.
+3. [Add it](#adding-an-engine) as **Human moves (Maia)**. The path is the whole command line, including
    the folder with the weights, so it loads nothing from the internet:
 
     ```
     /engines/maia3/bin/maia3-5m --use-uci-history --cache-dir /engines/maia3/models --local-files-only
     ```
 
-3. Check that it holds the **Human moves** role.
+4. Check that it holds the **Human moves** role.
 
 Which ratings it is asked about is set in
 [Settings › Analysis](../guide/settings.md#what-is-maia-asked).

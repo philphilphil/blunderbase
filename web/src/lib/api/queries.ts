@@ -65,6 +65,8 @@ import type {
   SyncSchedule,
   LineCreate,
   LineResponse,
+  MaiaPredictions,
+  MaiaPredictionsDeleted,
   McpKeyCreate,
   NoteCreate,
   NoteExportFormat,
@@ -236,6 +238,13 @@ export function useSaveAppSettings(
         featureOn(before, 'note_previews_enabled') !== featureOn(args[0], 'note_previews_enabled')
       ) {
         void client.invalidateQueries({ queryKey: queryKeys.notes() })
+      }
+      // Maia's switch decides what a game carries, who has a role and what a practice game
+      // can be against, so whatever was read under the other position is read again.
+      if (featureOn(before, 'maia_enabled') !== featureOn(args[0], 'maia_enabled')) {
+        void client.invalidateQueries({ queryKey: queryKeys.gameDetails() })
+        void client.invalidateQueries({ queryKey: queryKeys.engines() })
+        void client.invalidateQueries({ queryKey: queryKeys.queue() })
       }
       void client.invalidateQueries({ queryKey: queryKeys.auth() })
       void client.invalidateQueries({ queryKey: queryKeys.maia() })
@@ -2159,6 +2168,32 @@ export function useMaiaFill(
     ...options,
     onSuccess: (...args) => {
       void client.invalidateQueries({ queryKey: queryKeys.analysis() })
+      options?.onSuccess?.(...args)
+    },
+  })
+}
+
+/** What Maia's stored predictions take, for the Delete button under its switch. */
+export function useMaiaPredictions(options?: Options<MaiaPredictions>) {
+  return useQuery({
+    queryKey: queryKeys.maiaPredictions(),
+    queryFn: api.getMaiaPredictions,
+    ...options,
+  })
+}
+
+/** Delete them. The coverage and every game that showed one are read again afterwards. */
+export function useDeleteMaiaPredictions(
+  options?: UseMutationOptions<MaiaPredictionsDeleted, Error, void>,
+) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.deleteMaiaPredictions(),
+    ...options,
+    onSuccess: (...args) => {
+      void client.invalidateQueries({ queryKey: queryKeys.maia() })
+      void client.invalidateQueries({ queryKey: queryKeys.analysis() })
+      void client.invalidateQueries({ queryKey: queryKeys.gameDetails() })
       options?.onSuccess?.(...args)
     },
   })

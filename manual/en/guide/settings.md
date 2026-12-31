@@ -20,16 +20,20 @@ puts the month first even on a German computer. If that is wrong for you, pick a
 
 ### Features
 
-![The four features, each with its switch](../assets/shots/settings-features.webp)
+![The five features, each with its switch](../assets/shots/settings-features.webp)
 
 1. **Correspondence**: for [games you are still playing](correspondence.md), with days for each move.
 2. **AI assistant**: lets [an assistant you already use](assistant.md), such as Claude, read your games and
    show things on the [Board](board.md#with-the-ai-assistant).
 3. **Repertoire**: [the openings you mean to play](repertoire.md), as White and as Black.
-4. **Note sharing**: adds a link icon to [your notes](notes.md#share-a-note). Opening the link takes your
+4. **Maia**: shows [what a human would play](game.md#what-a-human-would-play) on your games. It needs a
+   [Maia engine](../operate/engines.md#maia); adding one from the command line or a runner also switches this
+   on.
+5. **Note sharing**: adds a link icon to [your notes](notes.md#share-a-note). Opening the link takes your
    password.
 
-Switching one off hides it and deletes nothing.
+Switching one off hides it and deletes nothing. With Maia off, what it predicted so far stays stored; to get
+the space back, press **Delete…** under its switch. Your evaluations are kept.
 
 **Link previews** appears once **Note sharing** is on, and lets anyone with a copied link see that note and
 its position **without your password**. Switch either one off and the links you have sent show nothing any
@@ -67,9 +71,8 @@ as classical. Games you already have stay as they are.
 
 ### What is Maia asked?
 
-Maia predicts what players of a certain rating would play. Choose up to five ratings, and with **Ask
-about both sides** whether it also looks at your opponent's moves. Maia has to be
-[installed](../operate/engines.md#maia) first.
+There while **Maia** is switched on under [Features](#features). Choose up to five ratings whose moves it
+predicts, and with **Ask about both sides** whether it also looks at your opponent's moves.
 
 A new rating applies to games analysed from now on; **Fill missing levels** under
 [Analysis](analysis.md#what-is-left-to-analyse) adds it to the ones you have.

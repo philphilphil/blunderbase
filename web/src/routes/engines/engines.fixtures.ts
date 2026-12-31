@@ -74,7 +74,7 @@ export function stubFetch(routes: Record<string, Route>, defer: string[] = []) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input).split('?')[0]!
     if (defer.includes(path)) await held
-    const route = routes[`${(init?.method ?? 'GET').toUpperCase()} ${path}`] ?? routes[path]
+    const route = routes[`${(init?.method ?? 'GET').toUpperCase()} ${path}`] ?? routes[path] ?? (path === '/api/settings' ? SETTINGS : undefined)
     if (route === undefined) {
       return new Response(JSON.stringify({ error: 'not_found', detail: path }), {
         status: 404,
@@ -247,7 +247,7 @@ export const PROBE = {
   ],
 }
 
-/** A deployment that has set nothing but switched correspondence mode on. */
+/** A deployment that has set nothing but switched correspondence mode and Maia on. */
 export const SETTINGS: AppSettings = {
   maia_target_elo: 2000,
   maia_elos: [2000],
@@ -259,6 +259,7 @@ export const SETTINGS: AppSettings = {
   mistake_threshold: null,
   blunder_threshold: null,
   correspondence_enabled: 1,
+  maia_enabled: 1,
   correspondence_multipv: null,
   analysis_concurrency: null,
   correspondence_task_nodes: null,

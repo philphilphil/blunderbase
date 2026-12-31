@@ -198,6 +198,13 @@ export interface AppSettings {
    */
   repertoire_enabled?: number | null
   /**
+   * Maia, 0 or 1 and off on a fresh installation: while it is off no run and no board asks
+   * it, and no game carries its stored predictions. Registering a new Maia engine switches
+   * it on, and so did the upgrade where one was in use.
+   * Not carried by `completeUpdate`: left out of a save, it stays as it is.
+   */
+  maia_enabled?: number | null
+  /**
    * Note sharing, 0 or 1 and off on a fresh installation: the icon on a saved note that
    * copies a link to it. `note_previews_enabled` is the step above it and has an effect only
    * while this is on too: the copied link is then the signed one the server draws a preview
@@ -2183,6 +2190,18 @@ export interface LocalHost extends Extra {
 export interface QueueTotals {
   queued: number
   running: number
+}
+
+/** `GET /maia/predictions`: what a delete under Maia's switch would take. */
+export interface MaiaPredictions {
+  /** Positions that carry at least one prediction. */
+  positions: number
+  bytes: number
+}
+
+/** What was deleted, and whether the library file gave the space back. */
+export interface MaiaPredictionsDeleted extends MaiaPredictions {
+  compacted: boolean
 }
 
 export interface RunnersStatus {

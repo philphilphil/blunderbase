@@ -58,6 +58,7 @@ import {
   type EngineRoleStatus,
 } from '@/lib/api/types'
 import type { EngineHost } from '@/lib/engines/hosts'
+import { useFeatures } from '@/lib/features'
 import { cn } from '@/lib/utils'
 
 import { engineHref } from './machines'
@@ -221,6 +222,7 @@ export function RolesForm({
   // One role is written per change, so the picker that failed is the one that was changed —
   // which is where the refusal has to be read, beside the select that caused it.
   const assign = useSetEngineRoles()
+  const { maia } = useFeatures()
   const changed = assign.variables ? (Object.keys(assign.variables)[0] as EngineRoleName) : null
   // Which machines the roster's engines are on; an engine the status read has not placed
   // yet names nothing, so it does not count as a machine of its own.
@@ -267,8 +269,10 @@ export function RolesForm({
         </Trans>
       </p>
       {/* One picker per row below `md`: half of 375px cannot hold "Stockfish · nuc". */}
-      <div className="mt-1 grid grid-cols-2 gap-2.5 max-md:grid-cols-1">
-        {ENGINE_ROLES.map((role) => {
+      <div
+        className={cn('mt-1 grid gap-2.5 max-md:grid-cols-1', maia ? 'grid-cols-2' : 'grid-cols-1')}
+      >
+        {ENGINE_ROLES.filter((role) => role !== 'human' || maia).map((role) => {
           const status = byRole.get(role)
           if (!status) return null
           return (

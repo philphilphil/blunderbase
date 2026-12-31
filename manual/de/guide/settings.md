@@ -21,16 +21,21 @@ dir das nicht, wähl ein Format aus der Liste.
 
 ### Funktionen { #features }
 
-![Die vier Funktionen, jede mit ihrem Schalter](../assets/shots/settings-features.webp)
+![Die fünf Funktionen, jede mit ihrem Schalter](../assets/shots/settings-features.webp)
 
 1. **Fernschach**: für [Partien, die noch laufen](correspondence.md), mit Tagen für jeden Zug.
 2. **KI-Assistent**: Ein [Assistent, den du schon benutzt](assistant.md), etwa Claude, kann deine Partien
    lesen und dir etwas auf dem [Brett](board.md#with-the-ai-assistant) zeigen.
 3. **Repertoire**: [die Eröffnungen, die du spielen willst](repertoire.md), mit Weiß und mit Schwarz.
-4. **Notizen teilen**: gibt [deinen Notizen](notes.md#share-a-note) ein Link-Symbol. Zum Öffnen des Links
+4. **Maia**: zeigt in deinen Partien, [was ein Mensch ziehen würde](game.md#what-a-human-would-play). Dafür
+   braucht es eine [Maia-Engine](../operate/engines.md#maia); fügst du sie über die Kommandozeile oder
+   einen Runner hinzu, geht der Schalter von selbst an.
+5. **Notizen teilen**: gibt [deinen Notizen](notes.md#share-a-note) ein Link-Symbol. Zum Öffnen des Links
    braucht man dein Passwort.
 
-Ausschalten blendet eine Funktion nur aus und löscht nichts.
+Ausschalten blendet eine Funktion nur aus und löscht nichts. Auch Maias bisherige Vorhersagen bleiben
+gespeichert; brauchst du den Platz, drück unter dem ausgeschalteten Schalter **Löschen …**. Deine
+Bewertungen bleiben.
 
 **Linkvorschau** erscheint, sobald **Notizen teilen** an ist. Damit sieht jeder, der einen kopierten Link
 hat, diese Notiz und ihre Stellung **ohne dein Passwort**. Schaltest du eins von beiden aus, zeigen die
@@ -69,9 +74,9 @@ Uhr zählt als klassisch. Partien, die du schon hast, bleiben, wie sie sind.
 
 ### Was wird Maia gefragt? { #what-is-maia-asked }
 
-Maia sagt voraus, was Spieler einer bestimmten Wertung ziehen würden. Du wählst bis zu fünf Wertungen
-und mit **Nach beiden Seiten fragen**, ob sie auch die Züge deines Gegners ansieht. Maia muss dafür
-[installiert](../operate/engines.md#maia) sein.
+Nur da, solange **Maia** unter [Funktionen](#features) eingeschaltet ist. Du wählst bis zu fünf Wertungen,
+deren Züge sie voraussagt, und mit **Nach beiden Seiten fragen**, ob sie auch die Züge deines Gegners
+ansieht.
 
 Eine neue Wertung gilt für Partien, die ab jetzt analysiert werden; **Fehlende Stufen nachtragen** unter
 [Analyse](analysis.md#what-is-left-to-analyse) ergänzt sie bei den vorhandenen.

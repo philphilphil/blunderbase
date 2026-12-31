@@ -27,6 +27,7 @@ import {
 } from 'react'
 import { useLocation } from 'react-router-dom'
 
+import { useFeatures } from '@/lib/features'
 import { HELP_KEY, isTyping, shortcutsFor, type ShortcutGroup } from '@/lib/ui/shortcuts'
 
 /** A key as it is printed: the app's one spelling of a keycap. */
@@ -78,7 +79,8 @@ function Group({ group }: { group: ShortcutGroup }) {
 
 function Dialog({ onClose }: { onClose: () => void }) {
   const { pathname } = useLocation()
-  const groups = useMemo(() => shortcutsFor(pathname), [pathname])
+  const { maia } = useFeatures()
+  const groups = useMemo(() => shortcutsFor(pathname, { maia }), [pathname, maia])
   const { t, i18n } = useLingui()
 
   useEffect(() => {

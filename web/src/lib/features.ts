@@ -32,6 +32,9 @@ export function useFeatures() {
       assistant: featureOn(data, 'assistant_enabled'),
       // Also whether the Board's position panel has a Repertoire section.
       repertoire: featureOn(data, 'repertoire_enabled'),
+      // Every place Maia shows: its pane and arrow on a game, its levels and passes, its
+      // role and its engines. The stored predictions wait on the server for the switch.
+      maia: featureOn(data, 'maia_enabled'),
       noteSharing,
       // The second step of sharing, never on without the first, as on the server.
       notePreviews: noteSharing && featureOn(data, 'note_previews_enabled'),

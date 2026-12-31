@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -91,6 +92,18 @@ def engine() -> Iterator[Engine]:
     Base.metadata.create_all(engine)
     yield engine
     engine.dispose()
+
+
+@pytest.fixture()
+def maia_switched_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every library of this test has Maia's switch on, as one that already used Maia has.
+
+    A new installation starts with it off, and most tests about Maia are about what it does
+    once it is there. The default moves rather than a row, so that it holds for a database a
+    test only creates later. A test of the switch itself does not ask for this.
+    """
+    key = app_settings.MAIA_ENABLED
+    monkeypatch.setitem(app_settings.BY_KEY, key, replace(app_settings.BY_KEY[key], default=1))
 
 
 @pytest.fixture()

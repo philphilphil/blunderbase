@@ -538,6 +538,17 @@ switched-off cases meet at `maia_only`, the fill pass that adds levels to a game
 searched: it is always a Maia pass, whatever `maia_on_analysis` says, because a fill
 without one would be no pass at all.
 
+**Maia as a whole has a switch** (`maia_enabled`, Settings › Features, off on a fresh
+installation; migration 0056 turned it on wherever a Maia engine or a stored prediction
+was). It is read in one place, `engines.engine_for_role(HUMAN)`, which answers None while it
+is off, so no run, fill or board can reach a Maia by another way. A full run keeps the `maia`
+flag it was queued with and simply runs without the pass; a waiting fill is dropped. What is
+stored stays and is not sent (`games.get_game_detail`), so switching on brings it back, and
+`services/maia_switch.py` deletes it when the owner asks, refusing while the switch is on.
+`finish_run` drops the predictions of a run that was already asking, so none lands after a
+delete. Registering a new Maia (`engines.put_to_work`) switches it on; a runner that comes
+back with one it already had does not.
+
 **Classification** is win-percentage based, à la Lichess:
 `win% = 100 / (1 + exp(-0.00368208 × cp))` with the centipawn score clamped to ±1000 and a
 mate in N read as `(21 - min(10, N))` pawns. Both readings of a move are taken in the

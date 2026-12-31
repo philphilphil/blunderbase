@@ -15,8 +15,8 @@ the one place that decides, per request, what is offered — `backend.mcp` only 
 - **A hidden tool is refused by name, with the switch that brings it back.** A client may
   have cached the list from before the switch moved, so a call to a hidden tool gets a
   sentence the model can pass on rather than a bare "unknown tool".
-- **Off only stops offering.** The stored repertoire is untouched; the tools come back with
-  everything they wrote the moment the switch is on again.
+- **Off only stops offering.** The stored repertoire and Maia's stored predictions are
+  untouched; the tools come back with everything they wrote the moment the switch is on again.
 
 Correspondence mode has no tools of its own: a correspondence game is read through the
 same `search_games` and `get_game` as any other, and its trees and searches are worked in
@@ -68,7 +68,16 @@ REPERTOIRE = OptionalFeature(
     enabled=app_settings_service.get_repertoire_enabled,
 )
 
-FEATURES: tuple[OptionalFeature, ...] = (REPERTOIRE,)
+MAIA = OptionalFeature(
+    key="maia",
+    setting=app_settings_service.MAIA_ENABLED,
+    switch="Maia",
+    noun="Maia",
+    tools=frozenset({"maia_policy", "maia_fill"}),
+    enabled=app_settings_service.get_maia_enabled,
+)
+
+FEATURES: tuple[OptionalFeature, ...] = (REPERTOIRE, MAIA)
 
 # Offered whatever is switched on: the library, its statistics and explorers, analysis,
 # notes, collections, runners and the Board. Spelled out rather than "everything else" so
@@ -96,8 +105,6 @@ ALWAYS_OFFERED: frozenset[str] = frozenset(
         "clear_queue",
         "get_analysis_status",
         "analyze_position",
-        "maia_policy",
-        "maia_fill",
         "runners_status",
         # Memory.
         "save_note",

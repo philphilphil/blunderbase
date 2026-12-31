@@ -5,6 +5,8 @@ import { PageBody } from '@/components/shell/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCoverage } from '@/lib/api/queries'
+import { useFeatures } from '@/lib/features'
+import { cn } from '@/lib/utils'
 import { QueueCard } from '@/routes/dashboard/QueueCard'
 
 import { CoverageSplit } from './CoverageSplit'
@@ -37,6 +39,7 @@ import { MaiaLevels } from './MaiaLevels'
 export function AnalysisPage() {
   const { t } = useLingui()
   const coverage = useCoverage()
+  const { maia } = useFeatures()
 
   return (
     <PageBody>
@@ -69,8 +72,8 @@ export function AnalysisPage() {
           <CoverageSplit coverage={coverage.data} />
           <LibraryActions coverage={coverage.data} />
 
-          <div className="grid items-start gap-3 lg:grid-cols-2">
-            <MaiaLevels maia={coverage.data.maia} />
+          <div className={cn('grid items-start gap-3', maia && 'lg:grid-cols-2')}>
+            {maia ? <MaiaLevels maia={coverage.data.maia} /> : null}
             <QueueCard />
           </div>
 

@@ -378,6 +378,7 @@ def _settings(session: Session, levels: list[int]) -> None:
     # No role is assigned: there is no engine row to assign, and a runner that dials in
     # takes the empty ones itself (`engines.assign_default_roles`).
     app_settings_service.set_maia_elos(session, levels)
+    app_settings_service.set_value(session, app_settings_service.MAIA_ENABLED, 1)
     # The assistant stays off, and the live board with it: the demo serves no MCP at all,
     # so nothing could ever put a position there.
 

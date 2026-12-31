@@ -16,8 +16,14 @@ from typing import Any
 from fastapi import APIRouter
 
 from backend.api.deps import SessionDep, SettingsDep
-from backend.api.schemas import MaiaPolicyRequest, MaiaPolicyResponse
+from backend.api.schemas import (
+    MaiaPolicyRequest,
+    MaiaPolicyResponse,
+    MaiaPredictions,
+    MaiaPredictionsDeleted,
+)
 from backend.services import maia_live as maia_live_service
+from backend.services import maia_switch as maia_switch_service
 
 router = APIRouter(prefix="/maia", tags=["maia"])
 
@@ -47,3 +53,21 @@ def policy(session: SessionDep, settings: SettingsDep, body: MaiaPolicyRequest) 
         moves=body.moves,
         rollout_plies=body.rollout_plies,
     )
+
+
+@router.get(
+    "/predictions", response_model=MaiaPredictions, summary="How much Maia's predictions take"
+)
+def predictions(session: SessionDep) -> Any:
+    return maia_switch_service.stored_predictions(session)
+
+
+@router.delete(
+    "/predictions",
+    response_model=MaiaPredictionsDeleted,
+    summary="Delete every stored Maia prediction",
+)
+def delete_predictions(session: SessionDep) -> Any:
+    """Only while Maia is switched off; 409 otherwise. Answers once the space is given back,
+    which takes seconds on a large library. The games and their evaluations stay."""
+    return maia_switch_service.delete_predictions(session)

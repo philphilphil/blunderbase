@@ -95,8 +95,8 @@ by clicking its name while it searches. You set engines up under
 
 Maia shows which moves players of a certain rating would choose here, and how often. Switch the rating
 in the panel's title; which ones are on offer is set in
-[Settings › Analysis](settings.md#what-is-maia-asked). Maia has to be
-[installed](../operate/engines.md#maia) first.
+[Settings › Analysis](settings.md#what-is-maia-asked). You only see this once Maia is
+[set up and switched on](../operate/engines.md#maia).
 
 ### Read a game without the engine
 

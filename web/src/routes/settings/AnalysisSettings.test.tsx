@@ -33,6 +33,7 @@ const STORED: AppSettings = {
   inaccuracy_threshold: 4,
   mistake_threshold: 9,
   blunder_threshold: 14,
+  maia_enabled: 1,
 }
 
 let sent: AppSettingsUpdate | null

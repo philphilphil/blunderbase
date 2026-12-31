@@ -6,7 +6,8 @@
 bestimmten Wertung hier ziehen würden, und wie oft. Im Vergleich siehst du, welche Fehler naheliegend
 waren.
 
-Stockfish ist meist schon eingerichtet, Maia [installierst du selbst](../operate/engines.md#maia).
+Stockfish ist meist schon eingerichtet. Maia ist aus, bis du sie
+[installierst und einschaltest](../operate/engines.md#maia).
 
 ## Welche Analyse bekommt eine Partie? { #which-pass-does-a-game-get }
 
@@ -41,7 +42,7 @@ deine Fehler lagen, schlüsseln die [Statistiken](stats.md#what-kind-of-blunder)
    paar Durchläufe fertig sind, schätzt die Karte, wie lange das dauert.
 3. **Fehlende Stufen nachtragen** legt Maia Partien noch einmal vor, denen eine Wertung aus
    [Einstellungen › Analyse](settings.md#what-is-maia-asked) fehlt. Das geht schnell und lässt die
-   Bewertungen, wie sie sind.
+   Bewertungen, wie sie sind. Die Karte ist nur da, solange Maia eingeschaltet ist.
 4. **Warteschlange leeren** verwirft alles, was noch wartet, auch was du selbst angefordert hast. Schon
    Analysiertes geht nicht verloren.
 5. **Alle erneut versuchen** startet fehlgeschlagene Durchläufe noch einmal.

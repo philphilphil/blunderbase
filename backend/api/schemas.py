@@ -172,6 +172,11 @@ class AppSettings(BaseModel):
         description="1 if the repertoire is on; its page, its section of the Board's position "
         "panel and its MCP tools exist only while it is",
     )
+    maia_enabled: int | None = Field(
+        default=None,
+        description="1 if Maia is on; while it is off no run and no board asks it, and no "
+        "game shows its stored predictions, which stay until `DELETE /maia/predictions`",
+    )
     note_sharing_enabled: int | None = Field(
         default=None,
         description="1 if note sharing is on; notes carry a button that copies a link to them "
@@ -206,8 +211,8 @@ class AppSettingsUpdate(Input):
     """A change to the settings. Null clears one back to its default.
 
     A PUT carries the whole of the settings rather than a patch of them, so an omitted
-    field means the same as a null one: cleared. The two switches of note sharing are the
-    exception and keep their value when omitted (`services.app_settings.replace`).
+    field means the same as a null one: cleared. The two switches of note sharing and Maia's
+    are the exception and keep their value when omitted (`services.app_settings.replace`).
 
     Out of range is clamped rather than refused, which is the rule the whole store follows
     (`services.app_settings`): an owner aiming at 2200 gets Maia's top level, not a form
@@ -246,6 +251,11 @@ class AppSettingsUpdate(Input):
     )
     repertoire_enabled: int | None = Field(
         default=None, description="1 to show the repertoire, 0 or null to hide it"
+    )
+    maia_enabled: int | None = Field(
+        default=None,
+        description="1 to use Maia, 0 or null to not; omitted, it stays as it is. Going off "
+        "takes the waiting Maia fills out of the queue",
     )
     note_sharing_enabled: int | None = Field(
         default=None,
@@ -1262,6 +1272,22 @@ class MaiaPolicyRequest(Input):
     moves: int | None = Field(default=None, ge=1, le=10, description="policy entries wanted")
     rollout_plies: int = Field(
         default=0, ge=0, le=20, description="0 for no rollout; both sides play at `elo`"
+    )
+
+
+class MaiaPredictions(Payload):
+    """The predictions stored in the library, for the delete under Maia's switch."""
+
+    positions: int = Field(description="positions that carry at least one prediction")
+    bytes: int = Field(description="what the predictions take in the library file")
+
+
+class MaiaPredictionsDeleted(MaiaPredictions):
+    """What was deleted, counted as in `MaiaPredictions`."""
+
+    compacted: bool = Field(
+        description="false if the library file kept its size, because the disk was too full or "
+        "the library too busy; `blunderbase db compact` shrinks it later"
     )
 
 

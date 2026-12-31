@@ -29,6 +29,7 @@ export const SETTING_DEFAULTS = {
   correspondence_enabled: 0,
   assistant_enabled: 0,
   repertoire_enabled: 0,
+  maia_enabled: 0,
   note_sharing_enabled: 0,
   note_previews_enabled: 0,
   correspondence_multipv: 3,
@@ -41,6 +42,7 @@ export type FeatureKey =
   | 'correspondence_enabled'
   | 'assistant_enabled'
   | 'repertoire_enabled'
+  | 'maia_enabled'
   | 'note_sharing_enabled'
   | 'note_previews_enabled'
 
@@ -69,9 +71,10 @@ export function settingText(settings: AppSettings | undefined, key: keyof AppSet
 /**
  * Every setting as it stands, so a page that changes one does not clear the others.
  *
- * All but the two switches of note sharing, which the server keeps when a save leaves them
- * out. These values are as old as the page, and links closed on another device since then
- * must not come open again because somebody saved a node budget here.
+ * All but the two switches of note sharing and Maia's, which the server keeps when a save
+ * leaves them out. These values are as old as the page: links closed on another device since
+ * then must not come open again because somebody saved a node budget here, and a Maia that a
+ * runner switched on by bringing one along must not go off again.
  */
 export function completeUpdate(settings: AppSettings): AppSettingsUpdate {
   return {

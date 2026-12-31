@@ -40,6 +40,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.config import Settings, get_settings
 from backend.db.enums import EngineKind, EngineRole
 from backend.db.session import get_sessionmaker
+from backend.services import app_settings as app_settings_service
 from backend.services import engines as engines_service
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -252,6 +253,10 @@ class PracticeBroker:
         """Whether the live policy query can answer, in `maia_live`'s own words."""
         if self.settings.demo:
             return {"available": False, "reason": "the demo does not run engines on the server"}
+        if not app_settings_service.get_maia_enabled(session):
+            # No reason, because there is nothing to explain: the dialog lists an opponent
+            # that cannot answer only with one, so a Maia that is switched off is left out.
+            return {"available": False, "reason": None}
         if engines_service.maia_engine_for_host(session, None) is not None:
             return {"available": True, "reason": None}
         chosen = engines_service.engine_for_role(session, EngineRole.HUMAN)

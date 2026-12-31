@@ -219,6 +219,9 @@ describe('invalidationsFor — runners', () => {
   }
 
   it('refetches the runners, the queue split and the engines when a link comes or goes', () => {
+    // A new Maia on a runner turns Maia's switch on.
+    expect(has(invalidationsFor(connected), queryKeys.settings())).toBe(true)
+
     for (const event of ['runner.connected', 'runner.disconnected'] as const) {
       const keys = invalidationsFor({ ...connected, event })
       expect(has(keys, queryKeys.runners())).toBe(true)

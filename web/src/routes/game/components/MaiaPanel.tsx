@@ -73,6 +73,11 @@ export interface MaiaLiveState {
 }
 
 export interface MaiaPanelProps {
+  /**
+   * Whether the human pane is there at all. False while Maia is switched off under Settings ›
+   * Features: the engine pane then takes the whole band. `showHuman` only empties it.
+   */
+  humanPane?: boolean
   /** The level the human column speaks for — a stored band, or the live engine's own. */
   rating: string | null
   /** The human column, already crossed with the engine's verdicts (`humanMoves`). */
@@ -211,6 +216,7 @@ export interface MaiaPanelProps {
  * why it stopped stands over them (`LiveSearchNotice`).
  */
 export function MaiaPanel({
+  humanPane = true,
   rating,
   human,
   levels = [],
@@ -242,7 +248,7 @@ export function MaiaPanel({
   const searching = search?.enabled ? search : null
   const rollout = live?.rollout ?? []
   const nodes = formatNodes(run?.nodes)
-  const comparing = showHuman && compare && comparison.length > 1
+  const comparing = humanPane && showHuman && compare && comparison.length > 1
   // The toggle stays offered while compare is on even with nothing to compare here, so a
   // position with one level is never a position the reader cannot get out of.
   const canCompare = onCompareChange !== undefined && (comparison.length > 1 || compare)
@@ -343,7 +349,7 @@ export function MaiaPanel({
         //
         // `relative` is for the peek board, which hangs off the bottom edge.
         'relative grid max-h-[18rem] min-w-0 flex-none bg-surface max-md:max-h-none',
-        comparing
+        comparing || !humanPane
           ? 'grid-cols-1'
           : 'grid-cols-[minmax(8.25rem,22%)_minmax(0,1fr)] max-md:grid-cols-1',
         className,
@@ -357,59 +363,61 @@ export function MaiaPanel({
         headings across the workspace sit on one line — which is what makes the panes read
         as one instrument rather than as four boxes that happen to be adjacent.
       */}
-      <section data-shot="maia-pane" className="flex min-w-0 flex-col overflow-hidden">
-        {/* A container, because this column is usually at its floor: there the "live" word
-            leaves and the pulsing dot inside the level picker says it instead, so the picker
-            is never the thing pushed off. */}
-        <div className="bb-pane-title @container flex-nowrap gap-1 px-1.5">
-          {/*
-            The visible label is the level itself, as a strip picker: the header has room
-            for one reading of who this column speaks for, and "Maia 1700" is that reading
-            whether or not it can be changed. Comparing every level is one more value of
-            the same choice ("All levels, side by side"), not an unlabelled toggle beside it.
-          */}
-          <LevelLabel
-            rating={rating}
-            levels={levels}
-            onSelectLevel={onSelectLevel}
-            // The setting, not whether a grid is drawn: with compare on and one level here the
-            // picker still says so, so the reader can see how to get back out of it.
-            compare={showHuman && compare}
-            onCompareChange={canCompare ? onCompareChange : undefined}
-            pulse={showHuman && !!live?.pending}
-          />
-          <div className="flex-1" />
-          {showHuman && live ? <LivePill pending={live.pending} /> : null}
-        </div>
+      {humanPane ? (
+        <section data-shot="maia-pane" className="flex min-w-0 flex-col overflow-hidden">
+          {/* A container, because this column is usually at its floor: there the "live" word
+              leaves and the pulsing dot inside the level picker says it instead, so the picker
+              is never the thing pushed off. */}
+          <div className="bb-pane-title @container flex-nowrap gap-1 px-1.5">
+            {/*
+              The visible label is the level itself, as a strip picker: the header has room
+              for one reading of who this column speaks for, and "Maia 1700" is that reading
+              whether or not it can be changed. Comparing every level is one more value of
+              the same choice ("All levels, side by side"), not an unlabelled toggle beside it.
+            */}
+            <LevelLabel
+              rating={rating}
+              levels={levels}
+              onSelectLevel={onSelectLevel}
+              // The setting, not whether a grid is drawn: with compare on and one level here the
+              // picker still says so, so the reader can see how to get back out of it.
+              compare={showHuman && compare}
+              onCompareChange={canCompare ? onCompareChange : undefined}
+              pulse={showHuman && !!live?.pending}
+            />
+            <div className="flex-1" />
+            {showHuman && live ? <LivePill pending={live.pending} /> : null}
+          </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-[0.4375rem] py-1.5">
-          {/* Switched off, the column holds its place and says nothing at all. */}
-          {!showHuman ? null : comparing ? (
-            <CompareGrid columns={comparison} onHoverMove={onHoverMove} onPlayLine={onPlayLine} />
-          ) : human.length === 0 ? (
-            <p className="px-1 py-1 text-data text-dim">
-              {live?.pending ? <Trans>Reading this position…</Trans> : '–'}
-            </p>
-          ) : (
-            // Tight rather than spaced: each row's own background is a measurement, and
-            // measurements you compare by eye belong on one stack with nothing between them.
-            <div className="flex flex-col gap-0.5">
-              {human.map((move) => (
-                <HumanRow
-                  key={move.uci}
-                  move={move}
-                  onHoverMove={onHoverMove}
-                  onPlay={onPlayLine ? () => onPlayLine([move.uci], 0) : undefined}
-                />
-              ))}
-            </div>
-          )}
+          <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-[0.4375rem] py-1.5">
+            {/* Switched off, the column holds its place and says nothing at all. */}
+            {!showHuman ? null : comparing ? (
+              <CompareGrid columns={comparison} onHoverMove={onHoverMove} onPlayLine={onPlayLine} />
+            ) : human.length === 0 ? (
+              <p className="px-1 py-1 text-data text-dim">
+                {live?.pending ? <Trans>Reading this position…</Trans> : '–'}
+              </p>
+            ) : (
+              // Tight rather than spaced: each row's own background is a measurement, and
+              // measurements you compare by eye belong on one stack with nothing between them.
+              <div className="flex flex-col gap-0.5">
+                {human.map((move) => (
+                  <HumanRow
+                    key={move.uci}
+                    move={move}
+                    onHoverMove={onHoverMove}
+                    onPlay={onPlayLine ? () => onPlayLine([move.uci], 0) : undefined}
+                  />
+                ))}
+              </div>
+            )}
 
-          {showHuman && live && rollout.length > 0 ? (
-            <Rollout rollout={rollout} ply={ply} onPlayLine={onPlayLine} />
-          ) : null}
-        </div>
-      </section>
+            {showHuman && live && rollout.length > 0 ? (
+              <Rollout rollout={rollout} ply={ply} onPlayLine={onPlayLine} />
+            ) : null}
+          </div>
+        </section>
+      ) : null}
 
       {comparing ? null : (
         // The wider pane, and the one thing in this column that genuinely wants width: its
@@ -420,7 +428,10 @@ export function MaiaPanel({
         <section
           ref={linesRef}
           data-testid="maia-engine-lines"
-          className="flex min-w-0 flex-col overflow-hidden border-l border-edge-strong max-md:border-t max-md:border-l-0"
+          className={cn(
+            'flex min-w-0 flex-col overflow-hidden',
+            humanPane && 'border-l border-edge-strong max-md:border-t max-md:border-l-0',
+          )}
         >
           {/* A container, so the readouts on the strip can give way by the strip's own
               width rather than the window's: this pane is narrow at widths where the screen

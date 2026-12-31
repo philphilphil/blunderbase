@@ -535,6 +535,7 @@ def test_the_assigned_model_is_the_one_and_a_second_never_takes_over(
     assert "switched off" in (status.reason or "")
 
 
+@pytest.mark.usefixtures("maia_switched_on")
 def test_no_model_at_all_is_a_shape_rather_than_a_fault(
     session: Session, stockfish_path: str
 ) -> None:

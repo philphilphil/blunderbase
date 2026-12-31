@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 from backend.config import get_settings
-from backend.db.compact import compact, database_bytes
+from backend.db.compact import compact, database_bytes, has_room
 from backend.db.migrate import known_revisions, upgrade_to_head
 
 # What SQLite needs beside a database just to open and check it.
@@ -84,6 +84,21 @@ def compact_database(path: Path) -> tuple[int, int]:
         if isinstance(exc, sqlite3.Error) and _sqlite_code(exc) & 0xFF == sqlite3.SQLITE_BUSY:
             raise BackupError("Blunderbase is busy writing. Stop it first.") from exc
         raise BackupError(str(exc)) from exc
+
+
+def compact_if_room(path: Path) -> bool:
+    """`compact_database`, unless the disk is too full for it. Whether it was done."""
+    path = _source(path)
+    try:
+        with closing(_read_only(path)) as connection:
+            (free_pages,) = connection.execute("PRAGMA freelist_count").fetchone()
+            (page_size,) = connection.execute("PRAGMA page_size").fetchone()
+            if not has_room(connection, database_bytes(connection) - free_pages * page_size):
+                return False
+    except (OSError, sqlite3.Error) as exc:
+        raise BackupError(str(exc)) from exc
+    compact_database(path)
+    return True
 
 
 def backup_database(source: Path, destination: Path, *, overwrite: bool = False) -> DatabaseCopy:

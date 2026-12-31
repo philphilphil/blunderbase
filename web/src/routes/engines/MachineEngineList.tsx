@@ -22,6 +22,7 @@ import { StatusDot } from '@/components/badges/StatusDot'
 import { Badge } from '@/components/ui/badge'
 import { TextLink } from '@/components/ui/text-link'
 import type { RunnerEngine } from '@/lib/api/types'
+import { useFeatures } from '@/lib/features'
 
 import { KindBadge } from './EngineBadges'
 import { engineHref } from './machines'
@@ -39,7 +40,10 @@ export function MachineEngineList({
   /** What closes each line instead of its path. */
   aside?: (engine: RunnerEngine) => ReactNode
 }) {
-  if (engines.length === 0) {
+  const { maia } = useFeatures()
+  // An advertised Maia is not listed while Maia is switched off, as on the page around it.
+  const shown = engines.filter((engine) => maia || engine.kind !== 'maia')
+  if (shown.length === 0) {
     return (
       <p className="text-label text-dim-2">
         <Trans>Nothing has been advertised.</Trans>
@@ -48,7 +52,7 @@ export function MachineEngineList({
   }
   return (
     <div className="flex flex-col gap-px">
-      {engines.map((engine) => (
+      {shown.map((engine) => (
         <MachineEngineRow
           key={engine.id}
           engine={engine}

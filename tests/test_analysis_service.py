@@ -32,6 +32,8 @@ from backend.services import engines as engines_service
 from backend.services import games as games_service
 from backend.services.engines import EngineUnavailableError
 
+pytestmark = pytest.mark.usefixtures("maia_switched_on")
+
 THRESHOLDS = analysis.Thresholds(inaccuracy=10.0, mistake=20.0, blunder=30.0)
 
 

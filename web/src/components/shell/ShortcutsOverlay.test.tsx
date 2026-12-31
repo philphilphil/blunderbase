@@ -1,7 +1,10 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
+
+import { queryKeys } from '@/lib/api/keys'
 
 import { ShortcutsOverlayProvider, useShortcutsOverlay } from './ShortcutsOverlay'
 
@@ -15,14 +18,18 @@ function Opener() {
   )
 }
 
-function mount(at = '/stats') {
+function mount(at = '/stats', maiaEnabled = 1) {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
+  client.setQueryData(queryKeys.settings(), { maia_enabled: maiaEnabled })
   return render(
-    <MemoryRouter initialEntries={[at]}>
-      <ShortcutsOverlayProvider>
-        <Opener />
-        <input aria-label="Somewhere to type" />
-      </ShortcutsOverlayProvider>
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[at]}>
+        <ShortcutsOverlayProvider>
+          <Opener />
+          <input aria-label="Somewhere to type" />
+        </ShortcutsOverlayProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
@@ -57,6 +64,19 @@ describe('the shortcuts overlay', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(box).toHaveValue('?')
+  })
+
+  it('leaves Maia’s key out while Maia is switched off', async () => {
+    const user = userEvent.setup()
+    const { unmount } = mount('/games/7')
+    await user.keyboard('?')
+    expect(screen.getByText(/^Maia —/)).toBeInTheDocument()
+    unmount()
+
+    mount('/games/7', 0)
+    await user.keyboard('?')
+    expect(screen.getByText('The next flagged move')).toBeInTheDocument()
+    expect(screen.queryByText(/^Maia —/)).not.toBeInTheDocument()
   })
 
   it('prints the board keys on a game and not on another screen', async () => {

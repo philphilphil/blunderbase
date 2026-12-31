@@ -124,7 +124,7 @@ export function PracticeBar({
           size="sm"
           onClick={onToggleReveal}
           aria-pressed={game.reveal}
-          title={t`Show or hide the evaluation, the engine lines and Maia (H)`}
+          title={t`Show or hide the evaluation and the engine columns (H)`}
         >
           {game.reveal ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
           {game.reveal ? <Trans>Hide the engine</Trans> : <Trans>Show the engine</Trans>}

@@ -39,6 +39,9 @@ const FRESH: AppSettings = {
 
 let stored: AppSettings
 let sent: AppSettingsUpdate[]
+/** What Maia left in the library, and whether a delete could shrink the file. */
+let predictions: { positions: number; bytes: number }
+let compacted: boolean
 
 function json(body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -59,10 +62,18 @@ function draw(wrap: (page: ReactNode) => ReactNode = (page) => page) {
 beforeEach(() => {
   stored = { ...FRESH }
   sent = []
+  predictions = { positions: 0, bytes: 0 }
+  compacted = true
   vi.stubGlobal('WebSocket', FakeSocket)
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/api/maia/predictions')) {
+        const held = predictions
+        if (init?.method !== 'DELETE') return json(held)
+        predictions = { positions: 0, bytes: 0 }
+        return json({ ...held, compacted })
+      }
       if (!String(input).endsWith('/api/settings')) return json({})
       if ((init?.method ?? 'GET') === 'PUT') {
         const body = JSON.parse(String(init?.body)) as AppSettingsUpdate
@@ -89,6 +100,7 @@ describe('the Features section of Settings › General', () => {
       'Correspondence',
       'AI assistant',
       'Repertoire',
+      'Maia',
       // Its second step, the link previews, is not offered before sharing itself is on.
       'Note sharing',
     ])
@@ -97,6 +109,57 @@ describe('the Features section of Settings › General', () => {
     expect(screen.getByText(/adds its panels to the Board/)).toBeInTheDocument()
     expect(screen.getByText(/Lets Claude or any MCP client read this database/)).toBeInTheDocument()
     expect(screen.getByText(/It has no drills/)).toBeInTheDocument()
+  })
+
+  it('offers to delete stored predictions only while Maia is off, and asks first', async () => {
+    const user = userEvent.setup()
+    stored = { ...FRESH, maia_enabled: 1 }
+    predictions = { positions: 569_402, bytes: 80_000_000 }
+    draw()
+    const maia = await screen.findByRole('switch', { name: 'Maia' })
+    expect(maia).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByRole('button', { name: 'Delete…' })).not.toBeInTheDocument()
+
+    await user.click(maia)
+    await waitFor(() => expect(sent.at(-1)).toMatchObject({ maia_enabled: 0 }))
+    expect(await screen.findByText(/80\.0 MB from when Maia was on/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Delete…' }))
+    expect(predictions.positions).toBe(569_402)
+    expect(screen.getByRole('dialog')).toHaveTextContent('engine analysis stay')
+    await user.click(screen.getByRole('button', { name: 'Delete them' }))
+
+    expect(await screen.findByText('Deleted 80.0 MB of predictions.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete…' })).not.toBeInTheDocument()
+  })
+
+  it('says so when the library file could not be made smaller', async () => {
+    const user = userEvent.setup()
+    predictions = { positions: 2, bytes: 1200 }
+    compacted = false
+    draw()
+    await user.click(await screen.findByRole('button', { name: 'Delete…' }))
+    await user.click(screen.getByRole('button', { name: 'Delete them' }))
+    expect(await screen.findByText(/keeps its size for now/)).toBeInTheDocument()
+  })
+
+  it('offers no delete where Maia left nothing', async () => {
+    draw()
+    await screen.findByRole('switch', { name: 'Maia' })
+    await waitFor(() =>
+      expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith('/predictions'))).toBe(true),
+    )
+    expect(screen.queryByRole('button', { name: 'Delete…' })).not.toBeInTheDocument()
+  })
+
+  it('leaves Maia’s switch out of a save that is about another one', async () => {
+    stored = { ...FRESH, maia_enabled: 1 }
+    draw()
+    await userEvent.click(await screen.findByRole('switch', { name: 'Repertoire' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    // A runner may have switched it on since this page was read; the server keeps it.
+    expect(sent[0]).not.toHaveProperty('maia_enabled')
   })
 
   it('saves the repertoire switch with the others carried along', async () => {

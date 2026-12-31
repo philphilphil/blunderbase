@@ -110,6 +110,11 @@ def test_the_instructions_mention_a_feature_only_while_it_is_on() -> None:
     assert "reference_explorer" in off and "show_game" in off
 
 
+def test_the_instructions_mention_maia_only_while_it_is_on() -> None:
+    assert "maia" not in mcp_server.instructions(frozenset()).casefold()
+    assert "maia_policy" in mcp_server.instructions(frozenset({mcp_tools.MAIA.key}))
+
+
 # --- through the served transport ------------------------------------------
 
 

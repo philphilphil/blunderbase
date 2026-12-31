@@ -1,8 +1,11 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render as renderBare, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { i18n } from '@lingui/core'
+import type { ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { queryKeys } from '@/lib/api/keys'
 import { BOARD_ARROW_KEY, resetBoardArrowPrefs } from '@/lib/board/arrowPrefs'
 import { LINE_PREVIEW_KEY, resetLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
 import { MOVE_SOUND_KEY, resetMoveSoundPrefs } from '@/lib/board/moveSoundPrefs'
@@ -16,6 +19,17 @@ import { BoardSettingsButton } from './BoardSettings'
 // The click itself needs a Web Audio context jsdom does not have. What is worth asserting
 // here is not the sound but *that the dialog asks for one*, and at which level.
 vi.mock('@/lib/board/moveSound', () => ({ playMoveSound: vi.fn() }))
+
+/** The gear reads whether Maia is switched on, so every case draws it with the settings read. */
+function render(ui: ReactElement, maiaEnabled = 1) {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
+  client.setQueryData(queryKeys.settings(), { maia_enabled: maiaEnabled })
+  return renderBare(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  })
+}
 
 function memoryStorage(): Storage {
   const values = new Map<string, string>()
@@ -65,6 +79,14 @@ describe('BoardSettingsButton', () => {
       maia: false,
       played: true,
     })
+  })
+
+  it('has no Maia arrow while Maia is switched off', async () => {
+    render(<BoardSettingsButton />, 0)
+    await userEvent.click(screen.getByRole('button', { name: 'Board settings' }))
+
+    expect(screen.getByRole('checkbox', { name: 'Engine move' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Maia move' })).not.toBeInTheDocument()
   })
 
   it('takes the focus while it is open and gives it back to the gear', async () => {

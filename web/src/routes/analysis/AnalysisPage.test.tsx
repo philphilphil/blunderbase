@@ -53,6 +53,8 @@ const OWNERS_LIBRARY: AnalysisCoverage = {
 let coverage: { status: number; body: unknown }
 /** Every path the page asked the backend for. */
 let asked: string[]
+/** Settings › Features › Maia, on unless a case says otherwise. */
+let maiaEnabled = 1
 
 function stubFetch() {
   vi.stubGlobal(
@@ -74,6 +76,7 @@ function stubFetch() {
           maia_elos: [1700],
         })
       }
+      if (path.endsWith('/api/settings')) return json(200, { maia_enabled: maiaEnabled })
       return json(404, { error: 'not_found', detail: path })
     }),
   )
@@ -100,6 +103,7 @@ function draw() {
 beforeEach(() => {
   coverage = { status: 200, body: OWNERS_LIBRARY }
   asked = []
+  maiaEnabled = 1
   vi.stubGlobal('WebSocket', FakeSocket)
   stubFetch()
 })
@@ -118,6 +122,15 @@ describe('AnalysisPage', () => {
     expect(screen.getByText('Maia levels')).toBeInTheDocument()
     expect(screen.getByText('Failed runs')).toBeInTheDocument()
     expect(screen.getByText('382')).toBeInTheDocument()
+  })
+
+  it('says nothing about Maia while it is switched off', async () => {
+    maiaEnabled = 0
+    draw()
+
+    await screen.findByText('6,879')
+    expect(screen.getByText('Coverage')).toBeInTheDocument()
+    expect(screen.queryByText(/Maia/)).not.toBeInTheDocument()
   })
 
   it('says how much of the library an engine has been over, once, in the coverage split', async () => {

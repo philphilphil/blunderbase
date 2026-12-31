@@ -254,14 +254,24 @@ describe('the ⌘K palette', () => {
 
   it('finds the settings pages, by the names the old Analysis pages had too', async () => {
     const user = userEvent.setup()
+    draw(EMPTY, [], '/games', SERVER_CAPABILITIES, { maia_enabled: 1 })
+
+    await user.keyboard('{Meta>}k{/Meta}')
+    await user.keyboard('maia')
+    // Its switch is the first answer, and what it is asked the second.
+    await user.click(screen.getByRole('option', { name: /^Analysis settings/ }))
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/settings/analysis')
+  })
+
+  it('names Maia on its switch alone while it is off', async () => {
+    const user = userEvent.setup()
     draw()
 
     await user.keyboard('{Meta>}k{/Meta}')
     await user.keyboard('maia')
-    expect(screen.getByRole('option', { name: /^Analysis settings/ })).toBeInTheDocument()
-    await user.keyboard('{Enter}')
-
-    expect(screen.getByTestId('where')).toHaveTextContent('/settings/analysis')
+    expect(screen.getByRole('option', { name: /^Features/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /^Analysis settings/ })).not.toBeInTheDocument()
   })
 
   it('offers Account only where there is a password', async () => {

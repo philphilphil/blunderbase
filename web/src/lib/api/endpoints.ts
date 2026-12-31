@@ -90,6 +90,8 @@ import type {
   MaiaFillStatus,
   MaiaPolicyRequest,
   MaiaPolicyResponse,
+  MaiaPredictions,
+  MaiaPredictionsDeleted,
   PracticeMoveRequest,
   PracticeMoveResponse,
   PracticeOpponents,
@@ -924,6 +926,13 @@ export const closeStream = (id: string) => http.delete<void>(`/streams/${id}`)
  */
 export const maiaPolicy = (body: MaiaPolicyRequest) =>
   http.post<MaiaPolicyResponse>('/maia/policy', { body })
+
+/** How much of the library Maia's stored predictions take. */
+export const getMaiaPredictions = () => http.get<MaiaPredictions>('/maia/predictions')
+
+/** Delete them all. Refused while Maia is switched on. */
+export const deleteMaiaPredictions = () =>
+  http.delete<MaiaPredictionsDeleted>('/maia/predictions')
 
 // --- practice -------------------------------------------------------------
 

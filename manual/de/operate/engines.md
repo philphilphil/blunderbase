@@ -38,7 +38,7 @@ Drück oben auf der Seite **Engine hinzufügen**.
 |---|---|
 | Pfad | Eine Datei, ein Befehl mit Argumenten oder ein Name im `PATH`. Bei Docker ein Pfad im Container |
 | Name | Ein Name, den es noch nicht gibt. Er wird auch zur ID |
-| Art | **Normale Engine** oder **Menschliche Züge (Maia)** |
+| Art | **Normale Engine** oder, solange [Maia](#maia) eingeschaltet ist, **Menschliche Züge (Maia)** |
 
 Die Engine läuft auf der Maschine, auf der Blunderbase läuft. Ist die passende Rolle noch frei, bekommt
 sie sie. Engines auf anderen Rechnern kommen über einen [externen Runner](runners.md#remote-runners)
@@ -100,14 +100,16 @@ Blunderbase liefert es nicht mit.
 
 1. Installier einen Maia-Build samt Gewichten auf der Maschine, auf der er laufen soll. Bei Docker
    hängst du ihn ein, zum Beispiel mit `./engines:/engines:ro` unter `volumes:`.
-2. [Füg ihn](#adding-an-engine) als **Menschliche Züge (Maia)** hinzu. Der Pfad ist der ganze Befehl samt
+2. Schalte **Maia** unter [Einstellungen › Allgemein › Funktionen](../guide/settings.md#features) ein.
+   Solange sie aus ist, siehst du auf dieser Seite nichts von ihr.
+3. [Füg ihn](#adding-an-engine) als **Menschliche Züge (Maia)** hinzu. Der Pfad ist der ganze Befehl samt
    Ordner mit den Gewichten, damit nichts aus dem Internet geladen wird:
 
     ```
     /engines/maia3/bin/maia3-5m --use-uci-history --cache-dir /engines/maia3/models --local-files-only
     ```
 
-3. Sieh nach, ob er die Rolle **Menschliche Züge** hat.
+4. Sieh nach, ob er die Rolle **Menschliche Züge** hat.
 
 Nach welchen Wertungen Maia gefragt wird, stellst du unter
 [Einstellungen › Analyse](../guide/settings.md#what-is-maia-asked) ein.
