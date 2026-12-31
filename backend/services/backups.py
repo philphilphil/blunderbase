@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 from backend.config import get_settings
+from backend.db.compact import compact, database_bytes
 from backend.db.migrate import known_revisions, upgrade_to_head
 
 # What SQLite needs beside a database just to open and check it.
@@ -60,6 +61,29 @@ def estimate_database_bytes(source: Path) -> int:
     if page_count is None or page_size is None:
         raise BackupError("could not estimate database backup size")
     return int(page_count[0]) * int(page_size[0])
+
+
+def compact_database(path: Path) -> tuple[int, int]:
+    """Give the library file the size of what is in it: its bytes before and after.
+
+    A running server may stay up. It reads on meanwhile, and what it writes waits.
+    """
+    path = _source(path)
+    before = estimate_database_bytes(path)
+    try:
+        with closing(sqlite3.connect(path, timeout=30, isolation_level=None)) as connection:
+            compact(connection)
+            # Not the file's own size: a reader can hold up the step that cuts the file.
+            return before, database_bytes(connection)
+    except (OSError, sqlite3.Error) as exc:
+        if _disk_full(exc):
+            raise BackupError(
+                f"not enough free disk space. The library is unchanged. It is {before} bytes, "
+                "and up to twice that has to be free"
+            ) from exc
+        if isinstance(exc, sqlite3.Error) and _sqlite_code(exc) & 0xFF == sqlite3.SQLITE_BUSY:
+            raise BackupError("Blunderbase is busy writing. Stop it first.") from exc
+        raise BackupError(str(exc)) from exc
 
 
 def backup_database(source: Path, destination: Path, *, overwrite: bool = False) -> DatabaseCopy:

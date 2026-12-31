@@ -40,7 +40,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Protocol
 
-from sqlalchemy import ColumnElement, Select, Text, and_, case, delete, func, select, update
+from sqlalchemy import ColumnElement, Select, and_, case, delete, func, select, update
 from sqlalchemy import event as sa_event
 from sqlalchemy.orm import Session
 
@@ -93,10 +93,6 @@ STALE_RUN_MESSAGE = "the process running this pass stopped before it finished"
 # The same event with a different cause, and worth its own words on the run: a tab is not
 # a process that crashed, it is a window somebody closed. See `requeue_stale_runs`.
 BROWSER_GONE_MESSAGE = "the browser tab running this pass went away before it finished"
-
-# What a JSON column wrote where it meant to write nothing, before `none_as_null` and
-# before 0011 cleared the rows already holding it. See `_stored_policy`.
-JSON_NULL_LITERAL = "null"
 
 # 16 random bytes as 32 hex characters, written by every claim. Long enough that two
 # attempts at the same run never collide, short enough to sit in a String(32).
@@ -1073,22 +1069,6 @@ def _maia_fill_picture(
     return targets, complete, configured, have
 
 
-def _stored_policy() -> ColumnElement[bool]:
-    """Where `maia_policy` really holds a policy, whatever shape the row was written in.
-
-    Not merely `IS NOT NULL`. A JSON column stores Python `None` as the literal `null`
-    unless it is declared `none_as_null=True` — which it is now, but the library predates
-    that and 0011 is what cleared the rows already written. A row holding `'null'` passes
-    `IS NOT NULL` and then decodes to `None`, so a representative picked on that predicate
-    frequently answers for its run with no levels at all, and the fill button re-queues
-    work the library already has. Both halves stay because the predicate has to be right
-    for a row that was never migrated as well as for every row written from here on.
-    """
-    return and_(
-        MoveEval.maia_policy.is_not(None), MoveEval.maia_policy.cast(Text) != JSON_NULL_LITERAL
-    )
-
-
 def _settled_maia_levels(
     session: Session, game_ids: Sequence[int] | None = None
 ) -> dict[int, set[str]]:
@@ -1106,8 +1086,8 @@ def _settled_maia_levels(
     analysed while Maia was down or misconfigured stored no policy through no fault of the
     level, and that is exactly what the fill button is for.
 
-    One representative row per run — the first that carries a policy, see `_stored_policy`
-    — rather than every row of it: a run asks every ply about the same levels, and the
+    One representative row per run — the first that carries a policy — rather than every
+    row of it: a run asks every ply about the same levels, and the
     difference is a query the size of the library's runs against one the size of its plies.
     `game_ids` of None asks about every game, which is what the coverage answer wants and
     what keeps it from writing a ten-thousand-id `IN` list.
@@ -1117,7 +1097,7 @@ def _settled_maia_levels(
     wanted = None if game_ids is None else list(game_ids)
     representative = (
         select(MoveEval.run_id.label("run_id"), func.min(MoveEval.id).label("eval_id"))
-        .where(_stored_policy())
+        .where(MoveEval.maia_policy.is_not(None))
         .group_by(MoveEval.run_id)
         .subquery()
     )

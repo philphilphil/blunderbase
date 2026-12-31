@@ -1,20 +1,26 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from collections.abc import Callable
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import bindparam, inspect, text
+from alembic.script import ScriptDirectory
+from sqlalchemy import bindparam, inspect, select, text
 from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
 
 from backend.config import Settings
 from backend.db.base import Base
 from backend.db.fts import NOTES_FTS, include_name, is_fts_object, notes_fts_exists
-from backend.db.migrate import alembic_config, upgrade_to_head
+from backend.db.maia_policy import pack
+from backend.db.migrate import alembic_config, head_revision, upgrade_to_head
+from backend.db.models import MoveEval
 from backend.db.session import get_engine
 
 
@@ -203,7 +209,7 @@ def test_a_json_null_eval_becomes_a_real_null(settings: Settings) -> None:
             {"policy": '{"1500": []}', "lines": "[]"},
         )
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0011_json_null_evals")
 
     with engine.connect() as connection:
         rows = connection.execute(
@@ -1463,3 +1469,146 @@ def test_the_best_win_is_filled_from_the_folds_there_are(settings: Settings) -> 
     with engine.connect() as connection:
         found = connection.execute(text("SELECT id, stat_best_win FROM games ORDER BY id")).all()
     assert dict(map(tuple, found)) == {1: 70.0, 2: 80.0, 3: 80.0, 4: None, 5: None}
+
+
+# One prediction as the library held it before 0055, five moves cut to two.
+MAIA_POLICY = {
+    "1500": [
+        {
+            "uci": "e1g1", "san": "O-O", "rank": 1, "p": 0.284,
+            "expected_score": 0.521, "wdl": [507, 28, 465],
+        },
+        {
+            "uci": "f3g5", "san": "Ng5+", "rank": 2, "p": 0.2753,
+            "expected_score": 0.539, "wdl": [529, 20, 451],
+        },
+    ]
+}
+# An engine with finer probabilities than the packed form has room for.
+ODD_POLICY = {"1500": [{"uci": "e2e4", "san": "e4", "rank": 1, "p": 0.123456}]}
+
+
+def _library_before_the_packing(settings: Settings, policies: list[str | None]) -> Engine:
+    upgrade_to_head(settings)
+    command.downgrade(alembic_config(settings), "0054_note_ids")
+    engine = get_engine(settings)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO analysis_runs "
+                "(tier, status, multipv, priority, maia, maia_only, attempts, created_at) "
+                "VALUES ('quick', 'done', 1, 0, 1, 0, 1, '2026-12-01 12:00:00')"
+            )
+        )
+        connection.execute(
+            text("INSERT INTO move_evals (run_id, ply, maia_policy) VALUES (1, :ply, :policy)"),
+            [{"ply": ply, "policy": policy} for ply, policy in enumerate(policies)],
+        )
+    return engine
+
+
+def _policies(engine: Engine) -> list[Any]:
+    with Session(engine) as session:
+        return list(session.scalars(select(MoveEval.maia_policy).order_by(MoveEval.ply)))
+
+
+def _stored_as(engine: Engine) -> list[str]:
+    with engine.connect() as connection:
+        return list(
+            connection.execute(
+                text("SELECT typeof(maia_policy) FROM move_evals ORDER BY ply")
+            ).scalars()
+        )
+
+
+def test_the_predictions_are_packed_and_none_is_lost(settings: Settings) -> None:
+    engine = _library_before_the_packing(
+        settings, [json.dumps(MAIA_POLICY), None, json.dumps(ODD_POLICY), "null"]
+    )
+
+    upgrade_to_head(settings)
+
+    assert _stored_as(engine) == ["blob", "null", "blob", "null"]
+    assert _policies(engine) == [MAIA_POLICY, None, ODD_POLICY, None]
+
+    command.downgrade(alembic_config(settings), "0054_note_ids")
+
+    with engine.connect() as connection:
+        back = list(
+            connection.execute(text("SELECT maia_policy FROM move_evals ORDER BY ply")).scalars()
+        )
+    assert back == [json.dumps(MAIA_POLICY), None, json.dumps(ODD_POLICY), None]
+
+
+def test_packing_gives_the_space_back(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    engine = _library_before_the_packing(settings, [json.dumps(MAIA_POLICY)] * 4000)
+    with engine.connect() as connection:
+        connection.execute(text("PRAGMA wal_checkpoint(TRUNCATE)")).all()
+    before = settings.database_path.stat().st_size
+
+    upgrade_to_head(settings)
+
+    assert settings.database_path.stat().st_size < before - 700_000
+    assert "database: done:" in capsys.readouterr().err
+
+
+def test_packing_cut_off_halfway_goes_on_at_the_next_start(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    engine = _library_before_the_packing(settings, [json.dumps(MAIA_POLICY)] * 5)
+    script = ScriptDirectory.from_config(alembic_config(settings))
+    monkeypatch.setattr(ScriptDirectory, "from_config", lambda _config: script)
+    migration = script.get_revision("0055_packed_maia_policy").module
+    monkeypatch.setattr(migration, "BATCH", 2)
+    calls = iter(range(3))
+
+    def killed_at_the_fourth(policy: Any) -> bytes:
+        if next(calls, None) is None:
+            raise KeyboardInterrupt
+        return pack(policy)
+
+    monkeypatch.setattr(migration, "pack", killed_at_the_fourth)
+    with pytest.raises(KeyboardInterrupt):
+        upgrade_to_head(settings)
+    assert _stored_as(engine) == ["blob", "blob", "text", "text", "text"]
+
+    monkeypatch.setattr(migration, "pack", pack)
+    upgrade_to_head(settings)
+
+    assert _policies(engine) == [MAIA_POLICY] * 5
+
+
+@pytest.mark.parametrize("problem", ["no room", "full"])
+def test_a_library_that_cannot_be_shrunk_still_starts(
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    problem: str,
+) -> None:
+    engine = _library_before_the_packing(settings, [json.dumps(MAIA_POLICY)])
+    if problem == "no room":
+        no_room = SimpleNamespace(free=1)
+        monkeypatch.setattr("backend.db.compact.shutil.disk_usage", lambda _: no_room)
+    else:
+
+        def full(_connection: Any) -> None:
+            raise sqlite3.OperationalError("database or disk is full")
+
+        monkeypatch.setattr("backend.db.compact.compact", full)
+
+    upgrade_to_head(settings)
+
+    assert _policies(engine) == [MAIA_POLICY]
+    assert "blunderbase db compact" in capsys.readouterr().err
+    with engine.connect() as connection:
+        assert MigrationContext.configure(connection).get_current_revision() == head_revision()
+
+
+def test_a_fresh_installation_has_nothing_to_say_about_packing(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    upgrade_to_head(settings)
+
+    assert capsys.readouterr().err == ""

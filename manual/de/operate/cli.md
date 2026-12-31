@@ -191,6 +191,7 @@ $ blunderbase db restore /safe/place/blunderbase-2026-09-01.db --force
 | `blunderbase db rebuild-cards` | Die gespeicherte Karte jeder analysierten Partie neu berechnen |
 | `blunderbase db rebuild-stats` | Die gespeicherte Statistik-Zusammenfassung jeder analysierten Partie neu berechnen |
 | `blunderbase db rebuild-book` | Das vorberechnete Eröffnungsbuch des Explorers über alle Stellungen neu berechnen |
+| `blunderbase db compact` | Die Datenbankdatei auf die Größe ihres Inhalts verkleinern. Braucht bis zum Doppelten der Dateigröße an freiem Speicherplatz |
 
 Die drei `rebuild`-Befehle sind nie nötig. Ein fertiger Analysedurchlauf schreibt neu, was er
 angefasst hat, und was fehlt, wird beim Herausgeben auf dem langsamen Weg berechnet. `serve`

@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import getpass
 import os
+import re
+import sqlite3
 import sys
 import tomllib
 from pathlib import Path
 
 import pytest
 from fake_uci import STOCKFISH_OPTIONS, fake_engine_command
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 import backend
 from backend.cli import (
@@ -37,6 +39,7 @@ from backend.db.models import (
     GamePosition,
     ImportJob,
     MoveEval,
+    Note,
     Position,
 )
 from backend.db.session import session_scope
@@ -213,6 +216,42 @@ def test_db_rebuild_book_settles_every_position_and_then_has_nothing_left(
         }
     assert main(["db", "rebuild-book"]) == 0
     assert "settled the explorer book of 0 position(s)" in capsys.readouterr().out
+
+
+def test_db_compact_gives_back_the_space_of_what_was_deleted(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["db", "upgrade"]) == 0
+    with session_scope(settings) as session:
+        session.add_all([Note(text="a long thought " * 200) for _ in range(500)])
+    with session_scope(settings) as session:
+        session.execute(delete(Note).where(Note.id > 1))
+    capsys.readouterr()
+
+    # The server may stay up: this process still has its own connections open.
+    assert main(["db", "compact"]) == 0
+
+    before, after = re.findall(r"([\d.]+) MB", capsys.readouterr().out)
+    assert float(after) < float(before) - 1
+    assert settings.database_path.stat().st_size / 1e6 == pytest.approx(float(after), abs=0.1)
+    with session_scope(settings) as session:
+        assert session.scalar(select(func.count()).select_from(Note)) == 1
+
+
+def test_db_compact_on_a_full_disk_says_so(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["db", "upgrade"]) == 0
+
+    def full(_connection: sqlite3.Connection) -> None:
+        error = sqlite3.OperationalError("database or disk is full")
+        error.sqlite_errorcode = sqlite3.SQLITE_FULL
+        raise error
+
+    monkeypatch.setattr("backend.services.backups.compact", full)
+
+    assert main(["db", "compact"]) == 1
+    assert "db compact: not enough free disk space" in capsys.readouterr().out
 
 
 def test_unknown_source_lookup_names_the_known_ones() -> None:
