@@ -393,8 +393,8 @@ export function BoardPanel({
   }, [hoverMove, standing])
 
   // Wheeling or touch-swiping over the board column steps the game. Swiping ignores touches
-  // starting on a chess `<piece>` so dragging a piece stays uninterrupted, and turns off
-  // while Draw mode is active so drawing an arrow on a phone never steps the game.
+  // already claimed by chessground (`defaultPrevented`) so dragging a piece stays uninterrupted,
+  // and turns off while Draw mode is active so drawing an arrow on a phone never steps the game.
   const column = useRef<HTMLDivElement>(null)
   useWheelStep(column, { cursor, onSeek, onStep })
   useSwipeStep(column, {

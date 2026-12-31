@@ -15,8 +15,9 @@ interface SwipeSeeking {
   /** The page's own stepper, which knows about branches; preferred where it is given. */
   onStep?: (delta: number) => void
   /**
-   * When true, touches starting on a chess `<piece>` element are ignored so dragging a piece
-   * on a touch screen never collides with stepping through moves.
+   * When true, touches already claimed by a child listener (via `preventDefault()`, such as
+   * chessground handling a piece drag or a tap while a piece is selected) are ignored so
+   * playing a move on a touch screen never collides with stepping through moves.
    */
   interactiveBoard?: boolean
   /** Off, swipes are left alone (for example while Draw mode is active). On by default. */
@@ -31,8 +32,9 @@ const INTERACTIVE_CONTROL = 'button, a, input, textarea, select, [role="slider"]
  *
  * Mirrors `useWheelStep`'s contract and ref-rebinding behavior so the board answers touch
  * swipes the same way it answers the wheel. Ignores multi-touch gestures, touches starting
- * inside controls, touches starting on a draggable chess `<piece>` when the board accepts
- * moves, and all touches when `enabled` is false (such as while drawing arrows on a phone).
+ * inside controls, touches already claimed by chessground (`event.defaultPrevented`) when the
+ * board accepts moves, and all touches when `enabled` is false (such as while drawing arrows
+ * on a phone).
  */
 export function useSwipeStep(ref: RefObject<HTMLElement | null>, seeking: SwipeSeeking): void {
   const live = useRef(seeking)
@@ -61,7 +63,9 @@ export function useSwipeStep(ref: RefObject<HTMLElement | null>, seeking: SwipeS
         start = null
         return
       }
-      if (live.current.interactiveBoard && target?.closest('piece')) {
+      // Chessground sets `pointer-events: none` on `<piece>` so the touch target is `cg-board`,
+      // and calls `preventDefault()` on touches it claims (piece drags or active selections).
+      if (live.current.interactiveBoard && event.defaultPrevented) {
         start = null
         return
       }

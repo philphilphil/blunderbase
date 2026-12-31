@@ -20,8 +20,7 @@ function Surface({
   return (
     <div ref={ref} data-testid="surface">
       <div data-testid="empty" />
-      <div data-testid="piece-wrap">
-        {/* Chessground draws pieces in custom <piece> elements. */}
+      <div data-testid="board">
         <span data-testid="control">
           <button type="button">Flip</button>
         </span>
@@ -31,7 +30,7 @@ function Surface({
 }
 
 function swipe(target: Element, startX: number, startY: number, endX: number, endY: number) {
-  const touchStart = new Event('touchstart', { bubbles: true })
+  const touchStart = new Event('touchstart', { bubbles: true, cancelable: true })
   Object.defineProperty(touchStart, 'touches', {
     value: [{ clientX: startX, clientY: startY }],
   })
@@ -107,17 +106,34 @@ describe('useSwipeStep', () => {
     now.mockRestore()
   })
 
-  it('ignores swipes starting on interactive controls or chess pieces', () => {
+  it('ignores swipes starting on interactive controls or touches claimed by the board', () => {
     const onStep = vi.fn()
     const { getByTestId, getByRole } = render(<Surface onStep={onStep} interactiveBoard />)
 
     swipe(getByRole('button', { name: 'Flip' }), 200, 100, 100, 100)
 
-    const piece = document.createElement('piece')
-    getByTestId('piece-wrap').appendChild(piece)
-    swipe(piece, 200, 100, 100, 100)
+    // Chessground puts `pointer-events: none` on `<piece>`, so in a real browser the target is
+    // `cg-board` and chessground marks claimed touches via `preventDefault()` on `touchstart`.
+    const board = getByTestId('board')
+    const claim = (event: Event) => event.preventDefault()
+    board.addEventListener('touchstart', claim)
+    swipe(board, 200, 100, 100, 100)
+    board.removeEventListener('touchstart', claim)
 
     expect(onStep).not.toHaveBeenCalled()
+  })
+
+  it('still steps on prevented touches when the board is not interactive', () => {
+    const onStep = vi.fn()
+    const { getByTestId } = render(<Surface onStep={onStep} interactiveBoard={false} />)
+
+    const board = getByTestId('board')
+    const claim = (event: Event) => event.preventDefault()
+    board.addEventListener('touchstart', claim)
+    swipe(board, 200, 100, 100, 100)
+    board.removeEventListener('touchstart', claim)
+
+    expect(onStep).toHaveBeenCalledWith(1)
   })
 
   it('ignores swipes when disabled', () => {
