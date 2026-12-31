@@ -1962,6 +1962,8 @@ export interface NoteCreate {
    * following and, off the mainline, the departure as a kept line. `source` becomes `live`.
    */
   from_live?: boolean
+  /** Keep the Board with the note, every line on it, standing at the note's position. */
+  keep_board?: boolean
 }
 
 /** What is left out stays as it was; an empty list or string clears it. */
@@ -2022,6 +2024,14 @@ export interface LiveOpen {
   ply?: number
   moves?: string[]
   lines?: { base_ply: number; moves: string[] }[]
+}
+
+/** `GET /live/notes`: a note on one of the Board's positions. */
+export interface LiveNote {
+  /** The move it stands at (`LiveTreeMove.id`), or null for the position they start from. */
+  move_id: number | null
+  /** Its `scope` is `game` for a note of the game the Board follows, else `position`. */
+  note: NoteResponse
 }
 
 export interface LiveState extends Extra {

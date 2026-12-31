@@ -115,21 +115,11 @@ function useLiveSetup(stream: StreamSessionApi) {
 }
 
 /**
- * The switch that opens and closes the search, and the setup dialog behind it.
- *
- * Its own component rather than a line of `AnalysisControls` so a surface can place it apart
- * from the pickers. The dialog rides with the switch, since the switch is the one control
- * such a surface has exactly one of; two for one stream would open the dialog twice.
+ * The switch that opens and closes the search, and the setup dialog behind it. The dialog rides
+ * with the switch, since the switch is the one control such a surface has exactly one of; two
+ * for one stream would open the dialog twice.
  */
-export function LiveSwitch({
-  stream,
-  fen,
-  named = false,
-  className,
-}: ControlProps & {
-  /** Write "Live" beside the track, where nothing around the switch says what it switches. */
-  named?: boolean
-}) {
+export function LiveSwitch({ stream, fen, className }: ControlProps) {
   const { t } = useLingui()
   const dialog = useLiveSetup(stream)
   const idle = fen === null || fen === ''
@@ -140,53 +130,12 @@ export function LiveSwitch({
       <Switch
         checked={stream.enabled}
         onCheckedChange={stream.setEnabled}
-        label={named ? t`Live` : t`Analyse this position continuously`}
-        hideLabel={!named}
+        label={t`Live`}
         disabled={idle}
         title={idle ? t`nothing is on the board` : t`Analyse this position continuously (E)`}
         className={className}
       />
     </>
-  )
-}
-
-/**
- * Which engine runs the search and how many lines it reports. Nothing here opens a search;
- * a change while one is running is applied to it, and before one the choice waits.
- *
- * Pickers (`PickerSelect`: the picker's face and ⇅ over the native select), because this
- * is a control row and not a form: a toolbar shows one picker look whatever the list is.
- */
-export function LivePickers({ stream, fen, className }: ControlProps) {
-  const { t } = useLingui()
-  const idle = fen === null || fen === ''
-  const lineOptions = useLineOptions()
-  const engineOptions = useEngineOptions(stream)
-  const why = idle ? t`Nothing is on the board to analyse` : undefined
-
-  return (
-    <div className={cn('flex min-w-0 flex-1 flex-wrap items-center gap-2', className)}>
-      <PickerSelect
-        label={t`Engine`}
-        value={stream.engineId === null ? '' : String(stream.engineId)}
-        options={engineOptions}
-        disabled={idle}
-        title={why}
-        onChange={(value) => stream.setEngineId(value === '' ? null : Number(value))}
-        // Engine names carry a host and sometimes a reason, so this one takes whatever the
-        // row has left; the value truncates rather than wrapping the row.
-        className="min-w-0 max-w-full shrink [&>span]:truncate"
-      />
-      <PickerSelect
-        label={t`Lines`}
-        hideLabel
-        value={String(stream.multipv)}
-        options={lineOptions}
-        disabled={idle}
-        title={why}
-        onChange={(value) => stream.setMultipv(Number(value))}
-      />
-    </div>
   )
 }
 
@@ -201,6 +150,7 @@ export function LiveEnginePicker({ stream }: { stream: StreamSessionApi }) {
   const options = useEngineOptions(stream)
   const { session } = stream
   const value = stream.engineId === null ? '' : String(stream.engineId)
+  const chosen = options.find((option) => option.value === value)?.label
   return (
     <PickerSelect
       label={t`Engine`}
@@ -212,10 +162,10 @@ export function LiveEnginePicker({ stream }: { stream: StreamSessionApi }) {
           // The same size as the stored run's engine name, which stands here with Live off.
           className="min-w-0 truncate text-label font-medium text-ink"
         >
-          {session ? displayEngine(session.engine, session.runner ?? null) : t`analysis engine`}
+          {session ? displayEngine(session.engine, session.runner ?? null) : (chosen ?? t`analysis engine`)}
         </span>
       }
-      title={options.find((option) => option.value === value)?.label}
+      title={chosen}
       value={value}
       options={options}
       onChange={(next) => stream.setEngineId(next === '' ? null : Number(next))}
@@ -257,20 +207,5 @@ export function LiveLinesChip({ stream, className }: { stream: StreamSessionApi;
         onChange={(value) => stream.setMultipv(Number(value))}
       />
     </span>
-  )
-}
-
-/**
- * The three things a live search is steered by, on one row: whether it runs at all, which
- * engine runs it, and how many lines it reports.
- */
-export function AnalysisControls({ stream, fen, className }: ControlProps) {
-  return (
-    // The switch leads: it is the one control that decides whether the other two matter, and
-    // on a narrow rail it is the one that must never be the thing that wraps away.
-    <div className={cn('flex flex-wrap items-center gap-2', className)}>
-      <LiveSwitch stream={stream} fen={fen} />
-      <LivePickers stream={stream} fen={fen} />
-    </div>
   )
 }

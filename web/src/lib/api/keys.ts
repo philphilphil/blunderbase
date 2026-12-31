@@ -242,6 +242,8 @@ export const queryKeys = {
   notes: (): QueryKey => ['notes'],
   noteList: (query: NoteQuery = {}): QueryKey => ['notes', 'list', query],
   note: (id: number): QueryKey => ['notes', 'detail', id],
+  /** The notes on the Board's moves. `board` names those moves: they are the question. */
+  boardNotes: (board: string): QueryKey => ['notes', 'board', board],
   noteTags: (): QueryKey => ['notes', 'tags'],
   noteSymbols: (): QueryKey => ['notes', 'symbols'],
 

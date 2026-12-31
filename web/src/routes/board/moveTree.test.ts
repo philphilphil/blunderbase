@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { LiveTreeMove } from '@/lib/api/types'
 
-import { lineStart, moveRows, movesAfter, pathTo } from './moveTree'
+import { lineStart, movesAfter, moveTable, pathTo } from './moveTree'
 
 /** `[id, parent, san]`, in the order the server sends them; the given ones by id. */
 function tree(
@@ -32,35 +32,42 @@ const LINES = tree([
   [10, 1, 'e5'],
 ])
 
-function spelled(moves: readonly LiveTreeMove[]) {
-  return moveRows(moves).map(
-    (row) =>
-      `${row.depth}${row.opens ? '' : '…'}@${row.base} ${row.moves.map((move) => move.san).join(' ')}`,
-  )
+/** `number of moves before: white black`, then its side lines as `depth@base moves`. */
+function spelled(moves: readonly LiveTreeMove[], blackFirst = false) {
+  return moveTable(moves, blackFirst).flatMap((row) => [
+    `${row.base}: ${row.white?.san ?? '…'} ${row.black?.san ?? (row.goesOn ? '…' : '')}`.trim(),
+    ...row.lines.map(
+      (line) => `  ${line.depth}@${line.base} ${line.moves.map((move) => move.san).join(' ')}`,
+    ),
+  ])
 }
 
-describe('moveRows', () => {
-  it('is one row while there is one line', () => {
-    expect(spelled(LINES.slice(0, 4))).toEqual(['0@0 e4 e6 d4 d5'])
-    expect(moveRows([])).toEqual([])
+describe('moveTable', () => {
+  it('is a row for every pair while there is one line', () => {
+    expect(spelled(LINES.slice(0, 4))).toEqual(['0: e4 e6', '2: d4 d5'])
+    expect(spelled(LINES.slice(0, 3))).toEqual(['0: e4 e6', '2: d4'])
+    expect(moveTable([])).toEqual([])
   })
 
-  it('stands a side line under the move it replaces, and goes on below it', () => {
+  it('stands a side line whole under the move it replaces, its own lines after it', () => {
     expect(spelled(LINES)).toEqual([
-      '0@0 e4 e6',
-      '1@1 c5 Nf3',
-      '2@2 c3 d5',
-      '1…@3 d6',
-      '1@1 e5',
-      '0…@2 d4 d5',
+      '0: e4 e6',
+      '  0@1 c5 Nf3 d6',
+      '  1@2 c3 d5',
+      '  0@1 e5',
+      '2: d4 d5',
     ])
   })
 
-  it('draws other first moves too, and a line nothing comes after', () => {
-    expect(spelled(tree([[1, null, 'e4'], [2, null, 'd4'], [3, 2, 'd5']]))).toEqual([
-      '0@0 e4',
-      '1@0 d4 d5',
-    ])
+  it('splits a pair where something stands under its white move', () => {
+    const lines = tree([[1, null, 'e4'], [2, 1, 'e5'], [3, null, 'd4'], [4, 3, 'd5']])
+    expect(spelled(lines)).toEqual(['0: e4 …', '  0@0 d4 d5', '1: … e5'])
+    // Nothing follows, so there is no other half to point to.
+    expect(spelled(lines.filter((move) => move.id !== 2))).toEqual(['0: e4', '  0@0 d4 d5'])
+  })
+
+  it('starts with an empty half where Black moves first', () => {
+    expect(spelled(LINES.slice(0, 4), true)).toEqual(['0: … e4', '1: e6 d4', '3: d5'])
   })
 
   it('copes with an analysis thousands of moves deep', () => {
@@ -70,7 +77,10 @@ describe('moveRows', () => {
       const parent = id === 1 ? null : id - 1
       deep.push([id, parent, 'a'], [id + 1, parent, 'b'])
     }
-    expect(moveRows(tree(deep))).toHaveLength(10_001)
+    const [row, ...rest] = moveTable(tree(deep))
+    expect(rest).toEqual([])
+    expect(row!.lines).toHaveLength(10_000)
+    expect(row!.lines.at(-1)!.depth).toBe(9_999)
   })
 })
 

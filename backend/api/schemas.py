@@ -1702,6 +1702,11 @@ class NoteCreate(Input):
     line: NoteLineInput | None = None
     source: NoteSource = NoteSource.WEB
     from_live: bool = False
+    keep_board: bool = Field(
+        default=False,
+        description="Keep the Board with the note, every line on it, standing at the note's "
+        "position. Without effect where that position is not on the Board.",
+    )
 
 
 class NoteUpdate(Input):
@@ -2894,6 +2899,13 @@ class LiveState(Payload):
     note_id: int | None = None
     note_saved: bool = False
     updated_at: datetime | None = None
+
+
+class LiveNote(Payload):
+    """A note on one of the Board's positions, with the move it stands at (none: the start)."""
+
+    move_id: int | None = None
+    note: NoteResponse
 
 
 class LiveMove(Input):

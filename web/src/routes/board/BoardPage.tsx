@@ -1,22 +1,32 @@
 import type { Api } from '@lichess-org/chessground/api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ChevronLeft, ChevronRight, FlipVertical2, RotateCcw } from 'lucide-react'
+import {
+  Bot,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  FlipVertical2,
+  RotateCcw,
+  StickyNote,
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { InfiniteAnalysisPanel } from '@/components/analysis/InfiniteAnalysisPanel'
 import { StatusDot } from '@/components/badges/StatusDot'
 import { Board, type BoardOrientation, type Square } from '@/components/board/Board'
 import { BOARD_SETTINGS_ID, BoardSettingsButton } from '@/components/board/BoardSettings'
-import { MiniBoard } from '@/components/board/MiniBoard'
-import { PositionKnowledge } from '@/components/position-knowledge/PositionKnowledge'
+import { NO_DRAWINGS, toDrawShapes, toNoteShapes } from '@/components/board/noteShapes'
+import { PositionKnowledge, type KnowledgeKind } from '@/components/position-knowledge/PositionKnowledge'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useStreamSession } from '@/lib/analysis'
 import { TextLink } from '@/components/ui/text-link'
+import { liveScore, useStreamSession } from '@/lib/analysis'
 import {
+  getLivePgn,
   goToLiveMove,
   playLiveLine,
   playLiveMove,
@@ -28,22 +38,34 @@ import {
   updateLiveNote,
 } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/keys'
-import { useGame, useLiveState } from '@/lib/api/queries'
+import { useGame, useLiveState, useNoteTags, usePositionKnowledge } from '@/lib/api/queries'
 import type { LiveState } from '@/lib/api/types'
 import { useLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
 import { useLinePreview, type HoveredLine } from '@/lib/board/useLinePreview'
+import { whiteWinPercent } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
+import { QUICK_MARKS } from '@/lib/chess/noteSymbols'
 import { useEvents, useLiveUpdates } from '@/lib/events/EventsProvider'
 import { useFeatures } from '@/lib/features'
-import { PGN_BUTTON_ID } from '@/routes/game/components/PgnButton'
-import { useBoardKeys } from '@/routes/game/useBoardKeys'
+import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
+import { NARROW_QUERY, useIsMobile, useMediaQuery } from '@/lib/ui/media'
+import { useBoardColumn, type BoardScreen } from '@/lib/ui/useBoardColumn'
 import { cn } from '@/lib/utils'
+import { ColumnSplitter } from '@/routes/game/components/ColumnSplitter'
+import { EvalBar } from '@/routes/game/components/EvalBar'
+import { NoteComposer } from '@/routes/game/components/NoteComposer'
+import { NoteList } from '@/routes/game/components/NotesTrack'
+import { PaneTab, PaneTabList } from '@/routes/game/components/PaneTabList'
+import { TAB_ROW } from '@/routes/game/components/paneTabs'
+import { PGN_BUTTON_ID, PgnButton } from '@/routes/game/components/PgnButton'
+import { targetHasMove } from '@/routes/game/notesModel'
+import { useBoardKeys } from '@/routes/game/useBoardKeys'
+import { useComposerFocus } from '@/routes/game/useComposerFocus'
 
-import { CoachComment } from './CoachComment'
-import { LineCard } from './LineCard'
+import { AssistantPane, hasSomething } from './AssistantPane'
+import { MoveTable } from './MoveTable'
 import { PromotionChooser, type PromotionPiece } from './PromotionChooser'
 import { SaveAsNote } from './SaveAsNote'
-import { SessionMeta } from './SessionMeta'
 import { SetUpBoard } from './SetUpBoard'
 import {
   boardArrows,
@@ -56,11 +78,30 @@ import {
   onAir,
   orientationFor,
 } from './live'
+import type { BoardNoteRow } from './boardNotes'
+import { useBoardNotes } from './useBoardNotes'
 
 /** How long the board keeps its ring after an update, so a move is felt as well as seen. */
 const FLASH_MS = 700
 /** No piece moves while a move or a step is on its way, or a promotion is being chosen. */
 const NO_DESTS = new Map<Square, Square[]>()
+
+/**
+ * The board column is as wide as the board the window's height leaves room for, and the divider
+ * can only make it smaller. The two together: 8.375rem of title bar, status line, buttons and
+ * padding above and below the board, less the 3.25rem of padding and evaluation bar beside it.
+ */
+const SCREEN: BoardScreen = {
+  key: 'blunderbase.analysisBoardWidth',
+  chromeRem: 5.125,
+  spentRem: 0.6875,
+}
+/** What the panes beside it need at least: two side by side, or one with tabs on a narrower window. */
+const PANES_REM = 26.875
+const ONE_PANE_REM = 20
+
+/** What a tab beside or under the board can show. */
+type BoardTab = 'moves' | 'engine' | 'notes' | KnowledgeKind
 
 /** Whose move a FEN says it is. */
 function turnOf(fen: string | null): BoardOrientation {
@@ -121,14 +162,24 @@ function ConnectionStatus() {
  * `get_live_state` sees what the owner played, and a move slides in because chessground is
  * reconfigured rather than rebuilt.
  *
- * Everything that is about the assistant — on air, the queue of positions it pushed, its
- * comment, the session card, the replay of a game it showed, the socket's status in the
- * bar — is drawn only while the assistant is switched on. Off, this is a plain analysis
- * board and says nothing about an assistant at all.
+ * It is laid out as game review is: the board flush left with its evaluation bar, a divider,
+ * then the engine across the top and the moves beside what the library knows here. What the
+ * window cannot hold side by side goes into tabs: under `xl` the moves join the notes, on a
+ * phone the engine does too, below the board.
+ *
+ * Annotating is game review's too: the same mode, the same box under the moves and, while the
+ * Board follows a game, the same notes (`useBoardNotes`). "Save as note…" is the other thing,
+ * the whole Board put away under one text.
+ *
+ * What the assistant does — on air, its comment and the positions it pushed, the socket's
+ * status in the bar — is drawn only while the assistant is switched on. The one thing about it
+ * that is always here is its button, since nobody looks for what they do not know exists
+ * (the owner, 2026-12-31); not where the installation serves no MCP to connect to.
  */
 export function BoardPage() {
   const client = useQueryClient()
   const { assistant, repertoire } = useFeatures()
+  const { mcp } = useRuntimeCapabilities()
   const [failure, setFailure] = useState<string | null>(null)
   const boardApi = useRef<Api | null>(null)
   const live = useLiveState()
@@ -205,9 +256,6 @@ export function BoardPage() {
   const [hover, setHover] = useState<HoveredLine | null>(null)
   const previewPrefs = useLinePreviewPrefs()
 
-  const [replayPly, setReplayPly] = useState(0)
-  useEffect(() => setReplayPly(state?.ply ?? 0), [state?.game_id, state?.ply, state?.position_index])
-  const replay = state?.game_positions?.[replayPly]
   const [flipped, setFlipped] = useState(false)
   const [flash, setFlash] = useState(false)
   const [promotion, setPromotion] = useState<{ orig: string; dest: string } | null>(null)
@@ -222,8 +270,17 @@ export function BoardPage() {
 
   // The ring says "the board moved under you". A move the owner made themselves is not
   // news, and with the assistant off nothing else moves it.
+  /** Whether the Assistant's pane is open where the owner said so; null leaves it to whether
+   *  there is something in it. */
+  const [assistantOpen, setAssistantOpen] = useState<boolean | null>(null)
+  const said = useRef<string | null>(null)
+  useEffect(() => {
+    said.current = state?.text ?? null
+  }, [state?.text])
   useLiveUpdates((next) => {
     if (!assistant || next.driver === 'owner') return
+    // New words open a pane that was closed over the old ones.
+    if (next.text && next.text !== said.current) setAssistantOpen(null)
     setFlash(true)
     if (timer.current !== null) clearTimeout(timer.current)
     timer.current = setTimeout(() => setFlash(false), FLASH_MS)
@@ -236,8 +293,6 @@ export function BoardPage() {
   )
 
   const active = state?.active === true
-  const lastPosition = (state?.position_index ?? 0) >= (state?.position_count ?? 0) - 1
-  const replayEnd = replayPly >= (state?.game_positions?.length ?? 1) - 1
   const orientation: BoardOrientation = orientationFor(game, flipped)
   const turn = fen.split(' ')[1] === 'b' ? 'black' : 'white'
   const dests = useMemo(() => destsFor(fen), [fen])
@@ -306,8 +361,8 @@ export function BoardPage() {
    * The game view's keyboard, from the same table (`lib/ui/shortcuts.ts`) through the same
    * hook, so a key means on this board what it means on that one: the arrows and Home / End
    * walk the line, ⇧ takes five moves, F flips, E starts and stops the engine, Space plays
-   * its move, S opens the board settings. The keys that need a stored game behind them
-   * (flagged moves, notes, Analyse game…, practice, the graphs) are left unbound and fall
+   * its move, N annotates, S opens the board settings. The keys that need a stored game behind them
+   * (flagged moves, Analyse game…, practice, the graphs) are left unbound and fall
    * through. Off while a promotion is being chosen; a step while the last one is still on
    * its way is dropped, which is also what keeps a held key from queueing a burst.
    */
@@ -332,6 +387,57 @@ export function BoardPage() {
     },
     [standAfter],
   )
+  const mobile = useIsMobile()
+  const narrow = useMediaQuery(NARROW_QUERY)
+  // What was chosen can be gone, on a wider window or with the repertoire switched off, and is
+  // back when that is. Until then the first tab stands in.
+  const [picked, setPicked] = useState<BoardTab>('moves')
+
+  /*
+   * Annotating, as in game review (`GamePage`): a mode with the box under the moves, and on a
+   * phone no mode but the box in the Notes tab. What is drawn on the board while the box is
+   * there is the note's; without it an arrow is a thought that goes with the next move.
+   */
+  const notes = useBoardNotes(state, fen)
+  const tagNames = (useNoteTags().data ?? []).map((row) => row.tag)
+  const [annotating, setAnnotating] = useState(false)
+  const composer = useComposerFocus()
+  const { focus: focusComposer } = composer
+  const writeNote = useCallback(() => {
+    setAnnotating(true)
+    if (mobile) setPicked('notes')
+    focusComposer()
+  }, [focusComposer, mobile])
+  /** A note of the list: to its move, and into the box where the box can rewrite it. */
+  const { pick: pickNote } = notes
+  const openNote = (row: BoardNoteRow) => {
+    if (busy) return
+    if (row.moveId === null) walk(0)
+    else if (row.moveId !== state?.at) goToMove(row.moveId)
+    if (row.elsewhere) return
+    pickNote(row.note.id)
+    writeNote()
+  }
+  const boxInSight = mobile ? picked === 'notes' : annotating
+  const { boxPlace, place: notePlace } = notes
+  useEffect(() => {
+    boxPlace.current = boxInSight ? notePlace : null
+    return () => {
+      boxPlace.current = null
+    }
+  }, [boxInSight, boxPlace, notePlace])
+  /** Where the touch switch for drawing was turned on. It ends with the move it was for. */
+  const [drawingAt, setDrawingAt] = useState<string | null>(null)
+  if (drawingAt !== null && (drawingAt !== notePlace || !boxInSight)) setDrawingAt(null)
+  const keepsDrawing = boxInSight && notes.ready
+  const { shapes: noted } = notes.content
+  const drawn = useMemo(() => toDrawShapes(noted), [noted])
+  const shapes = useMemo(
+    () => (previewing || keepsDrawing ? preview.shapes : [...drawn, ...preview.shapes]),
+    [drawn, keepsDrawing, preview.shapes, previewing],
+  )
+  const canMark = boxInSight && notes.ready && targetHasMove(notes.target)
+
   const best = stream.snapshot?.lines[0]?.pv
   useBoardKeys(
     {
@@ -343,12 +449,188 @@ export function BoardPage() {
       // The engine's own move, with the rest of its line kept ahead — a click on the
       // line's first move. Unbound while there is no line, so Space stays the browser's.
       playBest: best && best.length > 0 ? () => playLine(best, 0) : undefined,
+      note: writeNote,
+      mark: canMark ? (index) => notes.toggleMark(QUICK_MARKS[index]!) : undefined,
+      exitLine: annotating && !mobile ? () => setAnnotating(false) : undefined,
       boardSettings: () => document.getElementById(BOARD_SETTINGS_ID)?.click(),
       // Presses the button, which says whether it worked (`PGN_BUTTON_ID`).
       copyPgn: () => document.getElementById(PGN_BUTTON_ID)?.click(),
     },
     !promotion,
   )
+
+  const score = liveScore(stream.snapshot, fen)
+  const boardColumn = useBoardColumn(narrow ? ONE_PANE_REM : PANES_REM, SCREEN)
+  const known = usePositionKnowledge(fen).data
+  const tabs: { name: BoardTab; label: string; count?: number }[] = [
+    ...(narrow ? [{ name: 'moves' as const, label: t`Moves` }] : []),
+    ...(mobile ? [{ name: 'engine' as const, label: t`Engine` }] : []),
+    { name: 'notes', label: t`Notes`, count: notes.rows?.length },
+    { name: 'games', label: t`Games`, count: known?.games.total },
+    ...(repertoire ? [{ name: 'repertoire' as const, label: t`Repertoire` }] : []),
+  ]
+  const tab = tabs.some(({ name }) => name === picked) ? picked : tabs[0]!.name
+
+  const pgn = (
+    <PgnButton pgn={active && (state?.tree?.length ?? 0) > 0 ? getLivePgn : undefined} />
+  )
+  const moves = (
+    <MoveTable
+      state={state}
+      signs={notes.signs}
+      onGoTo={goToMove}
+      onPromote={(id) => promote.mutate(id)}
+      onRemove={(id, after) => removal.mutate({ id, after })}
+    />
+  )
+  const engine = (
+    <InfiniteAnalysisPanel
+      stream={stream}
+      fen={fen}
+      ply={gamePly}
+      onHoverLine={setHover}
+      onStepPreview={preview.step}
+      previewLine={preview.line}
+      previewPly={preview.ply}
+      onPlayLine={playLine}
+      orientation={orientation}
+    />
+  )
+  const spoken = assistant && hasSomething(state)
+  const words =
+    assistantOpen ?? spoken ? (
+      <AssistantPane
+        state={state}
+        enabled={assistant}
+        pending={control.isPending}
+        onPosition={(index) => control.mutate(index)}
+        className={cn('border-edge-strong', mobile ? 'border-b' : 'border-t')}
+      />
+    ) : null
+  const noteBox = (
+    <NoteComposer
+      // One box for each place, so what is typed stays with the move it was typed on.
+      key={notePlace}
+      target={notes.target}
+      content={notes.content}
+      note={notes.note}
+      waiting={!notes.ready}
+      knownTags={tagNames}
+      {...notes.symbols.box}
+      onWrite={notes.write}
+      onToggleSymbol={notes.toggleMark}
+      onDelete={notes.clear}
+      onClose={composer.blur}
+      onDone={mobile ? undefined : () => setAnnotating(false)}
+      opensUp={!mobile}
+      canDraw={keepsDrawing}
+      drawing={drawingAt === notePlace}
+      onDrawing={(on) => setDrawingAt(on ? notePlace : null)}
+      carry={composer.carry}
+      className={mobile ? 'flex-none border-b border-line' : 'flex-none border-t border-edge-strong'}
+    />
+  )
+  const tabbed = (
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
+      <div className={cn(TAB_ROW, '@container pr-1 max-md:h-[2.5rem] max-md:border-t max-md:pr-0')}>
+        <PaneTabList label={t`Board panels`} className="min-w-0 max-md:flex-1">
+          {tabs.map(({ name, label, count }) => (
+            <PaneTab
+              key={name}
+              id={`board-tab-${name}`}
+              controls="board-tab-panel"
+              selected={tab === name}
+              onSelect={() => setPicked(name)}
+              count={mobile || !count ? undefined : count}
+              // On the narrowest strip the count goes (the one element in a tab) and the
+              // names stand closer, so the last tab is not cut off.
+              className="px-2.5 whitespace-nowrap @max-[16rem]:px-1 @max-[16rem]:*:hidden max-md:flex-1 max-md:justify-center max-md:px-1"
+            >
+              {label}
+            </PaneTab>
+          ))}
+        </PaneTabList>
+      </div>
+      <div
+        id="board-tab-panel"
+        role="tabpanel"
+        aria-labelledby={`board-tab-${tab}`}
+        className="flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom,0rem)]"
+      >
+        {tab === 'moves' ? (
+          <>
+            {/* On a phone the assistant's words lead the tab that is open first: at the foot of
+                the page they would cost the moves their room under every tab. */}
+            {mobile ? words : null}
+            {moves}
+          </>
+        ) : tab === 'engine' ? (
+          <div className="min-h-0 flex-1 overflow-y-auto">{engine}</div>
+        ) : (
+          <>
+            {mobile && tab === 'notes' ? noteBox : null}
+            {tab === 'notes' ? (
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                {notes.rows ? (
+                  <NoteList
+                    notes={notes.rows}
+                    activeNoteId={notes.note?.id ?? null}
+                    onSelect={openNote}
+                    empty={t`No notes on these moves yet.`}
+                  />
+                ) : null}
+              </div>
+            ) : (
+              <PositionKnowledge fen={fen} show={tab} className="min-h-0 flex-1 overflow-y-auto" />
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  )
+
+  /** The steps along the line the board is in; ← and → do the same from the keyboard. */
+  const steps = (
+    <ButtonGroup label={t`Move navigation`} className="ml-auto max-md:-order-2 max-md:ml-0">
+      <ButtonGroupItem
+        aria-label={t`Back to the start`}
+        title={t`Back to the start`}
+        disabled={busy || cursor === 0}
+        onClick={() => walk(0)}
+        className="max-md:px-3.5"
+      >
+        <ChevronsLeft aria-hidden />
+      </ButtonGroupItem>
+      <ButtonGroupItem
+        aria-label={t`Take back`}
+        title={cursor === 0 ? t`Already at the start` : t`Take back (←)`}
+        disabled={busy || cursor === 0}
+        onClick={() => walk(cursor - 1)}
+        className="max-md:px-3.5"
+      >
+        <ChevronLeft aria-hidden />
+      </ButtonGroupItem>
+      <ButtonGroupItem
+        aria-label={t`Forward`}
+        title={cursor >= lineLength ? t`Nothing ahead` : t`Forward (→)`}
+        disabled={busy || cursor >= lineLength}
+        onClick={() => walk(cursor + 1)}
+        className="max-md:px-3.5"
+      >
+        <ChevronRight aria-hidden />
+      </ButtonGroupItem>
+      <ButtonGroupItem
+        aria-label={t`To the end`}
+        title={t`To the end`}
+        disabled={busy || cursor >= lineLength}
+        onClick={() => walk(lineLength)}
+        className="max-md:px-3.5"
+      >
+        <ChevronsRight aria-hidden />
+      </ButtonGroupItem>
+    </ButtonGroup>
+  )
+  const on = describeSession(state, game)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -358,281 +640,288 @@ export function BoardPage() {
         manual="guide/board"
       />
 
-      {/*
-        The heading wraps below `lg`: "Save as note" and the flip control are the two
-        things a phone still needs from this row, and squeezing them onto the same line as
-        the description leaves none of the three legible. A tablet or a narrow window with
-        the rail open runs out of room the same way, so it wraps there too. Below `md` it is
-        also what the two forms in it hang from (`SetUpBoard`, `SaveAsNote`).
+      {/* A phone too short for the board and a few rows under it scrolls the page. */}
+      <div className="flex min-h-0 flex-1 max-md:flex-col max-md:overflow-y-auto">
+        {/*
+          The page's title is the bar's ("Board"), so the line over the board is its status:
+          what is on it and, with the assistant on, whether the assistant is driving it (on air,
+          a green dot, the app's "alive"). The two buttons at its end change how the board is
+          drawn; the ones under it change what is on it.
 
-        The page's title is the bar's ("Board"), so this row is the board's status line
-        rather than a second heading: what is on it and, with the assistant on, whether the
-        assistant is driving it (on air, a green dot, the app's "alive"). Every control in it
-        is a secondary face; none is the one primary, because the board itself is what the
-        screen is for and every button here is a side door into it.
-      */}
-      <header className="flex flex-none items-end gap-3 px-5 pt-4.5 pb-3 max-lg:flex-wrap max-lg:gap-y-2 max-md:relative max-md:px-3">
-        <div className="flex min-w-0 flex-col gap-[0.1875rem]">
-          {assistant && onAir(state) ? (
-            <span className="inline-flex items-center gap-1.5 text-label font-medium text-ink">
-              <StatusDot tone="working" />
-              <Trans>on air</Trans>
-            </span>
-          ) : null}
-          <p className="flex flex-wrap items-center gap-x-3 text-label text-dim">
-            <span>{describeSession(state, game)}</span>
+          The column's width is the board's (`SCREEN`), so the divider stands against the board
+          instead of at the end of an empty strip. On a window too narrow for that the board
+          gives way first, as on the Explorer (`boardColumns.ts`), down to 20rem.
+        */}
+        <div
+          {...boardColumn.column}
+          data-testid="board-column"
+          className="@container flex min-h-0 min-w-[min(20rem,50%)] shrink-[999] grow-0 basis-[min(var(--board-column,100dvh),max(28.75rem,calc(100dvh-5.125rem)))] flex-col gap-2 bg-surface px-3.5 py-2.5 max-md:min-w-0 max-md:flex-none max-md:basis-auto max-md:px-2 max-md:py-2"
+        >
+          <div className="flex h-7 flex-none items-center gap-2.5">
+            {assistant && onAir(state) ? (
+              <span className="inline-flex flex-none items-center gap-1.5 text-label font-medium text-ink">
+                <StatusDot tone="working" />
+                <Trans>on air</Trans>
+              </span>
+            ) : null}
+            <p
+              // The narrowest row has room for one of the two, and the link says there is a game.
+              className={cn(
+                'min-w-0 truncate text-label text-dim',
+                state?.game_id && '@max-[18rem]:hidden',
+              )}
+              title={on}
+            >
+              <span className="text-soft">{on}</span>
+              {game?.opening ? <span className="max-md:hidden"> · {game.opening}</span> : null}
+            </p>
             {/* The way back for a game opened from its own page, and with the assistant off
                 the only one. At the move of the game the board stands at or has left it at. */}
             {state?.game_id ? (
-              <TextLink to={`/games/${state.game_id}?ply=${state.ply ?? 0}`} tone="quiet">
+              <TextLink
+                to={`/games/${state.game_id}?ply=${state.ply ?? 0}`}
+                tone="quiet"
+                className="flex-none text-label @max-[18rem]:min-w-0 @max-[18rem]:shrink @max-[18rem]:overflow-hidden @max-[18rem]:whitespace-nowrap"
+              >
                 <Trans>Open the game</Trans>
               </TextLink>
             ) : null}
-          </p>
-        </div>
-        <div className="flex-1" />
-        {assistant && (state?.position_count ?? 0) > 1 ? (
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={control.isPending || !state?.position_index}
-              title={state?.position_index ? t`The assistant's previous position` : t`Already on the assistant's first position`}
-              onClick={() => control.mutate((state?.position_index ?? 0) - 1)}
-            >
-              <ChevronLeft aria-hidden />
-              <Trans>Prev</Trans>
-            </Button>
-            <span className="font-mono text-data text-body tabular">
-              {(state?.position_index ?? 0) + 1} / {state?.position_count}
-            </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={control.isPending || lastPosition}
-              title={lastPosition ? t`Already on the assistant's last position` : t`The assistant's next position`}
-              onClick={() => control.mutate((state?.position_index ?? 0) + 1)}
-            >
-              <Trans>Next</Trans>
-              <ChevronRight aria-hidden />
-            </Button>
-          </div>
-        ) : null}
-        <SetUpBoard disabled={busy} />
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={!active || busy}
-          title={active ? t`Back to the starting position` : t`The board is at the starting position`}
-          onClick={() => control.mutate(null)}
-        >
-          <RotateCcw aria-hidden />
-          <Trans>Reset</Trans>
-        </Button>
-        <SaveAsNote
-          active={active}
-          moves={state?.game_id ? null : notate(state?.movetext ?? '')}
-          note={state?.note_id ? { id: state.note_id, saved: state.note_saved === true } : null}
-          busy={busy}
-          onUpdate={() => update.mutate()}
-        />
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => setFlipped((value) => !value)}
-          aria-label={t`Flip the board`}
-          title={t`Flip the board`}
-        >
-          <FlipVertical2 aria-hidden />
-          <Trans>Flip</Trans>
-        </Button>
-        {/* The game page's own gear: notation, arrows, sound, and the rest of the line
-            preview's settings (how many plies, the colours, the playthrough's tempo). */}
-        <BoardSettingsButton />
-      </header>
-
-      {failure ? (
-        <p role="alert" className="bb-error mx-5 mb-3 max-md:mx-3">
-          {failure}
-        </p>
-      ) : null}
-      {/*
-        Board over rail below `md`, in one scroller. The desktop shape is a board sized to
-        the viewport height beside a rail that scrolls on its own; on a phone the height
-        cap makes the board a stamp and two independent scrollers make the analysis
-        unreachable, so the row becomes a column and the page takes the scrolling.
-      */}
-      <div className="flex min-h-0 flex-1 gap-4 px-5 pb-4.5 max-md:flex-col max-md:gap-3 max-md:overflow-y-auto max-md:px-3">
-        <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center max-md:flex-none">
-          {live.isPending ? (
-            <Skeleton
-              className="aspect-square w-full max-w-[min(100%,calc(100dvh-11.875rem))] max-md:max-w-full"
-              data-testid="live-loading"
-            />
-          ) : live.isError ? (
-            <div className="max-w-md rounded-xl border border-blunder/28 bg-blunder/5 px-4 py-6 text-center">
-              <p className="text-data text-blunder">
-                <Trans>The board could not be read.</Trans>
-              </p>
-              <p className="mt-1 font-mono text-label text-blunder/80">{live.error.message}</p>
-            </div>
-          ) : (
-            <div
-              className={cn(
-                // The height cap keeps the board inside a desktop viewport that never
-                // scrolls; below `md` the page scrolls, so the board takes the full width.
-                'relative w-full max-w-[min(100%,calc(100dvh-11.875rem))] rounded-md transition-shadow duration-300 max-md:max-w-full',
-                flash && 'shadow-[0_0_0_0.125rem_color-mix(in_srgb,var(--bb-accent)_55%,transparent)]',
-              )}
-            >
-              <Board
-                ref={boardApi}
-                // A previewed line stands in for the position while it is pointed at; the
-                // assistant's marks belong to the real position and step aside for it.
-                fen={preview.fen ?? shown?.fen ?? fen}
-                orientation={orientation}
-                lastMove={
-                  previewing
-                    ? preview.lastMove
-                    : shown
-                      ? shown.uci.slice(0, 4)
-                      : active
-                        ? state?.last_move
-                        : null
-                }
-                arrows={previewing || preview.shapes.length > 0 ? [] : boardArrows(state)}
-                squares={previewing ? [] : boardSquares(state)}
-                shapes={preview.shapes}
-                turnColor={previewing ? turnOf(preview.fen) : shown ? turnOf(shown.fen) : turn}
-                // The board is played on, so it is never view-only: a drag is a move, and a
-                // right-drag is the owner's own arrow over whatever the assistant drew.
-                viewOnly={false}
-                drawable
-                // No piece of a previewed position can be dragged: it is not on the board.
-                dests={busy || promotion || previewing ? NO_DESTS : dests}
-                onMove={onMove}
-                animationDuration={260}
-                className={preview.dim ? 'bb-preview-dim' : undefined}
+            <div className="flex-1" />
+            {/* On the Moves strip where there is one; beside tabs it would leave with its tab. */}
+            {narrow ? pgn : null}
+            {mcp ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                aria-pressed={words !== null}
+                onClick={() => {
+                  setAssistantOpen(words === null)
+                  // On a phone its words stand in the Moves tab.
+                  if (mobile) setPicked('moves')
+                }}
+                aria-label={t`Assistant`}
+                title={t`What your AI assistant writes about this Board`}
+                className="flex-none"
               >
-                {preview.caption ? (
-                  // A previewed board must never be mistaken for the real one, and the
-                  // caption is the only thing that says so — the game page's own chip.
-                  <span className="bb-chip pointer-events-none absolute right-1.5 top-1.5 px-1.5 py-px font-mono text-meta text-soft">
-                    {preview.caption}
-                  </span>
-                ) : null}
-                {promotion ? (
-                  <PromotionChooser
-                    color={turn}
-                    onChoose={choosePromotion}
-                    onCancel={cancelPromotion}
-                  />
-                ) : null}
-              </Board>
-            </div>
-          )}
-        </div>
-
-        {/*
-          The rail beside the board, top to bottom: the moves (what has been played and the
-          steps along it), the engine, then whatever else reads the position — a side panel
-          goes straight under the engine and takes `useBoardFen()` (or `fen` here) as its
-          position — and last the assistant's cards, which are there only while it is on.
-          The one exception is what the assistant has just said about this position: with
-          four cards above it that comment sat below the fold, so while there is one it
-          leads the rail, and the empty Coach card keeps its place at the bottom.
-        */}
-        <aside className="flex w-[21.25rem] flex-none flex-col gap-4 overflow-y-auto max-md:w-full max-md:overflow-visible">
-          {assistant && state?.text ? (
-            <CoachComment text={state.text} updatedAt={state.updated_at} />
-          ) : null}
-          <LineCard
-            state={state}
-            pending={busy}
-            onStep={go}
-            onGoTo={goToMove}
-            onPromote={(id) => promote.mutate(id)}
-            onRemove={(id, after) => removal.mutate({ id, after })}
-          />
-          <InfiniteAnalysisPanel
-            stream={stream}
-            fen={fen}
-            ply={gamePly}
-            onHoverLine={setHover}
-            onStepPreview={preview.step}
-            previewLine={preview.line}
-            previewPly={preview.ply}
-            onPlayLine={playLine}
-            orientation={orientation}
-            // In the rail it is a card like the ones under it, rather than the hairline
-            // strip it is when it hangs off the bottom of the game page's move list.
-            className="rounded-xl border border-line"
-          />
-          {/* What the library already holds on this position — notes, the owner's games
-              that reached it, and the repertoire while that is switched on — following
-              the board as it moves. */}
-          <PositionKnowledge fen={fen} repertoire={repertoire} />
-          {/* The replay card steps through the game the assistant put on the board. Its
-              ◀ ▶ are one "do one of these" group, and the move under the cursor wears the
-              move list's current look (the blue fill and its ring), so it reads as the game
-              screen's move list does. */}
-          {assistant && active && replay ? (
-            <section className="flex flex-col gap-3 rounded-xl border border-line p-3">
-              <h2 className="text-data font-semibold text-ink">
-                <Trans>Game replay</Trans>
-              </h2>
-              <MiniBoard fen={replay.fen} lastMove={replay.uci} orientation={orientation} size="100%" label={t`Referenced game position`} />
-              <div className="flex items-center justify-between gap-2">
-                <ButtonGroup label={t`Step through the game`}>
-                  <ButtonGroupItem
-                    aria-label={t`Previous game move`}
-                    title={replayPly === 0 ? t`Already at the start` : t`Previous game move`}
-                    disabled={replayPly === 0}
-                    onClick={() => setReplayPly((ply) => ply - 1)}
-                  >
-                    <ChevronLeft aria-hidden />
-                  </ButtonGroupItem>
-                  <ButtonGroupItem
-                    aria-label={t`Next game move`}
-                    title={replayEnd ? t`Already at the last move` : t`Next game move`}
-                    disabled={replayEnd}
-                    onClick={() => setReplayPly((ply) => ply + 1)}
-                  >
-                    <ChevronRight aria-hidden />
-                  </ButtonGroupItem>
-                </ButtonGroup>
-                <span className="font-mono text-data text-body tabular">
-                  <Trans>Ply {replayPly}</Trans>
+                <Bot aria-hidden />
+                <span className="@max-[24rem]:hidden">
+                  <Trans>Assistant</Trans>
                 </span>
-              </div>
-              <div className="flex max-h-40 flex-wrap gap-1 overflow-y-auto" aria-label={t`Game moves`}>
-                {state?.game_positions?.map((position) => (
-                  <button
-                    type="button"
-                    key={position.ply}
-                    aria-current={position.ply === replayPly ? 'step' : undefined}
-                    className={cn(
-                      'rounded-sm px-1.5 py-1 font-mono text-data transition-colors',
-                      position.ply === replayPly
-                        ? 'bg-selected text-bright ring-1 ring-accent-teal/55 ring-inset'
-                        : 'text-soft hover:bg-raised hover:text-ink',
-                    )}
-                    onClick={() => setReplayPly(position.ply)}
-                  >
-                    {position.ply === 0 ? t`Start` : `${Math.ceil(position.ply / 2)}${position.ply % 2 ? '.' : '…'} ${notate(position.san ?? '')}`}
-                  </button>
-                ))}
-              </div>
-            </section>
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setFlipped((value) => !value)}
+              aria-label={t`Flip the board`}
+              title={t`Flip the board (F)`}
+              className="flex-none"
+            >
+              <FlipVertical2 aria-hidden />
+              <span className="@max-[36rem]:hidden">
+                <Trans>Flip</Trans>
+              </span>
+            </Button>
+            {/* The game page's own gear: notation, arrows, sound, and the rest of the line
+                preview's settings (how many plies, the colours, the playthrough's tempo). */}
+            <BoardSettingsButton />
+          </div>
+
+          {failure ? (
+            <p role="alert" className="bb-error flex-none">
+              {failure}
+            </p>
           ) : null}
-          {assistant && !state?.text ? <CoachComment text={null} updatedAt={state?.updated_at} /> : null}
-          {assistant && state && active ? <SessionMeta state={state} game={game} /> : null}
           {followed.isError ? (
-            <p className="rounded-lg border border-mistake/28 bg-mistake/5 px-3 py-2.5 text-data text-mistake">
+            <p className="flex-none rounded-lg border border-mistake/28 bg-mistake/5 px-3 py-2 text-data text-mistake">
               <Trans>The followed game could not be read — {followedError}</Trans>
             </p>
           ) : null}
-        </aside>
+
+          {/*
+            The board is as big as the width allows, and gives height back when a message or a
+            second line of buttons needs it: the box asks for the square and may shrink, and
+            the board in it takes the smaller of the box's two sides (`cqw`, `cqh`). So nothing
+            here has to know how tall the rows around it are. On a phone the page may scroll,
+            and the board keeps the full width unless that leaves too little under it.
+          */}
+          <div className="min-h-0 w-full shrink basis-[calc(100cqw-1.5rem)] [container-type:size] max-md:flex-none max-md:basis-auto max-md:[container-type:normal]">
+            <div className="flex w-[min(100cqw,calc(100cqh+1.5rem))] gap-2.5 max-md:mx-auto max-md:w-[min(100%,max(17rem,calc(100dvh-23rem)))] max-md:gap-1.5">
+              <EvalBar
+                win={score ? whiteWinPercent(score) : null}
+                score={score}
+                pending={!score && (stream.phase === 'opening' || stream.phase === 'running')}
+                orientation={orientation}
+                className="self-stretch"
+              />
+              {live.isPending ? (
+                <Skeleton
+                  className="aspect-square min-w-0 flex-1"
+                  data-testid="live-loading"
+                />
+              ) : live.isError ? (
+                <div className="min-w-0 flex-1 self-start rounded-xl border border-blunder/28 bg-blunder/5 px-4 py-6 text-center">
+                  <p className="text-data text-blunder">
+                    <Trans>The board could not be read.</Trans>
+                  </p>
+                  <p className="mt-1 font-mono text-label text-blunder/80">{live.error.message}</p>
+                </div>
+              ) : (
+                <div
+                  className={cn(
+                    'relative min-w-0 flex-1 rounded-md transition-shadow duration-300',
+                    flash && 'shadow-[0_0_0_0.125rem_color-mix(in_srgb,var(--bb-accent)_55%,transparent)]',
+                  )}
+                >
+                  <Board
+                    ref={boardApi}
+                    // A previewed line stands in for the position while it is pointed at; the
+                    // assistant's marks belong to the real position and step aside for it.
+                    fen={preview.fen ?? shown?.fen ?? fen}
+                    orientation={orientation}
+                    lastMove={
+                      previewing
+                        ? preview.lastMove
+                        : shown
+                          ? shown.uci.slice(0, 4)
+                          : active
+                            ? state?.last_move
+                            : null
+                    }
+                    arrows={previewing || preview.shapes.length > 0 ? [] : boardArrows(state)}
+                    squares={previewing ? [] : boardSquares(state)}
+                    shapes={shapes}
+                    drawings={keepsDrawing ? (previewing ? NO_DRAWINGS : drawn) : undefined}
+                    onDraw={
+                      keepsDrawing && !previewing
+                        ? (kept) => notes.write({ shapes: toNoteShapes(kept) })
+                        : undefined
+                    }
+                    drawing={keepsDrawing && !previewing && drawingAt === notePlace}
+                    turnColor={previewing ? turnOf(preview.fen) : shown ? turnOf(shown.fen) : turn}
+                    // The board is played on, so it is never view-only: a drag is a move, and a
+                    // right-drag is the owner's own arrow over whatever the assistant drew.
+                    viewOnly={false}
+                    drawable
+                    // No piece of a previewed position can be dragged: it is not on the board.
+                    dests={busy || promotion || previewing ? NO_DESTS : dests}
+                    onMove={onMove}
+                    animationDuration={260}
+                    className={preview.dim ? 'bb-preview-dim' : undefined}
+                  >
+                    {preview.caption ? (
+                      // A previewed board must never be mistaken for the real one, and the
+                      // caption is the only thing that says so — the game page's own chip.
+                      <span className="bb-chip pointer-events-none absolute right-1.5 top-1.5 px-1.5 py-px font-mono text-meta text-soft">
+                        {preview.caption}
+                      </span>
+                    ) : null}
+                    {promotion ? (
+                      <PromotionChooser
+                        color={turn}
+                        onChoose={choosePromotion}
+                        onCancel={cancelPromotion}
+                      />
+                    ) : null}
+                  </Board>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* What is done to the board on the left, the steps along the line against the moves
+              on the right. On a phone the steps lead, under the thumb, and Reset is the button
+              that fits beside them: two lines instead of three. `relative` for the two forms,
+              which hang off this row. */}
+          <div className="relative flex flex-none flex-wrap items-center gap-2 max-md:gap-1.5">
+            <SetUpBoard disabled={busy} />
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!active || busy}
+              title={active ? t`Back to the starting position` : t`The board is at the starting position`}
+              onClick={() => control.mutate(null)}
+              aria-label={t`Reset`}
+              className="max-md:-order-1"
+            >
+              <RotateCcw aria-hidden />
+              <span className="md:@max-[42rem]:hidden">
+                <Trans>Reset</Trans>
+              </span>
+            </Button>
+            {/* A phone has the box in its Notes tab, which is there to be found. */}
+            {mobile ? null : (
+              <Button
+                size="sm"
+                variant="secondary"
+                aria-pressed={annotating}
+                // The mode is worked from the board, so the button does not take the focus.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => setAnnotating((on) => !on)}
+                title={t`Annotate this position: comments and arrows (N)`}
+              >
+                <StickyNote aria-hidden />
+                <Trans comment="Button that turns annotating the game on and off">Annotate</Trans>
+              </Button>
+            )}
+            <SaveAsNote
+              active={active}
+              moves={state?.game_id ? null : notate(state?.movetext ?? '')}
+              note={state?.note_id ? { id: state.note_id, saved: state.note_saved === true } : null}
+              busy={busy}
+              onUpdate={() => update.mutate()}
+            />
+            {steps}
+          </div>
+        </div>
+
+        {mobile ? (
+          <div
+            className={cn(
+              'flex flex-1 flex-col',
+              // Room for the moves under the assistant's words; the page scrolls for it.
+              words && tab === 'moves' ? 'min-h-[22rem]' : 'min-h-[14rem]',
+            )}
+          >
+            {tabbed}
+          </div>
+        ) : (
+          <>
+            <ColumnSplitter label={t`Board column width`} {...boardColumn.divider} />
+            {/* What the panes ask for before the board gives way: game review's widths while
+                nobody has moved the divider, and the least they can do with once somebody has. */}
+            <div
+              data-testid="board-panes"
+              className={cn(
+                'flex min-h-0 min-w-0 grow basis-[26.875rem] flex-col max-xl:basis-[20rem]',
+                boardColumn.column.style === undefined &&
+                  'min-[90rem]:basis-[31.75rem] min-[100rem]:basis-[35.25rem]',
+              )}
+            >
+              {/* Over the panes under it, for the small board that hangs off a pointed-at line. */}
+              <div className="relative z-10 flex-none border-b border-edge-strong">{engine}</div>
+              <div className="flex min-h-0 flex-1">
+                {narrow ? null : (
+                  <section className="flex min-h-0 min-w-0 flex-[54] flex-col border-r border-edge-strong bg-surface">
+                    <div className={TAB_ROW}>
+                      <h2 className="flex items-center px-3 text-data font-medium text-ink">
+                        <Trans>Moves</Trans>
+                      </h2>
+                      <div className="flex-1" />
+                      <span className="flex items-center">{pgn}</span>
+                    </div>
+                    {moves}
+                  </section>
+                )}
+                <div className={cn('flex min-h-0 min-w-0', narrow ? 'flex-1' : 'flex-[46]')}>
+                  {tabbed}
+                </div>
+              </div>
+              {annotating ? noteBox : null}
+              {words}
+            </div>
+          </>
+        )}
       </div>
     </div>
   )

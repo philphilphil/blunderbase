@@ -529,6 +529,10 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
   524px board column `32.75rem`. The Explorer's and the Repertoire's board starts at
   `28.75rem`, grows with the window's height, gives way to the table beside it on a narrow
   one, and has a divider the reader can drag (`web/src/lib/ui/boardColumns.ts`).
+  The Board (`web/src/routes/board`) has game review's panes instead: the board column is as
+  wide as the window's height allows, the engine runs across the top right, and the moves
+  stand beside tabs for notes, games and repertoire. Under 1280px the moves become a tab too,
+  and on a phone the engine does.
   - Media-query breakpoints are deliberately *not* scaled: `rem` inside a media
     query resolves against the browser's initial font size, so `xl:` still means
     1280 physical pixels and the three-column Stats grid still appears at 1440.

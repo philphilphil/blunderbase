@@ -91,6 +91,7 @@ def save_note(request: Request, session: SessionDep, body: NoteCreate) -> Any:
         line=body.line.model_dump() if body.line is not None else None,
         source=body.source,
         from_live=body.from_live,
+        keep_board=body.keep_board,
         symbols=body.symbols,
         shapes=[shape.model_dump() for shape in body.shapes],
     )

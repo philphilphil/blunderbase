@@ -1,25 +1,34 @@
 /**
- * The moves on the Board as they are drawn: rows of moves, a side line under the move it
- * stands in for.
+ * The moves on the Board as they are drawn: the main line as rows of White's move and Black's,
+ * a side line as text under the move it stands in for.
  *
  * The server sends the tree flat (`LiveState.tree`), and flat is how it is walked here too: a
  * pasted analysis can be hundreds of moves deep, so nothing in this file recurses.
  */
 import type { LiveTreeMove } from '@/lib/api/types'
 
-/**
- * One row of the Moves card. A line is cut wherever something stands beside one of its moves:
- * the side lines go under that move, and the line goes on in a row of its own below them, as
- * in a book.
- */
-export interface LineRow {
-  /** 0 is the main line, 1 a side line of it, 2 a side line of that. */
+/** One side line, whole. The lines that leave it come after it, one deeper. */
+export interface SideLine {
+  /** 0 leaves the main line, 1 leaves a side line of it, and so on. */
   depth: number
-  /** The first row of its line, and not one that goes on below something. */
-  opens: boolean
-  /** How many moves were played before the row's first one, for the move numbers. */
+  /** How many moves were played before its first one, for the move numbers. */
   base: number
   moves: LiveTreeMove[]
+}
+
+/**
+ * One row of the table: a move number with White's move and Black's. Where a side line stands
+ * under White's move the pair is two rows, as in game review, and `goesOn` says that Black's
+ * move is in the next one.
+ */
+export interface MoveTableRow {
+  /** How many moves were played before the row's first one. */
+  base: number
+  white?: LiveTreeMove
+  black?: LiveTreeMove
+  goesOn: boolean
+  /** The side lines under it, in the order they are drawn. */
+  lines: SideLine[]
 }
 
 type Children = ReadonlyMap<number | null, readonly LiveTreeMove[]>
@@ -34,35 +43,57 @@ function childrenOf(tree: readonly LiveTreeMove[]): Children {
   return children
 }
 
-export function moveRows(tree: readonly LiveTreeMove[]): LineRow[] {
-  const children = childrenOf(tree)
-  const rows: LineRow[] = []
-  const first = children.get(null)?.[0]
-  const waiting: { from: LiveTreeMove; depth: number; base: number; opens: boolean }[] = first
-    ? [{ from: first, depth: 0, base: 0, opens: true }]
-    : []
+/** The side lines that leave a line at any of `starts`, each followed by its own. */
+function sideLines(
+  children: Children,
+  starts: readonly LiveTreeMove[],
+  base: number,
+): SideLine[] {
+  const lines: SideLine[] = []
+  // The last one put down is drawn first, so they go down in reverse.
+  const waiting = starts.map((from) => ({ from, depth: 0, base })).reverse()
   while (waiting.length > 0) {
-    const { from, depth, base, opens } = waiting.pop()!
-    const moves: LiveTreeMove[] = []
-    rows.push({ depth, opens, base, moves })
-    for (let move: LiveTreeMove | undefined = from; move; ) {
-      moves.push(move)
-      const [main, ...others]: readonly LiveTreeMove[] = children.get(move.parent) ?? []
-      const next: LiveTreeMove | undefined = children.get(move.id)?.[0]
-      if (main !== move || others.length === 0) {
-        move = next
-        continue
+    const { from, depth, base } = waiting.pop()!
+    const moves: LiveTreeMove[] = [from]
+    const leaving: typeof waiting = []
+    for (let last = from; ; ) {
+      const [next, ...others]: readonly LiveTreeMove[] = children.get(last.id) ?? []
+      if (!next) break
+      for (const other of others) {
+        leaving.push({ from: other, depth: depth + 1, base: base + moves.length })
       }
-      // The last one put down is drawn first, so what goes on below goes down first.
-      const played = base + moves.length
-      if (next) waiting.push({ from: next, depth, base: played, opens: false })
-      for (const other of others.reverse()) {
-        waiting.push({ from: other, depth: depth + 1, base: played - 1, opens: true })
-      }
-      break
+      moves.push(next)
+      last = next
     }
+    lines.push({ depth, base, moves })
+    for (const line of leaving.reverse()) waiting.push(line)
   }
-  return rows
+  return lines
+}
+
+/** `blackFirst`: the board was set up with Black to move, so the first row has no White move. */
+export function moveTable(tree: readonly LiveTreeMove[], blackFirst = false): MoveTableRow[] {
+  const children = childrenOf(tree)
+  const rows: MoveTableRow[] = []
+  let parent: number | null = null
+  for (let base = 0; ; base += 1) {
+    const [move, ...others]: readonly LiveTreeMove[] = children.get(parent) ?? []
+    if (!move) return rows
+    const lines = sideLines(children, others, base)
+    if ((base % 2 === 0) !== blackFirst) {
+      const goesOn = lines.length > 0 && children.has(move.id)
+      rows.push({ base, white: move, goesOn, lines })
+    } else {
+      const open = rows.at(-1)
+      if (open && open.lines.length === 0) {
+        open.black = move
+        open.lines = lines
+      } else {
+        rows.push({ base, black: move, goesOn: false, lines })
+      }
+    }
+    parent = move.id
+  }
 }
 
 /** The moves that lead to `at`, and `at` itself. */

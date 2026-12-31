@@ -10,7 +10,7 @@ import type {
   PositionOccurrence,
 } from '@/lib/api/types'
 
-import { PositionKnowledge } from './PositionKnowledge'
+import { PositionKnowledge, PositionNotesCard, type KnowledgeKind } from './PositionKnowledge'
 
 const FEN = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3'
 const EPD = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -'
@@ -85,13 +85,17 @@ function stubFetch() {
   )
 }
 
-function draw({ repertoire = true }: { repertoire?: boolean } = {}) {
+function draw(show: KnowledgeKind | 'notes') {
   stubFetch()
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <PositionKnowledge fen={FEN} repertoire={repertoire} />
+        {show === 'notes' ? (
+          <PositionNotesCard fen={FEN} />
+        ) : (
+          <PositionKnowledge fen={FEN} show={show} />
+        )}
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -105,18 +109,22 @@ afterEach(() => {
 describe('PositionKnowledge', () => {
   it('asks for the position on the board', async () => {
     answer = empty()
-    draw()
-    await screen.findByText('No notes on this position')
+    draw('games')
+    await screen.findByText('None of your games reached this position')
     expect(requested[0]).toContain('/positions/knowledge?fen=')
     expect(decodeURIComponent(requested[0]!.replace(/\+/g, ' '))).toContain(FEN)
   })
 
-  it('says in one line when each section has nothing', async () => {
+  it.each([
+    ['games', 'None of your games reached this position'],
+    ['repertoire', 'Not in your repertoire'],
+  ] as const)('answers one question, and says so when it has nothing (%s)', async (show, line) => {
     answer = empty()
-    draw()
-    expect(await screen.findByText('No notes on this position')).toBeInTheDocument()
-    expect(screen.getByText('None of your games reached this position')).toBeInTheDocument()
-    expect(screen.getByText('Not in your repertoire')).toBeInTheDocument()
+    draw(show)
+    const pane = await screen.findByText(line)
+    expect(pane.closest('[data-testid="position-knowledge"]')).toHaveTextContent(
+      new RegExp(`^${line}$`),
+    )
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
@@ -136,7 +144,7 @@ describe('PositionKnowledge', () => {
         note({ id: 4 }),
       ],
     }
-    draw()
+    draw('notes')
 
     expect(await screen.findByText('d3 keeps it quiet')).toBeInTheDocument()
     expect(screen.getByText('Spanish or Italian?')).toBeInTheDocument()
@@ -153,7 +161,7 @@ describe('PositionKnowledge', () => {
       ...empty(),
       notes: [note({ text: '', shapes: [{ orig: 'd4', dest: null, brush: 'red' }] })],
     }
-    draw()
+    draw('notes')
 
     expect(await screen.findByText('1 circle')).toBeInTheDocument()
   })
@@ -179,7 +187,7 @@ describe('PositionKnowledge', () => {
         ],
       },
     }
-    draw()
+    draw('games')
 
     const game = await screen.findByRole('link', { name: /transposer/ })
     expect(game).toHaveAttribute('href', '/games/31?ply=4')
@@ -214,7 +222,7 @@ describe('PositionKnowledge', () => {
         { color: 'black', line: ['e2e4', 'e7e5', 'g1f3', 'b8c6'], comment: '', moves: [] },
       ],
     }
-    draw()
+    draw('repertoire')
 
     expect(await screen.findByText('Spanish first')).toBeInTheDocument()
     expect(screen.getByText('As White')).toBeInTheDocument()
@@ -231,15 +239,5 @@ describe('PositionKnowledge', () => {
     // The moves are in the owner's notation; English figurines or letters both carry the file.
     expect(within(section).getByText(/b5$/)).toBeInTheDocument()
     expect(within(section).getByText(/c4$/)).toBeInTheDocument()
-  })
-
-  it('leaves the repertoire section out when the screen asks it to', async () => {
-    answer = empty()
-    draw({ repertoire: false })
-
-    expect(await screen.findByText('No notes on this position')).toBeInTheDocument()
-    expect(screen.getByText('None of your games reached this position')).toBeInTheDocument()
-    expect(screen.queryByText('Repertoire')).not.toBeInTheDocument()
-    expect(screen.queryByText('Not in your repertoire')).not.toBeInTheDocument()
   })
 })

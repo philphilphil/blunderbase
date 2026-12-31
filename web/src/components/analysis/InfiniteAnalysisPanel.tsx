@@ -21,11 +21,9 @@ import type { HoveredLine } from '@/lib/board/useLinePreview'
 import { formatNodes, formatScore } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { WHEEL_STEP } from '@/lib/board/wheelStep'
-import { localMachineName } from '@/lib/engines/hosts'
-import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
 import { cn } from '@/lib/utils'
 
-import { AnalysisControls, displayEngine } from './AnalysisControls'
+import { LiveEnginePicker, LiveLinesChip, LiveSwitch } from './AnalysisControls'
 import { LinePreviewRowChip } from './LinePreviewSettings'
 
 // What a hovered line *is* belongs to the preview, not to the panel that reports one, so
@@ -164,82 +162,6 @@ function reasonSentence(reason: StreamEndReason, where: string | null): MessageD
     default:
       return msg`The search ended.`
   }
-}
-
-/**
- * Where the search runs: a readout, so a borderless tint at most (a border would make it a
- * chip, and a chip is something to press). The local host is named as the Engines page
- * names it, not "local".
- */
-function HostChip({ runner, localName }: { runner: string | null; localName: string }) {
-  return runner === null ? (
-    <span
-      data-testid="infinite-analysis-host"
-      className="flex-none rounded-sm bg-chip-neutral px-1.5 py-px text-meta text-dim"
-    >
-      {localName}
-    </span>
-  ) : (
-    <span
-      data-testid="infinite-analysis-host"
-      className="inline-flex min-w-0 items-center gap-1 rounded-sm bg-chip-neutral px-1.5 py-px text-meta text-soft"
-    >
-      <span className="size-1 flex-none rounded-full bg-accent-teal" />
-      <span className="truncate" title={runner}>{runner}</span>
-    </span>
-  )
-}
-
-/**
- * The controls sit under the lines, not over them: the lines are what the panel is for, and
- * a row that changes height as engines and hosts arrive would otherwise keep shoving them
- * down the page.
- */
-function ControlsFooter({
-  stream,
-  fen,
-}: {
-  stream: StreamSessionApi
-  fen: string | null
-}) {
-  return (
-    <div className="flex flex-none items-center border-t border-hairline px-3 py-2">
-      <AnalysisControls stream={stream} fen={fen} className="w-full" />
-    </div>
-  )
-}
-
-/** Who is searching: the phase as a dot, the engine's name and the host it runs on. */
-function LiveSearchStatus({ stream }: { stream: StreamSessionApi }) {
-  const { t } = useLingui()
-  const { phase, session } = stream
-  const localName = localMachineName(useRuntimeCapabilities().remote_runners)
-  return (
-    <>
-      {/* Green is alive (the status dot's grammar): running pulses, opening waits, an error
-          is red, and off is the quiet edge. */}
-      <span
-        className={cn(
-          'size-1.5 flex-none rounded-full',
-          phase === 'running'
-            ? 'animate-pulse bg-good'
-            : phase === 'opening'
-              ? 'bg-mistake'
-              : phase === 'error'
-                ? 'bg-blunder'
-                : 'bg-edge-strong',
-        )}
-      />
-      <span
-        data-testid="infinite-analysis-engine"
-        title={session?.engine}
-        className="max-w-[45%] flex-none truncate text-label font-semibold text-ink"
-      >
-        {session ? displayEngine(session.engine, session.runner ?? null) : t`Live analysis`}
-      </span>
-      {session ? <HostChip runner={session.runner ?? null} localName={localName} /> : null}
-    </>
-  )
 }
 
 /**
@@ -591,12 +513,11 @@ export function LiveSearchLines({
                   )}
                 </span>
                 {peek ? (
-                  // Above the row, not below it: on the live page this panel hangs off the
-                  // bottom of a column that clips what overflows it, so a board drawn
-                  // downwards would be cut in half by the edge of the window.
+                  // Below the row, not above it: on the Board this pane is the top of its
+                  // column, so a board drawn upwards would be cut off by the title bar.
                   // `pointer-events-none`, so walking along the tokens never lands on the
                   // popover and takes the hover — the row's own state has to survive it.
-                  <div className="pointer-events-none absolute bottom-full right-1.5 z-20 mb-1 flex flex-col items-center gap-1 rounded-md border border-edge bg-elevated p-1.5 shadow-lg">
+                  <div className="pointer-events-none absolute top-full right-1.5 z-20 mt-1 flex flex-col items-center gap-1 rounded-md border border-edge bg-elevated p-1.5 shadow-lg">
                     <MiniBoard
                       fen={peek}
                       orientation={orientation}
@@ -618,48 +539,45 @@ export function LiveSearchLines({
 }
 
 /**
- * What the engine is finding *now* in the position on the board, as a panel of its own:
- * the status line, the rows, and the controls under them.
+ * What the engine is finding *now* in the position on the board, as a pane of its own: game
+ * review's engine strip (the switch, the engine, how many lines, the readouts, what pointing at
+ * a line does) over the rows.
  *
- * The live page's shape. The game page does not use it: there the same rows take the place
- * of the stored run's in one pane while Live is on (`MaiaPanel`), because a run says what an
- * analysis pass concluded about a move that was played and a search says what it is
- * concluding about the position now — two claims about one position, which read better
- * switched between than stacked four rows apart.
+ * The Board's shape. The game page does not use it: there the same rows take the place of the
+ * stored run's in one pane while Live is on (`MaiaPanel`), and its strip draws the run's facts
+ * while it is off. Here there is no run, so the engine and its lines can be chosen before the
+ * search is switched on.
  */
 export function InfiniteAnalysisPanel({ className, ...props }: InfiniteAnalysisPanelProps) {
   const { stream, fen } = props
-  const { phase, offer } = stream
-
-  // The workspace's foot: chrome rather than canvas, and ruled off from the pane above it
-  // in the same weight as every other boundary on the screen — a status strip along the
-  // bottom edge of the window, the way a desktop tool parks one.
-  const shell = cn('flex flex-none flex-col border-t border-edge-strong bg-panel', className)
+  const rule = <span aria-hidden className="mx-1 h-4 w-px flex-none bg-hairline" />
 
   return (
-    <section className={shell} data-testid="infinite-analysis">
-      {phase === 'off' && !offer ? null : (
-        <div className="px-3 pb-2 pt-2.5" data-testid="infinite-analysis-header">
-          <div className="flex min-w-0 items-center gap-2">
-            <LiveSearchStatus stream={stream} />
-            <div className="flex-1" />
-            {/*
-              Depth, nodes and speed ride on the header line rather than on a row of their
-              own: three short mono readouts against an engine name, and a second row was
-              spending a line's height on a gap.
-            */}
-            <LiveSearchMeta stream={stream} />
-            {/*
-              What pointing at a line does, on a surface that previews lines at all: the
-              same eye the game page's engine pane carries, beside the rows it governs.
-              Compact, because the readouts before it leave no room for the word.
-            */}
-            {props.onHoverLine ? <LinePreviewRowChip compact /> : null}
-          </div>
+    <section
+      className={cn('flex flex-none flex-col bg-surface', className)}
+      data-testid="infinite-analysis"
+    >
+      <div
+        className="bb-pane-title @container flex-nowrap gap-1 pr-2"
+        data-testid="infinite-analysis-header"
+      >
+        <LiveSwitch stream={stream} fen={fen} />
+        {rule}
+        <LiveEnginePicker stream={stream} />
+        <LiveLinesChip stream={stream} />
+        {/* The one part that yields: it clips its own readouts, so the tool after it stays. */}
+        <div className="flex min-w-0 flex-1 items-center justify-end overflow-hidden">
+          <LiveSearchMeta stream={stream} />
         </div>
-      )}
-      <LiveSearchLines {...props} />
-      <ControlsFooter stream={stream} fen={fen} />
+        {props.onHoverLine ? (
+          // The first to go on the narrowest strip: the engine's name needs the room.
+          <span className="flex flex-none items-center @max-[16rem]:hidden">
+            {rule}
+            <LinePreviewRowChip compact />
+          </span>
+        ) : null}
+      </div>
+      <LiveSearchLines {...props} className="pt-1.5" />
     </section>
   )
 }

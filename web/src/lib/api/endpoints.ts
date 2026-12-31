@@ -83,6 +83,7 @@ import type {
   LichessConnectRequest,
   LichessConnectStarted,
   LineResponse,
+  LiveNote,
   LiveOpen,
   LiveState,
   MaiaFillReceipt,
@@ -964,6 +965,8 @@ export const removeLiveMoves = (id: number, after: boolean) =>
 /** Everything on the board as PGN, side lines included. */
 export const getLivePgn = async (): Promise<string> =>
   (await requestDownload('/live/pgn')).blob.text()
+/** The notes on every position on the Board, in the order its moves are read. */
+export const getLiveNotes = () => http.get<LiveNote[]>('/live/notes')
 /** Keep the board as it is now in the note it belongs to (`LiveState.note_id`). */
 export const updateLiveNote = () => http.post<LiveState>('/live/note')
 /** Put a game, a position or a note on the board, in place of what is there. */

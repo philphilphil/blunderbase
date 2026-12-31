@@ -430,7 +430,7 @@ export function MaiaPanel({
           <div className="bb-pane-title @container gap-1 pr-2">
             {search ? (
               <>
-                <LiveSwitch stream={search} fen={fen ?? null} named />
+                <LiveSwitch stream={search} fen={fen ?? null} />
                 {searching ? (
                   <span aria-hidden className={cn(STRIP_RULE, 'mx-1 @max-[20rem]:ml-0')} />
                 ) : null}

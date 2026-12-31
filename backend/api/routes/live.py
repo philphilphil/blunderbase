@@ -14,7 +14,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Query, Response
 
 from backend.api.deps import SessionDep, not_found
-from backend.api.schemas import LiveLine, LiveMove, LiveOpen, LiveSetup, LiveState
+from backend.api.schemas import LiveLine, LiveMove, LiveNote, LiveOpen, LiveSetup, LiveState
 from backend.services import live as live_service
 from backend.services import notes as notes_service
 
@@ -117,6 +117,11 @@ def open_on_board(session: SessionDep, body: LiveOpen) -> Any:
         raise not_found("unknown_note", str(exc)) from None
     except live_service.LiveRequestError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
+
+
+@router.get("/notes", response_model=list[LiveNote], summary="The notes on the board's moves")
+def list_live_notes(session: SessionDep) -> Any:
+    return notes_service.board_notes(session)
 
 
 @router.post("/note", response_model=LiveState, summary="Update the note the board belongs to")

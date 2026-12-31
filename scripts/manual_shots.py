@@ -423,10 +423,34 @@ SHOTS: tuple[Shot, ...] = (
         ),
         crop=(Named("button", "Set up…"), '[data-shot="set-up-board"]'),
         columns='[data-shot="set-up-board"]',
-        # Less one pixel on the left, where the board shines through beside a rounded edge.
-        margin=(6, 0, 0, -1),
+        # The form opens upwards, over the board, from the button under it.
+        margin=(0, 0, 44, 0),
         viewport=(1600, 900),
-        annotations=(Arrow(Named("button", "Set up…"), side="left"),),
+        annotations=(Arrow(Named("button", "Set up…"), side="below"),),
+    ),
+    Shot(
+        "board-panels",
+        "/board",
+        steps=(
+            Click(Named("button", "Set up…")),
+            Type(
+                "1. e4 c6 2. d4 d5 3. e5 (3. Nc3 dxe4 4. Nxe4 Bf5 (4... Nf6 5. Nxf6+ exf6) "
+                "5. Ng3 Bg6) (3. exd5 cxd5 4. Bd3) 3... Bf5 4. Nf3 e6 5. Be2 c5 6. Be3 *",
+                into=Named("textbox", "FEN or PGN to set up"),
+            ),
+            Click(Named("button", "Set up")),
+            Wait(Nth('[data-testid="side-line"]')),
+        ),
+        crop='[data-testid="board-panes"]',
+        # Its left edge is the divider beside the board.
+        margin=(0, 0, 0, 28),
+        viewport=(1600, 540),
+        annotations=(
+            Marker(1, LIVE_SWITCH, side="right"),
+            Marker(2, Named("heading", "Moves"), side="right"),
+            Marker(3, Nth('[data-testid="side-line"]', 1)),
+            Marker(4, Named("tablist", "Board panels"), side="right"),
+        ),
     ),
     Shot(
         "correspondence",

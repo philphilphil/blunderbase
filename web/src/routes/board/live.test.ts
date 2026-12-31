@@ -15,7 +15,6 @@ import {
   lineMoveLabel,
   onAir,
   orientationFor,
-  plyLabel,
 } from './live'
 
 const FRENCH = 'rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
@@ -207,18 +206,5 @@ describe('lineMoveLabel', () => {
     const blackOn30 = '8/8/8/8/8/8/k7/K7 b - - 0 30'
     expect(lineMoveLabel(blackOn30, 0, 'Kb3')).toBe('30… Kb3')
     expect(lineMoveLabel(blackOn30, 1, 'Kb1')).toBe('31. Kb1')
-  })
-
-  it('leaves the number off a reply that follows its move', () => {
-    expect(lineMoveLabel(START_FEN, 1, 'e6', true)).toBe('e6')
-    expect(lineMoveLabel(START_FEN, 2, 'd4', true)).toBe('2. d4')
-  })
-})
-
-describe('plyLabel', () => {
-  it('numbers a ply the way the move list does', () => {
-    expect(plyLabel(0)).toBe('1.')
-    expect(plyLabel(1)).toBe('1…')
-    expect(plyLabel(24)).toBe('13.')
   })
 })

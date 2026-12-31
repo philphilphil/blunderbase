@@ -380,20 +380,20 @@ export function NotesTrack({
  * With nothing to show and no stub, the tab gets one quiet line and not a dashed box: a box
  * around "no notes yet" is furniture for a state that every game starts in.
  */
-function NoteList({
+export function NoteList<Row extends NoteRow>({
   notes,
   activeNoteId,
   onSelect,
   onWriteGameNote,
-  gameNoteActive,
+  gameNoteActive = false,
   empty,
   originState,
 }: {
-  notes: readonly NoteRow[]
+  notes: readonly Row[]
   activeNoteId: number | null
-  onSelect: (row: NoteRow) => void
+  onSelect: (row: Row) => void
   onWriteGameNote?: () => void
-  gameNoteActive: boolean
+  gameNoteActive?: boolean
   empty?: string
   originState?: { from: string; label?: string }
 }) {
@@ -462,10 +462,12 @@ function NoteList({
                 )}
                 title={
                   row.elsewhere
-                    ? t`About a position this game reached`
+                    ? t`About this position`
                     : row.onLine
                       ? t`On a pinned variation`
-                      : t`On the game`
+                      : typeof row.note.game_id === 'number'
+                        ? t`On the game`
+                        : undefined
                 }
               >
                 {/* A note that names no position is about the game entire; it still needs a

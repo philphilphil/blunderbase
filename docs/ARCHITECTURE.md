@@ -896,7 +896,8 @@ order to start from it, so the coach can play anything legal on the board withou
 what was actually played. What is to be kept goes into a note: one saved from the board takes
 the whole tree along (`notes.board`), and `POST /live/open` puts it back, as it does a stored
 game, a PGN or a position. The board then knows its note (`note_id`) and whether that has every
-line on it (`note_saved`); `POST /live/note` brings the note up to date. **Legality is the board's** — `make_move` parses the move against
+line on it (`note_saved`); `POST /live/note` brings the note up to date. A note from the page's note box takes the tree
+along too (`keep_board`), standing at its own position, but the board does not become its. **Legality is the board's** — `make_move` parses the move against
 the position as it stands, so an MCP client can never put the browser in a position that
 does not exist; playing the followed game's own next move advances `ply` and keeps the
 board on that game, and anything else lands in `moves` as a departure from it. **Watching

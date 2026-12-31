@@ -4312,7 +4312,7 @@ describe('GamePage notes', () => {
     // and says which of the two kinds of `1…` that is.
     expect(list.getByTitle('On a pinned variation')).toHaveTextContent('1…c6')
     expect(
-      list.getByTitle('About a position this game reached'),
+      list.getByTitle('About this position'),
     ).toHaveTextContent('1.e4')
     // The game's own note leads; the variation's is the aside under it.
     const bodies = screen.getByTestId('game-notes').textContent ?? ''

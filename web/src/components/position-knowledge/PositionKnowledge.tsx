@@ -1,24 +1,19 @@
 /**
- * "What do I already know about this position?" — the panel beside a board, answered from
- * `GET /positions/knowledge` as the owner moves.
+ * "What do I already know about this position?" — one tab's worth of it beside the Board,
+ * answered from `GET /positions/knowledge` as the owner moves.
  *
- * Three sections in a fixed order, because the panel is read at a glance between moves and
- * a section that moved when another one emptied would have to be found again each time:
- * what the owner **wrote** here (notes), what they **played** from here (their games), and
- * what they **mean** to play (the repertoire). Each says so in one quiet line when it has
- * nothing, rather than disappearing: "no notes on this position" is itself an answer, and
- * the gap a vanished section leaves is not. The repertoire's section is the exception that
- * the caller decides (`repertoire`): it is not there while the repertoire is switched off.
- * That is a setting, not something that changes as the owner moves, so the order still
- * holds. The repertoire page takes only the notes, as `PositionNotesCard`.
+ * Two questions, one at a time (`show`): what the owner **played** from here (their games), and
+ * what they **mean** to play (the repertoire). They were sections of one card until the Board
+ * took game review's panes, where the tab names them and the pane scrolls. Each says so in one
+ * quiet line when it has nothing, which is itself an answer. What they **wrote** here is only on
+ * the repertoire page, as `PositionNotesCard`: the Board's Notes tab lists the notes of all its
+ * moves, because a list of one position's emptied itself with every step.
  *
- * Shaped like the other side panels (`routes/live/SessionMeta.tsx`): a `bg-panel` card with
- * a title strip, sections divided by a hairline under a small sans label with its count as
- * a flat readout. The games are a dense ledger — date, opponent, the move played next, the
- * result — in mono for everything that is a figure or a move and sans for the name, the way
- * the explorer's "games in this line" reads. Every way out is a `TextLink`: a note to where
- * it was written, a game to the ply it stood here, the repertoire to this line. Moves go
- * through the owner's notation (`useNotation`), as everywhere a move is shown.
+ * The games are a dense ledger — date, opponent, the move played next, the result — in mono for
+ * everything that is a figure or a move and sans for the name, the way the explorer's "games in
+ * this line" reads; on a narrow pane the date leaves first. Every way out is a `TextLink`: a
+ * note to where it was written, a game to the ply it stood here, the repertoire to this line.
+ * Moves go through the owner's notation (`useNotation`), as everywhere a move is shown.
  *
  * Everything is keyed by the position rather than the path, so a transposition shows the
  * same notes, games and preparation (the backend's rule). While the next square loads the
@@ -48,61 +43,54 @@ import { formatLineParam } from '@/routes/explorer/line'
 import { formatGameDate, formatResult, outcomeTone } from '@/routes/games/format'
 import { explorerHref, gameHref, gameLabel, wordless } from '@/routes/notes/presentation'
 
+/** The questions, in the order a screen lists them. */
+export type KnowledgeKind = 'games' | 'repertoire'
+
 export function PositionKnowledge({
   fen,
-  repertoire,
+  show,
   className,
 }: {
   fen: string
   /**
-   * Whether the Repertoire section is drawn. Required, so every caller says: the Board
-   * passes whether the repertoire is switched on (off, the server reports no repertoire,
-   * and "Not in your repertoire" would be a claim about a feature that is not there).
+   * Which of the two is drawn. The caller offers the repertoire only while that is switched
+   * on: off, the server reports none, and "Not in your repertoire" would be a claim about a
+   * feature that is not there.
    */
-  repertoire: boolean
+  show: KnowledgeKind
   className?: string
 }) {
   const knowledge = usePositionKnowledge(fen)
   const data = knowledge.data
 
   return (
-    <section
+    <div
       data-testid="position-knowledge"
       aria-busy={knowledge.isPlaceholderData || knowledge.isLoading}
-      className={cn('flex flex-col rounded-xl border border-line bg-panel', className)}
+      className={cn('@container flex flex-col gap-1.5 px-3 py-2.5', className)}
     >
-      <div className="flex items-center gap-2 border-b border-hairline px-3.5 py-2.5">
-        <span className="text-data font-semibold text-ink">
-          <Trans>What you know here</Trans>
-        </span>
-      </div>
-
       {data ? (
-        <>
-          <NotesSection notes={data.notes} />
-          <GamesSection games={data.games} fen={data.fen} />
-          {repertoire ? <RepertoireSection entries={data.repertoire} /> : null}
-        </>
+        show === 'games' ? (
+          <Games games={data.games} fen={data.fen} />
+        ) : (
+          <Repertoire entries={data.repertoire} />
+        )
       ) : knowledge.isError ? (
-        <p className="px-3.5 py-3 text-label text-blunder">{knowledge.error.message}</p>
+        <p className="text-label text-blunder">{knowledge.error.message}</p>
       ) : (
-        <div className="flex flex-col gap-1.5 px-3.5 py-3" data-testid="position-knowledge-loading">
-          {Array.from({ length: repertoire ? 3 : 2 }, (_, index) => (
-            <Skeleton key={index} className="h-5 rounded-sm" />
-          ))}
-        </div>
+        <Skeleton className="h-5 rounded-sm" data-testid="position-knowledge-loading" />
       )}
-    </section>
+    </div>
   )
 }
 
 /**
- * Only the notes of the panel, as a card of its own, for the repertoire page: under the
+ * Only the notes, as a card of its own, for the repertoire page: under the
  * box that holds the repertoire's comment on the move, the notes the owner wrote on the
  * same position elsewhere — in a game, on the Board, in the explorer.
  *
- * It draws nothing while there are none, unlike the panel's section. There the empty line
- * is one answer among three; here it stood next to a comment box with text in it and read
+ * It draws nothing while there are none, unlike a tab on the Board. There the empty line
+ * is the answer to a tab that was asked; here it stood next to a comment box with text in it and read
  * as "no notes" about a move that plainly had one. The title names them as notes from the
  * Notes screen for the same reason: two kinds of text about one position have to be
  * tellable apart by their headings. The games are left out because the page's own table
@@ -133,54 +121,11 @@ export function PositionNotesCard({ fen, className }: { fen: string; className?:
   )
 }
 
-/** One of the three parts: a label with its count, then the rows or the empty line. */
-function Section({
-  label,
-  count,
-  children,
-}: {
-  label: ReactNode
-  count?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <div className="flex flex-col gap-1.5 border-b border-hairline px-3.5 py-2.5 last:border-b-0">
-      <div className="flex items-baseline gap-2">
-        <span className="text-label font-medium text-dim">{label}</span>
-        <div className="flex-1" />
-        {count}
-      </div>
-      {children}
-    </div>
-  )
-}
-
 function Empty({ children }: { children: ReactNode }) {
   return <p className="text-data text-dim">{children}</p>
 }
 
 // --- notes --------------------------------------------------------------------
-
-function NotesSection({ notes }: { notes: NoteResponse[] }) {
-  return (
-    <Section
-      label={<Trans>Notes</Trans>}
-      count={notes.length ? <Readout num>{notes.length}</Readout> : null}
-    >
-      {notes.length === 0 ? (
-        <Empty>
-          <Trans>No notes on this position</Trans>
-        </Empty>
-      ) : (
-        <ul className="flex max-h-[14rem] flex-col gap-1.5 overflow-y-auto">
-          {notes.map((note) => (
-            <NoteRow key={note.id} note={note} />
-          ))}
-        </ul>
-      )}
-    </Section>
-  )
-}
 
 /**
  * One note: its words (or what was drawn, where it has none), its tags, and where it was written as the link back. A note that
@@ -234,26 +179,26 @@ function NoteRow({ note }: { note: NoteResponse }) {
 
 // --- games ---------------------------------------------------------------------
 
-function GamesSection({ games, fen }: { games: PositionKnowledgeGames; fen: string }) {
+function Games({ games, fen }: { games: PositionKnowledgeGames; fen: string }) {
   const more = games.total - games.recent.length
   const explorer = explorerHref(fen)
   const reference = games.reference_games
 
   return (
-    <Section
-      label={<Trans>Your games</Trans>}
-      count={games.total ? <Score games={games} /> : null}
-    >
+    <>
       {games.total === 0 ? (
         <Empty>
           <Trans>None of your games reached this position</Trans>
         </Empty>
       ) : (
-        <ul className="flex flex-col font-mono text-data tabular">
-          {games.recent.map((occurrence) => (
-            <GameRow key={`${occurrence.game.id}-${occurrence.ply}`} occurrence={occurrence} />
-          ))}
-        </ul>
+        <>
+          <Score games={games} />
+          <ul className="flex flex-col font-mono text-data tabular">
+            {games.recent.map((occurrence) => (
+              <GameRow key={`${occurrence.game.id}-${occurrence.ply}`} occurrence={occurrence} />
+            ))}
+          </ul>
+        </>
       )}
       {games.total > 0 && explorer ? (
         <TextLink to={explorer} className="self-start text-label">
@@ -273,7 +218,7 @@ function GamesSection({ games, fen }: { games: PositionKnowledgeGames; fen: stri
           />
         </p>
       ) : null}
-    </Section>
+    </>
   )
 }
 
@@ -307,7 +252,7 @@ function GameRow({ occurrence }: { occurrence: PositionOccurrence }) {
 
   return (
     <li className="flex h-[1.75rem] items-center gap-2.5 whitespace-nowrap border-b border-hairline last:border-b-0">
-      <span className="min-w-[10ch] flex-none text-soft">
+      <span className="min-w-[10ch] flex-none text-soft @max-[17rem]:hidden">
         {formatGameDate(game.played_at, dateFormat)}
       </span>
       <TextLink
@@ -318,7 +263,7 @@ function GameRow({ occurrence }: { occurrence: PositionOccurrence }) {
       >
         <span className="truncate">{game.opponent ?? players}</span>
       </TextLink>
-      <span className="w-14 flex-none text-right text-body">
+      <span className="min-w-10 flex-none text-right text-body">
         {occurrence.move_san ? notate(occurrence.move_san) : '—'}
       </span>
       <span
@@ -332,21 +277,20 @@ function GameRow({ occurrence }: { occurrence: PositionOccurrence }) {
 
 // --- repertoire ------------------------------------------------------------------
 
-function RepertoireSection({ entries }: { entries: PositionRepertoire[] }) {
+function Repertoire({ entries }: { entries: PositionRepertoire[] }) {
+  if (entries.length === 0) {
+    return (
+      <Empty>
+        <Trans>Not in your repertoire</Trans>
+      </Empty>
+    )
+  }
   return (
-    <Section label={<Trans>Repertoire</Trans>}>
-      {entries.length === 0 ? (
-        <Empty>
-          <Trans>Not in your repertoire</Trans>
-        </Empty>
-      ) : (
-        <div className="flex flex-col gap-2">
-          {entries.map((entry) => (
-            <RepertoireEntry key={entry.color} entry={entry} />
-          ))}
-        </div>
-      )}
-    </Section>
+    <div className="flex flex-col gap-2">
+      {entries.map((entry) => (
+        <RepertoireEntry key={entry.color} entry={entry} />
+      ))}
+    </div>
   )
 }
 

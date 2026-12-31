@@ -216,10 +216,13 @@ export class NoteWriter {
   /**
    * The payload has just been read again, so it knows everything that was answered before it
    * was. Forgetting those here is what lets a note deleted or rewritten elsewhere show as that.
+   * `place` says that only what is there has been read (`targetPlace`).
    */
-  caughtUp(): void {
+  caughtUp(place?: string): void {
     const left = this.entries.filter(
-      (entry) => entry.busy || entry.error || Object.keys(entry.wanted).length > 0,
+      (entry) =>
+        (place !== undefined && entry.place !== place) ||
+        entry.busy || entry.error || Object.keys(entry.wanted).length > 0,
     )
     if (left.length === this.entries.length) return
     this.entries = left
@@ -264,12 +267,13 @@ export class NoteWriter {
           id === null
             ? await this.api.save({
                 ...full,
-                game_id: target.gameId,
+                game_id: target.gameId ?? undefined,
                 // Both absent on a note about the game entire: that is what makes it one.
                 fen: target.fen ?? undefined,
                 ply: target.ply ?? undefined,
                 line: target.line,
                 source: 'web',
+                keep_board: target.keepsBoard,
               })
             : await this.api.update(id, sent)
         entry.id = saved.id
