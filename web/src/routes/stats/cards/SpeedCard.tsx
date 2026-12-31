@@ -4,7 +4,7 @@
  * The one card that is a table, because a speed is asked two questions at once, how it goes
  * and how clean it is. Most played first: the top row is the one the page is mostly about,
  * and a speed played twice belongs under it. No rating column: the average over a window is
- * not a rating anyone had, and the Rating chart above draws the real ones.
+ * not a rating anyone had, and the Dashboard draws the real ones.
  *
  * Blunders are per 100 moves and not per game: bullet games are short, so per game bullet
  * looked cleaner than blitz.

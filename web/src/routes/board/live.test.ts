@@ -138,10 +138,10 @@ describe('describeSession', () => {
 
   it('describes a pasted PGN by its ply', () => {
     expect(describeSession(session({ game_id: null, ply: 4 }), undefined)).toBe(
-      'Pasted PGN · ply 4',
+      'PGN · ply 4',
     )
     expect(describeSession(session({ game_id: null, ply: 4, moves: ['g1f3'] }), undefined)).toBe(
-      'Pasted PGN · ply 4 + 1 played',
+      'PGN · ply 4 + 1 played',
     )
   })
 })

@@ -43,6 +43,7 @@ export function LineCard({
   pending,
   onStep,
   onGoTo,
+  onPromote,
   onRemove,
 }: {
   state: LiveState | undefined
@@ -52,6 +53,8 @@ export function LineCard({
   onStep: (cursor: number) => void
   /** Stand after any move, by its id. */
   onGoTo: (id: number) => void
+  /** Make the line a move is in the main line. */
+  onPromote: (id: number) => void
   /** Take a move and what follows it away, or with `after` only what follows it. */
   onRemove: (id: number, after: boolean) => void
 }) {
@@ -78,7 +81,8 @@ export function LineCard({
     setRemoval(null)
   }
   // Its move has gone from under it: the assistant plays on this board too.
-  if (menu && !tree.some((move) => move.id === menu.id)) closeMenu()
+  const menuMove = menu ? tree.find((move) => move.id === menu.id) : undefined
+  if (menu && !menuMove) closeMenu()
   const going = useMemo(() => {
     if (!menu || !removal) return null
     if (removal === 'after') return movesAfter(tree, menu.id)
@@ -172,12 +176,21 @@ export function LineCard({
           })}
         </div>
       )}
-      {menu ? (
+      {menu && menuMove ? (
         <VariationMenu
           anchor={menu.anchor}
           last={!tree.some((move) => move.parent === menu.id)}
-          onRemove={(what) =>
-            what === 'after' ? onRemove(menu.id, true) : onRemove(lineStart(tree, menu.id), false)
+          main={rows.some(
+            (row) => row.depth === 0 && row.moves.some((move) => move.id === menu.id),
+          )}
+          onPromote={() => onPromote(menu.id)}
+          onRemove={
+            menuMove.given
+              ? undefined
+              : (what) =>
+                  what === 'after'
+                    ? onRemove(menu.id, true)
+                    : onRemove(lineStart(tree, menu.id), false)
           }
           onPreview={setRemoval}
           onClose={closeMenu}
@@ -191,8 +204,9 @@ export function LineCard({
  * One row of moves. Memoised, with nothing but plain values and the row itself in its props: a
  * pasted analysis can have hundreds of them, and a step along a line changes one or two.
  *
- * The menu is on the owner's own moves. The game or the PGN the board was set up with stays,
- * so there a right-click is the browser's.
+ * The menu is on the owner's own moves. The game or the PGN the board was set up with stays, so
+ * there a right-click is the browser's, unless another line has been promoted over it: then it
+ * is a side line, and the menu is how it becomes the main one again.
  */
 const Line = memo(function Line({
   row,
@@ -248,7 +262,7 @@ const Line = memo(function Line({
             key={move.id}
             aria-current={index === current ? 'step' : undefined}
             onClick={() => onGoTo(move.id)}
-            {...(move.given ? undefined : asksForMenu?.(index))}
+            {...(move.given && !side ? undefined : asksForMenu?.(index))}
             data-going={going ? 'true' : undefined}
             className={cn(
               'rounded-sm px-1.5 transition-colors',

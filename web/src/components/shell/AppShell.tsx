@@ -3,6 +3,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { toast, Toaster } from 'sonner'
 
+import { OpenOnBoard } from '@/components/board/OpenOnBoard'
 import { useLichessSignInResult } from '@/components/lichess/useLichessSignInResult'
 import { TourCoachmark } from '@/components/tour/TourCoachmark'
 import { onWriteRefused } from '@/lib/api/readOnly'
@@ -228,6 +229,7 @@ export function AppShell() {
           {/* Every `title=` in the app, drawn by the app rather than by the browser. */}
           <TitleTooltips />
           <PgnDropOverlay />
+          <OpenOnBoard />
           <NativeFeedback />
           <TourCoachmark />
           <Toaster

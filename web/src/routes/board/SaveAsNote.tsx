@@ -4,21 +4,30 @@
  * Something happens on the board — a line the owner found, a position the assistant put up
  * — and this is where the thought about it goes. Useful with or without an assistant, so
  * it is always in the bar. `POST /notes {from_live: true}` snapshots
- * the board on the backend rather than here — its FEN, the game it is following and, off
- * the mainline, the departure as a kept line — so the note is pinned to what was actually
- * on the board at that instant and not to whatever this tab last received.
+ * the board on the backend rather than here — its FEN, the game it is following, off the
+ * mainline the departure as a kept line, and the whole tree to open again — so the note is
+ * pinned to what was actually on the board at that instant and not to whatever this tab last
+ * received.
  *
- * Without a game there is nothing to keep a line with, and the note would hold the last
- * position and not a word of how it came about. So the moves are put in the box, to be
+ * Without a game there is nothing to keep a line with, and a reader of the note would see the
+ * last position and not a word of how it came about. So the moves are put in the box, to be
  * written around or taken out: they are the note's text like any other.
+ *
+ * From then on the board belongs to that note, as one opened from Notes does, and the server
+ * says whether the note still has every line on it. While it has, this says "Saved"; once a
+ * move was played, removed or promoted, **Update note** stands there instead. It is a press and
+ * not an autosave, because a kept board is also opened to try things out on. "Save as note…"
+ * always writes a new one.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Check, Loader2, StickyNote } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { TextLink } from '@/components/ui/text-link'
 import { Textarea } from '@/components/ui/textarea'
+import { queryKeys } from '@/lib/api/keys'
 import { useSaveNote } from '@/lib/api/queries'
 import { commitsOnEnter } from '@/lib/ui/shortcuts'
 
@@ -28,17 +37,23 @@ export interface SaveAsNoteProps {
   /** The moves up to the board as text, or null while it follows a game, which keeps them.
    *  In the reader's notation: from here on it is their own text, not a move of the store. */
   moves: string | null
+  /** The note the board belongs to, and whether it has every line on it. */
+  note: { id: number; saved: boolean } | null
+  /** Something is on its way to the board, which an update would miss. */
+  busy: boolean
+  /** Keep the board as it is now in `note`. */
+  onUpdate: () => void
 }
 
-export function SaveAsNote({ active, moves }: SaveAsNoteProps) {
+export function SaveAsNote({ active, moves, note, busy, onUpdate }: SaveAsNoteProps) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   /** What the box was filled with, to tell the moves from what the owner has written. */
   const [filled, setFilled] = useState('')
-  const [saved, setSaved] = useState<number | null>(null)
   const host = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
+  const client = useQueryClient()
   const save = useSaveNote()
   const { t } = useLingui()
 
@@ -48,7 +63,6 @@ export function SaveAsNote({ active, moves }: SaveAsNoteProps) {
   }, [open])
 
   function toggle() {
-    setSaved(null)
     // The board may have moved on since the box was last open, and the note is about where it
     // is now. So the moves the box was filled with become the ones up to there, and what was
     // written below them stays. Moves that were changed or taken out are the owner's words.
@@ -88,8 +102,9 @@ export function SaveAsNote({ active, moves }: SaveAsNoteProps) {
     save.mutate(
       { text: trimmed, from_live: true },
       {
-        onSuccess: (note) => {
-          setSaved(note.id)
+        onSuccess: () => {
+          // The board belongs to the note now. The socket says so too, where there is one.
+          void client.invalidateQueries({ queryKey: queryKeys.live() })
           setText('')
           close()
         },
@@ -98,15 +113,29 @@ export function SaveAsNote({ active, moves }: SaveAsNoteProps) {
   }
 
   return (
-    <div ref={host} className="flex items-center gap-2 md:relative">
-      {saved !== null && !open ? (
+    <div ref={host} className="flex items-center gap-2 max-md:flex-wrap md:relative">
+      {note?.saved && !open ? (
         <span className="inline-flex items-center gap-1.5 text-label text-good">
           <Check className="size-3" aria-hidden />
           <Trans>Saved</Trans>
-          <TextLink to={`/notes?note=${saved}`}>
+          <TextLink to={`/notes?note=${note.id}`}>
             <Trans>open it</Trans>
           </TextLink>
         </span>
+      ) : null}
+
+      {note && !note.saved ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          title={t`Save the Board as it is now in its note. The text stays.`}
+          onClick={onUpdate}
+        >
+          <Check aria-hidden />
+          <Trans>Update note</Trans>
+        </Button>
       ) : null}
 
       {/* A secondary face ending in "…": it opens a small form that asks for the words. */}
@@ -172,14 +201,9 @@ export function SaveAsNote({ active, moves }: SaveAsNoteProps) {
           {save.isError ? (
             <span className="text-label text-blunder">{save.error.message}</span>
           ) : null}
-          {moves === null ? (
-            <span className="text-meta leading-snug text-dim">
-              <Trans>
-                The board's position is taken on the server, along with the game it is following
-                and any line it has wandered into.
-              </Trans>
-            </span>
-          ) : null}
+          <span className="text-meta leading-snug text-dim">
+            <Trans>The whole Board is saved with the note. You can open it again from Notes.</Trans>
+          </span>
         </div>
       ) : null}
     </div>

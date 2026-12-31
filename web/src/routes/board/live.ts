@@ -173,10 +173,10 @@ export function describeSession(
       ? t`${players} · ply ${ply} + ${played} played`
       : t`${players} · ply ${ply}`
   }
-  // A pasted PGN is a line followed the way a game is, with no game to name.
+  // A PGN, pasted or of a model game, is a line followed the way a game is, with no game to name.
   if (typeof state.ply === 'number') {
     const ply = state.ply
-    return played > 0 ? t`Pasted PGN · ply ${ply} + ${played} played` : t`Pasted PGN · ply ${ply}`
+    return played > 0 ? t`PGN · ply ${ply} + ${played} played` : t`PGN · ply ${ply}`
   }
   if ((state.root_fen ?? START_FEN) === START_FEN) {
     return played > 0 ? t`Starting position + ${played} played` : t`Starting position`

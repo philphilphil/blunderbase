@@ -117,6 +117,9 @@ Spiel ihn einfach auf dem Brett oder tipp ihn nach `M` ein; `Esc` führt zurück
 speichert sie mit der Partie. Mit einem Rechtsklick auf einen ihrer Züge kürzt oder entfernst
 du sie.
 
+Soll eine Variante eigene Nebenvarianten bekommen, wähl **⋯ › Auf dem Brett öffnen**: Die Partie und deine
+Varianten kommen dann auf das [Brett](board.md).
+
 ### Die eigenen Fehler verbessern { #retry-your-mistakes }
 
 ![Eine Runde „Fehler verbessern“, die nach einem guten Zug statt 19.Sd5 fragt](../assets/shots/game-retry.webp){ width=676 }

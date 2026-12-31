@@ -2315,53 +2315,66 @@ def test_the_trend_is_drawn_as_finely_as_its_games_allow(days: int, period: str)
     assert stats._trend_period([played(None)]) == "week"
 
 
-def test_the_dashboard_draws_a_rating_line_per_platform_and_speed(analysed: Library) -> None:
-    """Never a mean over them: blitz here and blitz there are two scales."""
-    session = analysed.session
-    elsewhere = Account(platform=Platform.CHESSCOM, username="blunderbase-cc", is_owner=True)
-    session.add(elsewhere)
-    session.flush()
-    blitz = sorted(
-        (game for game in analysed.all if game.speed == Speed.BLITZ), key=lambda g: g.played_at
-    )
-    moved = blitz[0]
-    if moved.owner_color == Color.WHITE:
-        moved.white_account_id = elsewhere.id
-    else:
-        moved.black_account_id = elsewhere.id
-    session.commit()
-    stats.reset_stats_cache()
-
-    lines = stats.get_dashboard(session)["ratings"]
-    assert [line["games"] for line in lines] == sorted(
-        (line["games"] for line in lines), reverse=True
-    )
-    keyed = {(line["platform"], line["speed"]): line for line in lines}
-    assert keyed["chesscom", "blitz"]["points"] == [
-        {
-            "key": stats._period_key(moved.played_at, "week"),
-            "rating": games_service.owner_rating(moved),
-        }
+@pytest.mark.parametrize("folded", [False, True])
+def test_the_winning_games_are_counted_and_how_many_of_them_were_won(
+    library: Library, engine_row: Engine, folded: bool
+) -> None:
+    """Winning is the owner's own 75% or more, on their own move, whatever came of it."""
+    session = library.session
+    # The result, and the owner's best and the opponent's best win% in the game.
+    played = [
+        (True, 75.0, 40.0),
+        (True, 99.0, 90.0),
+        (False, 80.0, 99.0),
+        (None, 90.0, 60.0),
+        # Never winning: won on time, say. The opponent's 99 is not the owner's.
+        (True, 74.9, 99.0),
     ]
-    assert keyed["lichess", "blitz"]["games"] == len(blitz) - 1
-    # What the week ended on, so the last point is the newest game's own rating.
-    assert keyed["lichess", "blitz"]["points"][-1]["rating"] == games_service.owner_rating(
-        blitz[-1]
-    )
-
-
-def test_a_rated_game_no_account_claims_has_a_line_by_its_source(analysed: Library) -> None:
-    session = analysed.session
-    game = analysed["qg000001"]
-    game.source = Source.ICCF
-    game.white_account_id = game.black_account_id = None
+    games = sorted(library.all, key=lambda game: game.id)
+    for game, (won, mine, theirs) in zip(games, played, strict=False):
+        white = game.owner_color == Color.WHITE
+        game.result = (
+            Result.DRAW
+            if won is None
+            else Result.WHITE_WIN
+            if won == white
+            else Result.BLACK_WIN
+        )
+        own = 0 if white else 1
+        evals = [
+            {"ply": own, "win_before": 50.0},
+            {"ply": own + 2, "win_before": mine},
+            {"ply": 1 - own, "win_before": theirs},
+        ]
+        analyse(session, game, evals, engine=engine_row)
     session.commit()
+    if folded:
+        fold_every_summary(session)
     stats.reset_stats_cache()
+    stats.reset_summaries_ready()
+    assert stats._summaries_ready(session) is folded
 
-    lines = stats.get_dashboard(session)["ratings"]
-    [iccf] = [line for line in lines if line["platform"] == "iccf"]
-    assert (iccf["speed"], iccf["games"]) == ("blitz", 1)
-    assert [point["rating"] for point in iccf["points"]] == [games_service.owner_rating(game)]
+    for dimension in ("performance_by_speed", "performance_by_hour", "rating_trend"):
+        total = stats.get_stats(session, dimension)["total"]
+        assert (total["winning_games"], total["winning_games_won"]) == (4, 2), dimension
+        assert total["winning_games_won_rate"] == 0.5
+    # The sixth game was never analysed, so nothing is known about it.
+    nothing = stats.get_stats(
+        session, "performance_by_speed", since=games[5].played_at, until=games[5].played_at
+    )["total"]
+    assert nothing.get("winning_games", 0) == 0
+    assert nothing.get("winning_games_won_rate") is None
+
+
+def test_a_game_with_no_side_of_the_owners_keeps_no_best_win(
+    library: Library, engine_row: Engine
+) -> None:
+    game = library["qg000001"]
+    game.owner_color = None
+    analyse(library.session, game, [{"ply": 1, "win_before": 99.0}], engine=engine_row)
+    stats.refresh_game_stats(library.session, game)
+    assert game.stat_summary is not None
+    assert game.stat_best_win is None
 
 
 @pytest.mark.parametrize("folded", [False, True])

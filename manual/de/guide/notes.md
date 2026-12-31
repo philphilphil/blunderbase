@@ -23,6 +23,9 @@ vorkommt. In einer Partie sind die Züge mit Notiz markiert.
 4. Öffnet die Partie, in der die Notiz entstand.
 5. Zeigt die Stellung im [Explorer](explorer.md).
 
+**Auf dem Brett öffnen** legt die Stellung auf das [Brett](board.md). Eine Notiz, die du dort gespeichert
+hast, bringt das ganze Brett zurück, mit allen Nebenvarianten.
+
 Auch die Notizen deines Assistenten stehen hier. Klick auf ein Tag, um nur Notizen mit diesem Tag zu sehen.
 
 ## Eine Notiz teilen { #share-a-note }

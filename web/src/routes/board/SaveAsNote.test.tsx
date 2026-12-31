@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -39,12 +39,17 @@ function stubFetch() {
 }
 
 /** The form with `moves` on the board; the function handed back puts other ones there. */
-function draw(moves: string | null = null, active = true) {
+function draw(
+  moves: string | null = null,
+  active = true,
+  note: { id: number; saved: boolean } | null = null,
+  onUpdate = () => {},
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const page = (now: string | null) => (
     <Providers client={client}>
       <MemoryRouter>
-        <SaveAsNote active={active} moves={now} />
+        <SaveAsNote active={active} moves={now} note={note} busy={false} onUpdate={onUpdate} />
       </MemoryRouter>
     </Providers>
   )
@@ -90,12 +95,21 @@ describe('SaveAsNote', () => {
     await user.click(screen.getByRole('button', { name: 'Save note' }))
 
     await waitFor(() => expect(posted()).toEqual([{ text: 'remember this', from_live: true }]))
+  })
 
-    // The confirmation carries a way into the note it just wrote.
-    expect(await screen.findByRole('link', { name: 'open it' })).toHaveAttribute(
-      'href',
-      '/notes?note=5',
-    )
+  it('says where the board is saved, and offers to update it once it was changed', async () => {
+    draw('1. e4', true, { id: 5, saved: true })
+    expect(screen.getByRole('link', { name: 'open it' })).toHaveAttribute('href', '/notes?note=5')
+    expect(screen.queryByRole('button', { name: 'Update note' })).not.toBeInTheDocument()
+
+    cleanup()
+    const update = vi.fn()
+    draw('1. e4', true, { id: 5, saved: false }, update)
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Update note' }))
+    expect(update).toHaveBeenCalledOnce()
+    // A new note is still one press away.
+    expect(button()).toBeEnabled()
   })
 
   it('puts the moves in the box where no game keeps them, to write below', async () => {

@@ -329,8 +329,8 @@ SHOTS: tuple[Shot, ...] = (
         # As far down as three of the games.
         crop=(Named("radiogroup", "Games from"), Nth('[data-shot="game-in-line"]', 2)),
         columns=MOVES_FROM_HERE,
-        margin=(34, 10, 6, 10),
-        viewport=(1510, 940),
+        margin=(34, 10, 6, 8),
+        viewport=(1505, 940),
         annotations=(
             Marker(1, Named("radiogroup", "Games from"), side="right"),
             Marker(
@@ -348,8 +348,8 @@ SHOTS: tuple[Shot, ...] = (
             Nth(f'{PREPARED} [role="row"]', 12),
         ),
         columns=PREPARED,
-        margin=(10, 10, 8, 10),
-        viewport=(1510, 900),
+        margin=(10, 10, 8, 8),
+        viewport=(1465, 900),
         annotations=(
             Marker(1, Named("button", "Next fork")),
             Marker(2, Named("combobox", "Collection"), side="right"),
@@ -360,8 +360,8 @@ SHOTS: tuple[Shot, ...] = (
         "/repertoire?line=e2e4,e7e5,g1f3",
         steps=(Click(Named("radio", "All lines")),),
         crop=PREPARED,
-        margin=(10, 10, 0, 10),
-        viewport=(1510, 680),
+        margin=(10, 10, 0, 8),
+        viewport=(1463, 680),
         annotations=(
             Marker(1, FILTER_LINES, side="right", inside=True),
             Marker(2, Named("button", "No answer yet"), side="below"),
@@ -372,7 +372,7 @@ SHOTS: tuple[Shot, ...] = (
         "/repertoire?line=e2e4,c7c6",
         crop='[data-shot="repertoire-comment"]',
         margin=(4, 4, 4, 4),
-        viewport=(1510, 1000),
+        viewport=(1488, 1100),
         annotations=(
             Marker(1, Named("button", "Promote to main"), side="right"),
             Marker(2, Named("button", "Delete branch")),

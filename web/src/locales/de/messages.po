@@ -165,6 +165,7 @@ msgstr "Von {moveName} bis zum Ende der Partie."
 
 #: src/components/analysis/AnalyseDialog.tsx
 #: src/components/analysis/useEngineSetup.tsx
+#: src/components/board/OpenOnBoard.tsx
 #: src/lib/desktop/PgnDropOverlay.tsx
 #: src/routes/auth/ChangePasswordDialog.tsx
 #: src/routes/board/PromotionChooser.tsx
@@ -675,6 +676,67 @@ msgstr "Markierungen"
 #: src/components/board/MiniBoard.tsx
 msgid "Chess position"
 msgstr "Schachstellung"
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "Not opened on the Board: {message}"
+msgstr "Nicht auf dem Brett geöffnet: {message}"
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "Replace what is on the Board?"
+msgstr "Ersetzen, was auf dem Brett liegt?"
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "There is only one Board. This replaces its position, with all moves and side lines."
+msgstr "Es gibt nur ein Brett. Seine Stellung wird ersetzt, mit allen Zügen und Nebenvarianten."
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "On the Board now"
+msgstr "Jetzt auf dem Brett"
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "Changed since it was saved in a note."
+msgstr "Seit dem Speichern in einer Notiz geändert."
+
+#. Button in the transport row that opens the note composer
+#: src/components/board/OpenOnBoard.tsx
+#: src/routes/explorer/components/MoveTreeTable.tsx
+#: src/routes/game/components/BoardPanel.tsx
+#: src/routes/notes/components/NoteEditor.tsx
+#: src/routes/notes/components/NoteRow.tsx
+msgid "Note"
+msgstr "Notiz"
+
+#: src/components/board/OpenOnBoard.tsx
+#: src/routes/board/SaveAsNote.tsx
+msgid "What is worth remembering here?"
+msgstr "Was ist hier erinnernswert?"
+
+#: src/components/board/OpenOnBoard.tsx
+#: src/routes/board/SaveAsNote.tsx
+msgid "The whole Board is saved with the note. You can open it again from Notes."
+msgstr "Mit der Notiz wird das ganze Brett gespeichert. Unter Notizen kannst du es wieder öffnen."
+
+#: src/components/board/OpenOnBoard.tsx
+msgctxt "button"
+msgid "Replace"
+msgstr "Ersetzen"
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "Update note and replace"
+msgstr "Notiz aktualisieren und ersetzen"
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "Save as note first…"
+msgstr "Erst als Notiz speichern …"
+
+#: src/components/board/OpenOnBoard.tsx
+#: src/routes/board/SaveAsNote.tsx
+msgid "Write something first"
+msgstr "Schreib zuerst etwas"
+
+#: src/components/board/OpenOnBoard.tsx
+msgid "Save and replace"
+msgstr "Speichern und ersetzen"
 
 #: src/components/collections/CollectionChecklist.tsx
 msgid "{count, plural, one {This game is in} other {# games in}}"
@@ -2814,6 +2876,10 @@ msgid "connecting"
 msgstr "verbindet"
 
 #: src/routes/board/BoardPage.tsx
+msgid "Open the game"
+msgstr "Partie öffnen"
+
+#: src/routes/board/BoardPage.tsx
 msgid "The assistant's previous position"
 msgstr "Die vorige Stellung des Assistenten"
 
@@ -3002,6 +3068,14 @@ msgid "open it"
 msgstr "öffnen"
 
 #: src/routes/board/SaveAsNote.tsx
+msgid "Save the Board as it is now in its note. The text stays."
+msgstr "Das Brett, wie es jetzt ist, in seiner Notiz speichern. Der Text bleibt."
+
+#: src/routes/board/SaveAsNote.tsx
+msgid "Update note"
+msgstr "Notiz aktualisieren"
+
+#: src/routes/board/SaveAsNote.tsx
 msgid "Write a note about the position on the board"
 msgstr "Eine Notiz zur Stellung auf dem Brett schreiben"
 
@@ -3022,21 +3096,9 @@ msgid "Note about this position"
 msgstr "Notiz zu dieser Stellung"
 
 #: src/routes/board/SaveAsNote.tsx
-msgid "What is worth remembering here?"
-msgstr "Was ist hier erinnernswert?"
-
-#: src/routes/board/SaveAsNote.tsx
-msgid "Write something first"
-msgstr "Schreib zuerst etwas"
-
-#: src/routes/board/SaveAsNote.tsx
 #: src/routes/game/components/NoteComposer.tsx
 msgid "Save note"
 msgstr "Notiz speichern"
-
-#: src/routes/board/SaveAsNote.tsx
-msgid "The board's position is taken on the server, along with the game it is following and any line it has wandered into."
-msgstr "Die Stellung des Bretts wird auf dem Server festgehalten, zusammen mit der Partie, der es folgt, und jeder Variante, in die es abgebogen ist."
 
 #: src/routes/board/SessionMeta.tsx
 #: src/routes/settings/AccountSettings.tsx
@@ -3149,12 +3211,12 @@ msgid "{players} · ply {ply}"
 msgstr "{players} · Halbzug {ply}"
 
 #: src/routes/board/live.ts
-msgid "Pasted PGN · ply {ply} + {played} played"
-msgstr "Eingefügtes PGN · Halbzug {ply} + {played} gespielt"
+msgid "PGN · ply {ply} + {played} played"
+msgstr "PGN · Halbzug {ply} + {played} gespielt"
 
 #: src/routes/board/live.ts
-msgid "Pasted PGN · ply {ply}"
-msgstr "Eingefügtes PGN · Halbzug {ply}"
+msgid "PGN · ply {ply}"
+msgstr "PGN · Halbzug {ply}"
 
 #: src/routes/board/live.ts
 msgid "Starting position + {played} played"
@@ -4654,7 +4716,6 @@ msgstr "Dieser Prozess arbeitet die Warteschlange nicht ab. Durchläufe bleiben 
 
 #: src/routes/dashboard/RatingCard.tsx
 #: src/routes/explorer/components/ReferenceFilters.tsx
-#: src/routes/stats/cards/TrendPanel.tsx
 msgid "Rating"
 msgstr "Wertung"
 
@@ -5785,12 +5846,27 @@ msgid "Forward one move (→)"
 msgstr "Einen Zug vor (→)"
 
 #: src/routes/explorer/ExplorerPage.tsx
+msgid "Open this line on the Board"
+msgstr "Diese Variante auf dem Brett öffnen"
+
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/game/GamePage.tsx
+#: src/routes/notes/components/NoteItem.tsx
+msgid "Open on Board"
+msgstr "Auf dem Brett öffnen"
+
+#: src/routes/explorer/ExplorerPage.tsx
 msgid "← Back to game"
 msgstr "← Zurück zur Partie"
 
 #: src/routes/explorer/ExplorerPage.tsx
 msgid "{turn} to move · ply {ply}"
 msgstr "{turn} am Zug · Halbzug {ply}"
+
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Board width"
+msgstr "Breite des Bretts"
 
 #: src/routes/explorer/ExplorerPage.tsx
 msgid "Your move tree from here"
@@ -5936,14 +6012,6 @@ msgstr "Ø Verl."
 #: src/routes/explorer/components/MoveTreeTable.tsx
 msgid "Blund"
 msgstr "Patzer"
-
-#. Button in the transport row that opens the note composer
-#: src/routes/explorer/components/MoveTreeTable.tsx
-#: src/routes/game/components/BoardPanel.tsx
-#: src/routes/notes/components/NoteEditor.tsx
-#: src/routes/notes/components/NoteRow.tsx
-msgid "Note"
-msgstr "Notiz"
 
 #: src/routes/explorer/components/MoveTreeTable.tsx
 msgid "Continuations"
@@ -7414,6 +7482,15 @@ msgstr "Die Variante ist schon bis hierher angeheftet"
 #: src/routes/game/components/VariationMenu.tsx
 msgid "Pin up to here"
 msgstr "Bis hierher anheften"
+
+#: src/routes/game/components/VariationMenu.tsx
+msgid "This is the main line already"
+msgstr "Das ist schon die Hauptvariante"
+
+#: src/routes/game/components/VariationMenu.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Promote to main"
+msgstr "Zur Hauptvariante machen"
 
 #: src/routes/game/components/VariationMenu.tsx
 msgid "This is the last move of the line"
@@ -8954,6 +9031,10 @@ msgid "Open this position in the opening explorer"
 msgstr "Diese Stellung im Eröffnungsexplorer öffnen"
 
 #: src/routes/notes/components/NoteItem.tsx
+msgid "Open the saved Board"
+msgstr "Gespeichertes Brett öffnen"
+
+#: src/routes/notes/components/NoteItem.tsx
 #: src/routes/notes/components/NoteRow.tsx
 msgid "Written on a model game, not one of yours"
 msgstr "Auf einer Musterpartie geschrieben, nicht auf einer von dir"
@@ -8990,6 +9071,14 @@ msgstr "Geschrieben in {from}"
 #: src/routes/notes/components/NoteItem.tsx
 msgid "In the opening explorer"
 msgstr "Im Eröffnungsexplorer"
+
+#: src/routes/notes/components/NoteItem.tsx
+msgid "Open the Board as it was, with every line on it"
+msgstr "Das Brett öffnen, wie es war, mit allen Varianten"
+
+#: src/routes/notes/components/NoteItem.tsx
+msgid "Open this position on the Board"
+msgstr "Diese Stellung auf dem Brett öffnen"
 
 #: src/routes/notes/components/NoteRow.tsx
 #: src/routes/notes/filters.ts
@@ -9514,10 +9603,6 @@ msgid "Comment on {san}"
 msgstr "Kommentar zu {san}"
 
 #: src/routes/repertoire/RepertoirePage.tsx
-msgid "Promote to main"
-msgstr "Zur Hauptvariante machen"
-
-#: src/routes/repertoire/RepertoirePage.tsx
 msgid "Confirm — delete branch"
 msgstr "Bestätigen – Zweig löschen"
 
@@ -10019,6 +10104,14 @@ msgid "{wins} won, {losses} lost"
 msgstr "{wins} gewonnen, {losses} verloren"
 
 #: src/routes/stats/cards/TrendPanel.tsx
+msgid "Winning games won"
+msgstr "Gewinnstellungen verwertet"
+
+#: src/routes/stats/cards/TrendPanel.tsx
+msgid "{won} of {winning}"
+msgstr "{won} von {winning}"
+
+#: src/routes/stats/cards/TrendPanel.tsx
 msgid "{analysed} analysed"
 msgstr "{analysed} analysiert"
 
@@ -10055,8 +10148,8 @@ msgid "{day} · games: {games}, analysed: {read}"
 msgstr "{day} · Partien: {games}, analysiert: {read}"
 
 #: src/routes/stats/cards/TrendPanel.tsx
-msgid "No rated games in this window."
-msgstr "Keine gewerteten Partien in diesem Zeitraum."
+msgid "No analysed game in this window in which you were winning."
+msgstr "Keine analysierte Partie in diesem Zeitraum, in der du auf Gewinn standest."
 
 #: src/routes/stats/cards/TrendPanel.tsx
 msgid "No analysed games in this window."

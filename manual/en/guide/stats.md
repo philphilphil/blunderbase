@@ -19,7 +19,8 @@ Only your own. Everything about blunders needs [analysed](analysis.md#what-is-le
 ## Five numbers and their chart
 
 Click a number to see how it developed. **Hung pieces per game** counts mistakes too, not only blunders.
-**Rating** is your latest one at the speed you play most.
+**Winning games won** takes the games in which you had a win chance of at least 75 % at some point, and
+says how many of them you won.
 
 ## Where the blunders come from
 

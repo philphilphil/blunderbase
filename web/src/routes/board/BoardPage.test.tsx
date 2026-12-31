@@ -630,6 +630,37 @@ describe('the side lines', () => {
     expect(removed).toEqual(['/api/live/moves/3?after=false'])
   })
 
+  it('promotes a side line to the main line', async () => {
+    const [e4, e6, c5, nf3] = TWO_LINES.tree!
+    stubFetch({
+      '/api/live': TWO_LINES,
+      '/api/live/moves/4/promote': { ...TWO_LINES, tree: [e4!, c5!, nf3!, e6!] },
+    })
+    renderPage(<BoardPage />)
+    await screen.findByTestId('side-line')
+
+    await menuOn('1… e6')
+    expect(screen.getByRole('menuitem', { name: 'Promote to main' })).toBeDisabled()
+    await userEvent.keyboard('{Escape}')
+
+    await menuOn('2. Nf3')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Promote to main' }))
+    await waitFor(() => expect(screen.getByTestId('side-line')).toHaveTextContent('1… e6'))
+    expect(liveWrites.map((write) => write.path)).toEqual(['/api/live/moves/4/promote'])
+  })
+
+  it('offers a game that stands aside only its way back', async () => {
+    const [e4, e6, c5, nf3] = TWO_LINES.tree!
+    const tree = [{ ...e4!, given: true }, c5!, nf3!, { ...e6!, given: true }]
+    stubFetch({ '/api/live': { ...TWO_LINES, tree } })
+    renderPage(<BoardPage />)
+    await screen.findByTestId('side-line')
+    await menuOn('1… e6')
+    expect(screen.getAllByRole('menuitem').map((entry) => entry.textContent)).toEqual([
+      'Promote to main',
+    ])
+  })
+
   it('cuts off what comes after a move and keeps the move', async () => {
     stubFetch({ '/api/live': TWO_LINES, '/api/live/moves/3': TWO_LINES })
     renderPage(<BoardPage />)
@@ -675,6 +706,15 @@ describe('the side lines', () => {
     }
   })
 
+  it('updates the note the board belongs to', async () => {
+    const changed = { ...TWO_LINES, note_id: 5, note_saved: false }
+    stubFetch({ '/api/live': changed, '/api/live/note': { ...changed, note_saved: true } })
+    renderPage(<BoardPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Update note' }))
+    expect(await screen.findByText('Saved')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Update note' })).not.toBeInTheDocument()
+  })
+
   it('has nothing to copy on an empty board', async () => {
     stubFetch({ '/api/live': IDLE })
     renderPage(<BoardPage />)
@@ -699,7 +739,7 @@ describe('setting up', () => {
     await waitFor(() =>
       expect(liveWrites).toEqual([{ path: '/api/live/setup', body: { text: '1. e4 e6' } }]),
     )
-    expect(await screen.findByText('Pasted PGN · ply 2')).toBeInTheDocument()
+    expect(await screen.findByText('PGN · ply 2')).toBeInTheDocument()
     expect(screen.queryByLabelText('FEN or PGN to set up')).not.toBeInTheDocument()
   })
 

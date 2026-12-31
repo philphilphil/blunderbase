@@ -22,6 +22,9 @@ game marks the moves that have a note.
 4. Open the game the note was written in.
 5. See the position in the [explorer](explorer.md).
 
+**Open on Board** puts the position on the [Board](board.md). A note you saved there brings back the whole
+Board, with every side line.
+
 Your assistant's notes are here too. Click a tag to see only notes with that tag.
 
 ## Share a note

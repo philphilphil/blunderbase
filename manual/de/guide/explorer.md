@@ -11,8 +11,12 @@
    geht es auch. Ein Lesezeichen zeigt, welche Züge in deinem [Repertoire](repertoire.md) stehen.
 4. Deine Partien mit dieser Eröffnung (ECO-Code), unter [Partien](games.md).
 
+Zieh an der Linie neben dem Brett, um es größer oder kleiner zu machen; ein Doppelklick setzt es zurück. Das
+[Repertoire](repertoire.md) nutzt dieselbe Größe.
+
 Ein Klick auf eine Partie unter der Tabelle öffnet sie. Der Link unter der Variante öffnet dein Repertoire
-in dieser Stellung oder dort, wo du es verlassen hast.
+in dieser Stellung oder dort, wo du es verlassen hast. **Auf dem Brett öffnen** nimmt deine Variante mit auf
+das [Brett](board.md).
 
 ## Die Lichess-Referenzdatenbanken { #the-lichess-reference-databases }
 

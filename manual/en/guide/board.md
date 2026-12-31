@@ -15,16 +15,23 @@ the server it is empty, so [save as a note](#save-as-a-note) or [copy](#the-move
 **Set up…** takes a FEN or a PGN. From a PGN you get the main line and the side lines, but not the comments.
 **Reset** clears the board.
 
+**Open on Board** brings a [game](game.md#try-a-move-of-your-own), a line from the [explorer](explorer.md) or a
+[note](notes.md#the-notes-page) here. If something is on the Board that is not saved, you are asked first and can save
+it as a note.
+
 ## Save as a note
 
 **Save as note…** writes a [note](notes.md) about the position. You then see it in every game that reaches it.
+The note keeps the whole Board, side lines included: **Open the saved Board** on the note brings it back.
 Your moves are already in the box, unless one of your games is on the Board: then they are kept with the game.
+
+If you change the lines afterwards, **Update note** saves them in the same note. Its text stays as it is.
 
 ## The Moves panel
 
 Step through your moves with `←` and `→`. If you go back and play something else, that becomes a side line
-under the move it replaces, and a click on any move takes you there. To remove a line, right-click one of its
-moves; on a phone, hold it.
+under the move it replaces, and a click on any move takes you there. Right-click a move, or hold it on a
+phone, to make its line the main line or to remove it.
 
 **Copy PGN** (`C`), the icon at the top, copies all of it, side lines included.
 

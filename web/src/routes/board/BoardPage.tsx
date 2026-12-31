@@ -15,14 +15,17 @@ import { Button } from '@/components/ui/button'
 import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useStreamSession } from '@/lib/analysis'
+import { TextLink } from '@/components/ui/text-link'
 import {
   goToLiveMove,
   playLiveLine,
   playLiveMove,
+  promoteLiveLine,
   removeLiveMoves,
   resetLive,
   selectLivePosition,
   stepLiveLine,
+  updateLiveNote,
 } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/keys'
 import { useGame, useLiveState } from '@/lib/api/queries'
@@ -147,6 +150,8 @@ export function BoardPage() {
   })
   const step = useMutation({ mutationFn: stepLiveLine, ...landed })
   const jump = useMutation({ mutationFn: goToLiveMove, ...landed })
+  const promote = useMutation({ mutationFn: promoteLiveLine, ...landed })
+  const update = useMutation({ mutationFn: updateLiveNote, ...landed })
   const removal = useMutation({
     mutationFn: ({ id, after }: { id: number; after: boolean }) => removeLiveMoves(id, after),
     ...landed,
@@ -185,8 +190,10 @@ export function BoardPage() {
     move.isPending ||
     step.isPending ||
     jump.isPending ||
+    promote.isPending ||
     removal.isPending ||
     control.isPending ||
+    update.isPending ||
     line.isPending
 
   /*
@@ -372,7 +379,16 @@ export function BoardPage() {
               <Trans>on air</Trans>
             </span>
           ) : null}
-          <p className="text-label text-dim">{describeSession(state, game)}</p>
+          <p className="flex flex-wrap items-center gap-x-3 text-label text-dim">
+            <span>{describeSession(state, game)}</span>
+            {/* The way back for a game opened from its own page, and with the assistant off
+                the only one. At the move of the game the board stands at or has left it at. */}
+            {state?.game_id ? (
+              <TextLink to={`/games/${state.game_id}?ply=${state.ply ?? 0}`} tone="quiet">
+                <Trans>Open the game</Trans>
+              </TextLink>
+            ) : null}
+          </p>
         </div>
         <div className="flex-1" />
         {assistant && (state?.position_count ?? 0) > 1 ? (
@@ -416,6 +432,9 @@ export function BoardPage() {
         <SaveAsNote
           active={active}
           moves={state?.game_id ? null : notate(state?.movetext ?? '')}
+          note={state?.note_id ? { id: state.note_id, saved: state.note_saved === true } : null}
+          busy={busy}
+          onUpdate={() => update.mutate()}
         />
         <Button
           size="sm"
@@ -532,6 +551,7 @@ export function BoardPage() {
             pending={busy}
             onStep={go}
             onGoTo={goToMove}
+            onPromote={(id) => promote.mutate(id)}
             onRemove={(id, after) => removal.mutate({ id, after })}
           />
           <InfiniteAnalysisPanel

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Providers } from '@/app/Providers'
 import { usePageChrome } from '@/components/shell/PageChrome'
 import { MOBILE_QUERY } from '@/lib/ui/media'
-import type { RatingLine, StatsResponse } from '@/lib/api/types'
+import type { StatsResponse } from '@/lib/api/types'
 
 import { StatsPage } from './StatsPage'
 import { exportRows, toCsv } from './kit/csv'
@@ -242,8 +242,8 @@ describe('StatsPage — the filter bar', () => {
     expect(useProfile).not.toHaveBeenCalled()
   })
 
-  const loaded = (dimensions: Record<string, StatsResponse>, ratings?: RatingLine[]) =>
-    result({ data: { anchor: '', since: null, until: null, dimensions, ratings } as never })
+  const loaded = (dimensions: Record<string, StatsResponse>) =>
+    result({ data: { anchor: '', since: null, until: null, dimensions } as never })
   const SPEED = {
     dimension: 'performance_by_speed',
     buckets: [],
@@ -254,26 +254,13 @@ describe('StatsPage — the filter bar', () => {
     buckets: [{ key: 'hung', blunder: 9, mistake: 4, errors: 13, per_game: 0.65 }],
     total: { key: 'total', moves: 467, blunder: 31 },
   }
-  const RAPID: RatingLine = {
-    platform: 'lichess',
-    speed: 'rapid',
-    games: 3,
-    points: [
-      { key: '2026-W40', rating: 1510 },
-      { key: '2026-W41', rating: 1498 },
-    ],
-  }
-
   it('puts everything on the one page, and all of it in the export', async () => {
     stubViewport(false)
     const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:stats')
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue()
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue()
     useStatsDashboard.mockReturnValue(
-      loaded(
-        { performance_by_speed: SPEED, blunders_by_phase: PHASES, blunders_by_kind: KINDS },
-        [RAPID],
-      ),
+      loaded({ performance_by_speed: SPEED, blunders_by_phase: PHASES, blunders_by_kind: KINDS }),
     )
     draw()
 
@@ -298,11 +285,10 @@ describe('StatsPage — the filter bar', () => {
     })
     expect(csv).toContain('blunders_by_kind,hung,errors,13')
     expect(csv).toContain('blunders_by_kind,total,blunder,31')
-    expect(csv).toContain('rating_lichess_rapid,2026-W41,rating,1498')
     vi.restoreAllMocks()
   })
 
-  it('opens against a server without the kinds or the ratings', () => {
+  it('opens against a server without the kinds or the winning games', () => {
     stubViewport(false)
     useStatsDashboard.mockReturnValue(
       loaded({ performance_by_speed: SPEED, blunders_by_phase: PHASES }),
@@ -310,7 +296,7 @@ describe('StatsPage — the filter bar', () => {
     draw()
 
     expect(screen.getByRole('heading', { name: 'By kind' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Rating\s*—$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Winning games won\s*—/ })).toBeInTheDocument()
   })
 
   it('reads its filters from the address, writes them there, and hands them to the rows', async () => {
@@ -353,14 +339,13 @@ describe('StatsPage — the filter bar', () => {
     }
     useStatsDashboard.mockImplementation((query: { previous?: boolean }) =>
       loaded(
-        { performance_by_speed: SPEED, blunders_by_phase: query.previous ? earlier : PHASES },
-        // Blitz was played most back then; it is still rapid the number is about.
-        query.previous
-          ? [
-              { ...RAPID, speed: 'blitz', points: [{ key: '2026-W30', rating: 1200 }] },
-              { ...RAPID, points: [{ key: '2026-W30', rating: 1591 }] },
-            ]
-          : [RAPID],
+        {
+          performance_by_speed: {
+            ...SPEED,
+            total: { ...SPEED.total, winning_games_won_rate: query.previous ? 0.8 : 0.7 },
+          },
+          blunders_by_phase: query.previous ? earlier : PHASES,
+        },
       ),
     )
     draw()
@@ -369,7 +354,7 @@ describe('StatsPage — the filter bar', () => {
     await userEvent.click(screen.getByRole('switch', { name: 'vs previous window' }))
     expect(useStatsDashboard).toHaveBeenCalledWith({ days: 90, previous: true }, { enabled: true })
     expect(screen.getByRole('button', { name: /^Blunders per 100 moves/ })).toHaveTextContent('−3.4')
-    expect(screen.getByRole('button', { name: /^Rating/ })).toHaveTextContent('−93')
+    expect(screen.getByRole('button', { name: /^Winning/ })).toHaveTextContent('−10')
   })
 
   it('fails once, with one way out, rather than in every card', async () => {

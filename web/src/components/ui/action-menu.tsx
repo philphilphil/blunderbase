@@ -96,13 +96,24 @@ export function ActionMenu({
   }, [open])
 
   // Hung off its trigger's left edge, a menu near the right of a phone runs out of the window,
-  // and where the trigger stands depends on how its row wrapped. So it is moved back in by what
+  // or of a pane that clips, as the game's board column does; and where the trigger stands
+  // depends on how its row wrapped. So it is moved back in by what
   // it is over. From its width and not its rect, which the opening animation is still scaling.
   useLayoutEffect(() => {
     if (!open || align === 'end' || !menu.current || !wrap.current) return
     const left = wrap.current.getBoundingClientRect().left
-    const over = left + menu.current.offsetWidth + WINDOW_GAP - window.innerWidth
-    menu.current.style.marginLeft = over > 0 ? `${-Math.min(over, left - WINDOW_GAP)}px` : ''
+    let start = 0
+    let end = window.innerWidth
+    for (let pane = wrap.current.parentElement; pane; pane = pane.parentElement) {
+      const { overflowX } = getComputedStyle(pane)
+      if (!overflowX || overflowX === 'visible') continue
+      const edges = pane.getBoundingClientRect()
+      start = Math.max(start, edges.left)
+      end = Math.min(end, edges.right)
+    }
+    const over = left + menu.current.offsetWidth + WINDOW_GAP - end
+    const room = Math.max(0, left - start - WINDOW_GAP)
+    menu.current.style.marginLeft = over > 0 ? `${-Math.min(over, room)}px` : ''
   }, [open, align])
 
   // Opening puts the focus on the first item that can be chosen, so the arrows start there.

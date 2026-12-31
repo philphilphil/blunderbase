@@ -1329,8 +1329,7 @@ def test_the_dashboard_returns_every_dimension_over_one_anchored_window(
     assert body["dimensions"]["blunders_by_kind"]["total"]["blunder"] == 1
     assert body["dimensions"]["rating_trend"]["total"]["hung"] == 0
     assert body["dimensions"]["rating_trend"]["bucket"] == "week"
-    assert sum(line["games"] for line in body["ratings"]) == 6
-    assert set(body["ratings"][0]) == {"platform", "speed", "games", "points"}
+    assert "winning_games_won_rate" in body["dimensions"]["performance_by_speed"]["total"]
 
 
 def test_the_dashboard_answers_for_the_window_before(api: TestClient) -> None:
@@ -1338,7 +1337,6 @@ def test_the_dashboard_answers_for_the_window_before(api: TestClient) -> None:
 
     assert before["until"] == "2025-12-20T10:45:00Z"
     assert before["dimensions"]["performance_by_speed"]["buckets"] == []
-    assert before["ratings"] == []
     # All time has nothing before it, and says so rather than answering with everything.
     refused = api.get("/stats/dashboard", params={"previous": True})
     assert refused.status_code == 422
@@ -2189,6 +2187,27 @@ def test_the_page_goes_to_a_side_line_and_removes_it(api: TestClient) -> None:
     refused = api.delete(f"/live/moves/{ids['e6']}")
     assert refused.status_code == 422
     assert "cannot be removed" in refused.json()["detail"]
+
+
+def test_the_page_opens_a_note_with_the_board_it_was_saved_from(api: TestClient) -> None:
+    api.post("/live/open", json={"moves": ["e2e4", "e7e6"]})
+    tree = api.post("/live/cursor/1").json()["tree"]
+    api.post("/live/move", json={"uci": "c7c5"})
+    note = api.post("/notes", json={"text": "either way", "from_live": True}).json()
+    assert note["has_board"] is True
+    api.post("/live/reset")
+    assert api.post(f"/live/moves/{tree[0]['id']}").status_code == 422
+
+    opened = api.post("/live/open", json={"note_id": note["id"]}).json()
+    assert [move["san"] for move in opened["tree"]] == ["e4", "e6", "c5"]
+    assert opened["last_move"] == "c7c5"
+    assert api.post("/live/move", json={"uci": "g1f3"}).json()["note_saved"] is False
+    assert api.post("/live/note").json()["note_saved"] is True
+    assert api.post("/live/reset").json()["note_id"] is None
+    assert api.post("/live/note").status_code == 422
+    assert api.post("/live/open", json={"note_id": 999}).status_code == 404
+    assert api.post("/live/open", json={"game_id": 999}).status_code == 404
+    assert api.post("/live/open", json={"fen": "nonsense"}).status_code == 422
 
 
 def test_the_page_copies_the_board_as_pgn(api: TestClient) -> None:

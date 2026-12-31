@@ -1322,3 +1322,53 @@ def test_a_position_of_a_repertoire_keeps_one_main_move(settings: Settings) -> N
     with engine.connect() as connection:
         ranks = connection.execute(text("SELECT id, rank FROM repertoire_moves ORDER BY id")).all()
     assert dict(map(tuple, ranks)) == {1: 0, 2: 0, 3: 1, 4: 0, 5: 0, 6: 1, 7: 0, 8: 0}
+
+
+def test_the_best_win_is_filled_from_the_folds_there_are(settings: Settings) -> None:
+    """0051: off the run the fold names and the owner's own plies, Black to move first or not."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0050_repertoire_ranks")
+    engine = get_engine(settings)
+    assert "stat_best_win" not in _columns(engine, "games")
+    games = [
+        # id, owner, ply_offset, summary
+        (1, "white", 0, '{"run_id": 1}'),
+        (2, "black", 0, '{"run_id": 2}'),
+        (3, "white", 1, '{"run_id": 3}'),
+        (4, None, 0, '{"run_id": 4}'),
+        (5, "white", 0, None),
+    ]
+    now = {"now": "2026-12-01 12:00:00"}
+    with engine.begin() as connection:
+        for row in games:
+            connection.execute(
+                text(
+                    "INSERT INTO games (id, source, dedup_hash, white_name, black_name, result, "
+                    "variant, pgn, moves_uci, moves_san, ply_count, imported_at, card, "
+                    "owner_color, ply_offset, stat_summary) "
+                    "VALUES (:id, 'pgn', :id, 'a', 'b', '*', 'standard', '1. e4', '[]', '[]', 0, "
+                    ":now, '{}', :owner, :offset, :summary)"
+                ),
+                dict(zip(("id", "owner", "offset", "summary"), row, strict=True)) | now,
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO analysis_runs (id, game_id, status, multipv, priority, attempts, "
+                    "created_at) VALUES (:id, :id, 'done', 1, 0, 0, :now)"
+                ),
+                {"id": row[0]} | now,
+            )
+            for ply, win in ((0, 60.0), (1, 80.0), (2, 70.0), (3, None)):
+                connection.execute(
+                    text(
+                        "INSERT INTO move_evals (run_id, ply, win_before) VALUES (:run, :ply, :win)"
+                    ),
+                    {"run": row[0], "ply": ply, "win": win},
+                )
+
+    command.upgrade(config, "head")
+
+    with engine.connect() as connection:
+        found = connection.execute(text("SELECT id, stat_best_win FROM games ORDER BY id")).all()
+    assert dict(map(tuple, found)) == {1: 70.0, 2: 80.0, 3: 80.0, 4: None, 5: None}

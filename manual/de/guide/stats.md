@@ -19,7 +19,8 @@ Partien; wie viele das sind, steht unter **Partien**.
 ## Fünf Zahlen und ihr Diagramm { #five-numbers-and-their-chart }
 
 Klick auf eine Zahl, um ihren Verlauf zu sehen. **Eingestellte Figuren pro Partie** zählt auch Fehler mit,
-nicht nur grobe Patzer. **Wertung** ist deine letzte in der Bedenkzeit, die du am meisten spielst.
+nicht nur grobe Patzer. **Gewinnstellungen verwertet** nimmt die Partien, in denen du
+irgendwann mindestens 75 % Gewinnchance hattest, und sagt, wie viele davon du gewonnen hast.
 
 ## Woher die groben Patzer kommen { #where-the-blunders-come-from }
 

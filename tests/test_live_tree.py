@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from backend.db.enums import NoteSource, Platform, Source
 from backend.db.models import Account, Game
 from backend.services import events as events_service
+from backend.services import games as games_service
 from backend.services import live, notes
 from backend.services.import_service import run_import
 
@@ -226,7 +227,7 @@ def test_a_move_of_a_board_that_was_replaced_is_refused() -> None:
     live.show_position(FRENCH)
     play("d2d4")
     before = live.get_state()
-    for attempt in (live.go_to_move, live.remove_moves):
+    for attempt in (live.go_to_move, live.remove_moves, live.promote_line):
         for move_id in (gone, 0):
             with pytest.raises(live.LiveRequestError, match="not on the board any more"):
                 attempt(move_id)
@@ -234,6 +235,72 @@ def test_a_move_of_a_board_that_was_replaced_is_refused() -> None:
     live.clear()
     with pytest.raises(live.NoLivePositionError):
         live.go_to_move(gone)
+
+
+# --- another main line -----------------------------------------------------
+
+
+def test_a_promoted_side_line_is_the_main_line_and_the_old_one_stands_beside_it() -> None:
+    play("e2e4", "e7e6", "d2d4")
+    live.go_to(1)
+    play("c7c5", "g1f3")
+    live.annotate(arrows=["d7d6"])
+    state = live.promote_line(named("Nf3"))
+    assert list(drawn(state).items()) == [
+        ("e4", None), ("c5", "e4"), ("Nf3", "c5"), ("e6", "e4"), ("d4", "e6"),
+    ]
+    # The board has not moved, so what is drawn on it still belongs there.
+    assert state["last_move"] == "g1f3"
+    assert state["arrows"] != []
+    assert "1. e4 c5 ( 1... e6 2. d4 ) 2. Nf3 *" in live.pgn()
+
+
+def test_a_side_line_of_a_side_line_goes_all_the_way_up() -> None:
+    live.set_up("1. e4 e6 (1... c5 2. Nf3 (2. c3 d5) d6) 2. d4 *")
+    live.promote_line(named("d5"))
+    assert "1. e4 c5 ( 1... e6 2. d4 ) 2. c3 ( 2. Nf3 d6 ) 2... d5 *" in live.pgn()
+
+
+def test_forward_takes_the_new_main_line_but_not_out_of_the_line_the_board_is_in() -> None:
+    play("e2e4", "e7e6", "d2d4")
+    live.go_to(1)
+    play("c7c5")
+    live.go_to_move(named("d4"))
+    live.promote_line(named("c5"))
+    assert line() == ["e4", "e6", "d4"]
+    # Taken back, the line that was left is still the one ahead.
+    live.go_to(1)
+    assert line() == ["e4", "e6", "d4"]
+    # Standing at the fork, the line that is promoted is.
+    live.promote_line(named("c5"))
+    assert line() == ["e4", "c5"]
+
+
+def test_the_rest_of_an_engine_line_stays_once_it_is_the_main_line() -> None:
+    play("e2e4", "e7e6")
+    live.go_to(1)
+    live.play_line(["c7c5", "g1f3", "d7d6"], stand=1, by=live.OWNER)
+    live.promote_line(named("c5"))
+    live.go_to(1)
+    play("e7e5")
+    assert drawn()["d6"] == "Nf3"
+
+
+def test_a_game_can_stand_aside_and_come_back(session: Session, game: Game) -> None:
+    shown = live.show_game(session, game.id, ply=1)
+    other = "a7a6" if shown["tree"][1]["uci"] != "a7a6" else "h7h6"
+    mine = live.make_move(other, by=live.OWNER)["at"]
+    aside = live.promote_line(mine)
+    assert aside["tree"][1]["id"] == mine
+    assert (aside["game_id"], aside["ply"], aside["moves"]) == (game.id, 1, [other])
+    # The game's own moves still cannot be removed, and still lead back to it.
+    given = shown["tree"][1]["id"]
+    with pytest.raises(live.LiveRequestError, match="cannot be removed"):
+        live.remove_moves(given)
+    assert live.go_to_move(given)["ply"] == 2
+    back = live.promote_line(given)["tree"]
+    assert [move["id"] for move in back if move["given"]] == [m["id"] for m in shown["tree"]]
+    assert back[1]["id"] == given
 
 
 # --- in and out as PGN -----------------------------------------------------
@@ -425,3 +492,228 @@ def test_a_line_given_with_a_board_without_a_game_is_refused(session: Session) -
     line = {"game_id": None, "base_ply": 1, "moves": ["e7e6"]}
     with pytest.raises(ValueError, match="needs the game_id"):
         notes.save_note(session, "T", from_live=True, live_moves=True, line=line)
+
+
+# --- on and off the board --------------------------------------------------
+
+BUSHY = "1. e4 e6 (1... c5 2. Nf3 (2. c3 d5) d6) 2. d4 d5 *"
+
+
+def test_a_note_opens_the_whole_board_it_was_saved_from(session: Session) -> None:
+    live.set_up(f'[White "Anna"]\n\n{BUSHY}')
+    live.go_to_move(named("c3"))
+    live.annotate(arrows=["d2d4:red"])
+    before, written = live.get_state(), live.pgn()
+    note = notes.save_note(session, "both ways", from_live=True)
+    assert notes.note_payload(session, note)["has_board"] is True
+    live.show_position(FRENCH)
+
+    after = live.open_board(session, note_id=note.id)
+    assert drawn(after) == drawn(before)
+    assert live.pgn() == written
+    for kept in ("fen", "root_fen", "ply", "moves", "line_cursor", "arrows", "movetext"):
+        assert after[kept] == before[kept], kept
+    assert after["driver"] == live.OWNER
+
+
+def test_a_promoted_line_and_a_chess960_board_come_back_too(session: Session) -> None:
+    live.set_up(f'[Variant "Chess960"]\n[SetUp "1"]\n[FEN "{CHESS960}"]\n\n1. g3 g6 *')
+    play("f1g1")
+    live.go_to(0)
+    play("a2a3")
+    live.promote_line(named("a3"))
+    before, written = live.get_state(), live.pgn()
+    note = notes.save_note(session, "x", from_live=True)
+    live.clear()
+    after = live.open_board(session, note_id=note.id)
+    assert (after["fen"], live.pgn()) == (before["fen"], written)
+    assert live.go_to_move(named("O-O"))["fen"]
+
+
+def test_a_note_on_a_game_follows_it_again_until_the_game_is_gone(
+    session: Session, game: Game
+) -> None:
+    live.show_game(session, game.id, ply=2)
+    play("a2a3")
+    note = notes.save_note(session, "a quiet one", from_live=True)
+    live.clear()
+    state = live.open_board(session, note_id=note.id)
+    assert (state["game_id"], state["ply"], state["moves"]) == (game.id, 2, ["a2a3"])
+    assert len(state["game_positions"]) == game.ply_count + 1
+
+    # Its id can be handed out again, so a note must not go by it.
+    games_service.delete_games(session, [game.id])
+    session.expire_all()
+    state = live.open_board(session, note_id=note.id)
+    assert (state["game_id"], state["ply"], state["moves"]) == (None, 2, ["a2a3"])
+
+
+def test_a_note_about_another_position_does_not_take_the_board_along(session: Session) -> None:
+    play("e2e4", "c7c5")
+    note = notes.save_note(session, "elsewhere", fen=FRENCH, from_live=True)
+    assert note.board is None and note.has_board is False
+    assert live.open_board(session, note_id=note.id)["fen"] == FRENCH.replace("0 2", "0 1")
+
+
+def test_a_note_from_a_game_opens_the_game_at_its_move(session: Session, game: Game) -> None:
+    on_move = notes.save_note(session, "here", game_id=game.id, ply=3)
+    state = live.open_board(session, note_id=on_move.id)
+    assert (state["game_id"], state["ply"], state["moves"]) == (game.id, 3, [])
+    line = {"game_id": game.id, "base_ply": 2, "moves": ["a2a3", "a7a6"]}
+    in_line = notes.save_note(session, "there", line=line, ply=3)
+    state = live.open_board(session, note_id=in_line.id)
+    assert (state["ply"], state["moves"], state["line_cursor"]) == (2, ["a2a3"], 3)
+    assert line_ucis(state)[-1] == "a7a6"
+
+
+def line_ucis(state: dict[str, Any]) -> list[str]:
+    return [move["uci"] for move in state["line_moves"]]
+
+
+def test_a_game_opens_with_its_lines_at_the_move_it_was_left_at(
+    session: Session, game: Game
+) -> None:
+    lines = [
+        {"base_ply": 2, "moves": ["a2a3", "a7a6", "b2b3"]},
+        # Older than its game: as far as it plays, which here is one move.
+        {"base_ply": 4, "moves": ["h2h3", "h2h3"]},
+    ]
+    state = live.open_board(
+        session, game_id=game.id, ply=2, moves=["a2a3", "a7a6"], lines=lines
+    )
+    assert (state["game_id"], state["ply"], state["moves"]) == (game.id, 2, ["a2a3", "a7a6"])
+    assert line_ucis(state)[-1] == "b2b3"
+    assert sum(not move["given"] for move in state["tree"]) == 4
+    # On the game itself, forward goes on along the game and not into a line.
+    state = live.open_board(session, game_id=game.id, ply=2, lines=lines)
+    assert line_ucis(state) == list(game.moves_uci)
+    assert state["driver"] == live.OWNER
+
+
+def test_a_position_opens_with_the_moves_that_led_to_it(session: Session) -> None:
+    state = live.open_board(session, moves=["e2e4", "e7e6"])
+    assert state["fen"] == FRENCH
+    # They are the owner's own moves here, so they can be taken away again.
+    assert not any(move["given"] for move in state["tree"])
+    assert live.open_board(session, fen=FRENCH, moves=["d2d4"])["root_fen"] == FRENCH
+    model = live.open_board(session, pgn="1. e4 e6 2. d4 *", ply=1)
+    assert (model["ply"], model["last_move"]) == (1, "e2e4")
+
+
+def test_what_cannot_be_opened_leaves_the_board_alone(session: Session, game: Game) -> None:
+    before = play("e2e4")
+    loose = notes.save_note(session, "about nothing")
+    for wanted, error in (
+        ({"note_id": loose.id}, live.LiveRequestError),
+        ({"note_id": 999}, live.UnknownLiveNoteError),
+        ({"game_id": 999}, live.UnknownLiveGameError),
+        ({"game_id": game.id, "ply": 999}, live.LiveRequestError),
+        ({"fen": "nonsense"}, live.LiveRequestError),
+    ):
+        with pytest.raises(error):
+            live.open_board(session, **wanted)
+    assert live.get_state() == before
+
+
+def test_the_export_carries_the_lines_of_a_notes_board(session: Session, game: Game) -> None:
+    live.set_up(BUSHY)
+    live.go_to_move(named("c3"))
+    free = notes.save_note(session, "mine", from_live=True)
+    text = " ".join(notes.export_pgn(session, [free]).split())
+    assert "1. e4 e6 ( 1... c5 2. Nf3 ( 2. c3 { mine } 2... d5 ) 2... d6 ) 2. d4 d5" in text
+
+    live.show_game(session, game.id, ply=2)
+    play("a2a3")
+    live.go_to(2)
+    play("h2h3")
+    on_game = notes.save_note(session, "or this", from_live=True)
+    read = chess.pgn.read_game(io.StringIO(notes.export_pgn(session, [on_game])))
+    assert read is not None
+    played = read.next().next()
+    assert {node.move.uci() for node in played.variations[1:]} == {"a2a3", "h2h3"}
+    assert played.variation(chess.Move.from_uci("h2h3")).comment == "or this"
+
+
+# --- the note a board belongs to ------------------------------------------
+
+
+def saved(state: dict[str, Any]) -> tuple[int | None, bool]:
+    return state["note_id"], state["note_saved"]
+
+
+def test_a_board_knows_whether_its_note_has_all_of_it(session: Session) -> None:
+    assert saved(live.set_up(BUSHY)) == (None, False)
+    live.go_to_move(named("c3"))
+    note = notes.save_note(session, "mine", from_live=True)
+    assert saved(live.get_state()) == (note.id, True)
+
+    # Stepping about changes nothing, nor does playing what is there already.
+    live.go_to(0)
+    assert saved(play("e2e4")) == (note.id, True)
+    assert saved(play("g8f6")) == (note.id, False)
+    assert saved(live.remove_moves(named("Nf6"))) == (note.id, True)
+    assert saved(live.promote_line(named("c5"))) == (note.id, False)
+    # Something else on the board is not that note's any more.
+    assert saved(live.show_position(FRENCH)) == (None, False)
+    assert saved(live.open_board(session, note_id=note.id)) == (note.id, True)
+    assert saved(live.clear()) == (None, False)
+
+
+def test_updating_a_note_keeps_its_words_and_the_move_it_is_about(session: Session) -> None:
+    live.set_up(BUSHY)
+    about = live.go_to_move(named("c3"))["fen"]
+    note = notes.save_note(session, "mine", from_live=True)
+    position = note.position_id
+    live.clear()
+    live.open_board(session, note_id=note.id)
+    live.go_to(0)
+    play("c2c4", "e7e5")
+    written = live.pgn()
+
+    assert notes.update_board(session).id == note.id
+    assert saved(live.get_state()) == (note.id, True)
+    # The owner is left where they were.
+    assert live.get_state()["last_move"] == "e7e5"
+    live.clear()
+    state = live.open_board(session, note_id=note.id)
+    assert (state["fen"], live.pgn()) == (about, written)
+    assert (note.text, note.position_id) == ("mine", position)
+    assert len(notes.search_notes(session)) == 1
+
+
+def test_a_note_whose_move_is_gone_from_its_board(session: Session) -> None:
+    live.set_up("1. e4 *")
+    play("c7c5", "g1f3")
+    note = notes.save_note(session, "about Nf3", from_live=True)
+    live.remove_moves(named("c5"))
+    notes.update_board(session)
+    # What it says is not written at another move.
+    text = notes.export_pgn(session, [note])
+    assert "{ about Nf3 }" in " ".join(text.split())
+    assert "1. e4" not in text
+    assert [move["san"] for move in live.open_board(session, note_id=note.id)["tree"]] == ["e4"]
+
+
+def test_a_note_written_in_a_game_takes_the_board_when_it_is_updated(
+    session: Session, game: Game
+) -> None:
+    note = notes.save_note(session, "here", game_id=game.id, ply=2)
+    assert saved(live.open_board(session, note_id=note.id)) == (note.id, True)
+    play("a2a3")
+    notes.update_board(session)
+    state = live.open_board(session, note_id=note.id)
+    assert (state["game_id"], state["ply"], state["moves"]) == (game.id, 2, [])
+    assert "a2a3" in [move["uci"] for move in state["tree"]]
+
+
+def test_a_board_has_no_note_to_update(session: Session) -> None:
+    play("e2e4")
+    # The assistant's note keeps the board, but does not make it the owner's to update.
+    kept = notes.save_note(session, "x", source=NoteSource.MCP, from_live=True)
+    assert kept.has_board
+    with pytest.raises(ValueError, match="does not belong"):
+        notes.update_board(session)
+    # One that is deleted lets go of the board.
+    note = notes.save_note(session, "y", from_live=True)
+    notes.delete_note(session, note.id)
+    assert saved(live.get_state()) == (None, False)

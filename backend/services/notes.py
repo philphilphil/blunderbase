@@ -49,6 +49,7 @@ from backend.services import events as events_service
 from backend.services import games as games_service
 from backend.services import note_symbols
 from backend.services.explorer import find_position, get_or_create_position, normalize_fen
+from backend.services.live_tree import MoveTree
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     import chess
@@ -329,7 +330,8 @@ def save_note(
     the caller did not name. Where the note is not on the game the board follows, or there is
     none, no line keeps the moves, and `live_moves` writes them under the text instead. It is
     the caller's to ask for, because the Board's own form shows them to the owner first, who
-    may have taken them out.
+    may have taken them out. A note about the position on the board also keeps the board
+    itself, with every line on it, for the Board to be opened again as it was.
 
     `symbols` (`services.note_symbols`) judge a move, so they need a game or a line and a
     `ply` after a move of it. `shapes` are drawn on a position, so they need one. With
@@ -343,7 +345,12 @@ def save_note(
     drawn = note_symbols.clean_shapes(shapes)
 
     kind = NoteSource(source)
+    by_owner = kind is NoteSource.WEB
+    snapshot = None
     if from_live:
+        from backend.services import live as live_service
+
+        snapshot = live_service.snapshot()
         game_id, fen, ply, line, kind, unkept = _from_live(game_id, fen, ply, line)
         if live_moves:
             body = f"{body}\n\n{unkept}".strip()
@@ -406,11 +413,37 @@ def save_note(
         position_id=position_id,
         line_id=stored_line.id if stored_line is not None else None,
         ply=ply,
+        board=_kept_board(snapshot, anchor, game_id),
         source=kind,
     )
     session.add(note)
     session.commit()
     _announce(session, EVENT_NOTE_CREATED, note)
+    # The assistant's notes keep the board too, but the one the owner updates stays theirs.
+    if snapshot is not None and note.has_board and by_owner:
+        live_service.saved_as(note.id, snapshot)
+    return note
+
+
+def update_board(session: Session) -> Note:
+    """Keep the board as it is now in the note it belongs to (`live.saved_as`).
+
+    The note stays about its position and its words stay as they are: only what "Open the
+    saved Board" brings back changes.
+    """
+    from backend.services import live as live_service
+
+    snapshot = live_service.snapshot(for_its_note=True)
+    if snapshot is None or snapshot["note_id"] is None:
+        raise ValueError("the board does not belong to a note")
+    note = session.get(Note, snapshot["note_id"])
+    if note is None:
+        raise NoteNotFoundError(f"no note with id {snapshot['note_id']}")
+    followed = note.game_id is not None and note.game_id == snapshot["game_id"]
+    note.board = {**snapshot["board"], "game": followed}
+    session.commit()
+    _announce(session, EVENT_NOTE_UPDATED, note)
+    live_service.saved_as(note.id, snapshot)
     return note
 
 
@@ -572,6 +605,9 @@ def delete_note(session: Session, note_id: int) -> bool:
     session.delete(note)
     session.commit()
     events_service.emit({"event": EVENT_NOTE_DELETED, **gone})
+    from backend.services import live as live_service
+
+    live_service.forget_note(note_id)
     return True
 
 
@@ -838,6 +874,7 @@ def export_pgn(session: Session, notes: Sequence[Note]) -> str:
 
     Symbols are NAGs on their move and drawings the `[%cal]`/`[%csl]` every board program
     reads; one of the owner's own symbols has no NAG and is written out in the comment.
+    A note that keeps its Board brings every line of it, the comment where the Board stood.
     """
     by_game, positions, free = _grouped(session, notes)
     marks = _marks(session, notes)
@@ -845,7 +882,11 @@ def export_pgn(session: Session, notes: Sequence[Note]) -> str:
     adrift: list[Note] = []
 
     for game, rows in by_game:
-        games.append(_pgn_for_game(session, game, rows, marks, adrift))
+        document = _pgn_for_game(session, game, rows, marks, adrift)
+        for note in rows:
+            if note.has_board and note.board["game"]:
+                _add_board(document, note.board)
+        games.append(document)
     for note in (*adrift, *positions):
         games.append(_pgn_for_position(note, marks))
     if free:
@@ -1185,6 +1226,7 @@ def _payload(
         "position_id": note.position_id,
         "line_id": note.line_id,
         "ply": note.ply,
+        "has_board": bool(note.has_board),
         "stray": stray,
         "source": str(note.source),
         "fen": note.position.fen if note.position is not None else None,
@@ -1266,6 +1308,21 @@ def _from_live(
         ):
             unkept = ""
     return game_id, fen, ply, line, NoteSource.LIVE, unkept
+
+
+def _kept_board(
+    snapshot: dict[str, Any] | None, fen: str | None, game_id: int | None
+) -> dict[str, Any] | None:
+    """The board a note takes along: none unless the note is about the position it stands at.
+
+    `game` says that the note's own game is the one the board follows. The id is the note's
+    column, which is cleared when the game goes.
+    """
+    if snapshot is None or fen is None:
+        return None
+    if normalize_fen(fen)[0] != normalize_fen(snapshot["fen"])[0]:
+        return None
+    return {**snapshot["board"], "game": game_id is not None and game_id == snapshot["game_id"]}
 
 
 def _line_ply(line: Line, ply: int | None) -> int:
@@ -1703,10 +1760,28 @@ def _pgn_for_position(note: Note, marks: _Marks) -> Any:
     game.headers["White"] = "?"
     game.headers["Black"] = "?"
     game.headers["Result"] = "*"
-    if note.position is not None:
+    node: Any = game
+    tree = MoveTree.load(note.board) if note.has_board else None
+    # The move it is about can have been taken off its board since (`update_board`), and what
+    # it says must not stand at another one.
+    if tree is not None and note.position is not None:
+        if normalize_fen(tree.board.fen())[0] != normalize_fen(note.position.fen)[0]:
+            tree = None
+    if tree is not None:
+        game.headers.update(note.board["headers"])
+        game.setup(tree.start)
+        node = tree.onto(game)
+    elif note.position is not None:
         game.setup(_board_from(note.position.fen))
-    _annotate_node(game, note, marks)
+    _annotate_node(node, note, marks)
     return game
+
+
+def _add_board(document: Any, board: Mapping[str, Any]) -> None:
+    """The side lines of a note's Board, in the game it followed."""
+    tree = MoveTree.load(board)
+    if document.board().fen() == tree.start.fen():
+        tree.onto(document)
 
 
 def _pgn_comment(note: Note, marks: _Marks, *, on_move: bool) -> str:
