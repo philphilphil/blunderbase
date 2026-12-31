@@ -9,10 +9,12 @@ The rules:
   compared are positions, so a game that steps out of the move order and transposes back has
   not left yet. That is also what makes this one query rather than a replay per game: the
   highest ply of each game whose position the repertoire holds.
-* **What happened there is one of three things.** Another move than the prepared ones was
-  played (`left`), the repertoire has nothing prepared from there (`line_ended`), or the game
-  itself was over (`game_ended`). The first is a slip or a surprise, the second is a line
-  worth extending, and counting them as one thing would hide both.
+* **What happened there is one of four things.** Another move than the prepared ones was
+  played (`left`), the repertoire has nothing prepared from there (`line_ended`), the game
+  itself was over (`game_ended`), or its moves stop there without a result (`unfinished`): a
+  correspondence game still being played, which may yet leave. The first is a slip or a
+  surprise, the second is a line worth extending, and counting them as one thing would hide
+  both.
 * `by` is whose move it was, the owner's or the opponent's. It is said for `line_ended` too:
   a line that ends on the owner's own move is waiting for the next surprise, one that ends on
   the opponent's leaves the owner to think.
@@ -54,7 +56,8 @@ from backend.services.games import (
 LEFT = "left"
 LINE_ENDED = "line_ended"
 GAME_ENDED = "game_ended"
-REASONS = (LEFT, LINE_ENDED, GAME_ENDED)
+UNFINISHED = "unfinished"
+REASONS = (LEFT, LINE_ENDED, GAME_ENDED, UNFINISHED)
 
 OWNER = "owner"
 OPPONENT = "opponent"
@@ -92,7 +95,7 @@ def deviations(
 
     `games` is one page of them, newest first. `departures` is all of them, grouped by
     position and move and most frequent first, which is where to look for what to prepare
-    next; a game that ended inside the repertoire made no such move and is in no group. `by`
+    next; a game whose moves end inside the repertoire made no such move and is in no group. `by`
     and `reason` narrow both, and `total` and `departures_total` are how many there are.
     `counts` is over every game of the scope whatever was narrowed, so that a caller asking
     only for the owner's own slips still sees how many there were beside them.
@@ -118,6 +121,7 @@ def deviations(
         "left_by_opponent": sum(1 for one in exits if one.reason == LEFT and one.by == OPPONENT),
         LINE_ENDED: sum(1 for one in exits if one.reason == LINE_ENDED),
         GAME_ENDED: sum(1 for one in exits if one.reason == GAME_ENDED),
+        UNFINISHED: sum(1 for one in exits if one.reason == UNFINISHED),
         "outside": (played or 0) - len(exits),
     }
 
@@ -206,7 +210,7 @@ def _exit(
     result: Result,
 ) -> _Exit:
     if move_uci is None:
-        reason, by = GAME_ENDED, None
+        reason, by = UNFINISHED if result == Result.UNKNOWN else GAME_ENDED, None
     else:
         reason = LEFT if prepared[epd] else LINE_ENDED
         by = OWNER if side == color else OPPONENT

@@ -1016,9 +1016,13 @@ class RepertoireMove(Base):
     """
 
     __tablename__ = "repertoire_moves"
+    # AUTOINCREMENT, so an id is never handed out twice. The page and the assistant both
+    # delete by id, and an id one of them still holds after the other deleted its move must
+    # find nothing rather than the move that was added next.
     __table_args__ = (
         Index("ix_repertoire_moves_color_parent_id", "color", "parent_id"),
         Index("ix_repertoire_moves_color_epd", "color", "epd"),
+        {"sqlite_autoincrement": True},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

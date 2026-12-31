@@ -374,7 +374,9 @@ reach it, a deleted move goes from all of them, and what came after it is hung o
 that still gets there, if there is one, before the subtree is deleted in Python rather than
 by a cascade. The web page reads the tree the same way (`routes/repertoire/tree.ts`).
 The tree is read in one SELECT and assembled in memory; a repertoire is hundreds of rows,
-and the caller wants all of it.
+and the caller wants all of it. The page and the assistant both write it, by move id, so every
+write emits `repertoire.changed` and an id is never reused (AUTOINCREMENT): a page a moment
+behind gets a 404 rather than deleting the move that was added next.
 
 **Collections** are a filter dimension and nothing more. `collections` holds the name, a
 palette key and an optional `rule`; `game_collections` is the membership, keyed by the pair,

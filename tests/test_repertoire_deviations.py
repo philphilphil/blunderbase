@@ -23,6 +23,7 @@ from backend.db.models import Account, AnalysisRun, Game, MoveEval
 from backend.mcp.server import build_server
 from backend.services import app_settings
 from backend.services import collections as collections_service
+from backend.services import correspondence as correspondence_service
 from backend.services import repertoire as repertoire_service
 from backend.services.explorer import GameScope
 from backend.services.import_service import run_import
@@ -123,6 +124,21 @@ def test_a_game_that_ended_inside_the_repertoire_left_nothing(
     assert all(row["reason"] != "game_ended" for row in answer["departures"])
 
 
+def test_a_game_still_being_played_has_not_ended(
+    session: Session, games: dict[str, Game], white: None
+) -> None:
+    correspondence_service.create_game(
+        session, white=OWNER, black="postcard", owner_color=Color.WHITE
+    )
+    answer = deviations(session, Color.WHITE)
+    running = by_opponent(answer)["postcard"]
+    assert (running["reason"], running["by"], running["move_san"]) == ("unfinished", None, None)
+    assert (answer["counts"]["unfinished"], answer["counts"]["game_ended"]) == (1, 1)
+    assert all(row["reason"] != "unfinished" for row in answer["departures"])
+    only = deviations(session, Color.WHITE, reason="unfinished")
+    assert [entry["game"]["opponent"] for entry in only["games"]] == ["postcard"]
+
+
 def test_a_position_stood_in_twice_counts_from_the_last_time(
     session: Session, games: dict[str, Game], white: None
 ) -> None:
@@ -140,6 +156,7 @@ def test_the_counts_cover_every_game_of_that_colour(
         "left_by_opponent": 1,
         "line_ended": 1,
         "game_ended": 1,
+        "unfinished": 0,
         "outside": 1,
     }
     answer = deviations(session, Color.WHITE)

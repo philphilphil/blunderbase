@@ -1230,6 +1230,39 @@ def test_ids_are_never_reused(
     assert add("fresh") == kept + 2
 
 
+def test_a_repertoire_move_id_is_never_reused(settings: Settings) -> None:
+    """The rebuild keeps the tree, and from then on a deleted move's id stays spent."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0052_note_board")
+    engine = get_engine(settings)
+
+    def add(san: str, parent: int | None = None) -> int:
+        with engine.begin() as connection:
+            return connection.execute(
+                text(
+                    "INSERT INTO repertoire_moves (color, parent_id, move_uci, move_san, epd, "
+                    "comment, rank, created_at, updated_at) "
+                    "VALUES ('white', :parent, 'e2e4', :san, 'x', '', 0, :now, :now) RETURNING id"
+                ),
+                {"san": san, "parent": parent, "now": "2026-12-01 12:00:00"},
+            ).scalar_one()
+
+    root = add("e4")
+    child = add("c5", root)
+    command.upgrade(config, "head")
+    with engine.begin() as connection:
+        rows = connection.execute(
+            text("SELECT id, parent_id, move_san FROM repertoire_moves ORDER BY id")
+        ).all()
+        assert rows == [(root, None, "e4"), (child, root, "c5")]
+        assert connection.execute(text("PRAGMA foreign_key_check")).all() == []
+        connection.execute(text("DELETE FROM repertoire_moves WHERE id = :id"), {"id": child})
+    assert add("e6", root) == child + 1
+    indexes = {index["name"] for index in inspect(engine).get_indexes("repertoire_moves")}
+    assert indexes == {"ix_repertoire_moves_color_parent_id", "ix_repertoire_moves_color_epd"}
+
+
 def test_every_table_that_never_reuses_an_id_still_says_so_after_all_migrations(
     settings: Settings,
 ) -> None:

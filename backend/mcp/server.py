@@ -841,8 +841,10 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
         paged with `limit` (0 for the groups alone) and `offset`. Both give the last prepared
         position as `fen`, the `line` to it, the `move_san` played there and the `prepared`
         moves. `reason` is `left` (another move than the prepared ones), `line_ended`
-        (nothing is prepared from there, so the line could be extended) or `game_ended` (the
-        game was over first; it has no `departures` row). `by` is whose move it was, `owner`
+        (nothing is prepared from there, so the line could be extended), `game_ended` (the
+        game was over first) or `unfinished` (it has no result, like a correspondence game
+        still being played, and is in the repertoire so far); the last two have no
+        `departures` row. `by` is whose move it was, `owner`
         or `opponent`. Pass either to see only those. `win_after` is for whoever played the
         move, where the game is analysed. `counts` covers every game whatever `by` and
         `reason` say; `outside` are games set up from a position the repertoire never
@@ -920,8 +922,9 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
         much stands behind it. To play something else, add the new move and promote it; the
         old one can stay as an alternative. What another move order still leads to is kept.
         `move_id` comes from get_repertoire. The answer is what putting it back takes: the
-        `lines` that went, for add_repertoire_line, the `comments` that were on them, and
-        `was_main`, whether it was the main move of its position."""
+        `lines` that went, for add_repertoire_line in the order given, which keeps the main
+        lines main, the `comments` that were on them, and `was_main`, whether it was the main
+        move of its position."""
         with coach.session() as session:
             payload = repertoire_service.delete_move(session, int(move_id))
         return payloads.result(payload)
