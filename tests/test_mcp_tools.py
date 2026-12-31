@@ -694,6 +694,21 @@ async def test_opening_explorer_enters_by_moves_and_names_the_line(
     assert tree["opening"]["name"]
 
 
+async def test_reference_explorer_is_asked_about_the_position_the_moves_reach(
+    coach: MCPServer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[str | None] = []
+
+    def explore(session: Session, *, fen: str | None, **_options: Any) -> dict[str, Any]:
+        asked.append(fen)
+        return {"moves": []}
+
+    monkeypatch.setattr(mcp_server.reference_service, "explore", explore)
+    await call(coach, "reference_explorer", source="masters", moves="e4 e6")
+    await call(coach, "reference_explorer", source="masters")
+    assert asked == [FRENCH, None]
+
+
 async def test_get_position_says_what_is_known_there(
     coach: MCPServer, analysed: dict[str, Game], session: Session
 ) -> None:

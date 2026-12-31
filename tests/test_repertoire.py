@@ -721,6 +721,8 @@ async def test_the_coach_asks_what_the_repertoire_says_in_a_position(coach: MCPS
     payload = await call(coach, "get_repertoire", color="white", fen=TRANSPOSED)
     assert payload["count"] == 2
     assert [hit["node"]["children"][0]["san"] for hit in payload["matches"]] == ["e6", "g6"]
+    by_moves = await call(coach, "get_repertoire", color="white", moves="1. d4 Nf6 2. c4")
+    assert by_moves["matches"] == payload["matches"]
 
 
 async def test_the_coach_writes_a_comment_on_a_move(coach: MCPServer) -> None:
