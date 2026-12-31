@@ -263,46 +263,19 @@ describe('InfiniteAnalysisPanel', () => {
     )
 
     expect(screen.getByText('Analyse this position continuously.')).toBeInTheDocument()
-    const toggle = screen.getByRole('switch', { name: 'Analyse this position continuously' })
+    const toggle = screen.getByRole('switch', { name: 'Live' })
     expect(toggle).toHaveAttribute('aria-checked', 'false')
 
     await userEvent.click(toggle)
     expect(setEnabled).toHaveBeenCalledWith(true)
   })
 
-  it('disables the controls when there is nothing on the board', () => {
+  it('disables the switch when there is nothing on the board', () => {
     render(<InfiniteAnalysisPanel stream={streamApi()} fen={null} />)
 
-    const toggle = screen.getByRole('switch', { name: 'Analyse this position continuously' })
+    const toggle = screen.getByRole('switch', { name: 'Live' })
     expect(toggle).toBeDisabled()
     expect(toggle).toHaveAttribute('title', 'nothing is on the board')
-    expect(screen.getByRole('combobox', { name: 'Engine' })).toBeDisabled()
-    expect(screen.getByRole('combobox', { name: 'Lines' })).toBeDisabled()
-  })
-
-  it('keeps the controls under the lines rather than over them', () => {
-    render(
-      <InfiniteAnalysisPanel
-        stream={streamApi({
-          enabled: true,
-          phase: 'running',
-          session: SESSION,
-          snapshot: SNAPSHOT,
-        })}
-        fen={SICILIAN}
-        ply={3}
-      />,
-    )
-
-    const rows = screen.getAllByTestId('infinite-analysis-line')
-    const last = rows[rows.length - 1]!
-    for (const control of [
-      screen.getByRole('switch', { name: 'Analyse this position continuously' }),
-      screen.getByRole('combobox', { name: 'Engine' }),
-      screen.getByRole('combobox', { name: 'Lines' }),
-    ]) {
-      expect(last.compareDocumentPosition(control)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    }
   })
 
   it('renders the multi-PV lines as SAN, sorted, with the engine’s own evals', () => {
@@ -336,11 +309,10 @@ describe('InfiniteAnalysisPanel', () => {
     expect(token(rows[0]!, 1)).toHaveTextContent('d6')
     expect(token(rows[0]!, 3)).toHaveTextContent('cxd4')
 
-    // The lines reach the panel already in White's frame (`streamModel`); the header keeps
-    // identity/actions and runtime stats on two deliberate rows, without repeating turn.
+    // The lines reach the panel already in White's frame (`streamModel`); the strip names the
+    // engine and gives the readouts, without repeating whose turn it is.
     expect(screen.queryByText('black to move')).not.toBeInTheDocument()
     expect(screen.getByTestId('infinite-analysis-engine')).toHaveTextContent('stockfish')
-    expect(screen.getByTestId('infinite-analysis-host')).toHaveTextContent('This server or PC')
     const meta = screen.getByTestId('infinite-analysis-meta')
     expect(within(meta).getByText('d24')).toBeInTheDocument()
     expect(within(meta).getByText('18.4M nodes')).toBeInTheDocument()
@@ -367,23 +339,18 @@ describe('InfiniteAnalysisPanel', () => {
       />,
     )
 
-    const engine = screen.getByTestId('infinite-analysis-engine')
-    const host = screen.getByTestId('infinite-analysis-host')
-    expect(engine).toHaveTextContent(/^Stockfish$/)
-    expect(engine.nextElementSibling).toBe(host)
+    // The strip names the engine; where it runs is in the picker's list.
+    expect(screen.getByTestId('infinite-analysis-engine')).toHaveTextContent(/^Stockfish$/)
     expect(
-      within(screen.getByTestId('infinite-analysis-header')).getByText('Firefox on macOS'),
+      screen.getByRole('option', { name: 'analysis engine — Stockfish · Firefox on macOS' }),
     ).toBeInTheDocument()
-    expect(
-      within(screen.getByTestId('infinite-analysis-meta')).queryByText('Firefox on macOS'),
-    ).not.toBeInTheDocument()
-    // The preview controls are not in this header any more — they live on the run panel's
-    // Stockfish card, so there is one place to change the preference rather than two.
-    expect(
-      within(screen.getByTestId('infinite-analysis-header')).queryByRole('button', {
-        name: /line preview/i,
-      }),
-    ).not.toBeInTheDocument()
+  })
+
+  it('names the engine that will search before the search is switched on', () => {
+    render(<InfiniteAnalysisPanel stream={streamApi({ engineId: 1 })} fen={SICILIAN} />)
+    expect(screen.getByTestId('infinite-analysis-engine')).toHaveTextContent(
+      'stockfish · This server or PC',
+    )
   })
 
   it('offers the hovered line’s first move, and takes it back on leaving', async () => {

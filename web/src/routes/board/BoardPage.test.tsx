@@ -236,6 +236,15 @@ afterEach(() => {
   FakeSocket.last = null
 })
 
+/** A window this wide: jsdom has no media queries of its own, which reads as a wide one. */
+function windowIs(width: number) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: width <= Number(/max-width: ([\d.]+)px/.exec(query)?.[1] ?? 0),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+}
+
 /** `GET /positions/knowledge` for a square nothing is known about. */
 const KNOWN_NOTHING = {
   fen: START,
@@ -250,23 +259,67 @@ describe('BoardPage', () => {
     [0, false],
     [1, true],
   ])(
-    'draws the position panel, with its Repertoire section only while the repertoire is on (%i)',
+    'has a tab for each thing the library knows, the repertoire only while it is on (%i)',
     async (enabled, shown) => {
       stubFetch({
         '/api/live': IDLE,
-        '/api/positions/knowledge': KNOWN_NOTHING,
+        '/api/positions/knowledge': {
+          ...KNOWN_NOTHING,
+          games: { ...KNOWN_NOTHING.games, reference_games: 2 },
+        },
         '/api/settings': { repertoire_enabled: enabled },
       })
       renderPage(<BoardPage />)
 
       expect(await screen.findByText('No notes on this position')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('tab', { name: 'Games' }))
+      expect(screen.getByText('Also in 2 model games')).toBeInTheDocument()
+      expect(screen.queryByText('No notes on this position')).not.toBeInTheDocument()
       if (shown) {
-        await waitFor(() => expect(screen.getByText('Not in your repertoire')).toBeInTheDocument())
+        await userEvent.click(await screen.findByRole('tab', { name: 'Repertoire' }))
+        expect(screen.getByText('Not in your repertoire')).toBeInTheDocument()
       } else {
-        expect(screen.queryByText('Not in your repertoire')).not.toBeInTheDocument()
+        expect(screen.queryByRole('tab', { name: 'Repertoire' })).not.toBeInTheDocument()
       }
+      // Wide enough for the moves and the engine to stand beside the tabs.
+      expect(screen.queryByRole('tab', { name: 'Moves' })).not.toBeInTheDocument()
+      expect(screen.getByTestId('move-table')).toBeInTheDocument()
+      expect(screen.getByTestId('infinite-analysis')).toBeInTheDocument()
     },
   )
+
+  it('puts the moves in a tab too where the window has no room beside them', async () => {
+    windowIs(1100)
+    stubFetch({ '/api/live': PLAYED, '/api/positions/knowledge': KNOWN_NOTHING })
+    renderPage(<BoardPage />)
+    expect(await screen.findByRole('button', { name: '1. e4' })).toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Moves',
+      'Notes',
+      'Games',
+    ])
+    expect(screen.getByTestId('infinite-analysis')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Notes' }))
+    expect(screen.queryByTestId('move-table')).not.toBeInTheDocument()
+    // The key presses this button, so it is there whichever tab is.
+    expect(screen.getByRole('button', { name: 'Copy PGN' })).toBeInTheDocument()
+  })
+
+  it('leads the moves with the assistant’s words on a phone, and has the engine in a tab', async () => {
+    windowIs(390)
+    stubFetch({ '/api/live': SHOWING, '/api/games/7': GAME, ...ASSISTANT_ON })
+    renderPage(<BoardPage />)
+    const words = await screen.findByText(
+      'Nine moves of careful improving, one move of generosity.',
+    )
+    const moves = screen.getByTestId('move-table')
+    expect(words.compareDocumentPosition(moves)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(screen.queryByTestId('infinite-analysis')).not.toBeInTheDocument()
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Engine' }))
+    expect(screen.getByRole('switch', { name: 'Live' })).toBeInTheDocument()
+    expect(screen.queryByTestId('move-table')).not.toBeInTheDocument()
+  })
 
   it('starts from the initial position, ready to play, with nothing set up', async () => {
     stubFetch({ '/api/live': IDLE })
@@ -291,9 +344,7 @@ describe('BoardPage', () => {
     // The board and its marks are the board's; everything about the assistant is not drawn.
     expect(screen.getByTestId('board').querySelectorAll('square.last-move')).toHaveLength(2)
     expect(screen.queryByText('on air')).not.toBeInTheDocument()
-    expect(screen.queryByText('Coach')).not.toBeInTheDocument()
     expect(screen.queryByText('via MCP')).not.toBeInTheDocument()
-    expect(screen.queryByText('Session')).not.toBeInTheDocument()
     expect(
       screen.queryByText('Nine moves of careful improving, one move of generosity.'),
     ).not.toBeInTheDocument()
@@ -310,8 +361,6 @@ describe('BoardPage', () => {
     ).toBeInTheDocument()
     expect(await screen.findByText('kn1ghtmare — phib · ply 1')).toBeInTheDocument()
     expect(screen.getByText('on air')).toBeInTheDocument()
-    expect(screen.getByText('1 viewer')).toBeInTheDocument()
-    expect(screen.getByText('1 arrow · 1 square')).toBeInTheDocument()
 
     const board = screen.getByTestId('board')
     expect(board.querySelectorAll('square.last-move')).toHaveLength(2)
@@ -352,7 +401,8 @@ describe('BoardPage', () => {
       text: null,
     })
     expect(await screen.findByText('kn1ghtmare — phib · ply 2')).toBeInTheDocument()
-    expect(screen.getByText('0 arrows · 0 squares')).toBeInTheDocument()
+    // Its words went with the position they were about, and the pane with them.
+    expect(screen.queryByText('via MCP')).not.toBeInTheDocument()
   })
 
   it('flips the board on request', async () => {
@@ -372,7 +422,7 @@ describe('BoardPage', () => {
     await screen.findByTestId('board')
 
     await userEvent.click(
-      screen.getByRole('switch', { name: 'Analyse this position continuously' }),
+      screen.getByRole('switch', { name: 'Live' }),
     )
     await waitFor(() => expect(streamCalls.filter((c) => c.method === 'POST')).toHaveLength(1))
     expect(streamCalls[0]!.body).toMatchObject({ surface: 'live', fen: START, game_id: null })
@@ -389,7 +439,7 @@ describe('BoardPage', () => {
     expect(streamCalls).toHaveLength(0)
 
     await userEvent.click(
-      screen.getByRole('switch', { name: 'Analyse this position continuously' }),
+      screen.getByRole('switch', { name: 'Live' }),
     )
     await waitFor(() => expect(streamCalls.filter((c) => c.method === 'POST')).toHaveLength(1))
     expect(streamCalls[0]!.body).toMatchObject({
@@ -425,7 +475,7 @@ describe('BoardPage', () => {
 })
 
 describe('the line', () => {
-  it('lists the moves, the one ahead dimmer, and steps along them on the server', async () => {
+  it('lists the moves, the current one lit, and steps along them on the server', async () => {
     stubFetch({
       '/api/live': PLAYED,
       '/api/live/cursor/2': {
@@ -441,7 +491,7 @@ describe('the line', () => {
 
     const current = await screen.findByRole('button', { name: '1. e4' })
     expect(current).toHaveAttribute('aria-current', 'step')
-    expect(screen.getByRole('button', { name: '1… e6' })).toHaveClass('text-soft')
+    expect(screen.getByTestId('main-line')).toHaveTextContent('1e4e6')
 
     await userEvent.click(screen.getByRole('button', { name: 'Forward' }))
     await waitFor(() => expect(liveWrites.map((w) => w.path)).toEqual(['/api/live/cursor/2']))
@@ -485,7 +535,7 @@ describe('the line', () => {
     stubFetch({ '/api/live': IDLE })
     renderPage(<BoardPage />)
     await screen.findByTestId('board')
-    const engine = screen.getByRole('switch', { name: 'Analyse this position continuously' })
+    const engine = screen.getByRole('switch', { name: 'Live' })
 
     await userEvent.keyboard('e')
     await waitFor(() => expect(streamCalls.filter((c) => c.method === 'POST')).toHaveLength(1))
@@ -522,7 +572,7 @@ describe('the line', () => {
     renderPage(<BoardPage />)
     await screen.findByTestId('board')
     await userEvent.click(
-      screen.getByRole('switch', { name: 'Analyse this position continuously' }),
+      screen.getByRole('switch', { name: 'Live' }),
     )
     await waitFor(() => expect(streamCalls.filter((c) => c.method === 'POST')).toHaveLength(1))
     deliver({
@@ -598,12 +648,11 @@ describe('the side lines', () => {
     renderPage(<BoardPage />)
 
     const side = await screen.findByTestId('side-line')
-    expect(side).toHaveTextContent('1… c52. Nf3')
-    expect(screen.getByTestId('main-line')).toHaveTextContent('1. e41… e6')
+    expect(side).toHaveTextContent('1…c52.Nf3')
+    expect(screen.getByTestId('main-line')).toHaveTextContent('1e4e6')
     expect(inMoves('1… c5')).toHaveAttribute('aria-current', 'step')
-    // The moves that lead to the board read louder than the line it is not in.
-    expect(inMoves('1. e4')).toHaveClass('text-ink')
-    expect(inMoves('1… e6')).toHaveClass('text-soft')
+    // What → brings back is quieter than the moves that lead to the board.
+    expect(inMoves('2. Nf3')).toHaveClass('text-soft')
 
     await userEvent.click(inMoves('2. Nf3'))
     await waitFor(() => expect(liveWrites.map((w) => w.path)).toEqual(['/api/live/moves/4']))
@@ -645,7 +694,7 @@ describe('the side lines', () => {
 
     await menuOn('2. Nf3')
     await userEvent.click(screen.getByRole('menuitem', { name: 'Promote to main' }))
-    await waitFor(() => expect(screen.getByTestId('side-line')).toHaveTextContent('1… e6'))
+    await waitFor(() => expect(screen.getByTestId('side-line')).toHaveTextContent('1…e6'))
     expect(liveWrites.map((write) => write.path)).toEqual(['/api/live/moves/4/promote'])
   })
 
@@ -697,7 +746,7 @@ describe('the side lines', () => {
     try {
       stubFetch({ '/api/live': { ...TWO_LINES, line_cursor: 3, movetext: '1. e4 c5 2. Nf3', at: 4 } })
       renderPage(<BoardPage />)
-      expect(await screen.findByTestId('side-line')).toHaveTextContent('2. ♞f3')
+      expect(await screen.findByTestId('side-line')).toHaveTextContent('2.♞f3')
       await userEvent.click(screen.getByRole('button', { name: 'Save as note…' }))
       expect(screen.getByLabelText('Note about this position')).toHaveValue('1. e4 c5 2. ♞f3\n')
     } finally {
@@ -770,11 +819,11 @@ it('navigates queued positions and resets the shared session', async () => {
     '/api/live/positions/0': first, '/api/live/reset': IDLE, ...ASSISTANT_ON })
   renderPage(<BoardPage />)
   expect(await screen.findByText('1 / 2')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Prev' })).toBeDisabled()
-  await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+  expect(screen.getByRole('button', { name: "The assistant's previous position" })).toBeDisabled()
+  await userEvent.click(screen.getByRole('button', { name: "The assistant's next position" }))
   expect(await screen.findByText('2 / 2')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
-  await userEvent.click(screen.getByRole('button', { name: 'Prev' }))
+  expect(screen.getByRole('button', { name: "The assistant's next position" })).toBeDisabled()
+  await userEvent.click(screen.getByRole('button', { name: "The assistant's previous position" }))
   expect(await screen.findByText('1 / 2')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
   expect(await screen.findByText('Starting position')).toBeInTheDocument()
@@ -785,20 +834,5 @@ it('keeps the assistant’s queue out of sight while the assistant is off', asyn
   renderPage(<BoardPage />)
   await screen.findByText('kn1ghtmare — phib · ply 1')
   expect(screen.queryByText('1 / 2')).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
-})
-
-it('replays game moves on a second board without changing the live position', async () => {
-  stubFetch({ '/api/live': { ...SHOWING, game_positions: [
-    { ply: 0, fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', san: null, uci: null },
-    { ply: 1, fen: SHOWING.fen, san: 'e4', uci: 'e2e4' },
-  ] }, '/api/games/7': GAME, ...ASSISTANT_ON })
-  renderPage(<BoardPage />)
-  expect(await screen.findByText('Game replay')).toBeInTheDocument()
-  expect(screen.getAllByTestId('board')).toHaveLength(2)
-  await userEvent.click(screen.getByRole('button', { name: 'Previous game move' }))
-  expect(screen.getByText('Ply 0')).toBeInTheDocument()
-  expect(screen.getByText('kn1ghtmare — phib · ply 1')).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '1. e4' }))
-  expect(screen.getByText('Ply 1')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: "The assistant's next position" })).not.toBeInTheDocument()
 })

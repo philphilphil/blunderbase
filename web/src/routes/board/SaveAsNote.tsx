@@ -113,7 +113,7 @@ export function SaveAsNote({ active, moves, note, busy, onUpdate }: SaveAsNotePr
   }
 
   return (
-    <div ref={host} className="flex items-center gap-2 max-md:flex-wrap md:relative">
+    <div ref={host} className="contents">
       {note?.saved && !open ? (
         <span className="inline-flex items-center gap-1.5 text-label text-good">
           <Check className="size-3" aria-hidden />
@@ -159,10 +159,10 @@ export function SaveAsNote({ active, moves, note, busy, onUpdate }: SaveAsNotePr
       </Button>
 
       {open ? (
-        // The panel hangs off the button's right edge. On a phone the row wraps, that edge can
-        // be anywhere and the panel would leave the screen, so below `md` it hangs off the
-        // page's header instead, as wide as that is.
-        <div className="bb-pop-in absolute top-[calc(100%+0.375rem)] right-0 z-30 flex w-[19rem] flex-col gap-2 rounded-lg border border-edge bg-elevated p-2.5 shadow-[0_1.125rem_2.5rem_-1.125rem_var(--bb-shadow)] max-md:inset-x-3 max-md:top-full max-md:w-auto">
+        // The panel hangs off the row of buttons, not off its own: that one can be anywhere in
+        // a row that wraps, and the panel would leave the column. Upwards, over the board,
+        // since the row is the foot of the window.
+        <div className="bb-pop-in absolute bottom-[calc(100%+0.375rem)] left-0 z-30 flex w-[19rem] max-w-full flex-col gap-2 rounded-lg border border-edge bg-elevated p-2.5 shadow-[0_1.125rem_2.5rem_-1.125rem_var(--bb-shadow)]">
           <span className="text-label font-medium text-dim">
             <Trans>About this position</Trans>
           </span>
