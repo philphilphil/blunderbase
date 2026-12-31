@@ -4,6 +4,52 @@ One line per change, newest first. Written by hand when a release is cut — see
 
 ## Unreleased
 
+## v1.19.0 — 2026-12-31
+
+### Board
+
+- Added side lines, notes and annotations to the Board
+- Added Open on Board for games, positions and notes
+- Changed the Board to the layout of game review (#89)
+
+### Games and notes
+
+- Added shortening of kept lines and pinned variations
+- Changed saved filters to follow you across devices (#75)
+- Changed deleting a game to keep its notes on positions
+- Changed the library reset to delete only synced games
+- Fixed live import stopping when the database was busy
+
+### Explorer and repertoire
+
+- Added resizing the board on Explorer and Repertoire
+- Fixed repertoire lines missing when reached by another move order
+
+### Stats
+
+- Added winning games won to Stats, in place of the rating
+- Changed blunder rates to per 100 moves on Stats, Dashboard and Collections
+
+### Correspondence
+
+- Added Threads and Hash for a single correspondence search
+- Changed correspondence to one Eval column and clearer engine buttons
+
+### Assistant
+
+- Added repertoire deviations and opening search for the assistant (#93)
+- Added an extension that connects the Claude app without Node.js
+- Fixed the assistant reading engine lines from the wrong side
+
+### App and server
+
+- Added installing the web app from the browser (#71)
+- Changed `db restore` to check the backup and keep the old library
+- Changed runner job limits to follow the app (delete `slots` from an existing runner.yaml)
+- Changed the manual's shortcuts to fit every system (#60, thanks @aacero)
+- Fixed dialogs and titles cut off in narrow windows
+- Fixed several security issues in sign-in, runners and request handling
+
 ## v1.18.0 — 2026-12-27
 
 - Added Annotate: comments, symbols and arrows on any move
