@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.api.app import create_app
@@ -335,7 +335,7 @@ def test_nothing_is_signed_before_the_first_link_is_made(
 
 
 def test_a_deleted_note_is_gone_and_its_id_opens_nothing_new(
-    owner: TestClient, stranger: TestClient
+    owner: TestClient, stranger: TestClient, db: Session
 ) -> None:
     old = write(owner, "the old secret", fen=AFTER_E4)
     assert owner.delete(f"/notes/{old['id']}").status_code == 204
@@ -343,8 +343,12 @@ def test_a_deleted_note_is_gone_and_its_id_opens_nothing_new(
     assert owner.get(old["share_url"]).status_code == 404
 
     new = write(owner, "the new secret", fen=AFTER_E4)
-    # SQLite gives the highest id out again, which is the whole reason the time is signed.
-    assert new["id"] == old["id"]
+    assert new["id"] == old["id"] + 1
+    # Before migration 0054 SQLite gave the highest id out again, and a library from then may
+    # hold such a note: the whole reason the time is signed.
+    db.execute(update(Note).where(Note.id == new["id"]).values(id=old["id"]))
+    db.commit()
+    new = owner.get(f"/notes/{old['id']}").json()
     assert new["share_url"] != old["share_url"]
     assert stranger.get(old["share_url"]).status_code == 404
     assert stranger.get(f"{old['share_url']}/board.png").status_code == 404

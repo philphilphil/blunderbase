@@ -11,10 +11,13 @@ import type {
   RepertoireNode,
   RepertoireTree,
 } from '@/lib/api/types'
+import { queryKeys } from '@/lib/api/keys'
+import { toast } from '@/lib/toast'
 import { BOARD_COLUMN } from '@/lib/ui/boardColumns'
 import { buildLine, epdOf } from '@/routes/explorer/line'
 
 import { RepertoirePage } from './RepertoirePage'
+import { pathOf } from './tree'
 import { REPERTOIRE_VIEW_KEY, resetRepertoireView } from './viewMode'
 
 // chessground needs a laid-out box jsdom will not give it, and what these tests are about
@@ -163,6 +166,9 @@ function stubApi(
         return json({ created: 1, tip: { id: 99, uci: 'd2d4', san: 'd4', comment: '', rank: 1, epd: 'epd-d4' } }, 201)
       }
       if (method === 'PATCH' && url.includes('/repertoire/moves/')) {
+        if (!pathOf(tree.moves, Number(url.split('/').at(-1)))) {
+          return json({ error: 'unknown_move', detail: 'no such move' }, 404)
+        }
         return json({ id: 10, uci: 'e2e4', san: 'e4', comment: 'noted', rank: 0, epd: 'epd-e4' })
       }
       if (method === 'DELETE' && url.includes('/repertoire/moves/')) {
@@ -193,10 +199,13 @@ function stubApi(
   return seen
 }
 
-function renderPage(entry = '/repertoire') {
-  const client = new QueryClient({
+function newClient() {
+  return new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0, staleTime: 0 } },
   })
+}
+
+function renderPage(entry = '/repertoire', client = newClient()) {
   return render(
     <Providers client={client}>
       <MemoryRouter initialEntries={[entry]}>
@@ -613,6 +622,70 @@ describe('RepertoirePage', () => {
 
     expect(seen.filter((call) => call.method === 'PATCH')).toHaveLength(1)
 
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps what is being typed when the assistant comments on the same move', async () => {
+    const user = userEvent.setup()
+    const tree = structuredClone(WHITE_TREE)
+    const seen = stubApi(tree)
+    const client = newClient()
+    renderPage('/repertoire?line=e2e4,e7e5', client)
+
+    const box = await screen.findByLabelText('Comment on e5')
+    await user.type(box, 'the open game')
+    tree.moves[0].children![0].comment = 'from the assistant'
+    await act(() => client.invalidateQueries({ queryKey: queryKeys.repertoire() }))
+
+    expect(box).toHaveValue('the open game')
+    // Escape goes back to what is stored now, not to what was when the box was opened.
+    await user.keyboard('{Escape}')
+    expect(box).toHaveValue('from the assistant')
+    expect(seen.some((call) => call.method === 'PATCH')).toBe(false)
+
+    await user.type(box, ', and mine')
+    await user.tab()
+    await waitFor(() =>
+      expect(seen.find((call) => call.method === 'PATCH')?.body).toEqual({
+        comment: 'from the assistant, and mine',
+      }),
+    )
+
+    vi.unstubAllGlobals()
+  })
+
+  it('shows a comment written elsewhere when nothing is being typed', async () => {
+    const tree = structuredClone(WHITE_TREE)
+    stubApi(tree)
+    const client = newClient()
+    renderPage('/repertoire?line=e2e4,e7e5', client)
+
+    const box = await screen.findByLabelText('Comment on e5')
+    tree.moves[0].children![0].comment = 'from the assistant'
+    await act(() => client.invalidateQueries({ queryKey: queryKeys.repertoire() }))
+    await waitFor(() => expect(box).toHaveValue('from the assistant'))
+
+    vi.unstubAllGlobals()
+  })
+
+  it('hands the text back when its move is deleted elsewhere', async () => {
+    const user = userEvent.setup()
+    const keep = vi.spyOn(toast, 'keep').mockReturnValue('')
+    const tree = structuredClone(WHITE_TREE)
+    stubApi(tree)
+    const client = newClient()
+    renderPage('/repertoire?line=e2e4,e7e5', client)
+
+    await user.type(await screen.findByLabelText('Comment on e5'), 'the open game')
+    tree.moves[0].children!.shift()
+    await act(() => client.invalidateQueries({ queryKey: queryKeys.repertoire() }))
+
+    await waitFor(() =>
+      expect(keep).toHaveBeenCalledWith('Comment not saved', 'the open game', 'Close'),
+    )
+    expect(keep).toHaveBeenCalledTimes(1)
+
+    keep.mockRestore()
     vi.unstubAllGlobals()
   })
 

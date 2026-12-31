@@ -1230,6 +1230,97 @@ def test_ids_are_never_reused(
     assert add("fresh") == kept + 2
 
 
+def test_a_repertoire_move_id_is_never_reused(settings: Settings) -> None:
+    """The rebuild keeps the tree, and from then on a deleted move's id stays spent."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0052_note_board")
+    engine = get_engine(settings)
+
+    def add(san: str, parent: int | None = None) -> int:
+        with engine.begin() as connection:
+            return connection.execute(
+                text(
+                    "INSERT INTO repertoire_moves (color, parent_id, move_uci, move_san, epd, "
+                    "comment, rank, created_at, updated_at) "
+                    "VALUES ('white', :parent, 'e2e4', :san, 'x', '', 0, :now, :now) RETURNING id"
+                ),
+                {"san": san, "parent": parent, "now": "2026-12-01 12:00:00"},
+            ).scalar_one()
+
+    root = add("e4")
+    child = add("c5", root)
+    command.upgrade(config, "head")
+    with engine.begin() as connection:
+        rows = connection.execute(
+            text("SELECT id, parent_id, move_san FROM repertoire_moves ORDER BY id")
+        ).all()
+        assert rows == [(root, None, "e4"), (child, root, "c5")]
+        assert connection.execute(text("PRAGMA foreign_key_check")).all() == []
+        connection.execute(text("DELETE FROM repertoire_moves WHERE id = :id"), {"id": child})
+    assert add("e6", root) == child + 1
+    indexes = {index["name"] for index in inspect(engine).get_indexes("repertoire_moves")}
+    assert indexes == {"ix_repertoire_moves_color_parent_id", "ix_repertoire_moves_color_epd"}
+
+
+def test_a_note_id_is_never_reused_and_the_notes_stay_searchable(settings: Settings) -> None:
+    """The rebuild drops the full-text triggers with the old table, both ways, so they and the
+    index have to be back afterwards."""
+    upgrade_to_head(settings)
+    config = alembic_config(settings)
+    command.downgrade(config, "0053_repertoire_move_ids")
+    engine = get_engine(settings)
+
+    def write(body: str) -> int:
+        with engine.begin() as connection:
+            return connection.execute(
+                text(
+                    "INSERT INTO notes (text, tags, symbols, board, created_at, updated_at, source)"
+                    " VALUES (:text, '[\"plan\"]', '[\"!\"]', '{\"a\": 1}', :now, :now, 'live')"
+                    " RETURNING id"
+                ),
+                {"text": body, "now": "2026-12-01 12:00:00"},
+            ).scalar_one()
+
+    def remove(note_id: int) -> None:
+        with engine.begin() as connection:
+            connection.execute(text("DELETE FROM notes WHERE id = :id"), {"id": note_id})
+
+    def matching(word: str) -> list[int]:
+        with engine.connect() as connection:
+            return list(
+                connection.execute(
+                    text(f"SELECT rowid FROM {NOTES_FTS} WHERE {NOTES_FTS} MATCH :word"),
+                    {"word": word},
+                ).scalars()
+            )
+
+    def rows() -> list[Any]:
+        with engine.connect() as connection:
+            return list(connection.execute(text("SELECT * FROM notes ORDER BY id")).all())
+
+    remove(write("gone"))
+    kept = write("the Berlin wall")
+    newest = write("rook endings")
+    before = rows()
+
+    command.upgrade(config, "head")
+    assert rows() == before
+    assert (matching("berlin"), matching("rook")) == ([kept], [newest])
+    remove(newest)
+    assert matching("rook") == []
+    fresh = write("rook lift")
+    assert fresh == newest + 1
+    assert matching("rook") == [fresh]
+    indexes = {index["name"] for index in inspect(engine).get_indexes("notes")}
+    assert indexes == {"ix_notes_created_at", "ix_notes_game_id"}
+
+    command.downgrade(config, "0053_repertoire_move_ids")
+    remove(fresh)
+    assert (matching("berlin"), matching("rook")) == ([kept], [])
+    assert write("knight") == fresh - 1
+
+
 def test_every_table_that_never_reuses_an_id_still_says_so_after_all_migrations(
     settings: Settings,
 ) -> None:

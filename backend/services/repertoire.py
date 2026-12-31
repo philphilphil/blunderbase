@@ -46,7 +46,10 @@ from sqlalchemy.orm import Session
 from backend.db.enums import Color
 from backend.db.models import RepertoireMove
 from backend.db.types import utcnow
+from backend.services import events as events_service
 from backend.services.explorer import START_EPD, normalize_fen
+
+EVENT_CHANGED = "repertoire.changed"
 
 # What "the caller said nothing about the comment" looks like. `None` cannot be it: the
 # contract gives `None` the meaning "clear it", and the two have to stay tellable apart.
@@ -127,6 +130,8 @@ def add_line(session: Session, color: Color, ucis: Sequence[str]) -> dict[str, A
         at = epd
 
     session.commit()
+    if created:
+        _notify()
     # The loop ran at least once, because `wanted` is not empty.
     assert node is not None
     return {"created": created, "tip": move_payload(node)}
@@ -153,10 +158,11 @@ def update_move(
         _promote(session, row)
     row.updated_at = utcnow()
     session.commit()
+    _notify()
     return move_payload(row)
 
 
-def delete_move(session: Session, move_id: int) -> None:
+def delete_move(session: Session, move_id: int) -> dict[str, Any]:
     """Forget a move and everything the repertoire said after it.
 
     The move goes from the *position*: a second branch that reaches the position and holds
@@ -166,13 +172,43 @@ def delete_move(session: Session, move_id: int) -> None:
     The descendants are collected in Python and deleted by id rather than left to a
     cascade: SQLite enforces foreign keys only where the pragma is on for the connection,
     and a repertoire is small enough to be read whole.
+
+    There is no undo, so the answer is what one needs: the `move` as it was, whether it was
+    the main one, the `lines` that went, each whole from the start as `add_line` takes it,
+    and the `comments` that stood on them. Added in the order they are given, the lines rank
+    every move below the deleted one as it was (`_restoring_order`). What stayed because
+    another move order leads to it is in neither.
     """
     row = _get(session, move_id)
     color, position = row.color, _position_before(session, row)
     removed = [
         move for move in _moves_from(session, color, position) if move.move_uci == row.move_uci
     ]
-    doomed, regrown = _keep_reachable(_rows(session, color), removed)
+    rows = _rows(session, color)
+    by_id = {each.id: each for each in rows}
+    # Read before anything moves: what survives is hung onto another branch below.
+    paths = {each.id: [step["uci"] for step in _path(each, by_id)] for each in rows}
+    parents = {each.id: each.parent_id for each in rows}
+    epds = {each.id: each.epd for each in rows}
+    comments = {each.id: each.comment for each in rows if each.comment}
+    answer: dict[str, Any] = {
+        "color": str(color),
+        "move": move_payload(row),
+        "was_main": row.rank == 0,
+    }
+    doomed, regrown = _keep_reachable(rows, removed)
+    going = set(doomed)
+    order = _restoring_order([each for each in rows if each.id in going], parents, epds)
+    answer["removed"] = len(doomed)
+    # A move the next one goes on from is on that one's line already.
+    answer["lines"] = [
+        paths[each]
+        for each, following in zip(order, [*order[1:], None], strict=True)
+        if following is None or parents[following] != each
+    ]
+    answer["comments"] = [
+        {"line": paths[each], "comment": comments[each]} for each in order if each in comments
+    ]
     session.flush()
     session.execute(delete(RepertoireMove).where(RepertoireMove.id.in_(doomed)))
     session.flush()
@@ -182,6 +218,8 @@ def delete_move(session: Session, move_id: int) -> None:
     for epd in {position, *regrown}:
         _apply_ranks(_moves_from(session, color, epd))
     session.commit()
+    _notify()
+    return answer
 
 
 def subtrees_at(session: Session, color: Color, fen: str) -> list[dict[str, Any]]:
@@ -200,6 +238,24 @@ def subtrees_at(session: Session, color: Color, fen: str) -> list[dict[str, Any]
         for row in rows
         if row.epd == epd
     ]
+
+
+def moves_by_position(session: Session, color: Color) -> dict[str, list[dict[str, str]]]:
+    """Everything one repertoire holds, keyed by position: what is prepared in each.
+
+    Every position of the tree is a key, the ones a line ends on with an empty list, so
+    "is this position prepared" and "what is prepared here" are both one lookup. Each move
+    is there once, main move first, whichever branches hold it. Empty for an empty
+    repertoire: the start position is in every tree that has a move, and in no other.
+    """
+    rows = _rows(session, color)
+    epds = {row.id: row.epd for row in rows}
+    found: dict[str, dict[str, dict[str, str]]] = {epd: {} for epd in epds.values()}
+    for row in rows:
+        before = START_EPD if row.parent_id is None else epds[row.parent_id]
+        moves = found.setdefault(before, {})
+        moves.setdefault(row.move_uci, {"uci": row.move_uci, "san": row.move_san})
+    return {epd: list(moves.values()) for epd, moves in found.items()}
 
 
 def export_pgn(session: Session, color: Color) -> str:
@@ -355,6 +411,7 @@ def import_pgn(session: Session, color: Color, pgn: str) -> dict[str, Any]:
         # The main line's moves first: of two branches into one position the older row leads.
         pending.extend(reversed(below))
     session.commit()
+    _notify()
     return {"color": str(color), "moves": count, "replaced": replaced}
 
 
@@ -378,6 +435,60 @@ def move_payload(
 
 
 # --- internals -------------------------------------------------------------
+
+
+def _notify() -> None:
+    """Tell every open tab a repertoire moved. The assistant writes here too, and a page that
+    did not hear of it would go on offering moves that are gone."""
+    events_service.emit({"event": EVENT_CHANGED})
+
+
+def _restoring_order(
+    doomed: Sequence[RepertoireMove], parents: dict[int, int | None], epds: dict[int, str]
+) -> list[int]:
+    """The ids of deleted moves in an order that ranks them as they were when added again.
+
+    `add_line` ranks a move below the ones its position already has. So a move comes after
+    the one it answers and after every better-ranked move of its position, and that one may
+    stand in another branch. Otherwise it is depth-first, main line first. `doomed` is in
+    sibling order; `parents` and `epds` are the tree before anything was moved.
+    """
+    gone = {row.id for row in doomed}
+    below: dict[int | None, list[int]] = {}
+    at_position: dict[str, list[RepertoireMove]] = {}
+    needs: dict[int, list[int]] = {}
+    for row in doomed:
+        parent = parents[row.id]
+        within = parent if parent in gone else None
+        below.setdefault(within, []).append(row.id)
+        rivals = at_position.setdefault(START_EPD if parent is None else epds[parent], [])
+        needs[row.id] = [
+            *(rival.id for rival in rivals if rival.rank < row.rank),
+            *([within] if within is not None else []),
+        ]
+        rivals.append(row)
+
+    order: list[int] = []
+    placed: set[int] = set()
+    entered: set[int] = set()
+    walk = list(reversed(below.get(None, [])))
+    while walk:
+        each = walk.pop()
+        walk.extend(reversed(below.get(each, [])))
+        # What a move waits for is on top of it, the move it answers first.
+        waiting = [each]
+        while waiting:
+            top = waiting[-1]
+            if top in placed:
+                waiting.pop()
+            elif top in entered:
+                waiting.pop()
+                placed.add(top)
+                order.append(top)
+            else:
+                entered.add(top)
+                waiting.extend(need for need in needs[top] if need not in entered)
+    return order
 
 
 def _replay(ucis: Sequence[str]) -> list[tuple[str, str, str]]:

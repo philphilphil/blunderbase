@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import threading
 import time
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import Future
 from dataclasses import dataclass, fields, is_dataclass, replace
@@ -36,12 +37,15 @@ from backend.services.games import (
 )
 
 # The dimensions `get_stats` knows how to aggregate over.
+BY_OPENING = "performance_by_opening"
+
 DIMENSIONS = (
     "blunders_by_kind",
     "blunders_by_phase",
     "blunders_by_piece",
     "performance_by_speed",
     "performance_by_hour",
+    BY_OPENING,
     "time_trouble_loss",
     "rating_trend",
 )
@@ -226,6 +230,7 @@ class GameRow:
     blunders: int | None = None
     hung: int | None = None
     best_win: float | None = None
+    opening: str | None = None
 
 
 def reset_stats_cache() -> None:
@@ -451,7 +456,7 @@ def get_dashboard(
     filters: GameFilters | None = None,
     previous: bool = False,
 ) -> dict[str, Any]:
-    """All Stats-page dimensions over one stable, newest-game-anchored window.
+    """Every dimension the Stats page draws, over one stable, newest-game-anchored window.
 
     `previous` answers for the equally long window before that one, which is what the page
     sets every number against. The anchor stays the newest game either way, so the two
@@ -1163,6 +1168,29 @@ def _performance_by_speed(
     )
 
 
+def _performance_by_opening(
+    session: Session, scope: GameFilters, options: dict[str, Any]
+) -> dict[str, Any]:
+    """By ECO code, most played first, each with the name most of its games carry.
+
+    By code and not by name: the names go down to the variation, so a bucket per name is
+    mostly buckets of one game. Both colours are in one bucket, because a code says which
+    opening it was and not who chose it; a caller who means one of them filters by colour.
+    """
+    rows = _game_rows(session, scope)
+    moves, blunders = _analysed_counts(session, scope, rows)
+    best = _best_wins(session, scope, rows)
+    payload = _performance_buckets(rows, blunders, moves, best, lambda row: row.eco or "unknown")
+    names: dict[str, Counter[str]] = {}
+    for row in rows:
+        if row.eco and row.opening:
+            names.setdefault(row.eco, Counter())[row.opening] += 1
+    for bucket in payload["buckets"]:
+        counted = names.get(bucket["key"])
+        bucket["name"] = counted.most_common(1)[0][0] if counted else None
+    return payload
+
+
 def _performance_by_hour(
     session: Session, scope: GameFilters, options: dict[str, Any]
 ) -> dict[str, Any]:
@@ -1355,6 +1383,7 @@ _HANDLERS = {
     "blunders_by_piece": _blunders_by_piece,
     "performance_by_speed": _performance_by_speed,
     "performance_by_hour": _performance_by_hour,
+    BY_OPENING: _performance_by_opening,
     "time_trouble_loss": _time_trouble_loss,
     "rating_trend": _rating_trend,
 }
@@ -2019,6 +2048,7 @@ def _game_rows(
             Game.white_rating,
             Game.black_rating,
             Game.eco,
+            Game.opening_name,
             Game.stat_owner_moves,
             Game.stat_blunders,
             Game.stat_hung,
@@ -2038,6 +2068,7 @@ def _game_rows(
         white_rating,
         black_rating,
         eco,
+        opening,
         owner_moves,
         blunders,
         hung,
@@ -2058,6 +2089,7 @@ def _game_rows(
                 blunders=blunders,
                 hung=hung,
                 best_win=best_win,
+                opening=opening,
             )
         )
     return rows

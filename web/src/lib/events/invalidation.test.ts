@@ -390,6 +390,13 @@ describe('invalidationsFor — collections', () => {
     expect(names(invalidationsFor(event as AnyEvent))).toEqual(names([queryKeys.savedFilters()]))
   })
 
+  it('refreshes the repertoire and what is known of a position when a repertoire was written', () => {
+    const event = parseEvent(JSON.stringify({ event: 'repertoire.changed' }))
+    expect(names(invalidationsFor(event as AnyEvent))).toEqual(
+      names([queryKeys.repertoire(), queryKeys.positionKnowledgeAll()]),
+    )
+  })
+
   it('treats a change about several collections the same way', () => {
     const one = invalidationsFor({ event: 'collections.changed', collection_id: 3, membership: true })
     const many = invalidationsFor({

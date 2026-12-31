@@ -53,11 +53,14 @@ Ask it about your games, openings, statistics and notes, for example:
 
 - "What were my worst blunders this month?"
 - "How is my league season going?", if you have a [collection](collections.md) for it
+- "Show me my games with 1. e4 c5. Which openings cost me the most points?"
+- "Where do my games leave my [repertoire](repertoire.md)?", if you have it switched on
 - "Go through every move I marked `??`."
 
-It can also write notes, save lines, import model games, queue analyses or clear the queue, and add games to
-collections or take them out. With the [repertoire](repertoire.md) switched on, it can add lines and comments
-there. And it can show you positions on the [Board](board.md#with-the-ai-assistant).
+It can also write and edit notes, save lines, import model games, queue analyses or clear the queue, create
+collections, and add games to them or take them out. With the [repertoire](repertoire.md)
+switched on, it can add lines and comments there, choose the main move, and delete moves with everything after
+them. And it can show you positions on the [Board](board.md#with-the-ai-assistant).
 
 ## What it cannot do
 

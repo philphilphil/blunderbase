@@ -21,7 +21,14 @@ from backend.services import app_settings, mcp_tools
 from tests.conftest import minted_key
 from tests.test_mcp_http import INITIALIZE, MCP_HEADERS, running
 
-REPERTOIRE_TOOLS = {"get_repertoire", "add_repertoire_line", "set_repertoire_comment"}
+REPERTOIRE_TOOLS = {
+    "get_repertoire",
+    "repertoire_deviations",
+    "add_repertoire_line",
+    "set_repertoire_comment",
+    "promote_repertoire_move",
+    "delete_repertoire_move",
+}
 
 
 @pytest.fixture()

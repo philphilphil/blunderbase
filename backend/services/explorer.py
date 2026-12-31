@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -63,6 +64,9 @@ BOOK_MIN_OCCURRENCES = 10
 # Positions settled per committed transaction by `rebuild_position_books`. Sized to fit one
 # `IN` list, since that is how the chunk's counts and cold marks are written.
 BOOK_BACKFILL_CHUNK = LOOKUP_CHUNK
+
+# A move number as people write it in front of a move or on its own: "1.", "1...", "12.".
+MOVE_NUMBER = re.compile(r"^\d+\.+")
 
 # The aliases `_played_line` joins through, made once and shared by every statement it
 # builds. Twenty-odd fresh `Table.alias()` calls cost ~2.5ms to assemble where the query
@@ -547,29 +551,103 @@ def find_positions(
         .limit(max(limit, 0))
     )
     occurrences = [_occurrence(row) for row in session.execute(statement)]
+    games = _games_of(session, occurrences)
+    return [
+        _occurrence_row(occurrence, games[occurrence.game_id])
+        for occurrence in occurrences
+        if occurrence.game_id in games
+    ]
 
-    wanted = [occurrence.game_id for occurrence in occurrences]
-    games = {
-        game.id: game
-        for game in session.scalars(select(Game).where(Game.id.in_(_unique(wanted))))
-    }
+
+def games_through(
+    session: Session,
+    fen: str,
+    color: Color | None = None,
+    *,
+    limit: int = 20,
+    offset: int = 0,
+    opening_plies: int = 0,
+    speeds: Sequence[Speed] | None = None,
+    since: datetime | None = None,
+    until: datetime | None = None,
+    collection: int | None = None,
+) -> dict[str, Any]:
+    """The games that reached a position, a page at a time: `{"games": [...], "total": n}`.
+
+    `find_positions` lists visits, which is what a board stepping through one game wants. A
+    list that is paged and counted is of games, so one that stood in the position twice is
+    one row here — its first visit, with `visits` saying there were more — and `total`
+    is the number the explorer's own totals give for the position.
+
+    `opening_plies` puts the first that many moves of each game on its row, as SAN in one
+    string, so that openings can be compared without reading whole games.
+    """
+    position = find_position(session, fen)
+    if position is None:
+        return {"games": [], "total": 0}
+    scope = _scope(speeds, since, until, collection)
+    best = _ranked_occurrences(position.id, color=color, scope=scope)
+    visits = (
+        select(
+            best,
+            func.row_number()
+            .over(partition_by=best.c.game_id, order_by=best.c.ply)
+            .label("visit"),
+            func.count().over(partition_by=best.c.game_id).label("visits"),
+        )
+        .where(best.c.rank == 1)
+        .subquery()
+    )
+    found = session.execute(
+        select(visits)
+        .where(visits.c.visit == 1)
+        .order_by(visits.c.played_at.desc().nulls_last(), visits.c.game_id)
+        .limit(max(limit, 0))
+        .offset(max(offset, 0))
+    ).all()
+    occurrences = [_occurrence(row) for row in found]
+    games = _games_of(session, occurrences)
     rows = []
-    for occurrence in occurrences:
+    for occurrence, visited in zip(occurrences, found, strict=True):
         game = games.get(occurrence.game_id)
         if game is None:
             continue
-        rows.append(
-            {
-                "game": game_summary(game),
-                "ply": occurrence.ply,
-                "move_number": (occurrence.ply + game.ply_offset) // 2 + 1,
-                "move_uci": occurrence.move_uci,
-                "move_san": occurrence.move_san,
-                "win_loss": occurrence.win_loss,
-                "classification": occurrence.classification,
-            }
+        row = _occurrence_row(occurrence, game)
+        if visited.visits > 1:
+            row["visits"] = visited.visits
+        if opening_plies > 0:
+            row["opening_moves"] = " ".join(game.moves_san[:opening_plies])
+        rows.append(row)
+
+    counted = (
+        select(func.count(func.distinct(GamePosition.game_id)))
+        .join(Game, GamePosition.game_id == Game.id)
+        .where(
+            GamePosition.position_id == position.id,
+            Game.owner_color.is_not(None),
+            *scope.conditions(),
         )
-    return rows
+    )
+    if color is not None:
+        counted = counted.where(Game.owner_color == color)
+    return {"games": rows, "total": session.scalar(counted) or 0}
+
+
+def _games_of(session: Session, occurrences: Sequence[Occurrence]) -> dict[int, Game]:
+    wanted = _unique([occurrence.game_id for occurrence in occurrences])
+    return {game.id: game for game in session.scalars(select(Game).where(Game.id.in_(wanted)))}
+
+
+def _occurrence_row(occurrence: Occurrence, game: Game) -> dict[str, Any]:
+    return {
+        "game": game_summary(game),
+        "ply": occurrence.ply,
+        "move_number": (occurrence.ply + game.ply_offset) // 2 + 1,
+        "move_uci": occurrence.move_uci,
+        "move_san": occurrence.move_san,
+        "win_loss": occurrence.win_loss,
+        "classification": occurrence.classification,
+    }
 
 
 def position_totals(
@@ -641,6 +719,47 @@ def read_fen(fen: str):
     # Stockfish build does not declare it.
     board.chess960 = board.has_chess960_castling_rights()
     return board
+
+
+def read_line(text: str | Sequence[str]) -> tuple[str, list[str]]:
+    """The position a line of moves leads to from the standard start, and the line as UCI.
+
+    For a caller that knows an opening by its moves: "e4 c5", "1. e4 c5" and
+    ["e2e4", "c7c5"] are the same line. A move is read as SAN first and UCI second, and the
+    first one that cannot be played is a `ValueError` naming it and what came before it.
+    """
+    import chess
+
+    words = text.split() if isinstance(text, str) else [str(word) for word in text]
+    board = chess.Board()
+    played: list[str] = []
+    ucis: list[str] = []
+    for word in words:
+        # "1.e4", "2..." and "e4!?" are how moves are written down; none of it is the move.
+        san = MOVE_NUMBER.sub("", word.strip()).rstrip("!?")
+        if not san:
+            continue
+        move = _read_move(board, san)
+        if move is None:
+            after = f"after {' '.join(played)}" if played else "from the starting position"
+            raise ValueError(f"{san!r} cannot be played {after}")
+        played.append(board.san(move))
+        ucis.append(move.uci())
+        board.push(move)
+    if not ucis:
+        raise ValueError("a line needs at least one move")
+    return board.fen(), ucis
+
+
+def _read_move(board: Any, text: str) -> Any | None:
+    """One move in SAN or UCI, or None. A null move is legal to the parsers and to nobody else."""
+    for parse in (board.parse_san, board.parse_uci):
+        try:
+            move = parse(text)
+        except ValueError:
+            continue
+        return move or None
+    return None
 
 
 def normalize_fen(fen: str) -> tuple[str, str, Color]:

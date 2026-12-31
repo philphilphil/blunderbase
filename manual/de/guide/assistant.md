@@ -55,12 +55,14 @@ Frag ihn nach deinen Partien, Eröffnungen, Statistiken und Notizen, zum Beispie
 
 - „Was waren diesen Monat meine schlimmsten Patzer?“
 - „Wie läuft meine Ligasaison?“, wenn du dafür eine [Sammlung](collections.md) hast
+- „Zeig mir meine Partien mit 1. e4 c5. Welche Eröffnungen kosten mich die meisten Punkte?“
+- „Wo verlassen meine Partien mein [Repertoire](repertoire.md)?“, wenn du es eingeschaltet hast
 - „Geh alle Züge durch, die ich mit `??` markiert habe.“
 
-Er kann außerdem Notizen schreiben, Varianten speichern, Musterpartien importieren, Analysen einreihen oder die
-Warteschlange leeren und Partien in Sammlungen legen oder herausnehmen. Ist das [Repertoire](repertoire.md)
-eingeschaltet, kann er dort Varianten und Kommentare ergänzen. Und er kann dir Stellungen auf dem
-[Brett](board.md#with-the-ai-assistant) zeigen.
+Er kann außerdem Notizen schreiben und ändern, Varianten speichern, Musterpartien importieren, Analysen
+einreihen oder die Warteschlange leeren, Sammlungen anlegen und Partien hineinlegen oder herausnehmen.
+Ist das [Repertoire](repertoire.md) eingeschaltet, kann er dort Varianten und Kommentare ergänzen, den Hauptzug
+festlegen und Züge samt allem dahinter löschen. Und er kann dir Stellungen auf dem [Brett](board.md#with-the-ai-assistant) zeigen.
 
 ## Was er nicht kann { #what-it-cannot-do }
 

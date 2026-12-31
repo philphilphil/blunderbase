@@ -10,7 +10,7 @@ from mcp.types import TextContent
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.config import Settings, get_settings
-from backend.db.enums import NoteSource, Platform, Result, Speed
+from backend.db.enums import NoteSource, Platform, Result
 from backend.db.session import get_sessionmaker
 from backend.mcp import arguments as args
 from backend.mcp import payloads
@@ -32,8 +32,10 @@ from backend.services import live as live_service
 from backend.services import maia_live as maia_live_service
 from backend.services import mcp_tools as mcp_tools_service
 from backend.services import notes as notes_service
+from backend.services import position_knowledge as position_knowledge_service
 from backend.services import reference as reference_service
 from backend.services import repertoire as repertoire_service
+from backend.services import repertoire_deviations as deviations_service
 from backend.services import runners as runners_service
 from backend.services import stats as stats_service
 from backend.services.games import GameFilters
@@ -53,6 +55,15 @@ DEFAULT_SEARCH = 20
 MAX_SEARCH = 100
 DEFAULT_POSITIONS = 10
 MAX_POSITIONS = 50
+# Plies of each game find_positions writes out when asked: twenty moves is past any opening.
+MAX_OPENING_PLIES = 40
+DEFAULT_DEVIATIONS = 10
+MAX_DEVIATIONS = 50
+DEFAULT_DEPARTURES = 15
+MAX_DEPARTURES = 60
+# Openings one get_stats answer lists. A library has a few hundred ECO codes in it, and
+# past the first few dozen each one is a game or two.
+MAX_OPENINGS = 40
 DEFAULT_CONTINUATIONS = 12
 MAX_CONTINUATIONS = 40
 DEFAULT_NOTES = 20
@@ -105,19 +116,23 @@ few moves later, or a longer mate allowed), `missed` (no piece lost, but a piece
 winning lead let slip) or `positional` (no piece lost, just worse).
 Start wide (get_last_games, get_worst_recent_moments, get_stats) and drill down
 (find_blunders, get_game, opening_explorer, find_positions) rather than pulling whole games first.
+A tool that takes a position takes it as a `fen` or, where it has one, as `moves` from the
+start ("e4 c5"). get_position says at once what the owner knows about one.
 A requested analysis is queued, not immediate: request_analysis returns a run id to poll.
 Write what you learn down with save_note, and open a session with search_notes; a note can
 be pinned to a variation as well as to a move (save_line, get_lines), and export_notes
 hands the memory back as one document.
 The owner groups games into named collections (a league, a training block): read
 list_collections, then pass `collection` — its name or id — to search_games,
-get_last_games, get_stats, find_blunders or opening_explorer to ask about just those games.""",
+get_last_games, get_stats, find_blunders, find_positions or opening_explorer to ask about
+just those games.""",
     ),
     (
         mcp_tools_service.REPERTOIRE.key,
         """The owner keeps two opening repertoires, one per colour — what they mean to play,
 not what they have played: read get_repertoire before recommending an opening move, and say
-when a position is outside it.""",
+when a position is outside it. repertoire_deviations puts the two together: where their
+games left the repertoire, and who left it.""",
     ),
     (
         None,
@@ -127,7 +142,7 @@ the two apart when you quote numbers. A model game worth studying can be brought
 import_reference_game: it becomes a library game they did not play, analysed and
 annotatable, and still counts in nothing.
 Maia is asked at every level this deployment is configured for, so the reading is a
-comparison: get_game carries them all per ply, maia_policy asks a live position, and
+comparison: get_game carries them per ply with `include_maia`, maia_policy asks a live position, and
 maia_fill backfills a level a game was analysed before.
 The owner may have Blunderbase open beside this chat: show_game, show_position, make_move
 and annotate drive the board they are looking at, so show a position rather than spelling
@@ -161,7 +176,10 @@ STATS_DESCRIPTION = (
     "(no piece lost, but a piece, a mate or a winning lead let slip), positional (no piece "
     "lost, just worse) or unknown (no line to read it off); rating_trend carries hung per game. "
     "Speeds, hours and periods carry winning_games, the analysed games in which the owner had "
-    "a win% of 75 or more at some point, and winning_games_won_rate, the share they won."
+    "a win% of 75 or more at some point, and winning_games_won_rate, the share they won. "
+    "performance_by_opening has one bucket per ECO code, `name` its commonest opening name, "
+    f"and lists the {MAX_OPENINGS} most played (`buckets_left_out` counts the rest); give a "
+    "`color` to ask about the openings of one side."
 )
 
 
@@ -373,6 +391,8 @@ def _register_convenience(server: MCPServer, coach: Coach) -> None:
         now = args.period(now_start, now_end, "now")
         with coach.session() as session:
             comparison = stats_service.compare_periods(session, dimension.strip(), then, now)
+        if comparison["dimension"] == stats_service.BY_OPENING:
+            comparison = payloads.most_played(comparison, MAX_OPENINGS)
         return payloads.result(comparison)
 
 
@@ -456,12 +476,16 @@ def _register_query(server: MCPServer, coach: Coach) -> None:
         ply_end: int | None = None,
         include_notes: bool = True,
         include_lines: bool = False,
+        include_maia: bool = False,
     ) -> TextContent:
         """One game move by move, with the eval after each ply, the classification and
-        better move on every inaccuracy, mistake and blunder, Maia's human predictions
-        where a Maia pass has run, and any notes. `cp`, `mate` and `win_after` are from the
-        side of the player who made the move: positive is good for them, also for Black.
-        So are Maia's `expected_score` (0-1) and `wdl` (win, draw, loss, per thousand).
+        better move on every inaccuracy, mistake and blunder, and any notes. `cp`, `mate`
+        and `win_after` are from the side of the player who made the move: positive is good
+        for them, also for Black.
+        `include_maia` adds what Maia expects a human to play in each position, at every
+        level a Maia pass has run for. That is ten times the rest of the answer, so ask for
+        it with a ply range, for the moves in question. Its `expected_score` (0-1) and `wdl`
+        (win, draw, loss, per thousand) are from the same player's side.
         Each move says its `color` and `move_number`; read those rather than ply parity,
         since a game with a `start_fen` may begin with Black or deep into the game.
         Narrow a long game with a ply range (half-moves, end exclusive); `include_lines` adds
@@ -480,7 +504,8 @@ def _register_query(server: MCPServer, coach: Coach) -> None:
             "game": payloads.game_row(detail["game"]),
             "ply_range": list(window) if window is not None else None,
             "moves": [
-                payloads.move_row(move, include_lines=include_lines) for move in detail["moves"]
+                payloads.move_row(move, include_lines=include_lines, include_maia=include_maia)
+                for move in detail["moves"]
             ],
             "runs": [payloads.run_row(run) for run in detail["runs"]],
         }
@@ -491,14 +516,29 @@ def _register_query(server: MCPServer, coach: Coach) -> None:
     @server.tool()
     @guarded
     def find_positions(
-        fen: str,
+        fen: str | None = None,
+        moves: str | list[str] | None = None,
         color: str | None = None,
+        speeds: list[str] | None = None,
+        since: str | None = None,
+        until: str | None = None,
+        collection: str | int | None = None,
+        opening_plies: int = 0,
         limit: int = DEFAULT_POSITIONS,
+        offset: int = 0,
         motif: str | None = None,
     ) -> TextContent:
-        """"Have I been here before?" — the owner's games that reached a position, with
-        the move they played there, what it cost, and how the game ended. Accepts a full
-        FEN or an EPD; move counters are ignored."""
+        """"Have I been here before?" and "show me all my Sicilians" — the owner's games
+        that reached a position, newest first, with the move played there, what it cost, and
+        how the game ended. Name the position by `fen` (a full FEN or an EPD; move counters
+        are ignored) or by the `moves` that lead to it from the start, like "e4 c5". What is
+        matched is the position, so games that got there by another move order are found too.
+        `speeds` (like ["blitz","rapid"]), `since` and `until` (ISO dates or timestamps, or a
+        relative window like '90d') and `collection` (a name or id from list_collections)
+        narrow the games. `opening_plies` (up to 40) adds the first that many half-moves of
+        each game as `opening_moves`, to compare openings without opening every game. A game
+        is listed once; `visits` says when it stood there more often. `total` counts them
+        all; page with `limit` and `offset`."""
         if motif:
             raise CoachError(
                 NOT_IMPLEMENTED,
@@ -506,17 +546,43 @@ def _register_query(server: MCPServer, coach: Coach) -> None:
                 "produces yet; search by FEN, or use get_stats for what is aggregated",
                 motif=motif,
             )
-        position = args.fen(fen)
+        position, _line = args.position(fen, moves)
         count = args.capped(limit, DEFAULT_POSITIONS, MAX_POSITIONS)
+        start = args.offset(offset)
+        ref = args.collection(collection)
         with coach.session() as session:
-            rows = explorer_service.find_positions(
-                session, str(position), color=args.color(color), limit=count
+            page = explorer_service.games_through(
+                session,
+                str(position),
+                color=args.color(color),
+                limit=count,
+                offset=start,
+                opening_plies=max(0, min(int(opening_plies), MAX_OPENING_PLIES)),
+                speeds=args.speeds(speeds),
+                since=args.when(since, "since"),
+                until=args.when(until, "until"),
+                collection=_collection_id(session, ref),
             )
-            found = [
-                {**row, "game": payloads.game_row(row["game"])}
-                for row in rows
-            ]
-        return payloads.result({"games": found, "count": len(found)})
+        found = [{**row, "game": payloads.game_row(row["game"])} for row in page["games"]]
+        return payloads.result(
+            {"games": found, "count": len(found), "total": page["total"], "offset": start}
+        )
+
+    @server.tool()
+    @guarded
+    def get_position(
+        fen: str | None = None, moves: str | list[str] | None = None
+    ) -> TextContent:
+        """What the owner already knows about one position, in one call: their notes on it,
+        how many of their games stood there and how those went, the newest few of them, how
+        many model games pass through it, and, while the repertoire is switched on, what it
+        says there for each colour. Name the position by `fen` or by the `moves` that lead to
+        it, like "e4 c5"; any move order into it counts. There is no evaluation here:
+        analyze_position gives one, and opening_explorer the whole tree of moves."""
+        position, _line = args.position(fen, moves)
+        with coach.session() as session:
+            answer = position_knowledge_service.position_knowledge(session, str(position))
+        return payloads.result(payloads.knowledge(answer))
 
     @server.tool()
     @guarded
@@ -569,6 +635,7 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
     @guarded
     def opening_explorer(
         fen: str | None = None,
+        moves: str | list[str] | None = None,
         eco: str | None = None,
         color: str | None = None,
         limit: int = DEFAULT_CONTINUATIONS,
@@ -580,15 +647,15 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
     ) -> TextContent:
         """The owner's personal opening tree from a position: how often they played each
         continuation, how they scored, the average win% they gave away playing it, and
-        where they leave their own book. Enter by FEN, by ECO code, or by neither for the
-        starting position. There is no reference database here — this is their games only.
+        where they leave their own book. Enter by FEN, by the `moves` from the start (like
+        "e4 c5"), by ECO code, or by none of them for the starting position. There is no
+        reference database here — this is their games only.
         `speeds` (like ["blitz","rapid"]), `since` and `until` (ISO dates or timestamps, or
         a relative window like '90d') and `collection` (a name or id from list_collections)
         narrow which of their games count.
         The accuracy numbers (`blunders`, `avg_win_loss`) count the owner's own moves, so
         they are zero and null on a continuation only the opponent ever played there."""
-        start = args.fen(fen, required=False)
-        chosen = [args.member(Speed, speed, "speed") for speed in args.tags(speeds)]
+        start, line = args.position(fen, moves, required=False)
         ref = args.collection(collection)
         with coach.session() as session:
             tree = explorer_service.opening_explorer(
@@ -598,7 +665,8 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
                 color=args.color(color),
                 limit=args.capped(limit, DEFAULT_CONTINUATIONS, MAX_CONTINUATIONS),
                 min_games=max(1, int(min_games)),
-                speeds=[speed for speed in chosen if speed is not None],
+                line=line,
+                speeds=args.speeds(speeds),
                 since=args.when(since, "since"),
                 until=args.when(until, "until"),
                 collection=_collection_id(session, ref),
@@ -610,6 +678,7 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
     def reference_explorer(
         source: str,
         fen: str | None = None,
+        moves: str | list[str] | None = None,
         speeds: list[str] | None = None,
         ratings: list[int] | None = None,
         limit: int = reference_service.DEFAULT_MOVES,
@@ -618,7 +687,8 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
         """The *reference* database from a position — everyone else's games, not the
         owner's. `source` is "masters" (over-the-board games between titled players) or
         "lichess" (the rated online pools, narrowable with `speeds` like ["blitz","rapid"]
-        and `ratings` like [1800,2000]). Use it for theory — what is played here, and how
+        and `ratings` like [1800,2000]). Name the position by `fen` or by the `moves` to it,
+        like "e4 c5". Use it for theory — what is played here, and how
         it scores — and use opening_explorer for what the owner themselves has played;
         never add the two together. Read-only: nothing here is in their library, and the
         `top_games` entries can be opened with get_reference_game (for "lichess" they are
@@ -633,7 +703,7 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
                 f"unknown reference source {source!r}",
                 allowed=list(reference_service.SOURCES),
             )
-        position = args.fen(fen, required=False)
+        position, _line = args.position(fen, moves, required=False)
         with coach.session() as session:
             payload = reference_service.explore(
                 session,
@@ -712,17 +782,22 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
                 until=args.when(until, "until"),
                 filters=filters,
             )
+        if payload["dimension"] == stats_service.BY_OPENING:
+            payload = payloads.most_played(payload, MAX_OPENINGS)
         return payloads.result(payload)
 
     @server.tool()
     @guarded
-    def get_repertoire(color: str, fen: str | None = None) -> TextContent:
+    def get_repertoire(
+        color: str, fen: str | None = None, moves: str | list[str] | None = None
+    ) -> TextContent:
         """What the owner *intends* to play as White or as Black — their prepared opening
         tree, which is a plan and not a record of games. `color` is the side they play.
         Each move carries its `rank` among the moves answering the same position, where
         rank 0 is the main line and the rest are alternatives, plus the owner's own comment
-        on it. Give a `fen` to ask what the repertoire says in one position: it is matched
-        on the position itself, so a transposition finds the same preparation. In the tree
+        on it. Give a `fen`, or the `moves` to it like "e4 c5", to ask what the repertoire
+        says in one position: it is matched on the position itself, so a transposition finds
+        the same preparation. In the tree
         a line that transposes into another one ends where it gets there; ask with that
         move's `epd` as the `fen` before you call it unanswered. Read this
         before recommending an opening move — say what their repertoire says, or say
@@ -730,7 +805,7 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
         side = args.color(color)
         if side is None:
             raise CoachError(BAD_ARGUMENT, "a color is required", allowed=["white", "black"])
-        position = args.fen(fen, required=False)
+        position, _line = args.position(fen, moves, required=False)
         with coach.session() as session:
             if position is None:
                 payload = repertoire_service.tree(session, side)
@@ -746,13 +821,68 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
 
     @server.tool()
     @guarded
+    def repertoire_deviations(
+        color: str,
+        by: str | None = None,
+        reason: str | None = None,
+        speeds: list[str] | None = None,
+        since: str | None = None,
+        until: str | None = None,
+        collection: str | int | None = None,
+        departures: int = DEFAULT_DEPARTURES,
+        limit: int = DEFAULT_DEVIATIONS,
+        offset: int = 0,
+    ) -> TextContent:
+        """Where the owner's games with `color` left the repertoire they keep for it: "do I
+        play what I prepared?", "what should I prepare next?". Positions are compared, not
+        move orders, so a game that transposes back has not left yet.
+        `departures` groups the games by the position and the move that left it, most
+        frequent first, with their score; `games` is the games themselves, newest first,
+        paged with `limit` (0 for the groups alone) and `offset`. Both give the last prepared
+        position as `fen`, the `line` to it, the `move_san` played there and the `prepared`
+        moves. `reason` is `left` (another move than the prepared ones), `line_ended`
+        (nothing is prepared from there, so the line could be extended), `game_ended` (the
+        game was over first) or `unfinished` (it has no result, like a correspondence game
+        still being played, and is in the repertoire so far); the last two have no
+        `departures` row. `by` is whose move it was, `owner`
+        or `opponent`. Pass either to see only those. `win_after` is for whoever played the
+        move, where the game is analysed. `counts` covers every game whatever `by` and
+        `reason` say; `outside` are games set up from a position the repertoire never
+        reaches. `repertoire_empty` means nothing is prepared for that colour yet.
+        `speeds`, `since`, `until` and `collection` narrow the games as in find_positions."""
+        side = args.color(color)
+        if side is None:
+            raise CoachError(BAD_ARGUMENT, "a color is required", allowed=["white", "black"])
+        start = args.offset(offset)
+        ref = args.collection(collection)
+        with coach.session() as session:
+            answer = deviations_service.deviations(
+                session,
+                side,
+                scope=explorer_service.GameScope(
+                    speeds=tuple(args.speeds(speeds)) or None,
+                    since=args.when(since, "since"),
+                    until=args.when(until, "until"),
+                    collection=_collection_id(session, ref),
+                ),
+                by=args.one_of(by, deviations_service.MOVERS, "by"),
+                reason=args.one_of(reason, deviations_service.REASONS, "reason"),
+                limit=max(0, min(int(limit), MAX_DEVIATIONS)),
+                offset=start,
+                departures=args.capped(departures, DEFAULT_DEPARTURES, MAX_DEPARTURES),
+            )
+        answer["games"] = [payloads.deviation_game(entry) for entry in answer["games"]]
+        return payloads.result({**answer, "offset": start})
+
+    @server.tool()
+    @guarded
     def add_repertoire_line(color: str, ucis: list[str]) -> TextContent:
         """Add a line to one of the owner's two repertoires: `ucis` in UCI from the
         starting position, e.g. ["e2e4","e7e5","g1f3"]. Moves already in the tree are
         reused rather than duplicated, also when another move order leads to them, so
         extending a line means sending it whole from move one. A new move goes in as an
-        alternative below its siblings; promote it to the main line from the web app. An
-        illegal move stores nothing at all."""
+        alternative below its siblings; promote_repertoire_move makes it the main one.
+        An illegal move stores nothing at all."""
         side = args.color(color)
         if side is None:
             raise CoachError(BAD_ARGUMENT, "a color is required", allowed=["white", "black"])
@@ -772,6 +902,31 @@ def _register_insight(server: MCPServer, coach: Coach) -> None:
         there."""
         with coach.session() as session:
             payload = repertoire_service.update_move(session, int(move_id), comment=comment)
+        return payloads.result(payload)
+
+    @server.tool()
+    @guarded
+    def promote_repertoire_move(move_id: int) -> TextContent:
+        """Make one repertoire move the main line of its position (`rank` 0). The others keep
+        their order below it, and nothing is removed, so promoting the old main move puts it
+        back. `move_id` comes from get_repertoire."""
+        with coach.session() as session:
+            payload = repertoire_service.update_move(session, int(move_id), promote=True)
+        return payloads.result(payload)
+
+    @server.tool()
+    @guarded
+    def delete_repertoire_move(move_id: int) -> TextContent:
+        """Take one move out of a repertoire, with everything prepared after it. There is no
+        undo: do this only when the owner asked for this move to go, and tell them first how
+        much stands behind it. To play something else, add the new move and promote it; the
+        old one can stay as an alternative. What another move order still leads to is kept.
+        `move_id` comes from get_repertoire. The answer is what putting it back takes: the
+        `lines` that went, for add_repertoire_line in the order given, which keeps the main
+        lines main, the `comments` that were on them, and `was_main`, whether it was the main
+        move of its position."""
+        with coach.session() as session:
+            payload = repertoire_service.delete_move(session, int(move_id))
         return payloads.result(payload)
 
 
@@ -1062,6 +1217,34 @@ def _register_memory(server: MCPServer, coach: Coach) -> None:
 
     @server.tool()
     @guarded
+    def update_note(
+        note_id: int,
+        text: str | None = None,
+        tags: list[str] | None = None,
+        symbols: list[str] | None = None,
+        arrows: list[str] | None = None,
+    ) -> TextContent:
+        """Rewrite a note that is already there instead of saving a second one beside it.
+        `note_id` is the `id` search_notes gives. What you leave out stays as it is; what you
+        give replaces the old value whole, so send the full new `text` and every tag, and an
+        empty value clears it. `symbols` and `arrows` are written as in save_note. The game
+        or position the note is on does not change, and a note cannot be emptied entirely.
+        Only a note whose `source` is `mcp` is surely yours. `web` was written by the owner and
+        `live` may have been: change one of those only when they ask you to."""
+        with coach.session() as session:
+            note = notes_service.update_note(
+                session,
+                int(note_id),
+                text=text,
+                tags=None if tags is None else args.tags(tags),
+                symbols=None if symbols is None else args.tags(symbols),
+                shapes=None if arrows is None else args.arrows(arrows),
+            )
+            payload = notes_service.note_payload(session, note)
+        return payloads.result(payloads.note_row(payload))
+
+    @server.tool()
+    @guarded
     def save_line(game_id: int, base_ply: int, moves: list[str]) -> TextContent:
         """Keep a variation off one of the owner's games so it is still there tomorrow:
         `moves` in UCI, played from the position `base_ply` half-moves into the game. Use
@@ -1217,12 +1400,23 @@ def _register_collections(server: MCPServer, coach: Coach) -> None:
         is search_games' `platform`, `speed` and `time_control` both go to its
         `time_control`, and `rated`, `color`, `eco`, `opponent` and `variant` are its own.
         Pass a name or id as `collection` to search_games (every game in it by default),
-        or to get_last_games, get_stats or opening_explorer (the owner's games in it) to ask
-        about just those games. A collection only groups: its games still count everywhere
-        else. Making or renaming one is done in the web app."""
+        or to get_last_games, get_stats, find_positions or opening_explorer (the owner's games
+        in it) to ask about just those games. A collection only groups: its games still count
+        everywhere else. Rules, renaming and deleting are done in the web app."""
         with coach.session() as session:
             rows = collections_service.list_payloads(session)
         return payloads.result({"collections": rows, "count": len(rows)})
+
+    @server.tool()
+    @guarded
+    def create_collection(name: str) -> TextContent:
+        """Make a new, empty collection with this name; fill it with add_to_collection. Read
+        list_collections first: a name that is taken, in any case, is refused. Answers with
+        the collection and its id."""
+        with coach.session() as session:
+            created = collections_service.create_collection(session, name=str(name))
+            payload = collections_service.payload(session, created)
+        return payloads.result({"collection": payload})
 
     @server.tool()
     @guarded

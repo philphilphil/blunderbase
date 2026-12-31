@@ -609,6 +609,7 @@ msgstr "Nur in diesem Browser."
 #: src/routes/auth/ChangePasswordDialog.tsx
 #: src/routes/correspondence/components/CorrespondenceTreeDialog.tsx
 #: src/routes/game/components/SymbolPicker.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
 msgid "Close"
 msgstr "Schließen"
 
@@ -9524,6 +9525,10 @@ msgstr "Noch nichts hier. Spiel Züge auf dem Brett, um dein Repertoire mit Wei�
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Nothing here yet. Play moves on the board to start your black repertoire — every move you play is saved as you go."
 msgstr "Noch nichts hier. Spiel Züge auf dem Brett, um dein Repertoire mit Schwarz anzulegen – jeder Zug, den du spielst, wird sofort gespeichert."
+
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Comment not saved"
+msgstr "Kommentar nicht gespeichert"
 
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "No move selected"

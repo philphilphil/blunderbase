@@ -48,6 +48,7 @@ export const EVENT_NAMES = [
   'lichess.connection',
   'collections.changed',
   'saved_filters.changed',
+  'repertoire.changed',
 ] as const
 
 export type EventName = (typeof EVENT_NAMES)[number]
@@ -246,6 +247,11 @@ export interface SavedFiltersChangedEvent {
   event: 'saved_filters.changed'
 }
 
+/** A repertoire written to, in any tab or by the assistant. A tree is read whole anyway. */
+export interface RepertoireChangedEvent {
+  event: 'repertoire.changed'
+}
+
 /**
  * The Lichess connection changed. With `stream`, it is only the live import reporting its
  * own state; with `sync`, Lichess was taken back into syncing (true) or left out of it
@@ -420,6 +426,7 @@ export type BlunderbaseEvent =
   | CorrespondenceSnapshotEvent
   | CollectionsChangedEvent
   | SavedFiltersChangedEvent
+  | RepertoireChangedEvent
 
 /** A frame carrying an event name we do not model yet. */
 export interface UnknownEvent {

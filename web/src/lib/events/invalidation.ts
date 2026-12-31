@@ -170,6 +170,12 @@ export function invalidationsFor(event: AnyEvent): QueryKey[] {
     case 'saved_filters.changed':
       return [queryKeys.savedFilters()]
 
+    // The assistant writes the repertoire too, and a page still showing the old tree would
+    // offer to delete moves that are gone. The same two keys as a write made here
+    // (`repertoireWritten` in `lib/api/queries.ts`).
+    case 'repertoire.changed':
+      return [queryKeys.repertoire(), queryKeys.positionKnowledgeAll()]
+
     // Carried whole on the socket, and a keepalive is not news. `stream.snapshot` arrives
     // twice a second per open board — refetching on it would be a refetch loop, and
     // `correspondence.snapshot` is the same thing over a search that runs for days. Both

@@ -195,7 +195,57 @@ def blunder(entry: Mapping[str, Any]) -> dict[str, Any]:
     return {**worst_moment(entry), "clock_left": _round(entry.get("clock_left"), 1)}
 
 
-def move_row(move: Mapping[str, Any], *, include_lines: bool) -> dict[str, Any]:
+def deviation_game(entry: Mapping[str, Any]) -> dict[str, Any]:
+    """A game where it left the repertoire, its evaluation rounded like a move's."""
+    return {
+        **entry,
+        "game": game_row(entry["game"]),
+        "win_after": _round(entry.get("win_after"), 1),
+        "win_loss": _round(entry.get("win_loss"), 1),
+    }
+
+
+def knowledge(answer: Mapping[str, Any]) -> dict[str, Any]:
+    """`position_knowledge`, its games and notes as every other tool writes them."""
+    games = answer["games"]
+    return {
+        **answer,
+        "notes": [note_row(note) for note in answer["notes"]],
+        "games": {
+            **games,
+            "recent": [{**row, "game": game_row(row["game"])} for row in games["recent"]],
+        },
+    }
+
+
+def most_played(payload: Mapping[str, Any], limit: int) -> dict[str, Any]:
+    """A stats answer cut to its `limit` most played buckets, saying how many it left out.
+
+    For the one dimension with a bucket per opening, of which a library has hundreds, most
+    of them one game. The total still covers every game. A comparison of two windows keeps
+    the same openings in both and in the delta, or a cut in one would read as a change.
+    """
+    windows = [payload[key] for key in ("then", "now") if key in payload] or [payload]
+    games: dict[str, int] = {}
+    for window in windows:
+        for bucket in window["buckets"]:
+            games[bucket["key"]] = games.get(bucket["key"], 0) + bucket["games"]
+    kept = set(sorted(games, key=lambda key: -games[key])[:limit])
+    if len(kept) == len(games):
+        return dict(payload)
+
+    def cut(part: Mapping[str, Any]) -> dict[str, Any]:
+        return {**part, "buckets": [row for row in part["buckets"] if row["key"] in kept]}
+
+    left_out = {"buckets_left_out": len(games) - len(kept)}
+    if "then" not in payload:
+        return {**cut(payload), **left_out}
+    return {**payload, **{key: cut(payload[key]) for key in ("then", "now", "delta")}, **left_out}
+
+
+def move_row(
+    move: Mapping[str, Any], *, include_lines: bool, include_maia: bool
+) -> dict[str, Any]:
     """One ply of a game: what was played, what it was worth, what was better.
 
     Who moved and the move number come from the service row, which numbers from the game's
@@ -221,7 +271,7 @@ def move_row(move: Mapping[str, Any], *, include_lines: bool) -> dict[str, Any]:
         row["classification"] = classification
         row["win_loss"] = _round(move.get("win_loss"), 1)
         row["best_move_uci"] = move.get("best_move_uci")
-    if move.get("maia"):
+    if include_maia and move.get("maia"):
         row["maia"] = move["maia"]
     if include_lines and move.get("best_lines"):
         row["best_lines"] = mover_lines(move["best_lines"], black=move.get("color") == "black")

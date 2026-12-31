@@ -28,6 +28,7 @@ from backend.db.models import RepertoireMove
 from backend.db.session import get_engine
 from backend.mcp.server import build_server
 from backend.services import app_settings
+from backend.services import events as events_service
 from backend.services import repertoire as repertoire_service
 from tests.conftest import running_app
 
@@ -721,6 +722,8 @@ async def test_the_coach_asks_what_the_repertoire_says_in_a_position(coach: MCPS
     payload = await call(coach, "get_repertoire", color="white", fen=TRANSPOSED)
     assert payload["count"] == 2
     assert [hit["node"]["children"][0]["san"] for hit in payload["matches"]] == ["e6", "g6"]
+    by_moves = await call(coach, "get_repertoire", color="white", moves="1. d4 Nf6 2. c4")
+    assert by_moves["matches"] == payload["matches"]
 
 
 async def test_the_coach_writes_a_comment_on_a_move(coach: MCPServer) -> None:
@@ -734,6 +737,142 @@ async def test_the_coach_writes_a_comment_on_a_move(coach: MCPServer) -> None:
 
     tree = await call(coach, "get_repertoire", color="black")
     assert tree["moves"][0]["children"][0]["comment"] == "the open game, on purpose"
+
+
+async def test_the_coach_replaces_the_main_move(coach: MCPServer) -> None:
+    await call(coach, "add_repertoire_line", color="white", ucis=["e2e4", "e7e5", "f1c4"])
+    added = await call(coach, "add_repertoire_line", color="white", ucis=["e2e4", "e7e5", "g1f3"])
+    assert added["tip"]["rank"] == 1
+    promoted = await call(coach, "promote_repertoire_move", move_id=added["tip"]["id"])
+    assert (promoted["san"], promoted["rank"]) == ("Nf3", 0)
+    held = await call(coach, "get_repertoire", color="white", moves="e4 e5")
+    answers = held["matches"][0]["node"]["children"]
+    assert [(move["san"], move["rank"]) for move in answers] == [("Nf3", 0), ("Bc4", 1)]
+
+
+async def test_what_the_coach_deletes_can_be_put_back_from_the_answer(coach: MCPServer) -> None:
+    for tail in (["g1f3", "b8c6", "f1b5", "a7a6"], ["g1f3", "g8f6"], ["f1c4"]):
+        await call(coach, "add_repertoire_line", color="white", ucis=["e2e4", "e7e5", *tail])
+    before = await call(coach, "get_repertoire", color="white")
+    knight = before["moves"][0]["children"][0]["children"][0]
+    await call(coach, "set_repertoire_comment", move_id=knight["id"], comment="the plan")
+
+    gone = await call(coach, "delete_repertoire_move", move_id=knight["id"])
+    assert (gone["move"]["san"], gone["was_main"], gone["removed"]) == ("Nf3", True, 5)
+    # The main line first, however long it is: the order is what makes it main again.
+    assert gone["lines"] == [
+        ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6"],
+        ["e2e4", "e7e5", "g1f3", "g8f6"],
+    ]
+    assert gone["comments"] == [{"line": ["e2e4", "e7e5", "g1f3"], "comment": "the plan"}]
+    left = await call(coach, "get_repertoire", color="white", moves="e4 e5")
+    assert [move["san"] for move in left["matches"][0]["node"]["children"]] == ["Bc4"]
+
+    for line in gone["lines"]:
+        await call(coach, "add_repertoire_line", color="white", ucis=line)
+    back = await call(coach, "get_repertoire", color="white", moves="e4 e5")
+    restored = back["matches"][0]["node"]["children"][1]
+    assert [move["san"] for move in restored["children"]] == ["Nc6", "Nf6"]
+
+
+def test_lines_put_back_keep_the_main_move_two_branches_share(session: Session) -> None:
+    """The position after 1.e4 Nf6 2.d4 e6 is reached by 2...e6 and by 1...e6 too, and its
+    main move stands in the branch that is itself the alternative."""
+    queenside = ["e2e4", "g8f6", "d2d4", "e7e6"]
+    kingside = ["e2e4", "e7e6", "d2d4", "g8f6"]
+    repertoire_service.add_line(session, Color.WHITE, [*queenside, "b1c3"])
+    repertoire_service.add_line(session, Color.WHITE, kingside[:3])
+    knight = session.scalars(
+        select(RepertoireMove).where(RepertoireMove.move_san == "Nf6")
+    ).one()
+    french = session.scalars(
+        select(RepertoireMove)
+        .where(RepertoireMove.move_san == "d4")
+        .where(RepertoireMove.parent_id != knight.id)
+    ).one()
+    # The second way in as an import stores it, with a move of its own that leads.
+    shared = session.scalars(select(RepertoireMove).where(RepertoireMove.move_san == "Nc3")).one()
+    into = RepertoireMove(
+        color=Color.WHITE,
+        parent_id=french.id,
+        move_uci="g8f6",
+        move_san="Nf6",
+        epd=session.get(RepertoireMove, shared.parent_id).epd,
+        comment="",
+        rank=0,
+    )
+    session.add(into)
+    session.flush()
+    session.add(
+        RepertoireMove(
+            color=Color.WHITE,
+            parent_id=into.id,
+            move_uci="e4e5",
+            move_san="e5",
+            epd="rnbqkb1r/pppp1ppp/4pn2/4P3/3P4/8/PPP2PPP/RNBQKBNR b KQkq -",
+            comment="",
+            rank=0,
+        )
+    )
+    shared.rank = 1
+    session.commit()
+    before = repertoire_service.moves_by_position(session, Color.WHITE)
+    assert [move["san"] for move in before[into.epd]] == ["e5", "Nc3"]
+
+    root = repertoire_service.tree(session, Color.WHITE)["moves"][0]
+    gone = repertoire_service.delete_move(session, root["id"])
+    assert repertoire_service.moves_by_position(session, Color.WHITE) == {}
+    for line in gone["lines"]:
+        repertoire_service.add_line(session, Color.WHITE, line)
+    assert repertoire_service.moves_by_position(session, Color.WHITE) == before
+
+
+def test_every_write_tells_the_open_pages(session: Session) -> None:
+    """The assistant writes here too, and a page left on the old tree offers moves that are
+    gone. A line that is already there changes nothing and says nothing."""
+    heard: list[dict[str, Any]] = []
+    cancel = events_service.subscribe(heard.append)
+    changed = {"event": "repertoire.changed"}
+    try:
+        tip = repertoire_service.add_line(session, Color.WHITE, ["e2e4", "e7e5"])["tip"]
+        assert heard == [changed]
+        repertoire_service.add_line(session, Color.WHITE, ["e2e4", "e7e5"])
+        assert heard == [changed]
+        repertoire_service.update_move(session, tip["id"], comment="the open game")
+        repertoire_service.update_move(session, tip["id"], promote=True)
+        repertoire_service.delete_move(session, tip["id"])
+        repertoire_service.import_pgn(session, Color.WHITE, "1. d4 d5 *")
+        assert heard == [changed] * 5
+    finally:
+        cancel()
+
+
+def test_a_deleted_move_id_finds_nothing_afterwards(session: Session) -> None:
+    """Whoever still holds it must not delete the move that was added next."""
+    tip = repertoire_service.add_line(session, Color.WHITE, ["e2e4", "c7c5"])["tip"]
+    repertoire_service.delete_move(session, tip["id"])
+    repertoire_service.add_line(session, Color.WHITE, ["e2e4", "e7e6"])
+    with pytest.raises(LookupError):
+        repertoire_service.delete_move(session, tip["id"])
+
+
+async def test_a_repertoire_move_that_is_not_there_is_a_structured_error(
+    coach: MCPServer,
+) -> None:
+    for tool in ("promote_repertoire_move", "delete_repertoire_move"):
+        assert (await failure(coach, tool, move_id=9999))["error"] == "not_found"
+
+
+def test_a_delete_names_only_what_really_went(session: Session) -> None:
+    """The line behind 1.d4 is still reached by 1.c4, so only 1.d4 Nf6 2.c4 itself goes."""
+    repertoire_service.add_line(session, Color.WHITE, [*QUEENS_GAMBIT, "e7e6"])
+    repertoire_service.add_line(session, Color.WHITE, ENGLISH_INTO_IT)
+    queen_pawn = repertoire_service.tree(session, Color.WHITE)["moves"][0]
+    assert queen_pawn["san"] == "d4"
+    gone = repertoire_service.delete_move(session, queen_pawn["id"])
+    assert (gone["removed"], gone["lines"]) == (3, [QUEENS_GAMBIT])
+    [kept] = repertoire_service.subtrees_at(session, Color.WHITE, TRANSPOSED)
+    assert [move["san"] for move in kept["node"]["children"]] == ["e6"]
 
 
 async def test_a_line_the_coach_cannot_play_is_a_structured_error(coach: MCPServer) -> None:

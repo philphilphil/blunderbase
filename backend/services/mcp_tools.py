@@ -55,7 +55,16 @@ REPERTOIRE = OptionalFeature(
     setting=app_settings_service.REPERTOIRE_ENABLED,
     switch="Repertoire",
     noun="the repertoire",
-    tools=frozenset({"get_repertoire", "add_repertoire_line", "set_repertoire_comment"}),
+    tools=frozenset(
+        {
+            "get_repertoire",
+            "repertoire_deviations",
+            "add_repertoire_line",
+            "set_repertoire_comment",
+            "promote_repertoire_move",
+            "delete_repertoire_move",
+        }
+    ),
     enabled=app_settings_service.get_repertoire_enabled,
 )
 
@@ -74,6 +83,7 @@ ALWAYS_OFFERED: frozenset[str] = frozenset(
         "search_games",
         "get_game",
         "find_positions",
+        "get_position",
         "get_player_profile",
         "register_account",
         "opening_explorer",
@@ -91,12 +101,14 @@ ALWAYS_OFFERED: frozenset[str] = frozenset(
         "runners_status",
         # Memory.
         "save_note",
+        "update_note",
         "save_line",
         "get_lines",
         "export_notes",
         "search_notes",
         # Collections.
         "list_collections",
+        "create_collection",
         "add_to_collection",
         "remove_from_collection",
         # The Board, which has no switch of its own.
