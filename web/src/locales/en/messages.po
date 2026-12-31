@@ -1116,6 +1116,7 @@ msgstr "Openings"
 #: src/lib/ui/shortcuts.ts
 #: src/routes/board/BoardPage.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
+#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/MobileGameView.tsx
 #: src/routes/game/components/NotesTrack.tsx
 #: src/routes/game/components/RetryBar.tsx
@@ -6155,6 +6156,14 @@ msgid "The game payload was empty."
 msgstr "The game payload was empty."
 
 #: src/routes/game/GamePage.tsx
+msgid "Maia & engine"
+msgstr "Maia & engine"
+
+#: src/routes/game/GamePage.tsx
+msgid "Expand engine band"
+msgstr "Expand engine band"
+
+#: src/routes/game/GamePage.tsx
 msgid "Go back to your mistakes in this game and find something better (R)"
 msgstr "Go back to your mistakes in this game and find something better (R)"
 
@@ -6193,6 +6202,15 @@ msgid "Previous game"
 msgstr "Previous game"
 
 #: src/routes/game/GamePage.tsx
+#: src/routes/game/components/EvalGraph.tsx
+msgid "Evaluation"
+msgstr "Evaluation"
+
+#: src/routes/game/GamePage.tsx
+msgid "Expand evaluation"
+msgstr "Expand evaluation"
+
+#: src/routes/game/GamePage.tsx
 msgid "Notes hang off a game in your library. Add this one and it can be annotated like any other — counted in no statistic, since you did not play it."
 msgstr "Notes hang off a game in your library. Add this one and it can be annotated like any other — counted in no statistic, since you did not play it."
 
@@ -6227,6 +6245,10 @@ msgstr "Why is {betterName} better?"
 #: src/routes/game/GamePage.tsx
 msgid "Why did you play {playedName}?"
 msgstr "Why did you play {playedName}?"
+
+#: src/routes/game/GamePage.tsx
+msgid "Expand notes"
+msgstr "Expand notes"
 
 #: src/routes/game/GamePage.tsx
 msgid "The rest of the game shows when you stop."
@@ -6390,12 +6412,12 @@ msgid "only mine"
 msgstr "only mine"
 
 #: src/routes/game/components/EvalGraph.tsx
-msgid "No evaluations yet — run an analysis pass to draw the curve."
-msgstr "No evaluations yet — run an analysis pass to draw the curve."
+msgid "Collapse evaluation"
+msgstr "Collapse evaluation"
 
 #: src/routes/game/components/EvalGraph.tsx
-msgid "Evaluation"
-msgstr "Evaluation"
+msgid "No evaluations yet — run an analysis pass to draw the curve."
+msgstr "No evaluations yet — run an analysis pass to draw the curve."
 
 #: src/routes/game/components/EvalGraph.tsx
 #: src/routes/game/components/MoveTimeGraph.tsx
@@ -6548,6 +6570,10 @@ msgstr "Back to the library"
 #: src/routes/game/components/GameStates.tsx
 msgid "Retry"
 msgstr "Retry"
+
+#: src/routes/game/components/MaiaPanel.tsx
+msgid "Collapse engine band"
+msgstr "Collapse engine band"
 
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "Reading this position…"
@@ -6858,6 +6884,10 @@ msgstr "Lichess filters — speed and rating"
 #: src/routes/game/components/NotesTrack.tsx
 msgid "Open this position in the explorer"
 msgstr "Open this position in the explorer"
+
+#: src/routes/game/components/NotesTrack.tsx
+msgid "Collapse notes"
+msgstr "Collapse notes"
 
 #. Label on a note that hangs on the whole game rather than one move
 #: src/routes/game/components/NotesTrack.tsx
