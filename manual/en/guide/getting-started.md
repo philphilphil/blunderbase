@@ -12,7 +12,7 @@ names, only this one password. If you forget it, you can
 
 ![The sidebar with every page, from the Dashboard down to the Settings](../assets/shots/rail.webp){ width=240 }
 
-1. `⌘K` (`Ctrl+K` on Windows) searches games, opponents, openings and notes.
+1. `Ctrl+K` (`⌘K` on macOS) searches games, opponents, openings and notes.
 2. [Filters](games.md#save-a-filter) you saved.
 3. [Collections](collections.md), with the ones you put in the sidebar.
 4. [Settings](settings.md). Some pages are only here once you

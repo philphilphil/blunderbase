@@ -13,7 +13,7 @@
 6. Step through the moves: `←` `→`.
 7. Jump to the previous or next mistake: `↑` `↓`.
 
-`Space` plays the engine's best move, `↵` takes you back into the game.
+`Space` plays the engine's best move, `Enter` takes you back into the game.
 [All shortcuts](settings.md#every-keyboard-shortcut)
 
 ## Read the game
@@ -100,7 +100,7 @@ in the panel's title; which ones are on offer is set in
 
 ### Read a game without the engine
 
-**Hide engine** (`⇧E`) hides every evaluation, so you can judge for yourself first. New games can
+**Hide engine** (`Shift+E`) hides every evaluation, so you can judge for yourself first. New games can
 [arrive that way](settings.md#hide-the-engine-on-new-games).
 
 ## Try and practise
@@ -156,7 +156,7 @@ Drag with the right mouse button for an arrow, right-click for a circle. On a ph
 
 ### A note about the whole game
 
-Use the first row of the **Notes** tab, or `⇧N`.
+Use the first row of the **Notes** tab, or `Shift+N`.
 
 ## Where the game belongs
 

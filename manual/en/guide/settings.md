@@ -96,7 +96,7 @@ The keys and commands that connect your assistant, there while **AI assistant** 
 
 ### Hide the engine
 
-**Hide engine** at the top right (in a narrow window only a switch with an eye), or `⇧E` anywhere, hides
+**Hide engine** at the top right (in a narrow window only a switch with an eye), or `Shift+E` anywhere, hides
 every evaluation in all your games until you switch it back, in this browser. You can still ask for an
 analysis. To hide only games that are new, see
 [Hide the engine on new games](#hide-the-engine-on-new-games).
@@ -125,22 +125,25 @@ are on.
 
 ### The command palette
 
-`⌘K` finds pages, games, opponents, openings, notes, saved filters and collections. Two letters are
+`Ctrl+K` (`⌘K` on macOS) finds pages, games, opponents, openings, notes, saved filters and collections. Two letters are
 enough.
 
 ## Every keyboard shortcut
 
 `?` shows the ones that work on the screen you are on.
 
+All `Ctrl` shortcuts below use `⌘` on macOS. On Linux and Windows, browsers reserve `Ctrl+1`–`Ctrl+6`
+for switching tabs and `Ctrl+Shift+I` for developer tools; `Ctrl+K` and the sidebar always work.
+
 ### Anywhere
 
 | Key | Does |
 |---|---|
-| `⌘K` | Search games, opponents, openings and notes |
-| `⇧E` | Hide every engine verdict — read the game unaided |
+| `Ctrl+K` / `⌘K` | Search games, opponents, openings and notes |
+| `Shift+E` | Hide every engine verdict — read the game unaided |
 | `?` | This list |
-| `⌘1` … `⌘6` | Dashboard, Games, Explorer, Notes, Stats, Collections |
-| `⌘⇧I` | Import |
+| `Ctrl+1` … `Ctrl+6` / `⌘1` … `⌘6` | Dashboard, Games, Explorer, Notes, Stats, Collections |
+| `Ctrl+Shift+I` / `⌘⇧I` | Import |
 | `Esc` | Close whatever is open |
 
 ### Analysing a game: moving about it
@@ -148,10 +151,10 @@ enough.
 | Key | Does |
 |---|---|
 | `←` `→` | One move back, one move on |
-| `↵` | The game's next move, leaving any line |
+| `Enter` | The game's next move, leaving any line |
 | `↑` `,` | The previous flagged move |
 | `↓` `.` | The next flagged move |
-| `⇧←` `⇧→` | Five moves back, five moves on |
+| `Shift+←` `Shift+→` | Five moves back, five moves on |
 | `Home` `End` | The starting position, the last move |
 | `[` `]` | Previous and next game in your games list, or blunder if you came from a list of blunders |
 
@@ -176,7 +179,7 @@ enough.
 | Key | Does |
 |---|---|
 | `N` | Write a note about this position |
-| `⇧N` | Write a note about the whole game |
+| `Shift+N` | Write a note about the whole game |
 | `1` – `6` | Mark the move `!`, `!!`, `!?`, `?!`, `?` or `??`, or take the mark off |
 | `A` | Analyse game: ask for a deeper look |
 | `P` | Practise from this position against the computer, or stop |
@@ -189,7 +192,7 @@ enough.
 |---|---|
 | `↑` `↓` | Move along the rows |
 | `Home` `End` | The first and the last row |
-| `↵` | Open the game under the cursor |
+| `Enter` | Open the game under the cursor |
 | `/` | Search the library |
 | `Esc` | Leave the search box, keeping what was typed |
 
@@ -201,7 +204,7 @@ stored game behind them.
 | Key | Does |
 |---|---|
 | `←` `→` | One move back, one move on |
-| `⇧←` `⇧→` | Five moves back, five moves on |
+| `Shift+←` `Shift+→` | Five moves back, five moves on |
 | `Home` `End` | The starting position, the last move |
 | `F` | Flip the board |
 | `E` | The live engine on this position |

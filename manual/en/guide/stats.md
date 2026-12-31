@@ -34,7 +34,7 @@ them to say much. The times of day are in UTC.
 ## Open the blunders behind a row
 
 Click a row in one of the first four cards to go through exactly those blunders on a board. **Open game**
-(`↵`) takes you to the move in the game, and `[` and `]` there lead to the previous and next blunder of
+(`Enter`) takes you to the move in the game, and `[` and `]` there lead to the previous and next blunder of
 the list. A row in **By speed** opens your [games](games.md) at that speed.
 
 ## What kind of blunder?

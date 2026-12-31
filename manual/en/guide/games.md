@@ -41,7 +41,7 @@ finds the games you wrote something about.
 
 ## Read the list without the engine
 
-**Hide engine** (`⇧E`) takes **Worst** and **Flags** out of the table. An eye in their place means that
+**Hide engine** (`Shift+E`) takes **Worst** and **Flags** out of the table. An eye in their place means that
 this one game [arrived with its engine hidden](settings.md#hide-the-engine-on-new-games). Open it, or
 tick several, and press **Show the engine**.
 

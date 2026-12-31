@@ -45,7 +45,7 @@ geschrieben hast.
 
 ## Die Liste ohne Engine lesen { #read-the-list-without-the-engine }
 
-**Engine ausblenden** (`⇧E`) nimmt **Verlust** und **Symbole** aus der Tabelle. Steht dort ein Auge, ist nur
+**Engine ausblenden** (`Umschalt+E`) nimmt **Verlust** und **Symbole** aus der Tabelle. Steht dort ein Auge, ist nur
 diese eine Partie [mit ausgeblendeter Engine angekommen](settings.md#hide-the-engine-on-new-games). Öffne
 sie oder hak mehrere an und klick auf **Engine zeigen**.
 
