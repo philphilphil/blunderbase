@@ -51,6 +51,7 @@ export function ActionMenu({
   size = 'sm',
   disabled,
   title,
+  tour,
   className,
 }: {
   /** The trigger's words, or its accessible name when `iconOnly` or a `tool`. */
@@ -67,6 +68,8 @@ export function ActionMenu({
   size?: 'sm' | 'xs'
   disabled?: boolean
   title?: string
+  /** The step of the tour that points at this menu (`data-tour`). */
+  tour?: string
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -154,7 +157,7 @@ export function ActionMenu({
   }
 
   return (
-    <div ref={wrap} className={cn('relative inline-flex flex-none', className)}>
+    <div ref={wrap} data-tour={tour} className={cn('relative inline-flex flex-none', className)}>
       <Button
         ref={trigger}
         variant={tool ? 'ghost' : 'secondary'}

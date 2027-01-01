@@ -3495,6 +3495,14 @@ describe('the game view below md', () => {
   /** A tab on the phone strip, by the name a screen reader reads — counts included. */
   const tab = (name: RegExp | string) => strip().getByRole('tab', { name })
 
+  it('has the tour point at the menu the board settings are in, not at the unseen button', async () => {
+    renderPage()
+    await screen.findByRole('tab', { name: 'Moves' })
+    const anchors = document.querySelectorAll('[data-tour="board-settings"]')
+    expect(anchors).toHaveLength(1)
+    expect(anchors[0]).toContainElement(screen.getByRole('button', { name: 'More for this game' }))
+  })
+
   it('replaces the two sized panes with a tabbed pane', async () => {
     renderPage()
     await screen.findByRole('tab', { name: 'Moves' })
@@ -4716,6 +4724,63 @@ describe('GamePage reached by a link to a note', () => {
       expect(screen.getByTestId('maia-panel-collapsed')).toBeInTheDocument()
       expect(screen.getByTestId('eval-graph-collapsed')).toBeInTheDocument()
       vi.restoreAllMocks()
+    })
+
+    it('copies the PGN with c while the moves are folded away', async () => {
+      const user = userEvent.setup()
+      const copied: string[] = []
+      vi.stubGlobal('navigator', {
+        ...navigator,
+        clipboard: { writeText: (text: string) => (copied.push(text), Promise.resolve()) },
+      })
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+      await user.click(screen.getByRole('button', { name: 'Collapse moves' }))
+      expect(screen.queryByRole('button', { name: 'Copy PGN' })).not.toBeInTheDocument()
+
+      await user.keyboard('c')
+      await waitFor(() => expect(copied).toHaveLength(1))
+    })
+
+    it('unfolds the engine band with l rather than switching the levels unseen', async () => {
+      const user = userEvent.setup()
+      setMaiaCompare(false)
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+      await user.click(screen.getByRole('button', { name: 'Collapse engine band' }))
+
+      await user.keyboard('l')
+      expect(screen.getByLabelText('Maia level')).toHaveValue('compare')
+      await user.keyboard('l')
+      expect(screen.getByTestId('maia-panel')).not.toHaveTextContent('All levels')
+    })
+
+    it('opens the tab of the key where one strip has them all, and leaves the folds alone', async () => {
+      const user = userEvent.setup()
+      setMaiaCompare(false)
+      window.localStorage.setItem(COLLAPSED_PANES_KEY, JSON.stringify({ evalGraph: true }))
+      resetCollapsedPanes()
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === STACKED_QUERY,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+      const tab = (name: string) => screen.getByRole('tab', { name })
+      expect(tab('Moves')).toHaveAttribute('aria-selected', 'true')
+
+      await user.keyboard('v')
+      expect(tab('Eval')).toHaveAttribute('aria-selected', 'true')
+      expect(JSON.parse(window.localStorage.getItem(COLLAPSED_PANES_KEY)!)).toMatchObject({
+        evalGraph: true,
+      })
+
+      await user.keyboard('l')
+      expect(tab('Maia')).toHaveAttribute('aria-selected', 'true')
+      expect(screen.getByLabelText('Maia level')).toHaveValue('compare')
+      setMaiaCompare(false)
     })
   })
 })

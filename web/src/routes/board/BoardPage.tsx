@@ -930,7 +930,8 @@ export function BoardPage() {
             )}
             {/* What the panes ask for before the board gives way: with a mouse game review's
                 widths while nobody has moved the divider, and room for one pane once somebody
-                has, or under a finger. The same in either arrangement (`useWidthStep`), and the
+                has, or under a finger. A floor and not a basis, of which the row takes a sliver,
+                and a sliver under `TWO_PANES` is one pane. The same in either arrangement (`useWidthStep`), and the
                 divider and this box are the same two elements in all of them, so that a drag
                 outlives the change. */}
             <div
@@ -941,7 +942,7 @@ export function BoardPage() {
                 under ? 'flex-1 border-t border-edge-strong' : 'grow basis-[20rem]',
                 !under &&
                   boardColumn.column.style === undefined &&
-                  'not-pointer-coarse:xl:basis-[26.875rem] not-pointer-coarse:min-[90rem]:basis-[30rem] not-pointer-coarse:min-[100rem]:basis-[31rem]',
+                  'not-pointer-coarse:xl:min-w-[26.875rem] not-pointer-coarse:min-[90rem]:min-w-[30rem] not-pointer-coarse:min-[100rem]:min-w-[31rem]',
               )}
             >
               {oneStrip ? (

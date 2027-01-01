@@ -33,7 +33,16 @@ export interface RowMenuItem {
   shortcut?: string
 }
 
-export function RowMenu({ items, className }: { items: RowMenuItem[]; className?: string }) {
+export function RowMenu({
+  items,
+  tour,
+  className,
+}: {
+  items: RowMenuItem[]
+  /** The step of the tour that points here (`data-tour`, `lib/tour/steps.ts`). */
+  tour?: string
+  className?: string
+}) {
   const { t } = useLingui()
   if (items.length === 0) return null
   return (
@@ -41,6 +50,7 @@ export function RowMenu({ items, className }: { items: RowMenuItem[]; className?
       label={t`More for this game`}
       tool={<Trans context="tool bar">More</Trans>}
       side="top"
+      tour={tour}
       className={className}
       items={items.map((item) => ({
         label: item.label,

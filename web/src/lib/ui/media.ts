@@ -83,7 +83,8 @@ export type SinglePane = 'rows' | 'tabs' | 'under'
 
 /**
  * How the panes of a board are arranged where there is room for one across, or null where there
- * is room for two. Not asked on a phone, which has a layout of its own.
+ * is room for two. Null on a phone too, which has a layout of its own: a width measured before
+ * the phone was turned upright is still in `room` there.
  *
  * It is the panes' own width that decides (`room`, from `useWidthStep`) and not the device: the
  * rail folded in or the divider dragged is the owner saying which one they want. `needs` is what
@@ -101,7 +102,8 @@ export function useSinglePane(
   const mobile = useIsMobile()
   const touch = useMediaQuery(TOUCH_QUERY)
   const low = useMediaQuery(LOW_QUERY)
-  if (stacked && !mobile) return 'under'
+  if (mobile) return null
+  if (stacked) return 'under'
   if (room === null || room >= (touch ? needs.touch : needs.mouse)) return null
   return low ? 'tabs' : 'rows'
 }

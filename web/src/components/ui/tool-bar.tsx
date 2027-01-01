@@ -86,13 +86,15 @@ export function ToolDock({ children }: { children: React.ReactNode }) {
 /**
  * One step: an arrow with no name under it, since four arrows side by side say what they do and
  * are pressed thirty times a game without looking. `minor` is the jump to either end, drawn
- * quieter than the step beside it, which is the one the thumb is after.
+ * quieter than the step beside it, which is the one the thumb is after. It goes where the bar is
+ * narrow, since Home and End do the same; a page without those keys says `keep`.
  */
 export function ToolStep({
   minor = false,
+  keep = false,
   className,
   ...props
-}: React.ComponentProps<'button'> & { 'aria-label': string; title: string; minor?: boolean }) {
+}: React.ComponentProps<'button'> & { 'aria-label': string; title: string; minor?: boolean; keep?: boolean }) {
   return (
     <Button
       type="button"
@@ -100,8 +102,9 @@ export function ToolStep({
       size="step"
       className={cn(
         minor
-          ? 'text-dim [&_svg]:size-4.5 @max-[28.5rem]:hidden pointer-coarse:min-w-9 pointer-coarse:@max-[30rem]:hidden pointer-coarse:[&_svg]:size-5'
+          ? 'text-dim [&_svg]:size-4.5 pointer-coarse:min-w-9 pointer-coarse:[&_svg]:size-5'
           : 'text-ink [&_svg]:size-5.5 pointer-coarse:[&_svg]:size-6.5',
+        minor && !keep && '@max-[28.5rem]:hidden pointer-coarse:@max-[30rem]:hidden',
         className,
       )}
       {...props}

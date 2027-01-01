@@ -74,6 +74,9 @@ export interface MaiaLiveState {
   pending: boolean
 }
 
+/** The two halves of the band, where they are tabs (`tabbed`). */
+export type EngineTab = 'engine' | 'maia'
+
 export interface MaiaPanelProps {
   /**
    * Whether the human pane is there at all. False while Maia is switched off under Settings ›
@@ -178,6 +181,9 @@ export interface MaiaPanelProps {
    * of it none for a variation. The engine is the tab that is open first.
    */
   tabbed?: boolean
+  /** The tab open there, which the page holds so that `E` and `L` can open theirs. */
+  tab?: EngineTab
+  onTabChange?: (tab: EngineTab) => void
   /** Folds the band away to a strip, where the page has a place for one. */
   onCollapse?: () => void
   className?: string
@@ -253,11 +259,12 @@ export function MaiaPanel({
   search,
   analyse,
   tabbed = false,
+  tab = 'engine',
+  onTabChange,
   onCollapse,
   className,
 }: MaiaPanelProps) {
   const { t } = useLingui()
-  const [tab, setTab] = useState<'engine' | 'maia'>('engine')
   const searching = search?.enabled ? search : null
   const rollout = live?.rollout ?? []
   const nodes = formatNodes(run?.nodes)
@@ -271,10 +278,10 @@ export function MaiaPanel({
   const tabs =
     humanPane && tabbed ? (
       <PaneTabList label={t`Engines`} className="mr-1.5 -ml-1.5 flex-none">
-        <PaneTab selected={tab === 'engine'} onSelect={() => setTab('engine')}>
+        <PaneTab selected={tab === 'engine'} onSelect={() => onTabChange?.('engine')}>
           <Trans>Engine</Trans>
         </PaneTab>
-        <PaneTab selected={tab === 'maia'} onSelect={() => setTab('maia')}>
+        <PaneTab selected={tab === 'maia'} onSelect={() => onTabChange?.('maia')}>
           Maia
         </PaneTab>
       </PaneTabList>

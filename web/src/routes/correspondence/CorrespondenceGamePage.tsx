@@ -528,6 +528,7 @@ function CorrespondenceGameView() {
         <ToolSteps label={t`Move navigation`}>
           <ToolStep
             minor
+            keep
             aria-label={t`Back to the start`}
             title={t`Back to the start`}
             onClick={() => select(tree.id)}
@@ -550,6 +551,7 @@ function CorrespondenceGameView() {
           </ToolStep>
           <ToolStep
             minor
+            keep
             aria-label={t`End of this line`}
             title={t`End of this line`}
             onClick={() => select(mainlineFrom(node).at(-1)?.id ?? node.id)}

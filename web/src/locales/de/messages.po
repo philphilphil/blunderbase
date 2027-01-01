@@ -2312,8 +2312,8 @@ msgid "The board settings"
 msgstr "Die Bretteinstellungen"
 
 #: src/lib/tour/steps.ts
-msgid "Arrows, the eval graph and the line preview are behind this gear. Or press S."
-msgstr "Pfeile, der Bewertungsverlauf und die Variantenvorschau stecken hinter diesem Zahnrad. Oder drücke S."
+msgid "Arrows, the eval graph and the line preview are set in here. Or press S."
+msgstr "Pfeile, Bewertungsverlauf und Variantenvorschau stellst du hier ein. Oder drücke S."
 
 #: src/lib/tour/steps.ts
 msgid "Notes stick to positions"

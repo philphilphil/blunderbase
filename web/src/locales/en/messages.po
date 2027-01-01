@@ -2312,8 +2312,8 @@ msgid "The board settings"
 msgstr "The board settings"
 
 #: src/lib/tour/steps.ts
-msgid "Arrows, the eval graph and the line preview are behind this gear. Or press S."
-msgstr "Arrows, the eval graph and the line preview are behind this gear. Or press S."
+msgid "Arrows, the eval graph and the line preview are set in here. Or press S."
+msgstr "Arrows, the eval graph and the line preview are set in here. Or press S."
 
 #: src/lib/tour/steps.ts
 msgid "Notes stick to positions"

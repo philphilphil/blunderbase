@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useSinglePane, STACKED_QUERY, TOUCH_QUERY } from './media'
+import { useSinglePane, MOBILE_QUERY, STACKED_QUERY, TOUCH_QUERY } from './media'
 import { useWidthStep } from './useWidthStep'
 
 const STEPS = [10, 20]
@@ -83,5 +83,12 @@ describe('the room the panes have', () => {
     width = 25
     render(<Pane />)
     expect(screen.getByTestId('pane')).toHaveTextContent('20 under')
+  })
+
+  it('says nothing on a phone, whatever was measured before it was turned upright', () => {
+    answering(MOBILE_QUERY, STACKED_QUERY)
+    width = 5
+    render(<Pane />)
+    expect(screen.getByTestId('pane')).toHaveTextContent('0 null')
   })
 })

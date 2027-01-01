@@ -85,7 +85,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'board-settings',
     title: msg`The board settings`,
-    body: msg`Arrows, the eval graph and the line preview are behind this gear. Or press S.`,
+    body: msg`Arrows, the eval graph and the line preview are set in here. Or press S.`,
     anchor: 'board-settings',
     route: ({ latestGameId }) => (latestGameId === null ? null : `/games/${latestGameId}`),
     side: 'right',

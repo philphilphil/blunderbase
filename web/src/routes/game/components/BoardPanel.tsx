@@ -803,7 +803,10 @@ export function BoardPanel({
         {actions}
 
         {/* What this game rarely needs. Nothing is drawn when there is nothing in it. */}
-        <RowMenu items={[...boardItems, ...menu]} />
+        <RowMenu
+          items={[...boardItems, ...menu]}
+          tour={phone ? 'board-settings' : undefined}
+        />
 
         {/* The box the moves are typed into, when its button up in the player row is lit. It is
             here rather than beside that button because it is a text field the width of a move
@@ -837,7 +840,7 @@ export function BoardPanel({
       </ToolBar>
 
       {/* Never seen on a phone: ⋯ and the S key press it, and the dialog is its own. */}
-      {phone ? <BoardSettingsButton className="hidden" /> : null}
+      {phone ? <BoardSettingsButton unseen /> : null}
     </div>
   )
 }

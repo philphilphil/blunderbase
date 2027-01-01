@@ -81,7 +81,7 @@ const variants = cva(
         // The bar under a board (`tool-bar.tsx`), and nowhere else: an icon with its name under
         // it, and an arrow that needs none. `ghost`, since the bar is the face; `default` for
         // the bar's one primary. The container is the bar: it draws them closer before it wraps.
-        tool: "h-tool min-w-12 flex-col gap-0.5 rounded-tool px-1.5 text-label aria-expanded:bg-raised @max-[31.5rem]:px-1 not-pointer-coarse:@max-[31.5rem]:min-w-10 pointer-coarse:px-1[&_svg:not([class*='size-'])]:size-4.5 pointer-coarse:[&_svg:not([class*='size-'])]:size-5",
+        tool: "h-tool min-w-12 flex-col gap-0.5 rounded-tool px-1.5 text-label aria-expanded:bg-raised @max-[31.5rem]:px-1 not-pointer-coarse:@max-[31.5rem]:min-w-10 pointer-coarse:px-1 [&_svg:not([class*='size-'])]:size-4.5 pointer-coarse:[&_svg:not([class*='size-'])]:size-5",
         step: 'h-tool min-w-9 rounded-tool not-pointer-coarse:@max-[28.5rem]:min-w-8 pointer-coarse:min-w-10',
       },
     },

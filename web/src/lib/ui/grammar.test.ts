@@ -16,6 +16,7 @@ type Guard =
   | 'hand-built radio or tab'
   | 'focus-visible:ring-'
   | 'badge border'
+  | 'glued classes'
 
 const GUARDS: Record<Guard, { pattern: RegExp; exempt?: (path: string) => boolean; why: string }> =
   {
@@ -57,6 +58,10 @@ const GUARDS: Record<Guard, { pattern: RegExp; exempt?: (path: string) => boolea
       exempt: (path) => path !== 'components/ui/badge.tsx',
       why: 'a readout has no border',
     },
+    'glued classes': {
+      pattern: /[\w\])]\[&/,
+      why: 'two classes with no space between them are none',
+    },
   }
 
 /** Comments name the patterns they explain; only code is checked. */
@@ -93,5 +98,7 @@ describe('the control grammar', () => {
     expect(GUARDS['hand-built radio or tab'].pattern.test('role="tablist"')).toBe(false)
     expect(GUARDS['badge border'].pattern.test("default: 'border-edge bg-elevated'")).toBe(true)
     expect(GUARDS['badge border'].pattern.test("default: 'bg-chip-neutral text-dim'")).toBe(false)
+    expect(GUARDS['glued classes'].pattern.test("'px-1[&_svg]:size-4'")).toBe(true)
+    expect(GUARDS['glued classes'].pattern.test("'px-1 pointer-coarse:[&_svg]:size-4'")).toBe(false)
   })
 })

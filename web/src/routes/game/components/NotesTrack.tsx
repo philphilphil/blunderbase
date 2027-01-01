@@ -220,13 +220,30 @@ export function NotesTrack({
   )
   const bookRows = reference ? referenceBook.data?.moves.length : moves.length
 
+  // Five tabs and a tool or two are wider than half a phone on its side. There the tabs stand
+  // closer and drop their counts, and what still does not fit is a swipe away.
+  const crowded = panes.length > 1
+  const tabClass = crowded
+    ? 'flex-none whitespace-nowrap @max-[30rem]:px-2 @max-[22rem]:px-1.5 @max-[22rem]:*:hidden @max-[17rem]:px-1'
+    : undefined
+
   return (
     <section
       data-testid="notes-track"
       className={cn('flex min-h-0 min-w-0 flex-col', className)}
     >
-      <div className={cn(TAB_ROW, '@container')}>
-        <PaneTabList label={panes.length > 0 ? t`Panes` : t`Book and notes`}>
+      <div
+        className={cn(
+          TAB_ROW,
+          '@container',
+          crowded &&
+            'overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        )}
+      >
+        <PaneTabList
+          label={panes.length > 0 ? t`Panes` : t`Book and notes`}
+          className={crowded ? 'flex-none' : undefined}
+        >
           {panes.map(({ name, label }) => (
             <PaneTab
               key={name}
@@ -234,6 +251,7 @@ export function NotesTrack({
               controls="notes-track-pane"
               selected={active === name}
               onSelect={() => setActive(name)}
+              className={tabClass}
             >
               {label}
             </PaneTab>
@@ -244,6 +262,7 @@ export function NotesTrack({
             selected={active === 'notes'}
             onSelect={() => setActive('notes')}
             count={noteCount}
+            className={tabClass}
           >
             <Trans>Notes</Trans>
           </PaneTab>
@@ -253,6 +272,7 @@ export function NotesTrack({
             selected={active === 'book'}
             onSelect={() => setActive('book')}
             count={bookRows}
+            className={tabClass}
           >
             <Trans>Book</Trans>
           </PaneTab>

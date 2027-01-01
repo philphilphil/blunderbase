@@ -77,7 +77,7 @@ import { EvalGraph, type GraphTab } from './components/EvalGraph'
 import { FlaggedMoments } from './components/FlaggedMoments'
 import { GameHeaderBar } from './components/GameHeaderBar'
 import { GameLoadError, GameViewSkeleton } from './components/GameStates'
-import { MaiaPanel } from './components/MaiaPanel'
+import { MaiaPanel, type EngineTab } from './components/MaiaPanel'
 import { MobileGameView, type MobileTab } from './components/MobileGameView'
 import {
   MoveList,
@@ -87,7 +87,7 @@ import {
 } from './components/MoveList'
 import { COMPOSER_TEXT_ID, NoteComposer } from './components/NoteComposer'
 import { NotesTrack, type NotesTrackTab, type TrackPane } from './components/NotesTrack'
-import { PGN_BUTTON_ID } from './components/PgnButton'
+import { usePgnKey } from './components/PgnButton'
 import { PracticeBar } from './components/PracticeBar'
 import { PracticeDialog } from './components/PracticeDialog'
 import { RemoveMovesDialog } from './components/RemoveMovesDialog'
@@ -408,6 +408,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    */
   const [graphTab, setGraphTab] = useState<GraphTab>('eval')
   const [notesTab, setNotesTab] = useState<NotesTrackTab>('notes')
+  /** Which half of the engine band is open where it has one pane across, for `E` and `L`. */
+  const [engineTab, setEngineTab] = useState<EngineTab>('engine')
 
   const [cursor, setCursor] = useState(-1)
   const [flipped, setFlipped] = useState(false)
@@ -1445,6 +1447,10 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    */
   const graphInSight = foldable && !fold.graph && !(single === 'rows' && noteBox)
   const graphKey = (tab: GraphTab) => {
+    if (oneStrip) {
+      setGraphTab(tab)
+      return setSingleTab('eval')
+    }
     const open = times.length === 0 ? 'eval' : graphTab
     setPaneCollapsed('evalGraph', graphInSight && open === tab)
     setGraphTab(tab)
@@ -1453,6 +1459,23 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     if (single) return setSingleTab('book')
     setPaneCollapsed('notes', !fold.notes && notesTab === 'book')
     setNotesTab('book')
+  }
+  /** Brings a half of the engine band in sight, out of its fold and from behind other tabs. */
+  const showEngineTab = (tab: EngineTab) => {
+    setEngineTab(tab)
+    if (oneStrip) setSingleTab('engine')
+    else setPaneCollapsed('engine', false)
+  }
+  const maiaInSight =
+    mobile ||
+    (!fold.engine &&
+      (single === null || engineTab === 'maia') &&
+      (!oneStrip || singleTab === 'engine'))
+  /** `L` switches the levels where they can be seen, and otherwise brings them up. */
+  const compareKey = () => {
+    if (maiaInSight) return setMaiaCompare(!compare)
+    showEngineTab('maia')
+    setMaiaCompare(true)
   }
   /** Whether a note can be asked for here, which opens the box where it is not up yet. */
   const canNote =noteBox || (!readOnly && round === null)
@@ -1839,6 +1862,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         : () => writer.idle().then(() => getGamePgn(gameId)),
     [gameId, plainPgn, writer],
   )
+  const pgnKey = usePgnKey(pgn)
   /** For pasting the game where the notes are nobody's business. No row where it has none. */
   const annotated = allLines.length > 0 || everyNote.some((note) => note.scope !== 'position')
   const copyPlain =
@@ -2389,7 +2413,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         boardPosition?.fen && !engineHidden && !concealed && !retrying
           ? () => {
               // A search nobody sees costs the same as one that is read.
-              if (!stream.enabled) setPaneCollapsed('engine', false)
+              if (!stream.enabled && !mobile) showEngineTab('engine')
               setStreamEnabled(!stream.enabled)
             }
           : undefined,
@@ -2438,12 +2462,10 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           ? undefined
           : () => setPracticeOpen(true),
       retry: retrying ? endRound : canRetry && !practiceGame ? beginRound : undefined,
-      // The key presses the one PGN button on the screen rather than copying the game a
-      // second time of its own — see `PGN_BUTTON_ID`.
-      copyPgn: () => document.getElementById(PGN_BUTTON_ID)?.click(),
+      copyPgn: pgnKey,
       // The compare grid is the human column's, so the key is bound only where that column
       // is drawn: with hints off there is no Maia on the screen to switch.
-      maiaCompare: maiaEnabled && shownHints && humanColumn ? () => setMaiaCompare(!compare) : undefined,
+      maiaCompare: maiaEnabled && shownHints && humanColumn ? compareKey : undefined,
       // The graph pane is engine, and gone under ⇧E; the time tab exists only with a clock.
       // The phone reaches these panes through its own tab strip, so the keys are desktop's.
       graphEval: mobile || quiet ? undefined : () => graphKey('eval'),
@@ -2568,6 +2590,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // With one pane across it is one with two tabs, of one height, so that changing between them
       // does not move the table under it.
       tabbed={single !== null}
+      tab={engineTab}
+      onTabChange={setEngineTab}
       onCollapse={foldable ? () => setPaneCollapsed('engine', true) : undefined}
       className={
         mobile
