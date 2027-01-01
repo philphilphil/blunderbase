@@ -66,16 +66,23 @@ const variants = cva(
         link: 'text-accent-teal underline-offset-2 hover:not-disabled:text-accent-link hover:not-disabled:underline disabled:cursor-not-allowed disabled:opacity-50',
       },
       size: {
+        // The heights are named (`index.css`, "control-*") because each has two values, the
+        // mouse's and the finger's.
         // Pane-title-strip controls: fits the 35-design-pixel strip with room to spare.
-        xs: "h-6 gap-1 px-2 text-label [&_svg:not([class*='size-'])]:size-3",
-        // The standard toolbar / control-row / footer button. h-7 is exactly what the game
-        // screen's height budget reserves for its transport row.
-        sm: "h-7 gap-1.5 px-2.5 text-data [&_svg:not([class*='size-'])]:size-3.5",
-        default: "h-8 gap-1.5 px-3 text-data [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 gap-2 px-4 text-lead [&_svg:not([class*='size-'])]:size-3.5",
-        icon: "size-8 [&_svg:not([class*='size-'])]:size-4",
-        'icon-sm': "size-7 [&_svg:not([class*='size-'])]:size-4",
-        'icon-xs': "size-6 [&_svg:not([class*='size-'])]:size-4",
+        xs: "h-control-xs gap-1 px-2 text-label [&_svg:not([class*='size-'])]:size-3",
+        // The standard toolbar / control-row / footer button. Its height is exactly what the
+        // game screen's height budget reserves for its transport row.
+        sm: "h-control-sm gap-1.5 px-2.5 text-data [&_svg:not([class*='size-'])]:size-3.5",
+        default: "h-control gap-1.5 px-3 text-data [&_svg:not([class*='size-'])]:size-3.5",
+        lg: "h-control-lg gap-2 px-4 text-lead [&_svg:not([class*='size-'])]:size-3.5",
+        icon: "size-control [&_svg:not([class*='size-'])]:size-4",
+        'icon-sm': "size-control-sm [&_svg:not([class*='size-'])]:size-4",
+        'icon-xs': "size-control-xs [&_svg:not([class*='size-'])]:size-4",
+        // The bar under a board (`tool-bar.tsx`), and nowhere else: an icon with its name under
+        // it, and an arrow that needs none. `ghost`, since the bar is the face; `default` for
+        // the bar's one primary. The container is the bar: it draws them closer before it wraps.
+        tool: "h-tool min-w-12 flex-col gap-0.5 rounded-tool px-1.5 text-label aria-expanded:bg-raised @max-[31.5rem]:px-1 not-pointer-coarse:@max-[31.5rem]:min-w-10 pointer-coarse:px-1 [&_svg:not([class*='size-'])]:size-4.5 pointer-coarse:[&_svg:not([class*='size-'])]:size-5",
+        step: 'h-tool min-w-9 rounded-tool not-pointer-coarse:@max-[28.5rem]:min-w-8 pointer-coarse:min-w-10',
       },
     },
     // An icon-only face has no label to say what it is, so its edge is the whole signal and

@@ -44,7 +44,7 @@ import { Frame } from '@/components/engine-dialog/DialogFrame'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
+import { ToolBar, ToolStep, ToolSteps } from '@/components/ui/tool-bar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TextLink } from '@/components/ui/text-link'
 import { saveDownload } from '@/lib/api/client'
@@ -76,7 +76,8 @@ import { useLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
 import { whiteWinPercent } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { toast } from '@/lib/toast'
-import { useIsMobile } from '@/lib/ui/media'
+import { useIsMobile, useSinglePane } from '@/lib/ui/media'
+import { useWidthStep } from '@/lib/ui/useWidthStep'
 import { isTyping } from '@/lib/ui/shortcuts'
 import { cn } from '@/lib/utils'
 import { EvalBar } from '@/routes/game/components/EvalBar'
@@ -107,6 +108,10 @@ import {
 } from './tree'
 
 type MobilePane = 'board' | 'tree' | 'engines' | 'notes'
+
+/** What the three columns ask of the row, in `rem`: a little less than a 1440 window leaves. */
+const THREE_COLUMNS = { mouse: 62, touch: 62 }
+const ROW_STEPS = [62]
 
 const ARROWS: ArrowKey[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
 
@@ -163,6 +168,12 @@ function CorrespondenceGameView() {
     [games.data, gameId],
   )
   const mobile = useIsMobile()
+  /** The tree and the engines side by side, or with too little room for that over one another. */
+  const [measureRow, room] = useWidthStep(ROW_STEPS)
+  const single = useSinglePane(room, THREE_COLUMNS)
+  const under = single === 'under'
+  /** One strip of tabs for what is not the board; on a phone the board is one of them too. */
+  const oneStrip = mobile || under || single === 'tabs'
   const prefs = useLinePreviewPrefs()
 
   const [searchParams] = useSearchParams()
@@ -435,17 +446,32 @@ function CorrespondenceGameView() {
       : 'white'
 
   const boardColumn = (
-    <div className="flex min-h-0 flex-col bg-surface">
-      <div className="flex min-h-0 flex-1 items-center justify-center p-3">
-        {/* The height left to the board is the column's less the 10rem the notes keep and
-            2.4375rem: what stands around the board (the padding, the transport), less the
-            eval bar and its gap, which are in this row's width and not in its height. */}
+    // A phone scrolls a board that is taller than what the header leaves, with the bar staying put.
+    <div
+      className={cn(
+        'flex min-h-0 flex-col bg-surface',
+        (mobile || single === 'tabs') && 'flex-1 overflow-y-auto',
+        under && 'flex-none',
+      )}
+    >
+      <div
+        className={cn(
+          'flex items-center justify-center p-3',
+          oneStrip ? 'flex-none' : 'min-h-0 flex-1',
+        )}
+      >
+        {/* The height left to the board is the column's less the 10rem the notes keep, the bar
+            (`--spacing-tool` and its padding) and what stands around the board, less the eval
+            bar and its gap, which are in this row's width and not in its height. */}
         <div
           className={cn(
             'flex gap-2',
-            mobile
-              ? 'w-full max-w-[34rem]'
-              : 'w-[min(100%,34rem,max(12rem,100cqh-12.4375rem))]',
+            under
+              ? // Under it the tabs keep some 18rem, more than in a game: a tree is long.
+                'w-[min(100%,calc(100dvh-34rem))]'
+              : oneStrip
+                ? 'w-full max-w-[34rem]'
+                : 'w-[min(100%,34rem,max(12rem,100cqh-10.6875rem-var(--spacing-tool)))]',
           )}
         >
           <EvalBar win={win} score={boardScore} orientation={orientation} />
@@ -463,48 +489,18 @@ function CorrespondenceGameView() {
           />
         </div>
       </div>
-      {/* The transport is one "do one of these" group of faced cells, as on the game
-          screen; flipping is a different kind of thing, so it stands apart. */}
-      <div className="flex flex-none items-center justify-center gap-1.5 border-t border-line bg-panel py-1.5">
-        <ButtonGroup label={t`Move navigation`} size="xs">
-          <ButtonGroupItem
-            aria-label={t`Back to the start`}
-            title={t`Back to the start`}
-            onClick={() => select(tree.id)}
-          >
-            <ChevronsLeft aria-hidden className="size-3.5" />
-          </ButtonGroupItem>
-          <ButtonGroupItem
-            aria-label={t`Previous move`}
-            title={t`Previous move (←)`}
-            onClick={() => select(nextSelection(index, node.id, 'ArrowLeft'))}
-          >
-            <ChevronLeft aria-hidden className="size-3.5" />
-          </ButtonGroupItem>
-          <ButtonGroupItem
-            aria-label={t`Next move`}
-            title={t`Next move (→)`}
-            onClick={() => select(nextSelection(index, node.id, 'ArrowRight'))}
-          >
-            <ChevronRight aria-hidden className="size-3.5" />
-          </ButtonGroupItem>
-          <ButtonGroupItem
-            aria-label={t`End of this line`}
-            title={t`End of this line`}
-            onClick={() => select(mainlineFrom(node).at(-1)?.id ?? node.id)}
-          >
-            <ChevronsRight aria-hidden className="size-3.5" />
-          </ButtonGroupItem>
-        </ButtonGroup>
+      {/* The bar under every board, here as the pane's own ruled strip, edge to edge. */}
+      <ToolBar sticky className="flex-none rounded-none border-t border-line px-2">
         <Button
           type="button"
-          variant="secondary"
-          size="icon-xs"
+          variant="ghost"
+          size="tool"
           aria-label={t`Flip the board`}
           title={t`Flip the board`}
           onClick={() => setFlipped((was) => !was)}
         >
           <FlipVertical2 aria-hidden />
+          <Trans>Flip</Trans>
         </Button>
         <span className="ml-2 font-mono text-meta text-dim">
           {preview.caption ?? (node.uci ? `${notate(node.san ?? node.uci)} · ${t`ply ${node.ply}`}` : t`start`)}
@@ -529,7 +525,41 @@ function CorrespondenceGameView() {
             · <Trans>fifty-move draw</Trans>
           </span>
         ) : null}
-      </div>
+        <ToolSteps label={t`Move navigation`}>
+          <ToolStep
+            minor
+            keep
+            aria-label={t`Back to the start`}
+            title={t`Back to the start`}
+            onClick={() => select(tree.id)}
+          >
+            <ChevronsLeft aria-hidden />
+          </ToolStep>
+          <ToolStep
+            aria-label={t`Previous move`}
+            title={t`Previous move (←)`}
+            onClick={() => select(nextSelection(index, node.id, 'ArrowLeft'))}
+          >
+            <ChevronLeft aria-hidden />
+          </ToolStep>
+          <ToolStep
+            aria-label={t`Next move`}
+            title={t`Next move (→)`}
+            onClick={() => select(nextSelection(index, node.id, 'ArrowRight'))}
+          >
+            <ChevronRight aria-hidden />
+          </ToolStep>
+          <ToolStep
+            minor
+            keep
+            aria-label={t`End of this line`}
+            title={t`End of this line`}
+            onClick={() => select(mainlineFrom(node).at(-1)?.id ?? node.id)}
+          >
+            <ChevronsRight aria-hidden />
+          </ToolStep>
+        </ToolSteps>
+      </ToolBar>
     </div>
   )
 
@@ -687,6 +717,62 @@ function CorrespondenceGameView() {
     </div>
   )
 
+  /** The board is as big as the column is wide and the notes take what is left under it, never
+   *  less than a heading and a few lines: on a short window the board gives way, not the
+   *  writing. It is measured against the column's own height (`cqh`), and under about 640 px,
+   *  where it would be too small to play on, the column scrolls instead. */
+  const boardAndNotes = (
+    <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[max-content_minmax(10rem,1fr)] overflow-x-hidden overflow-y-auto border-r border-edge-strong [container-type:size]">
+      {boardColumn}
+      {notesColumn}
+    </div>
+  )
+
+  const paneTabs: MobilePane[] = mobile
+    ? ['board', 'tree', 'engines', 'notes']
+    : ['tree', 'engines', 'notes']
+  const shownPane = paneTabs.includes(pane) ? pane : 'tree'
+  /** The panes as the game screen's folder tabs, sharing the width. */
+  const tabbed = (
+    <div className={cn('flex min-h-0 flex-1 flex-col', under && 'border-t border-edge-strong')}>
+      <div className={cn(TAB_ROW, 'pr-0')}>
+        <PaneTabList label={t`Panes`} className="flex-1">
+          {paneTabs.map((each) => (
+            <PaneTab
+              key={each}
+              id={`correspondence-pane-tab-${each}`}
+              controls="correspondence-pane"
+              selected={shownPane === each}
+              onSelect={() => setPane(each)}
+              className="flex-1 justify-center"
+            >
+              {each === 'board' ? (
+                <Trans>Board</Trans>
+              ) : each === 'tree' ? (
+                <Trans>Tree</Trans>
+              ) : each === 'engines' ? (
+                <Trans>Engines</Trans>
+              ) : (
+                <Trans>Notes</Trans>
+              )}
+            </PaneTab>
+          ))}
+        </PaneTabList>
+      </div>
+      <div
+        id="correspondence-pane"
+        role="tabpanel"
+        aria-labelledby={`correspondence-pane-tab-${shownPane}`}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        {shownPane === 'board' ? boardColumn : null}
+        {shownPane === 'tree' ? treeColumn : null}
+        {shownPane === 'engines' ? enginesColumn : null}
+        {shownPane === 'notes' ? notesColumn : null}
+      </div>
+    </div>
+  )
+
   const chrome = (
     <SetPageChrome
       breadcrumb={[
@@ -729,65 +815,45 @@ function CorrespondenceGameView() {
         </p>
       ) : null}
 
+      <div ref={measureRow} className="flex min-h-0 flex-1 flex-col">
       {mobile ? (
+        tabbed
+      ) : under ? (
         <div className="flex min-h-0 flex-1 flex-col">
-          {/* The phone's four panes are the game screen's folder tabs, sharing the width. */}
-          <div className={cn(TAB_ROW, 'pr-0')}>
-            <PaneTabList label={t`Panes`} className="flex-1">
-              {(['board', 'tree', 'engines', 'notes'] as MobilePane[]).map((each) => (
-                <PaneTab
-                  key={each}
-                  id={`correspondence-pane-tab-${each}`}
-                  controls="correspondence-pane"
-                  selected={pane === each}
-                  onSelect={() => setPane(each)}
-                  className="flex-1 justify-center"
-                >
-                  {each === 'board' ? (
-                    <Trans>Board</Trans>
-                  ) : each === 'tree' ? (
-                    <Trans>Tree</Trans>
-                  ) : each === 'engines' ? (
-                    <Trans>Engines</Trans>
-                  ) : (
-                    <Trans>Notes</Trans>
-                  )}
-                </PaneTab>
-              ))}
-            </PaneTabList>
-          </div>
-          <div
-            id="correspondence-pane"
-            role="tabpanel"
-            aria-labelledby={`correspondence-pane-tab-${pane}`}
-            className="flex min-h-0 flex-1 flex-col"
-          >
-            {pane === 'board' ? boardColumn : null}
-            {pane === 'tree' ? treeColumn : null}
-            {pane === 'engines' ? enginesColumn : null}
-            {pane === 'notes' ? notesColumn : null}
-          </div>
+          {boardColumn}
+          {tabbed}
+        </div>
+      ) : single ? (
+        // One pane across, as in a game: the board with its notes, and beside it the
+        // tree over the engines, or both and the notes as tabs where the window is low.
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(20rem,1fr)_minmax(20rem,1fr)] bg-void">
+          {single === 'tabs' ? (
+            <>
+              <div className="flex min-h-0 flex-col border-r border-edge-strong">{boardColumn}</div>
+              {tabbed}
+            </>
+          ) : (
+            <>
+              {boardAndNotes}
+              <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1.3fr)_minmax(0,1fr)] *:border-r-0 [&>*+*]:border-t [&>*+*]:border-edge-strong">
+                {treeColumn}
+                {enginesColumn}
+              </div>
+            </>
+          )}
         </div>
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.15fr)_minmax(18rem,0.95fr)] bg-void">
-          {/* The board is as big as the column is wide and the notes take what is left under
-              it, never less than a heading and a few lines: on a short window the board gives
-              way, not the writing. It is measured against the column's own height (`cqh`), and
-              under about 640 px, where it would be too small to play on, the column scrolls
-              instead.
-
-              The three minimums fit the 1200 px a 1440 window leaves beside the rail. They
+          {/* The three minimums fit the 1200 px a 1440 window leaves beside the rail. They
               had added up to more than that, so the engine column was cut off at the right
               and the tree's move column squeezed to nothing; now the tree takes what is
               left and scrolls sideways inside its own pane when that is too little. */}
-          <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[max-content_minmax(10rem,1fr)] overflow-x-hidden overflow-y-auto border-r border-edge-strong [container-type:size]">
-            {boardColumn}
-            {notesColumn}
-          </div>
+          {boardAndNotes}
           {treeColumn}
           {enginesColumn}
         </div>
       )}
+      </div>
 
       {dialog === 'opponent' && tip ? (
         <OpponentMoveDialog

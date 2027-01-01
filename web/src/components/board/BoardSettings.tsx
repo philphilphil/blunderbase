@@ -146,12 +146,15 @@ export function BoardSettingsButton({
   variant = 'secondary',
   size = 'icon-sm',
   chevron = false,
+  unseen = false,
 }: {
   className?: string
   iconClassName?: string
   variant?: 'secondary' | 'ghost'
   size?: 'icon-sm' | 'icon-xs' | 'xs'
   chevron?: boolean
+  /** Not drawn, but there to be pressed by the key and by a menu; the tour points at the menu. */
+  unseen?: boolean
 }) {
   const { t } = useLingui()
   const [open, setOpen] = useState(false)
@@ -164,13 +167,13 @@ export function BoardSettingsButton({
         variant={variant}
         size={size}
         id={BOARD_SETTINGS_ID}
-        data-tour="board-settings"
+        data-tour={unseen ? undefined : 'board-settings'}
         aria-label={t`Board settings`}
         aria-haspopup="dialog"
         aria-expanded={open}
         title={t`Board settings — notation, arrows, sound, the eval graph and line preview (S)`}
         onClick={() => setOpen(true)}
-        className={cn('flex-none', chevron && 'w-auto gap-0.5 px-1', className)}
+        className={cn('flex-none', chevron && 'w-auto gap-0.5 px-1', unseen && 'hidden', className)}
       >
         <Settings2 className={cn('size-3.5', iconClassName)} aria-hidden />
         {chevron ? <ChevronDown className="size-3 flex-none text-dim" aria-hidden /> : null}

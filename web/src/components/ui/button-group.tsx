@@ -3,8 +3,8 @@ import type * as React from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * "Do one of these": the move transport ⏮ ◀ ▶ ⏭, the flag navigation, the explorer's ◀ ▶.
- * Attached faces (docs/design/README.md, "Controls"): one outline with the face's shade and
+ * "Do one of these": the games either side, the four promotions. (The steps under a board are
+ * `ToolSteps`, in the bar.) Attached faces (docs/design/README.md, "Controls"): one outline with the face's shade and
  * no fill of its own, and each cell carrying the face, so a disabled cell (at the start of
  * a game) can drop it and read as not pressable while its neighbours stay raised.
  *
@@ -21,7 +21,7 @@ export function ButtonGroup({
 }: Omit<React.ComponentProps<'div'>, 'role'> & {
   /** The group's accessible name ("Move navigation"). */
   label: string
-  /** `sm` (h-7) in control rows, `xs` (h-6) in pane strips. */
+  /** `sm` in control rows, `xs` in pane strips, the same heights as a `Button`'s. */
   size?: 'sm' | 'xs'
 }) {
   return (
@@ -30,7 +30,7 @@ export function ButtonGroup({
       aria-label={label}
       className={cn(
         'inline-flex flex-none items-stretch overflow-hidden rounded-md border border-control-edge shadow-face',
-        size === 'xs' ? 'h-6' : 'h-7',
+        size === 'xs' ? 'h-control-xs' : 'h-control-sm',
         className,
       )}
       {...props}

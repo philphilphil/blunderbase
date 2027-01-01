@@ -176,9 +176,9 @@ Seitenleiste funktionieren immer.
 | `H` | Hinweise: die Pfeile auf dem Brett und die Engine-Spalten |
 | `E` | Die Engine auf dieser Stellung rechnen lassen |
 | `L` | Maia – alle Spielstärken nebeneinander, oder zurück zu einer |
-| `V` | Der Bewertungsverlauf |
-| `T` | Die Bedenkzeit je Zug |
-| `B` | Dein Buch zu dieser Stellung |
+| `V` | Der Bewertungsverlauf, noch einmal klappt ihn ein |
+| `T` | Die Bedenkzeit je Zug, noch einmal klappt sie ein |
+| `B` | Dein Buch zu dieser Stellung, noch einmal klappt es ein |
 | `Leertaste` | Den Zug der Engine aufs Brett spielen |
 | `M` | Einen Zug tippen – `Sf3`, `exd5`, `O-O` – statt ihn zu ziehen |
 | `S` | Bretteinstellungen |

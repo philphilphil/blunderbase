@@ -12,7 +12,7 @@ import { usePlyLabel } from '../plyNumbering'
 
 /**
  * Every move the engine flagged, as a list: what it was, what it cost, and a tap to stand
- * in front of it.
+ * on it.
  *
  * This is the eval curve's own marks written out. The curve above it says *that* the game
  * turned and roughly where; the list says which move it was and how much it gave away, and
@@ -33,10 +33,7 @@ export function FlaggedMoments({
   moves: readonly MoveRow[]
   /** The ply last played; `-1` for the starting position. Lights the row standing at it. */
   cursor: number
-  /**
-   * Where a row wants the board. This is the cursor to seek, already the ply *before* the
-   * flagged move — see the note on the rows themselves.
-   */
+  /** The flagged move's ply, which is the cursor that stands on it. */
   onSelect: (cursor: number) => void
   className?: string
 }) {
@@ -57,18 +54,13 @@ export function FlaggedMoments({
   return (
     <div data-testid="flagged-moments" className={cn('flex flex-col', className)}>
       {flagged.map((move) => {
-        // A row hands the board the position the mistake was made *from*, one ply short of
-        // the move itself — the same landing as `j` and the flagged-jump buttons, and the
-        // only one worth having: there the board marks the blunder's two squares and the
-        // engine draws what it would have played instead. Standing *after* it would show
-        // the position the mistake already produced, which explains nothing.
-        const target = move.ply - 1
-        const selected = cursor === target
+        // The same landing as ↑, ↓ and the buttons under the board: on the move itself.
+        const selected = cursor === move.ply
         return (
           <button
             key={move.ply}
             type="button"
-            onClick={() => onSelect(target)}
+            onClick={() => onSelect(move.ply)}
             // The app's row grammar (`ui/row.ts`): hover `raised`, selected the blue fill with
             // the accent bar down its left edge, the same as a selected game in the table,
             // focus the ring pulled inside. The ply number is metadata, so it rises to

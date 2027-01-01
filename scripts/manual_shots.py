@@ -150,8 +150,8 @@ SHOTS: tuple[Shot, ...] = (
             Marker(4, BELOW_BOARD),
             Box(ACTIONS),
             Marker(5, ACTIONS, side="right"),
-            Marker(6, Named("group", "Move navigation"), side="below"),
-            Marker(7, Named("group", "Flagged moves"), side="below"),
+            Marker(6, Named("group", "Move navigation")),
+            Marker(7, Named("group", "Flagged moves")),
         ),
     ),
     Shot(
@@ -425,7 +425,8 @@ SHOTS: tuple[Shot, ...] = (
         columns='[data-shot="set-up-board"]',
         # The form opens upwards, over the board, from the button under it.
         margin=(0, 0, 44, 0),
-        viewport=(1600, 900),
+        # Narrow for its height, so that the board leaves room under its bar for the arrow.
+        viewport=(1300, 900),
         annotations=(Arrow(Named("button", "Set up…"), side="below"),),
     ),
     Shot(

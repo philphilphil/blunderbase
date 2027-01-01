@@ -58,6 +58,6 @@ describe('PickerButton', () => {
   it('is quiet in a pane strip until it is pointed at', () => {
     render(<PickerButton label="Level" value="1500" size="strip" hideLabel />)
     const button = screen.getByRole('button', { name: 'Level' })
-    expect(button).toHaveClass('h-6', 'bg-transparent', 'border-transparent', 'hover:shadow-face')
+    expect(button).toHaveClass('h-control-xs', 'bg-transparent', 'border-transparent', 'hover:shadow-face')
   })
 })

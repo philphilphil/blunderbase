@@ -181,7 +181,7 @@ export function AccountCard({
         autoComplete="off"
         aria-invalid={invalid !== null}
         placeholder={i18n._(copy.placeholder)}
-        className="h-7 w-full"
+        inputSize="sm"
         onKeyDown={(event) => {
           if (event.key !== 'Enter') return
           event.preventDefault()

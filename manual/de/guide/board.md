@@ -14,7 +14,7 @@ neu, ist es leer. Was du behalten willst, [speicherst du als Notiz](#save-as-a-n
 ![Das Feld für eine FEN oder ein PGN, mit einem Pfeil auf die Schaltfläche, die es öffnet](../assets/shots/board-setup.webp){ width=422 }
 
 **Aufstellen …** nimmt eine FEN oder ein PGN. Aus einem PGN kommen Hauptvariante und Nebenvarianten aufs Brett,
-die Kommentare nicht. **Zurücksetzen** räumt das Brett ab.
+die Kommentare nicht. **Leeren** räumt das Brett ab.
 
 **Auf dem Brett öffnen** bringt eine [Partie](game.md#try-a-move-of-your-own), eine Variante aus dem
 [Explorer](explorer.md) oder eine [Notiz](notes.md#the-notes-page) hierher. Liegt etwas auf dem Brett, das nicht
@@ -28,12 +28,12 @@ dort auch die Symbole, und alles, was du notierst, steht auch in der Partie.
 
 ## Als Notiz speichern { #save-as-a-note }
 
-**Als Notiz speichern …** legt das ganze Brett in einer [Notiz](notes.md) ab. Du siehst sie dann in jeder Partie, die
+**Speichern** legt das ganze Brett in einer [Notiz](notes.md) ab. Du siehst sie dann in jeder Partie, die
 diese Stellung erreicht. Deine Züge stehen schon im Textfeld. Liegt eine deiner Partien auf dem Brett, werden
 sie stattdessen bei der Partie gespeichert. Die Notiz behält das ganze Brett samt Nebenvarianten: Mit
 **Gespeichertes Brett öffnen** an der Notiz holst du es zurück.
 
-Änderst du danach die Varianten, speichert **Notiz aktualisieren** sie in derselben Notiz. Der Text bleibt, wie
+Änderst du danach die Varianten, speichert **Aktualisieren** sie in derselben Notiz. Der Text bleibt, wie
 er ist.
 
 ## Die Felder neben dem Brett { #the-panels-beside-the-board }
@@ -45,8 +45,8 @@ er ist.
 3. Eine Nebenvariante, unter dem Zug, den sie ersetzt. Ihre eigenen Nebenvarianten stehen eingerückt darunter.
 4. Deine [Notizen, Partien und dein Repertoire](#what-you-know-here)
 
-Ziehst du an der Linie neben dem Brett, wird das Brett größer oder kleiner, ein Doppelklick setzt es zurück. In
-einem schmalen Fenster teilen sich die Felder einen Platz und haben je einen Tab.
+Ziehst du an der Linie neben dem Brett, wird das Brett größer oder kleiner, ein Doppelklick setzt es zurück. Wird
+die rechte Seite schmal, teilen sich die Felder einen Platz und haben je einen Tab.
 
 ## Das Feld „Züge“ { #the-moves-panel }
 

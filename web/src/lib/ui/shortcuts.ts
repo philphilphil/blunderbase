@@ -273,8 +273,8 @@ export const BOARD_SHORTCUTS: BoardShortcut[] = [
   },
   // One key per pane, named after what it opens: `L` for Maia's levels (`M` types a move,
   // `H` is hints), `V` for the eValuation (`E` is the live engine), `T` for time, `B` for
-  // book. A key that opens a tab opens it rather than cycling, so pressing it twice never
-  // lands somewhere else.
+  // book. A key that opens a tab opens it rather than cycling, and pressed again folds the
+  // pane away, so it never lands on another tab.
   {
     section: BOARD,
     action: 'maia-compare',
@@ -287,21 +287,21 @@ export const BOARD_SHORTCUTS: BoardShortcut[] = [
     action: 'graph-eval',
     press: ['v', 'V'],
     keys: ['V'],
-    label: msg`The evaluation graph`,
+    label: msg`The evaluation graph, and again to fold it away`,
   },
   {
     section: BOARD,
     action: 'graph-time',
     press: ['t', 'T'],
     keys: ['T'],
-    label: msg`The move-time graph`,
+    label: msg`The move-time graph, and again to fold it away`,
   },
   {
     section: BOARD,
     action: 'book-tab',
     press: ['b', 'B'],
     keys: ['B'],
-    label: msg`Your book for this position`,
+    label: msg`Your book for this position, and again to fold it away`,
   },
   // Space: it is the biggest key under the hand, and walking the engine's line move by move
   // is what a review does far more often than anything else here.

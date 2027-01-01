@@ -2,23 +2,27 @@
 
 ## Move through the game
 
-![A game on the board, with the title bar and the line about the game above it and the rows of buttons around the board](../assets/shots/game-controls.webp)
+![A game on the board, with the title bar and the line about the game above it and the bar with the buttons under it](../assets/shots/game-controls.webp)
 
 1. Back to your list.
 2. About the game. **↗** opens it on Lichess or Chess.com, **‹ ›** go to the next one in your list.
 3. Flip the board, hints on or off, type a move, [board settings](settings.md#set-up-the-board).
 4. Where you are, in half-moves, and the evaluation.
 5. [Annotate](#write-a-note), [retry your mistakes](#retry-your-mistakes),
-   [practise](#practise-from-a-position). The rest is behind **⋯**.
+   [practise](#practise-from-a-position). The rest is behind **⋯**, on a phone also what is under 3.
 6. Step through the moves: `←` `→`, or swipe left and right on a touch screen.
 7. Jump to the previous or next mistake: `↑` `↓`.
+
+Drag the line beside the board to share out the room; a double-click resets it. Where the right side gets
+narrow, its panels take turns behind tabs. Folding in the menu on the left makes room too. The small arrow
+at the end of a panel folds that panel away, and a click on what is left of it brings it back.
 
 `Space` plays the engine's best move, `Enter` takes you back into the game.
 [All shortcuts](settings.md#every-keyboard-shortcut)
 
 ## Read the game
 
-![The right half of the game screen: Maia and the engine at the top, the moves beside the notes, and the graph at the bottom](../assets/shots/game-panels.webp){ width=676 }
+![The right half of the game screen: Maia and the engine at the top, the moves beside the notes, and the graph at the bottom](../assets/shots/game-panels.webp){ width=666 }
 
 1. [What a human would play](#what-a-human-would-play).
 2. [The engine's lines](#engine-lines-and-the-preview), stored or live.
@@ -28,7 +32,7 @@
 
 ### What the badges mean
 
-![The list of moves with a pinned line under move 11 and the engine's better line under the blunder on move 19](../assets/shots/game-moves.webp){ width=435 }
+![The list of moves with a pinned line under move 11 and the engine's better line under the blunder on move 19](../assets/shots/game-moves.webp){ width=353 }
 
 1. **Time** or **Eval** beside each move. **Copy PGN** (`C`), the icon next to it, copies the game with
    your notes, symbols and pinned lines; **⋯ › Copy PGN without notes** leaves them out.
@@ -40,20 +44,20 @@ says when a move gets one. A [symbol](#symbols) you set yourself replaces it.
 
 ### Read the evaluation graph
 
-![The evaluation graph, with an arrow to the tick at only mine](../assets/shots/game-graph.webp){ width=676 }
+![The evaluation graph, with an arrow to the tick at only mine](../assets/shots/game-graph.webp){ width=666 }
 
 Click the curve to jump to that move. **only mine** hides your opponent's mistakes.
 
 ### See how long each move took
 
-![A column for each move, White's upwards and Black's downwards](../assets/shots/game-move-time.webp){ width=676 }
+![A column for each move, White's upwards and Black's downwards](../assets/shots/game-move-time.webp){ width=666 }
 
 **Move time** (`T`) shows how long each of you thought, if the game was played with a clock. The faint
 line is the increment: a column below it gained time.
 
 ### The book
 
-![The Book tab with the moves played from here, and an arrow to the choice of games](../assets/shots/game-book.webp){ width=502 }
+![The Book tab with the moves played from here, and an arrow to the choice of games](../assets/shots/game-book.webp){ width=608 }
 
 **Book** (`B`) shows how games went on from here. At the arrow you choose whose: yours, the masters' or
 those on Lichess. The last two need a [Lichess connection](explorer.md#connect-lichess).
@@ -62,7 +66,7 @@ those on Lichess. The last two need a [Lichess connection](explorer.md#connect-l
 
 ### Engine lines and the preview
 
-![The engine's lines, with Maia's moves beside them](../assets/shots/game-engine.webp){ width=676 }
+![The engine's lines, with Maia's moves beside them](../assets/shots/game-engine.webp){ width=666 }
 
 1. Below are the lines from the stored analysis; how many it keeps is set in
    [Settings › Analysis](settings.md#how-much-work-does-a-pass-do). Switch on **Live**, and
@@ -115,7 +119,7 @@ To give a line side lines of its own, choose **⋯ › Open on Board**: it takes
 
 ### Retry your mistakes
 
-![A round of Retry mistakes, asking for a good move instead of 19.Nd5](../assets/shots/game-retry.webp){ width=676 }
+![A round of Retry mistakes, asking for a good move instead of 19.Nd5](../assets/shots/game-retry.webp){ width=666 }
 
 1. **Blunders** skips the smaller mistakes.
 2. **Notes** lets you write down why you went wrong as you go.
@@ -146,13 +150,13 @@ evaluation is hidden while you play; `H` shows it. Pin the line if you want to k
 
 ### Symbols
 
-Click one or press `1` to `6`. **+** has more, and you can add your own. Unlike the text, a symbol
+Click one or press `1` to `6`. The **+** beside them has more, and you can add your own. Unlike the text, a symbol
 belongs to this game only.
 
 ### Arrows and circles
 
-Drag with the right mouse button for an arrow, right-click for a circle. On a phone, switch on
-**Draw** first.
+Drag with the right mouse button for an arrow, right-click for a circle. On a touch screen,
+switch on **Draw** first.
 
 ### A note about the whole game
 

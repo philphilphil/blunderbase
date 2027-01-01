@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { SideDot } from '@/components/badges/SideDot'
 import { RunStatusBadge, UnanalysedBadge } from '@/components/badges/RunBadge'
 import { buttonVariants } from '@/components/ui/button'
+import { ToolDock } from '@/components/ui/tool-bar'
 import type { Color, GameRunSummary, GameSummary, RunResponse } from '@/lib/api/types'
 import { formatScore, type Score } from '@/lib/chess/evaluation'
 import { cn } from '@/lib/utils'
@@ -88,8 +89,10 @@ export interface MobileGameViewProps {
   engineHidden?: boolean
   tab: MobileTab
   onTabChange: (tab: MobileTab) => void
-  /** `BoardPanel`, whole — eval bar, board and the transport row under it. */
+  /** `BoardPanel`, whole — eval bar, board and the tools under it. */
   board: ReactNode
+  /** The steps through the moves (`MoveSteps`), at the foot of the window under every tab. */
+  dock: ReactNode
   /** `MoveList`, already told which of its two tabs to draw. */
   moveList: ReactNode
   evalGraph: ReactNode
@@ -120,9 +123,12 @@ export interface MobileGameViewProps {
  * scrolling back up to see the position it was about.
  *
  * So the board is pinned and everything else is tabbed under it. The head — header, board,
- * transport — never moves; one strip owns the rest, and exactly one panel is on screen at a
+ * tools — never moves; one strip owns the rest, and exactly one panel is on screen at a
  * time in a pane that scrolls inside itself. The page itself does not scroll at all: there
  * is nothing above or below the fold, because there is no fold.
+ *
+ * The steps are at the very bottom rather than under the board: they are pressed thirty times
+ * a game, and the foot of the window is where the thumb of the hand holding the phone rests.
  *
  * The pieces are the same ones the desktop column renders — `GamePage` builds them once and
  * hands both layouts the same nodes — so an engine line, a note or a variation behaves
@@ -142,6 +148,7 @@ export function MobileGameView({
   tab,
   onTabChange,
   board,
+  dock,
   moveList,
   evalGraph,
   flaggedMoments,
@@ -171,8 +178,7 @@ export function MobileGameView({
 
       {/*
         The pinned head. `flex-none`, so it keeps its natural height and the pane below is
-        what gives way — including when the transport row wraps to a third line inside an
-        analysis variation. The board caps itself against `100dvh` (`BoardPanel`), which is
+        what gives way — including when the tools wrap to a second line. The board caps itself against `100dvh` (`BoardPanel`), which is
         what stops it eating the pane on a short phone.
       */}
       <div className="flex-none px-2 py-2">{board}</div>
@@ -186,19 +192,14 @@ export function MobileGameView({
       />
 
       {/*
-        The pane. `min-h-0 flex-1` is what makes it the thing that shrinks, and the bottom
-        inset keeps the last row clear of an iPhone's home indicator — the head has the
-        titlebar's own `env(safe-area-inset-top)` above it already.
+        The pane. `min-h-0 flex-1` is what makes it the thing that shrinks.
 
         Every branch owns its scrolling rather than the pane owning it, because the panels
         disagree about what should scroll: `MoveList` has an inner scroller that keeps the
         current move in view, and wrapping it in a second one would leave the outer scrolled
         somewhere the inner knows nothing about.
       */}
-      <div
-        data-testid="mobile-tab-pane"
-        className="flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom,0rem)]"
-      >
+      <div data-testid="mobile-tab-pane" className="flex min-h-0 flex-1 flex-col">
         {shown === 'eval' ? (
           /*
             The story of the game: the shape on top, the moves that made it underneath.
@@ -242,6 +243,8 @@ export function MobileGameView({
           moveList
         )}
       </div>
+
+      <ToolDock>{dock}</ToolDock>
     </div>
   )
 }

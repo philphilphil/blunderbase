@@ -73,7 +73,8 @@ Full reasoning in `docs/ARCHITECTURE.md`. The short version:
     `secondary` is the tool button (a raised face), `sm` the size for toolbars, control
     rows and footers (a card's footer too); `xs` only in pane-title strips; one filled
     `default` per region, last in its group; `ghost` only where a face would be noise (icon
-    actions inside rows and strips); `destructive-outline` for a red toolbar command,
+    actions inside rows and strips, and the `size="tool"` buttons of the `ToolBar` under a
+    board); `destructive-outline` for a red toolbar command,
     filled `destructive` only in a confirm dialog. `outline` is retired.
   - A face means pressable, a sunk field (`Input`, `Textarea`, `NativeSelect`) means type
     here, a border alone is a chip, nothing is data (`Badge`/`Readout` have no border).

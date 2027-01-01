@@ -1,7 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { DrawShape } from '@lichess-org/chessground/draw'
 import { charToRole } from 'chessops/util'
-import { Swords, Target } from 'lucide-react'
+import { ArrowLeft, Swords, Target } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
@@ -10,7 +10,7 @@ import { BOARD_SETTINGS_ID } from '@/components/board/BoardSettings'
 import { LichessConnectCard } from '@/components/lichess/ConnectLichess'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { PageBody } from '@/components/shell/PageHeader'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { liveBest, liveScore, useStreamSession } from '@/lib/analysis'
 import { Segmented } from '@/components/ui/segmented'
 import { SETTING_DEFAULTS } from '@/lib/api/appSettings'
@@ -46,7 +46,9 @@ import { terminalScore } from '@/lib/runner/plan'
 import type { Thresholds } from '@/lib/runner/protocol'
 import { toast } from '@/lib/toast'
 import { useEngineHidden } from '@/lib/ui/engineVisibility'
-import { useIsMobile } from '@/lib/ui/media'
+import { useIsMobile, useSinglePane } from '@/lib/ui/media'
+import { setPaneCollapsed, useCollapsedPanes } from '@/lib/ui/paneCollapsePrefs'
+import { useWidthStep } from '@/lib/ui/useWidthStep'
 import { rootPx } from '@/lib/ui/scale'
 import { WAY_BACK } from '@/lib/ui/wayBack'
 import { cn } from '@/lib/utils'
@@ -65,6 +67,9 @@ import { tokenTrouble } from '@/routes/explorer/reference'
 import { buildAnalysisLine, lineStartingWith, withBoardMove } from './analysisLine'
 import type { TypedMove } from './moveInput'
 import { BoardPanel } from './components/BoardPanel'
+import { FoldedPane } from './components/FoldedPane'
+import { GameColumns } from './components/GameColumns'
+import { MoveSteps } from './components/Transport'
 import type { BookEntry, BookMove } from './components/BookPanel'
 import { ColumnSplitter } from './components/ColumnSplitter'
 import { EngineRevealButton } from './components/EngineRevealButton'
@@ -72,12 +77,17 @@ import { EvalGraph, type GraphTab } from './components/EvalGraph'
 import { FlaggedMoments } from './components/FlaggedMoments'
 import { GameHeaderBar } from './components/GameHeaderBar'
 import { GameLoadError, GameViewSkeleton } from './components/GameStates'
-import { MaiaPanel } from './components/MaiaPanel'
+import { MaiaPanel, type EngineTab } from './components/MaiaPanel'
 import { MobileGameView, type MobileTab } from './components/MobileGameView'
-import { MoveList, type BetterLine, type MoveListVariation } from './components/MoveList'
+import {
+  MoveList,
+  MoveListTools,
+  type BetterLine,
+  type MoveListVariation,
+} from './components/MoveList'
 import { COMPOSER_TEXT_ID, NoteComposer } from './components/NoteComposer'
-import { NotesTrack, type NotesTrackTab } from './components/NotesTrack'
-import { PGN_BUTTON_ID } from './components/PgnButton'
+import { NotesTrack, type NotesTrackTab, type TrackPane } from './components/NotesTrack'
+import { usePgnKey } from './components/PgnButton'
 import { PracticeBar } from './components/PracticeBar'
 import { PracticeDialog } from './components/PracticeDialog'
 import { RemoveMovesDialog } from './components/RemoveMovesDialog'
@@ -185,38 +195,32 @@ import { useSymbolKeeping } from './useSymbolKeeping'
 export const MOVES_WIDTH_KEY = 'blunderbase.gameMovesWidth'
 
 /**
- * The bands, and what the right column may not go under in each.
+ * What two tracks side by side ask of the column, in `rem` (`useSinglePane`). Under it there is
+ * one pane across.
  *
- * The tracks inside the column are fixed per band by CSS on the column itself — 340/300/250
- * design pixels for the move table, the rest for the notes track — so the column's floor is
- * that track plus the least a book row can be read in beside it (a move, a game count, a
- * split bar and an average drop: ~180 design pixels, and more where there is room for it).
- * Written the way everything here is: design pixels over 16 to `rem`, which the 120 % root
- * then renders 1.2× larger. The *band* boundaries are physical pixels, because media queries
- * do not scale with the root (`index.css`).
- *
- * These have to switch where the CSS does — `min-[90rem]` (1440) and `min-[100rem]` (1600)
- * on the moves column, `xl` (1280) for the board column's floor — or a drag is clamped
- * against a floor the screen is not drawing. They used to switch the right column's floor at
- * 1280 while the CSS moved it at 1440, so between the two a drag stopped 5rem short of where
- * the column could actually go. Hence four bands where there are three column widths: 1280
- * is where the board gains its floor, not where the column changes.
- *
- * The board's own floor only holds from `xl` up. Below it the board yields instead: at 1280
- * physical pixels the sidebar and the right column have already spent most of the row, and a
- * floor there would buy a horizontal scrollbar rather than a bigger board.
+ * With a mouse it is the narrowest move table and the least a book row can be read in beside it
+ * (a move, a game count, a split bar and an average drop: ~180 design pixels). A finger gets
+ * the two tracks once the notes have what they have on a large desktop and a little more: the
+ * owner called them strips on an iPad with the rail open and right with it folded in.
  */
-const BANDS = [
-  { from: 1600, right: 35.25, board: 26.25 },
-  { from: 1440, right: 31.75, board: 26.25 },
-  { from: 1280, right: 26.875, board: 26.25 },
-  { from: 0, right: 26.875, board: 0 },
-] as const
+const TWO_TRACKS = { mouse: 26.875, touch: 32 }
 
-/** Which band the window is in, as its two floors. */
+/** The column's widths at which anything changes, and the move table's track from each, the
+ *  rest being the notes'. It grew to 21.25 with the window before, and all of that stood empty
+ *  between a move and its clock: a cell needs a long move, two signs and the clock. */
+const MOVES_TRACKS = new Map([
+  [TWO_TRACKS.mouse, 15.625],
+  [30, 17],
+  [TWO_TRACKS.touch, 17],
+])
+const RIGHT_STEPS = [...MOVES_TRACKS.keys()]
+
+/** What a drag leaves the right column, which is one pane, and the board: its bar with a mouse,
+ *  and under a finger, where the bar gives up two arrows first, a board fit to play on. The
+ *  same numbers as the `min-w-*` in `GameColumns`. */
 function floors(): { right: number; board: number } {
-  const width = typeof window === 'undefined' ? 1600 : window.innerWidth
-  return BANDS.find((band) => width >= band.from) ?? BANDS[BANDS.length - 1]
+  const touch = window.matchMedia?.('(pointer: coarse)').matches
+  return { right: 20, board: touch ? 20 : window.innerWidth >= 1280 ? 26.25 : 24.5 }
 }
 
 /**
@@ -225,19 +229,6 @@ function floors(): { right: number; board: number } {
  * — so this is only the answer for a drag that begins before layout has happened.
  */
 const DEFAULT_RIGHT_REM = 36
-
-/**
- * When Retry mistakes and Practise… are their icons alone, by the width of the row under the
- * board (`@container/panel` in `BoardPanel`). Between these widths the row would break, and the
- * board there is as tall as the window allows, so a second row would come off its height.
- * Narrower than that the board leaves room below it, and the row may break and keep its words.
- * In a line the row has Back to game as well and needs more, and with the engine hidden it has
- * Analyse game…, whose own pane is gone then. The widths are the German row's, which is the longer.
- */
-const ICONS_ON_GAME = '@min-[30rem]/panel:@max-[41rem]/panel:sr-only'
-const ICONS_IN_LINE = '@min-[30rem]/panel:@max-[50rem]/panel:sr-only'
-const ICONS_ON_GAME_UNAIDED = '@min-[30rem]/panel:@max-[51rem]/panel:sr-only'
-const ICONS_IN_LINE_UNAIDED = '@min-[30rem]/panel:@max-[60rem]/panel:sr-only'
 
 /** How much of the better line stands under a mistake: two rows of the table, or three. */
 const BETTER_LINE_PLIES = 12
@@ -381,6 +372,28 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * different order under a different set of parents.
    */
   const mobile = useIsMobile()
+  /** How wide the right column is drawn, in steps. */
+  const [measureRight, rightStep] = useWidthStep(RIGHT_STEPS)
+  /** How its panes are arranged when there is one across (`GameColumns`), or null for two. */
+  const single = useSinglePane(rightStep, TWO_TRACKS)
+  /** Every pane behind one strip of tabs, where the note box is over the notes. */
+  const oneStrip = single === 'tabs' || single === 'under'
+  /** The tab open there, the moves first for the reason the phone has them first. */
+  const [singleTab, setSingleTab] = useState<NotesTrackTab>('moves')
+  /**
+   * What the reader folded away, where folding gives its room to a pane beside it. Behind one
+   * strip of tabs nothing stands beside anything, and with one pane across the notes are a tab
+   * of the moves, so there the choice waits until the window has the place again.
+   */
+  const collapsed = useCollapsedPanes()
+  const foldable = !mobile && !oneStrip
+  const sideFoldable = foldable && single === null
+  const fold = {
+    engine: foldable && collapsed.engine,
+    moves: sideFoldable && collapsed.moves,
+    notes: sideFoldable && collapsed.notes,
+    graph: foldable && collapsed.evalGraph,
+  }
   /**
    * Which panel the phone is showing. Page state, not persisted: a game is opened to look
    * at the game, and landing on the moves every time is the predictable thing. Held here
@@ -395,6 +408,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    */
   const [graphTab, setGraphTab] = useState<GraphTab>('eval')
   const [notesTab, setNotesTab] = useState<NotesTrackTab>('notes')
+  /** Which half of the engine band is open where it has one pane across, for `E` and `L`. */
+  const [engineTab, setEngineTab] = useState<EngineTab>('engine')
 
   const [cursor, setCursor] = useState(-1)
   const [flipped, setFlipped] = useState(false)
@@ -476,6 +491,13 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const columnsRef = useRef<HTMLDivElement | null>(null)
   /** The right column itself, so a drag can start from the width it is actually drawn at. */
   const rightRef = useRef<HTMLDivElement | null>(null)
+  const columnRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      rightRef.current = element
+      return measureRight(element)
+    },
+    [measureRight],
+  )
   /** The right column in `rem`; null is "the design's basis", which is also the reset. */
   const [movesWidth, setMovesWidth] = useState<number | null>(readMovesWidth)
   const widthRef = useRef(movesWidth)
@@ -484,8 +506,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const dragBase = useRef(DEFAULT_RIGHT_REM)
 
   /**
-   * A width the layout can actually hold: never under the right column's own floor for this
-   * band, and never so wide that the board drops under its. A row too narrow for both floors
+   * A width the layout can actually hold: never under the right column's own floor, and never
+   * so wide that the board drops under its. A row too narrow for both floors
    * gives the right column its floor and overflows, which is what the CSS `min-w` does
    * anyway.
    */
@@ -626,8 +648,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     // The round's own tab carries the box while there is one.
     if (!retrying) setAnnotating(true)
     if (mobile) setMobileTab(retrying ? 'retry' : 'notes')
+    if (oneStrip) setSingleTab('notes')
     focusBox()
-  }, [focusBox, mobile, retrying, retryNotes])
+  }, [focusBox, mobile, oneStrip, retrying, retryNotes])
   const [written, setWritten] = useState<{ question: number | null; ids: number[] }>({
     question: null,
     ids: [],
@@ -731,20 +754,13 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   )
   const analysisSummary = useMemo(() => gameAnalysisSummary(moves), [moves])
 
-  // Where `j` and `shift+J` land, as cursors rather than as plies: one ply short of the
-  // flagged move, which puts the board in the position the mistake was made *from* — where
-  // the engine lines and Maia's prediction are worth reading. Held here rather than
-  // computed twice because the phone layout draws the same two jumps as buttons, and the
-  // key and the button must be the same jump. Null is "none that way", which is what
-  // disables the button.
-  const nextFlagged = useMemo(() => {
-    const ply = nextFlaggedPly(moves, cursor + 1)
-    return ply === null ? null : ply - 1
-  }, [moves, cursor])
-  const previousFlagged = useMemo(() => {
-    const ply = previousFlaggedPly(moves, cursor + 1)
-    return ply === null ? null : ply - 1
-  }, [moves, cursor])
+  // Where ↓ and ↑ land: on the flagged move itself, so that it is the move lit in the table,
+  // with the better line under it. They used to stop one ply short, in the position the mistake
+  // was made from, which lit the good move before it and read as a jump to the wrong move;
+  // looking for the better move unaided is what Retry mistakes is for. Held here because the
+  // key and the button must be the same jump. Null is "none that way", which disables the button.
+  const nextFlagged = useMemo(() => nextFlaggedPly(moves, cursor), [moves, cursor])
+  const previousFlagged = useMemo(() => previousFlaggedPly(moves, cursor), [moves, cursor])
 
   const boardIndex = Math.min(cursor + 1, line.positions.length - 1)
   const position = line.positions[Math.max(0, boardIndex)]
@@ -1326,7 +1342,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const toggleAnnotating = useCallback(() => {
     setAnnotating((on) => !on)
     setNoteScope('position')
-  }, [setNoteScope])
+    if (oneStrip) setSingleTab('notes')
+  }, [oneStrip, setNoteScope])
 
   /**
    * The pinned line a note here belongs to. Usually the row the board is walking; where that
@@ -1416,8 +1433,45 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   /** Whether the note box is there: by the mode, and in a round by the round's own switch. */
   const noteBox =
     !readOnly && (round === null ? mobile || annotating : writingRound && round.at !== null)
+  /**
+   * `V`, `T` and `B` bring their tab up, out of a folded pane too, and pressed again while it is
+   * in sight fold the pane away. In a narrow column the note box has the graph's place, and a
+   * pane nobody sees is not folded by a key.
+   */
+  const graphInSight = foldable && !fold.graph && !(single === 'rows' && noteBox)
+  const graphKey = (tab: GraphTab) => {
+    if (oneStrip) {
+      setGraphTab(tab)
+      return setSingleTab('eval')
+    }
+    const open = times.length === 0 ? 'eval' : graphTab
+    setPaneCollapsed('evalGraph', graphInSight && open === tab)
+    setGraphTab(tab)
+  }
+  const bookKey = () => {
+    if (single) return setSingleTab('book')
+    setPaneCollapsed('notes', !fold.notes && notesTab === 'book')
+    setNotesTab('book')
+  }
+  /** Brings a half of the engine band in sight, out of its fold and from behind other tabs. */
+  const showEngineTab = (tab: EngineTab) => {
+    setEngineTab(tab)
+    if (oneStrip) setSingleTab('engine')
+    else setPaneCollapsed('engine', false)
+  }
+  const maiaInSight =
+    mobile ||
+    (!fold.engine &&
+      (single === null || engineTab === 'maia') &&
+      (!oneStrip || singleTab === 'engine'))
+  /** `L` switches the levels where they can be seen, and otherwise brings them up. */
+  const compareKey = () => {
+    if (maiaInSight) return setMaiaCompare(!compare)
+    showEngineTab('maia')
+    setMaiaCompare(true)
+  }
   /** Whether a note can be asked for here, which opens the box where it is not up yet. */
-  const canNote = noteBox || (!readOnly && round === null)
+  const canNote =noteBox || (!readOnly && round === null)
   /** The note is about the board as it stands, so its drawing belongs on it. */
   const noteAboutBoard =
     canNote && !noteHeldBack && !aboutPlayed && !practiceGame && target.kind !== 'game'
@@ -1428,7 +1482,10 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * whose pieces have stopped moving.
    */
   const [drawingAt, setDrawingAt] = useState<string | null>(null)
-  const boxInSight = noteBox && (!mobile || mobileTab === (round ? 'retry' : 'notes'))
+  const boxInSight =
+    noteBox &&
+    (!mobile || mobileTab === (round ? 'retry' : 'notes')) &&
+    (!oneStrip || singleTab === 'notes')
   const shownPlace = boxInSight && !noteHeldBack ? notePlace : null
   useEffect(() => {
     boxPlace.current = shownPlace
@@ -1563,7 +1620,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     setPreferredNote(note.id)
     if (noteAnchor(note, persisted).kind === 'loose') setNoteScope('game')
     if (mobile) setMobileTab((tab) => (tab === 'moves' ? 'notes' : tab))
-  }, [allNotes, linkedNote, mobile, notesLoading, persisted, positionTarget, setNoteScope])
+    if (oneStrip) setSingleTab('notes')
+  }, [allNotes, linkedNote, mobile, notesLoading, oneStrip, persisted, positionTarget, setNoteScope])
 
   /**
    * A note in the Notes tab is a bookmark: jump to its ply, or into the line it pinned —
@@ -1656,9 +1714,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * What the engine would have played for the move the board is on, where that was a mistake,
    * for the table to draw under it.
    *
-   * It is about the move at the cursor and never about the *upcoming* one: `j` lands one ply
-   * short of a mistake so that the reader can look for the better move there, and naming it
-   * would take that away. In a line it is about the move the line replaces, which is what the
+   * It is about the move at the cursor and never about the *upcoming* one: a reader standing
+   * before a mistake may be looking for the better move, and naming it would take that away. In a line it is about the move the line replaces, which is what the
    * line is drawn under. Not in a round of Retry mistakes or a practice game, where it may be
    * the answer.
    */
@@ -1797,6 +1854,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         : () => writer.idle().then(() => getGamePgn(gameId)),
     [gameId, plainPgn, writer],
   )
+  const pgnKey = usePgnKey(pgn)
   /** For pasting the game where the notes are nobody's business. No row where it has none. */
   const annotated = allLines.length > 0 || everyNote.some((note) => note.scope !== 'position')
   const copyPlain =
@@ -2327,7 +2385,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       nextGameMove: () => seek(cursor + 1),
       seekStart: () => seek(-1),
       seekEnd: () => seek(plyCount - 1),
-      // Both land one ply short of the flagged move — see the memos the buttons share.
+      // Both land on the flagged move itself — see the memos the buttons share.
       nextFlagged: () => {
         if (nextFlagged !== null) seek(nextFlagged)
       },
@@ -2345,7 +2403,11 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // disabled under: with nothing on the board there is nothing to search.
       toggleEngine:
         boardPosition?.fen && !engineHidden && !concealed && !retrying
-          ? () => setStreamEnabled(!stream.enabled)
+          ? () => {
+              // A search nobody sees costs the same as one that is read.
+              if (!stream.enabled && !mobile) showEngineTab('engine')
+              setStreamEnabled(!stream.enabled)
+            }
           : undefined,
       // A note hangs off a game row, so a model game nobody has added has none to write.
       note: canNote ? writePositionNote : undefined,
@@ -2392,17 +2454,15 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           ? undefined
           : () => setPracticeOpen(true),
       retry: retrying ? endRound : canRetry && !practiceGame ? beginRound : undefined,
-      // The key presses the one PGN button on the screen rather than copying the game a
-      // second time of its own — see `PGN_BUTTON_ID`.
-      copyPgn: () => document.getElementById(PGN_BUTTON_ID)?.click(),
+      copyPgn: pgnKey,
       // The compare grid is the human column's, so the key is bound only where that column
       // is drawn: with hints off there is no Maia on the screen to switch.
-      maiaCompare: maiaEnabled && shownHints && humanColumn ? () => setMaiaCompare(!compare) : undefined,
+      maiaCompare: maiaEnabled && shownHints && humanColumn ? compareKey : undefined,
       // The graph pane is engine, and gone under ⇧E; the time tab exists only with a clock.
       // The phone reaches these panes through its own tab strip, so the keys are desktop's.
-      graphEval: mobile || quiet ? undefined : () => setGraphTab('eval'),
-      graphTime: mobile || quiet || times.length === 0 ? undefined : () => setGraphTab('time'),
-      bookTab: mobile ? undefined : () => setNotesTab('book'),
+      graphEval: mobile || quiet ? undefined : () => graphKey('eval'),
+      graphTime: mobile || quiet || times.length === 0 ? undefined : () => graphKey('time'),
+      bookTab: mobile ? undefined : bookKey,
       previousGame: stepRun(-1) ?? undefined,
       nextGame: stepRun(1) ?? undefined,
     },
@@ -2455,7 +2515,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   //
   // A practice game with its answers hidden is the same silence for the same reason, and
   // leaves the same panels out (`quiet`); the practice strip takes the band's row instead.
-  const maiaPanel = quiet ? null : (
+  const maiaPanel = quiet ? null : fold.engine ? (
+    <FoldedPane
+      side="top"
+      label={t`Expand engine band`}
+      testId="maia-panel-collapsed"
+      onUnfold={() => setPaneCollapsed('engine', false)}
+    >
+      {maiaEnabled ? <Trans>Maia & engine</Trans> : <Trans>Engine</Trans>}
+    </FoldedPane>
+  ) : (
     <MaiaPanel
       humanPane={maiaEnabled}
       rating={maia?.rating ?? null}
@@ -2510,7 +2579,21 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // and taking no margin of its own — a pane is bounded by the rules around it, not by
       // a gap. On the phone it is one of a stack of cards, and `MobileGameView`'s pane
       // already spaces those.
-      className={mobile ? undefined : 'col-span-2 border-b border-edge-strong'}
+      // With one pane across it is one with two tabs, of one height, so that changing between them
+      // does not move the table under it.
+      tabbed={single !== null}
+      tab={engineTab}
+      onTabChange={setEngineTab}
+      onCollapse={foldable ? () => setPaneCollapsed('engine', true) : undefined}
+      className={
+        mobile
+          ? undefined
+          : single === 'rows'
+            ? 'col-span-full h-[clamp(8.5rem,22dvh,10.5rem)] border-b border-edge-strong'
+            : oneStrip
+              ? 'max-h-none min-h-0 flex-1'
+              : 'col-span-full border-b border-edge-strong'
+      }
     />
   )
 
@@ -2546,7 +2629,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       onToggleReveal={revealPractice}
       onRetry={practice.retry}
       onStop={stopPractice}
-      className={mobile ? 'rounded-md border border-edge' : 'col-span-2 border-b border-edge-strong'}
+      className={mobile ? 'rounded-md border border-edge' : 'col-span-full border-b border-edge-strong'}
     />
   ) : null
 
@@ -2593,6 +2676,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       onNotes={(on) => {
         writeRetryNotes(on)
         setRetryNotes(on)
+        if (on && oneStrip) setSingleTab('notes')
       }}
       written={writtenOn}
       // For this game alone: somebody who asked for blunders only still means it next time.
@@ -2627,7 +2711,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           </Button>
         )
       }
-      className={mobile ? undefined : 'col-span-2 border-b border-edge-strong'}
+      className={mobile ? undefined : 'col-span-full border-b border-edge-strong'}
     />
   ) : null
 
@@ -2638,26 +2722,19 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * carry Stop.
    */
   const analyseInRow = engineHidden && !retrying
-  const rowLabel = exploring
-    ? analyseInRow
-      ? ICONS_IN_LINE_UNAIDED
-      : ICONS_IN_LINE
-    : analyseInRow
-      ? ICONS_ON_GAME_UNAIDED
-      : ICONS_ON_GAME
   const retryButton =
     canRetry && !practiceGame && !retrying ? (
+      // One word under the icon and the whole name for a screen reader, as for every tool of
+      // the bar whose name is longer than its column.
       <Button
-        variant="secondary"
-        size="sm"
+        variant="ghost"
+        size="tool"
         onClick={beginRound}
+        aria-label={t`Retry mistakes`}
         title={t`Go back to your mistakes in this game and find something better (R)`}
-        className="flex-none max-md:h-auto max-md:py-1.5"
       >
         <Target aria-hidden />
-        <span className={rowLabel}>
-          <Trans>Retry mistakes</Trans>
-        </span>
+        <Trans context="tool bar, opens Retry mistakes">Retry</Trans>
       </Button>
     ) : undefined
 
@@ -2754,9 +2831,17 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
             ]
           : [...toBoard, ...copyPlain, ...studioMenu.items]
       }
-      // The phone has no player rows to hang the toggles and the readouts on, so there they
-      // stay in the control row, where they have always been.
-      toolsInRow={mobile}
+      phone={mobile}
+      // Held upright, the board leaves the strip of tabs under it some 14rem. In a low window it
+      // has the height of its column, which scrolls to the bar.
+      scrolls={single === 'tabs'}
+      className={
+        single === 'under'
+          ? 'md:w-[min(100%,calc(100dvh-30rem))]'
+          : single === 'tabs'
+            ? 'flex-none md:w-[min(100%,max(17rem,calc(100dvh-10rem)))]'
+            : undefined
+      }
       // A note hangs off a game row, so there is nothing to write one against until the
       // model game has been added to the library.
       // On the desktop it is the mode's own switch, and in a round the strip has that one.
@@ -2788,21 +2873,14 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
               practice game is on — the strip carries Stop. */}
           {practiceGame || retrying ? null : (
             <Button
-              variant="secondary"
-              size="sm"
+              variant="ghost"
+              size="tool"
               onClick={() => setPracticeOpen(true)}
+              aria-label={t`Practise…`}
               title={t`Play this position out against the computer (P)`}
-              // The row's tool button. The phone's taller target stays (`max-md:`), which is
-              // what the control row's two-line wrap there is measured with. The "…" says it
-              // opens a dialog, where the game is set up, rather than starting one.
-              className="flex-none max-md:h-auto max-md:py-1.5"
             >
               <Swords aria-hidden />
-              <span className={rowLabel}>
-                <Trans comment="Button in the transport row that opens the practice dialog">
-                  Practise…
-                </Trans>
-              </span>
+              <Trans context="tool bar, opens the practice dialog">Practise</Trans>
             </Button>
           )}
           {/* The way to hear the engine on a game that was imported with it held back.
@@ -2830,14 +2908,11 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
                   ? t`Back to ${backToGameLabel}, where you left it`
                   : t`Back to the game you came from, where you left it`
               }
-              // The explorer's way back wears the same colour (`WAY_BACK`), at the row's
-              // standard button height.
-              className={cn(
-                WAY_BACK,
-                'flex h-7 min-w-0 max-w-[16rem] items-center px-2.5 text-data max-md:h-auto max-md:py-1.5',
-              )}
+              // The explorer's way back wears the same colour (`WAY_BACK`).
+              className={buttonVariants({ variant: 'ghost', size: 'tool', className: WAY_BACK })}
             >
-              <span className="truncate">← {backToGameLabel ?? t`Previous game`}</span>
+              <ArrowLeft aria-hidden />
+              <span className="max-w-[7rem] truncate">{backToGameLabel ?? t`Previous game`}</span>
             </Link>
           ) : null}
         </>
@@ -2845,7 +2920,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     />
   )
 
-  const evalGraph = quiet ? null : (
+  const evalGraph = quiet ? null : fold.graph ? (
+    <FoldedPane
+      side="bottom"
+      label={times.length > 0 ? t`Expand evaluation & move time` : t`Expand evaluation`}
+      testId="eval-graph-collapsed"
+      onUnfold={() => setPaneCollapsed('evalGraph', false)}
+    >
+      {times.length > 0 ? <Trans>Evaluation & move time</Trans> : <Trans>Evaluation</Trans>}
+    </FoldedPane>
+  ) : (
     <EvalGraph
       points={curve}
       plyCount={plyCount}
@@ -2882,17 +2966,18 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // that at 812 a row or two of that list is on screen before anybody scrolls, the
       // strip included.
       className={
-        mobile
+        mobile || oneStrip
           ? 'h-[10rem]'
           : cn(
-              'col-span-2 border-t border-edge-strong',
+              'col-span-full border-t border-edge-strong',
               noteBox
                 ? 'h-[clamp(9.5rem,50dvh-14rem,11.5rem)] xl:h-[clamp(9.5rem,50dvh-14rem,12.75rem)]'
                 : 'h-[clamp(9.5rem,100dvh-29rem,11.5rem)] xl:h-[clamp(9.5rem,100dvh-29rem,12.75rem)]',
             )
       }
       // A drag along the curve walks the game. Only here: see `EvalGraph`'s own note.
-      scrub={mobile}
+      scrub={mobile || single !== null}
+      onCollapse={foldable ? () => setPaneCollapsed('evalGraph', true) : undefined}
     />
   )
 
@@ -2910,7 +2995,14 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * (`readOnlyNotes`).
    */
   const readOnlyNotes = t`Notes hang off a game in your library. Add this one and it can be annotated like any other — counted in no statistic, since you did not play it.`
-  const composerRule = mobile ? 'border-b border-line' : 'col-span-2 border-t border-edge-strong'
+  // With one pane across the box stands in the graph's place, at the graph's height, so opening it takes
+  // nothing from the moves and moves nothing; in one strip of tabs it is over the notes.
+  const composerRule =
+    mobile || oneStrip
+      ? 'border-b border-line'
+      : single
+        ? 'min-h-[clamp(9.5rem,100dvh-29rem,11.5rem)] border-t border-edge-strong'
+        : 'col-span-full border-t border-edge-strong'
   const COMPOSER_NOTICE = 'min-w-0 truncate bg-surface px-3.5 py-2.5 text-data text-dim'
   const referenceComposer = (
     <p title={readOnlyNotes} className={cn(COMPOSER_NOTICE, composerRule)}>
@@ -3009,7 +3101,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       onDelete={forgetNote}
       onClose={blurComposer}
       onDone={!mobile && round === null ? toggleAnnotating : undefined}
-      opensUp={!mobile}
+      opensUp={!mobile && !oneStrip}
       canDraw={noteOnBoard}
       drawing={drawingAt === notePlace}
       onDrawing={(on) => setDrawingAt(on ? notePlace : null)}
@@ -3046,8 +3138,10 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     : detail.book?.[String(boardIndex)]
   const bookQuiet =
     asking || (round !== null && !mayRead(round, exploring && branch ? branch.base : boardIndex))
-  const notesTrack = (
+  const notesTrackWith = (panes?: readonly TrackPane[]) => (
     <NotesTrack
+      panes={panes}
+      composer={oneStrip ? composer : undefined}
       book={
         bookQuiet && bookHere
           ? {
@@ -3074,8 +3168,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       originState={leaving}
       gameNoteActive={target.kind === 'game'}
       emptyNotes={readOnly ? readOnlyNotes : undefined}
-      tab={notesTab}
-      onTabChange={setNotesTab}
+      tab={single ?singleTab : notesTab}
+      onTabChange={single ?setSingleTab : setNotesTab}
+      onCollapse={sideFoldable ?() => setPaneCollapsed('notes', true) : undefined}
       // On the phone the whole tab scrolls, the box and this under it (`MobileGameView`).
       className={mobile ? 'flex-none' : undefined}
     />
@@ -3093,6 +3188,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           <Trans>The rest of the game shows when you stop.</Trans>
         ) : undefined
       }
+      onCollapse={sideFoldable ? () => setPaneCollapsed('moves', true) : undefined}
       figure={figure}
       onFigureChange={hasEvals ? moveFigure.set : undefined}
       pgn={pgn}
@@ -3116,10 +3212,56 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       moveSymbols={moveSymbols}
       // The phone's own strip names this pane, so the list's title strip is switched off
       // there — that strip is also where the PGN affordance lives, which is why the phone
-      // header carries one.
-      showTitleStrip={!mobile}
+      // header carries one. With one pane across they are a tab of the notes track, with the strip's
+      // tools at its end.
+      showTitleStrip={!mobile && !single}
       className="min-h-0 flex-1"
     />
+  )
+  const notesTrack = fold.notes ? (
+    <FoldedPane
+      side="right"
+      label={t`Expand notes & book`}
+      testId="notes-track-collapsed"
+      onUnfold={() => setPaneCollapsed('notes', false)}
+    >
+      <Trans>Notes & book</Trans>
+    </FoldedPane>
+  ) : notesTrackWith(
+    single === null
+      ? undefined
+      : [
+          {
+            name: 'moves',
+            label: <Trans>Moves</Trans>,
+            tools: (
+              <MoveListTools
+                figure={figure}
+                onFigureChange={hasEvals ? moveFigure.set : undefined}
+                pgn={pgn}
+              />
+            ),
+            body: moveList,
+          },
+          ...(oneStrip && evalGraph
+            ? [
+                {
+                  name: 'eval' as const,
+                  label: <Trans>Eval</Trans>,
+                  // One scroll over the curve and its marks, as on the phone.
+                  body: (
+                    <div className="min-h-0 flex-1 overflow-y-auto">
+                      {evalGraph}
+                      <div className="border-t border-hairline">{flaggedMoments}</div>
+                    </div>
+                  ),
+                },
+              ]
+            : []),
+          ...(oneStrip && maiaPanel
+            ? [{ name: 'engine' as const, label: <Trans>Engine</Trans>, body: maiaPanel }]
+            : []),
+        ],
   )
 
   /*
@@ -3127,7 +3269,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     workspace is a matrix of panes divided by rules, and a boundary that is quieter than its
     neighbours reads as an accident rather than as a division.
   */
-  const movesCell = (
+  const movesCell = fold.moves ? (
+    <FoldedPane
+      side="left"
+      label={t`Expand moves`}
+      testId="moves-collapsed"
+      onUnfold={() => setPaneCollapsed('moves', false)}
+    >
+      <Trans>Moves</Trans>
+    </FoldedPane>
+  ) : (
     <div
       data-testid="moves-cell"
       className="flex min-h-0 min-w-0 flex-col border-r border-edge-strong"
@@ -3260,6 +3411,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
               board
             )
           }
+          dock={
+            <MoveSteps
+              cursor={cursor}
+              plyCount={plyCount}
+              onSeek={seek}
+              onStep={step}
+              lineGoesOn={asking && offQuestion ? lineGoesOn : undefined}
+              docked
+            />
+          }
           moveList={moveList}
           evalGraph={evalGraph}
           flaggedMoments={flaggedMoments}
@@ -3271,6 +3432,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       </PlyOffsetContext>
     )
   }
+
+  const splitter = (
+    <ColumnSplitter
+      label={t`Moves column width`}
+      onResizeStart={startResize}
+      onResize={resize}
+      onResizeEnd={endResize}
+      onReset={resetWidth}
+    />
+  )
 
   return (
     <PlyOffsetContext value={line.offset}>
@@ -3288,147 +3459,23 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       */}
       {header}
 
-      <div ref={columnsRef} className="flex min-h-0 flex-1">
-        {/*
-          The board flush LEFT, as big as the height budget allows, and everything else in
-          one column to the right of it. That is the whole arrangement, and it is the owner's
-          own instruction: a centred board was proposed twice and rejected twice.
-
-          Which column takes the spare width is what the split is for. The right column holds
-          things that are *read* — a move table, a book table, a note, an engine line — and
-          each of them has a width past which the extra room is whitespace, so it is the
-          column that is sized (`grow-0`, a basis per band). Everything left over is the
-          board's (`flex-1`), which is the one element on the page worth more the larger it
-          is. Growing sideways is not free: the board is square, so width is height, and past
-          a point it would push the transport row out of the viewport — which is why
-          `BoardPanel` caps itself against `100dvh`.
-
-          Between the two floors the boundary is the reader's: the hairline is a
-          `ColumnSplitter` and what it drags is `movesWidth`, held here in `rem` and
-          remembered under `blunderbase.gameMovesWidth`. The splitter reports pointer travel
-          and nothing else, so the direction is decided in `resize`: rightwards is a narrower
-          right column and a bigger board. Every drag is clamped against the row's measured
-          width and this band's floors (`BANDS`), and the `min-w` classes hold the same
-          floors in CSS for a width no drag produced. The splitter carries a grip at its
-          middle and a title, because a hairline nobody is told about is a resize nobody
-          finds.
-
-          Below `xl` the board column has no floor of its own: the sidebar is still 200
-          design pixels there and the right column cannot go under a move row plus a book
-          row, so a board floor at 1024 would buy a horizontal scrollbar rather than a
-          bigger board. The board yields instead, and the two tracks survive — which is the
-          trade the design asks for (see the mockup's own note at its 768 band).
-        */}
-        <div
-          data-testid="board-column"
-          // `min-h-0` and `overflow-hidden`: the row is exactly the viewport's height and
-          // the board in it is sized by its width, so a column that is allowed to grow past
-          // its box grows silently *below the fold* — which is where the transport row would
-          // end up. Clipped, an overrun is visible.
-          //
-          // Untouched, this column is exactly as wide as the board it holds — the panel's
-          // own `calc(100dvh - 12.625rem)` plus the `px-5` on either side — and the right
-          // column takes everything else. That is what puts the splitter against the board's
-          // edge instead of at the end of a column padded out with slack the board declined
-          // to use, and it means every pixel the board does not want goes to the moves and
-          // the notes rather than to nothing. Drag the splitter once and the two swap roles:
-          // the right column takes the width the reader chose and this one flexes again, so
-          // an explicit choice still beats the default.
-          className={cn(
-            'flex min-h-0 min-w-0 flex-col overflow-hidden bg-surface px-3.5 py-2.5',
-            movesWidth === null
-              // `shrink grow-0` rather than `flex-none`: the width is what the board *wants*
-              // — the height budget expressed sideways — and on a window that is tall for
-              // how wide it is that is more than the row has, once the moves column's own
-              // floor is taken off. `flex-none` refused to give any of it back and the notes
-              // track was simply cut off the right edge; shrinking, the board yields exactly
-              // as it does once the splitter has been dragged.
-              //
-              // The same floors either way, and for the same reason: a board column narrower
-              // than its own transport row clips the transport row, which is the one thing in
-              // this column that is not allowed to be smaller than it is. Under the floor the
-              // window scrolls sideways instead — the trade the design already makes at 1280.
-              ? 'w-[calc(100dvh-9.5625rem)] max-w-full min-w-[24.5rem] shrink grow-0 xl:min-w-[26.25rem]'
-              : 'flex-1 min-w-[24.5rem] xl:min-w-[26.25rem]',
-          )}
-        >
-          {board}
-        </div>
-
-        <ColumnSplitter
-          label={t`Moves column width`}
-          onResizeStart={startResize}
-          onResize={resize}
-          onResizeEnd={endResize}
-          onReset={resetWidth}
-        />
-
-        {/*
-          ONE grid, two tracks — not a stack of panels each arranging itself.
-          That is what puts the moves/notes rule and the engine band's own gap on the same
-          geometry, and it is why the column reads as a column rather than as three boxes:
-
-            row 1  the engine band, spanning both tracks (Maia 25 % / Stockfish 75 %, two
-                   panes divided by a rule; the live search is a switch in the Stockfish pane)
-            row 2  the move table | the notes track, the one boundary that draws a line
-            row 3  while annotating, the note box, under the moves it is about: there it
-                   takes its rows off the table's end, and nothing above it moves
-            row 4  the eval graph, spanning both tracks
-
-          The moves are the only `1fr`: it is the row that should take the slack, because the move
-          table is a list and the two panels around it are fixed things. The live search
-          used to be a fourth row, a footer under the graph; it is in the engine band now,
-          behind its Live switch, so one position has one list of lines on this screen.
-
-          The track widths are the design's, converted: 340/300/250 *design* pixels over 16
-          to `rem`, which the 120 % root renders as 408/360/300 physical pixels. A literal
-          `250px` track would be 208 design pixels here and a move row — number, two move
-          cells, two clocks — does not fit in it. The bands themselves are physical pixels,
-          because media queries do not scale with the root.
-
-          The two tracks never fold into one. Stacking the notes under the move table costs
-          the table the height it needs far sooner than a narrow track costs it width.
-        */}
-        <div
-          ref={rightRef}
-          data-testid="moves-column"
-          className={cn(
-            'grid min-h-0 min-w-[26.875rem] grow-0',
-            'grid-cols-[15.625rem_minmax(0,1fr)]',
-            // The middle band starts at 1440 rather than at 1280. At exactly 1280 — a very
-            // common laptop — the rail (200), the board column's floor (420) and this
-            // column's 508 come to 1271, which fits; the 1280 band asked for 508 more than
-            // it had and the notes track was clipped off the right edge of a window that
-            // cannot scroll sideways. The bands themselves are unchanged, they just start
-            // one step later. `BANDS` switches at the same widths.
-            'min-[90rem]:min-w-[31.75rem] min-[90rem]:grid-cols-[18.75rem_minmax(0,1fr)]',
-            'min-[100rem]:min-w-[35.25rem] min-[100rem]:grid-cols-[21.25rem_minmax(0,1fr)]',
-            // Untouched, this column takes everything the board column does not: the board
-            // is bounded by the height left after its chrome, and whatever width that leaves
-            // belongs here rather than to empty padding. The `min-w-*` above are the floors
-            // that keep a move row and a notes track legible; below those the board gives
-            // way instead. Dragged, the reader's width wins and the board column flexes.
-            movesWidth === null ? 'flex-1' : 'grow-0',
-          )}
-          style={{
-            // Whatever stands above the moves takes its own height (the engine band, a practice
-            // or a retry strip), and so do the note box and the graph below. The move table is always the row that takes
-            // the slack, so the rows are counted rather than written out for each mode.
-            gridTemplateRows: `${'auto '.repeat(
-              [practiceBar, retryBar, maiaPanel].filter(Boolean).length,
-            )}minmax(0,1fr) ${composer ? 'auto ' : ''}auto`,
-            ...(movesWidth === null ? {} : { flexBasis: `${movesWidth}rem` }),
-          }}
-        >
-          {practiceBar}
-          {retryBar}
-          {maiaPanel}
-          {movesCell}
-          {notesTrack}
-          {composer}
-          {evalGraph}
-        </div>
-      </div>
+      <GameColumns
+        single={single}
+        board={board}
+        splitter={splitter}
+        rowRef={columnsRef}
+        columnRef={columnRef}
+        width={movesWidth}
+        movesTrack={MOVES_TRACKS.get(rightStep ?? 0) ?? 17}
+        practice={practiceBar}
+        retry={retryBar}
+        engine={maiaPanel}
+        moves={movesCell}
+        track={notesTrack}
+        folded={fold.notes ? 'track' : fold.moves ? 'moves' : null}
+        composer={composer}
+        graph={evalGraph}
+      />
     </PlyOffsetContext>
   )
 }

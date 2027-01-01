@@ -71,7 +71,7 @@ import { Board, type BoardArrow } from '@/components/board/Board'
 import { PositionNotesCard } from '@/components/position-knowledge/PositionKnowledge'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { Button } from '@/components/ui/button'
-import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
+import { ToolBar, ToolStep, ToolSteps } from '@/components/ui/tool-bar'
 import { Segmented } from '@/components/ui/segmented'
 import { TextLink } from '@/components/ui/text-link'
 import { Textarea } from '@/components/ui/textarea'
@@ -87,7 +87,7 @@ import type { Color, RepertoireNode } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { toast } from '@/lib/toast'
 import { BESIDE_BOARD, BOARD_COLUMN, BOARD_DIVIDER, BOARD_ROW } from '@/lib/ui/boardColumns'
-import { useIsMobile } from '@/lib/ui/media'
+import { useIsStacked } from '@/lib/ui/media'
 import { isTyping } from '@/lib/ui/shortcuts'
 import { useBoardColumn } from '@/lib/ui/useBoardColumn'
 import { cn } from '@/lib/utils'
@@ -153,7 +153,7 @@ const COLOR_WORDS: Record<Color, MessageDescriptor> = {
 
 export function RepertoirePage() {
   const { t } = useLingui()
-  const mobile = useIsMobile()
+  const stacked = useIsStacked()
   // The pane's `basis` below, in rem.
   const boardColumn = useBoardColumn(24)
   const [params, setParams] = useSearchParams()
@@ -369,9 +369,9 @@ export function RepertoirePage() {
       />
 
       {/*
-        The same responsive shape as the explorer: two panes that scroll separately from
-        `md` up, one column that scrolls as a whole below it — a fixed board over a short
-        scroller is not a phone layout.
+        The same responsive shape as the explorer: two panes that scroll separately, and on a
+        phone or a tablet held upright one column that scrolls as a whole — a fixed board over
+        a short scroller is not a phone layout.
       */}
       <div className={BOARD_ROW}>
         {/* Board, transport and the move's editor, and nothing else. The board leaves the
@@ -415,44 +415,47 @@ export function RepertoirePage() {
             ref={boardApi}
           />
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* The explorer's own board controls, so the two screens are walked alike. */}
-            <ButtonGroup label={t`Move navigation`}>
-              <ButtonGroupItem
-                aria-label={t`Back one move`}
-                title={line.steps.length === 0 ? t`Already at the start` : t`Back one move (←)`}
-                onClick={back}
-                disabled={line.steps.length === 0}
-              >
-                <ChevronLeft aria-hidden />
-              </ButtonGroupItem>
-              <ButtonGroupItem
-                aria-label={t`Forward one move`}
-                title={t`Forward one move (→)`}
-                onClick={forward}
-              >
-                <ChevronRight aria-hidden />
-              </ButtonGroupItem>
-            </ButtonGroup>
-            <Button variant="secondary" size="sm" onClick={() => setFlipped((was) => !was)}>
+          {/* The explorer's own bar, so the two screens are walked alike. */}
+          <ToolBar sticky>
+            <Button variant="ghost" size="tool" onClick={() => setFlipped((was) => !was)}>
               <FlipVertical2 aria-hidden />
               <Trans>Flip</Trans>
             </Button>
-            {line.steps.length > 0 ? (
-              <Button variant="secondary" size="sm" onClick={() => setLine([])}>
-                <RotateCcw aria-hidden />
-                <Trans>Reset</Trans>
-              </Button>
-            ) : null}
-            <div className="flex-1" />
-            <span className="font-mono text-label tabular text-dim">
+            <Button
+              variant="ghost"
+              size="tool"
+              disabled={line.steps.length === 0}
+              title={line.steps.length === 0 ? t`Already at the start` : undefined}
+              onClick={() => setLine([])}
+            >
+              <RotateCcw aria-hidden />
+              <Trans>Reset</Trans>
+            </Button>
+            <span className="ml-auto pl-2 text-right font-mono text-label tabular text-dim @max-[22rem]:hidden">
               {line.turn === 'white' ? (
                 <Trans>white to move · ply {ply}</Trans>
               ) : (
                 <Trans>black to move · ply {ply}</Trans>
               )}
             </span>
-          </div>
+            <ToolSteps label={t`Move navigation`} className="ml-0 pl-1 @max-[22rem]:ml-auto">
+              <ToolStep
+                aria-label={t`Back one move`}
+                title={line.steps.length === 0 ? t`Already at the start` : t`Back one move (←)`}
+                onClick={back}
+                disabled={line.steps.length === 0}
+              >
+                <ChevronLeft aria-hidden />
+              </ToolStep>
+              <ToolStep
+                aria-label={t`Forward one move`}
+                title={t`Forward one move (→)`}
+                onClick={forward}
+              >
+                <ChevronRight aria-hidden />
+              </ToolStep>
+            </ToolSteps>
+          </ToolBar>
 
           {/*
             The one thing that is not a repertoire move: a position the owner walked to that
@@ -522,7 +525,7 @@ export function RepertoirePage() {
           <PositionNotesCard fen={line.fen} className="flex-none" />
         </div>
 
-        {mobile ? null : (
+        {stacked ? null : (
           <ColumnSplitter label={t`Board width`} {...boardColumn.divider} className={BOARD_DIVIDER} />
         )}
 
@@ -536,7 +539,7 @@ export function RepertoirePage() {
         */}
         <div
           data-shot="repertoire-lines"
-          className={cn(BESIDE_BOARD, 'max-w-[52rem] basis-[24rem] max-md:max-w-none')}
+          className={cn(BESIDE_BOARD, 'max-w-[52rem] basis-[24rem] stacked:max-w-none')}
         >
           {/* No title: whose repertoire this is stands beside the colour toggle. */}
           <div className="flex flex-none flex-wrap items-center gap-x-2.5 gap-y-1.5">

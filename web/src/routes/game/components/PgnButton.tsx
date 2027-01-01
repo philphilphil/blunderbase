@@ -3,6 +3,7 @@ import { Check, Copy, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { copyPending, copyText } from '@/lib/clipboard'
+import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
 import { PANE_TOOL } from './paneTabs'
@@ -17,8 +18,9 @@ import { PANE_TOOL } from './paneTabs'
  * `c` copies the game, and it does it by pressing this rather than by copying the text a
  * second time somewhere else: the button owns the clipboard call *and* the copied/failed
  * flash that says it worked, and a second path would be a second answer to "did that
- * work". Exactly one of these is mounted at any width: the title strip's, the phone header's
- * or, on the Board, the one over its moves.
+ * work". At most one of these is mounted at any width: the title strip's, the phone header's
+ * or, on the Board, the one over its moves. None is while the game's moves are folded away or
+ * behind another tab, and there a toast says it instead (`usePgnKey`).
  */
 export const PGN_BUTTON_ID = 'game-pgn-copy'
 
@@ -28,6 +30,29 @@ export const PGN_BUTTON_ID = 'game-pgn-copy'
  * the Board for the same reason: its moves are the server's.
  */
 export type PgnSource = string | (() => Promise<string>)
+
+/** Rejects where the text could not be had, and answers false where it found no clipboard. */
+function copyPgn(pgn: PgnSource): Promise<boolean> {
+  return typeof pgn === 'string' ? copyText(pgn) : copyPending(pgn())
+}
+
+/** What `c` does: press the button, or copy with a toast while there is no button to press. */
+export function usePgnKey(pgn?: PgnSource): () => void {
+  const { t } = useLingui()
+  return () => {
+    const button = document.getElementById(PGN_BUTTON_ID)
+    if (button) return button.click()
+    if (!pgn) return
+    copyPgn(pgn).then(
+      (copied) =>
+        copied ? toast.success(t`PGN copied`) : toast.error(t`No clipboard to copy to`),
+      (error: unknown) => {
+        const refusal = error instanceof Error ? error.message : String(error)
+        toast.error(t`PGN not copied: ${refusal}`)
+      },
+    )
+  }
+}
 
 /**
  * Copy the whole game as PGN. A file of its own because three places draw it: the move list's
@@ -50,8 +75,7 @@ export function PgnButton({ pgn }: { pgn?: PgnSource }) {
     if (timer.current !== null) clearTimeout(timer.current)
     setRefusal(null)
     try {
-      const copied = typeof pgn === 'string' ? await copyText(pgn) : await copyPending(pgn!())
-      setState(copied ? 'copied' : 'failed')
+      setState((await copyPgn(pgn!)) ? 'copied' : 'failed')
     } catch (error) {
       // The server did not hand it over. Not the bare moves instead: a copy without the notes
       // that looks like one with them is found out only where it was pasted.

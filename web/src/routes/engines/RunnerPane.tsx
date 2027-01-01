@@ -128,7 +128,7 @@ export function RunnerPane({
                 id="runner-name"
                 value={name}
                 spellCheck={false}
-                className="h-7"
+                inputSize="sm"
                 onChange={(event) => setName(event.target.value)}
               />
             </div>
@@ -141,7 +141,8 @@ export function RunnerPane({
                   id="runner-slots"
                   value={slots}
                   inputMode="numeric"
-                  className="h-7 font-mono"
+                  inputSize="sm"
+                  className="font-mono"
                   onChange={(event) => setSlots(event.target.value)}
                 />
               </div>

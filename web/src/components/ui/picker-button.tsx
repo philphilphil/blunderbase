@@ -132,7 +132,7 @@ export function PickerButton({
           aria-label={t`Clear ${label} filter`}
           title={t`Clear ${label} filter`}
           onClick={onClear}
-          className="inline-flex items-center rounded-r-md border-l border-accent-teal/45 px-1.5 text-soft transition-colors hover:bg-raised hover:text-ink focus-visible:outline-offset-[-0.125rem]"
+          className="inline-flex items-center rounded-r-md border-l border-accent-teal/45 px-1.5 text-soft transition-colors hover:bg-raised hover:text-ink focus-visible:outline-offset-[-0.125rem] pointer-coarse:px-2.5"
         >
           <X aria-hidden className="size-3" />
         </button>

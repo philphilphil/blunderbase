@@ -22,7 +22,7 @@ function Input({
   inputSize = 'default',
   ...props
 }: React.ComponentProps<'input'> & {
-  /** `default` (h-8) in forms and dialogs, `sm` (h-7) in toolbars and popovers. */
+  /** `default` in forms and dialogs, `sm` in toolbars and popovers, as a `Button`'s sizes. */
   inputSize?: 'default' | 'sm'
 }) {
   return (
@@ -32,7 +32,7 @@ function Input({
       className={cn(
         FIELD,
         'w-full min-w-0 px-2',
-        inputSize === 'sm' ? 'h-7' : 'h-8',
+        inputSize === 'sm' ? 'h-control-sm' : 'h-control',
         className,
       )}
       {...props}

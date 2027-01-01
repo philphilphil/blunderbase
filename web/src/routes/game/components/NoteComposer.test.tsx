@@ -169,7 +169,9 @@ describe('NoteComposer', () => {
     const signs = within(screen.getByRole('group', { name: 'Symbols' }))
       .getAllByRole('button')
       .map((button) => button.textContent)
-    expect(signs).toEqual(['!', '!!', '!?', '?!', '?', '??', '∞', '★', '⨀', ''])
+    // The signs and nothing else: the way to the full set stands beside them.
+    expect(signs).toEqual(['!', '!!', '!?', '?!', '?', '??', '∞', '★', '⨀'])
+    expect(screen.getByRole('button', { name: 'More symbols' })).toBeInTheDocument()
   })
 
   it('keeps the words being typed when a mark is pressed', async () => {

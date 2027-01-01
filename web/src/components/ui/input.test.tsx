@@ -9,14 +9,14 @@ describe('fields', () => {
   it('draws an input as a sunk field that keeps the focus ring', () => {
     render(<Input aria-label="Name" />)
     const input = screen.getByRole('textbox', { name: 'Name' })
-    expect(input).toHaveClass('bg-field', 'shadow-field', 'border-edge-input', 'h-8')
+    expect(input).toHaveClass('bg-field', 'shadow-field', 'border-edge-input', 'h-control')
     expect(input.className).not.toContain('outline-none')
     expect(input).toHaveClass('focus-visible:border-accent-teal')
   })
 
   it('has a toolbar size', () => {
     render(<Input aria-label="Name" inputSize="sm" />)
-    expect(screen.getByRole('textbox')).toHaveClass('h-7')
+    expect(screen.getByRole('textbox')).toHaveClass('h-control-sm')
   })
 
   it('leads a page search field with a magnifier', () => {

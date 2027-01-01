@@ -90,7 +90,7 @@ export function SideTab({
       className={cn(
         // `border-y` on every tab (transparent while idle), so a label never moves a pixel
         // when it is chosen; `-mr-px` lets the chosen one cover the list's rule.
-        'relative flex h-8 flex-none items-center whitespace-nowrap border-y border-transparent px-4 text-left text-data text-soft transition-colors hover:bg-raised hover:text-ink focus-visible:outline-offset-[-0.125rem] sm:-mr-px',
+        'relative flex h-control flex-none items-center whitespace-nowrap border-y border-transparent px-4 text-left text-data text-soft transition-colors hover:bg-raised hover:text-ink focus-visible:outline-offset-[-0.125rem] sm:-mr-px',
         // Across the top (below `sm`) the accent edge is the pane tab's, on top; down the
         // side it is on the left, against the list's own edge.
         selected &&

@@ -43,7 +43,7 @@ export function Segmented<T extends string>({
   /** The group's accessible name ("How to show the notes"). */
   label: string
   options: readonly SegmentedOption<T>[]
-  /** `sm` (h-7) in toolbars and control rows, `xs` (h-6) in pane strips. */
+  /** `sm` in toolbars and control rows, `xs` in pane strips, the same heights as a `Button`'s. */
   size?: 'sm' | 'xs'
   disabled?: boolean
   className?: string
@@ -90,7 +90,7 @@ export function Segmented<T extends string>({
       aria-disabled={disabled || undefined}
       className={cn(
         'inline-flex flex-none items-stretch gap-0.5 rounded-md border border-hairline bg-void p-0.5',
-        size === 'xs' ? 'h-6' : 'h-7',
+        size === 'xs' ? 'h-control-xs' : 'h-control-sm',
         disabled && 'opacity-50',
         className,
       )}

@@ -23,7 +23,8 @@ import { rememberBlunders, rememberTrail, resetTrail } from '@/routes/games/game
 
 import { toast } from '@/lib/toast'
 import { setEngineHidden } from '@/lib/ui/engineVisibility'
-import { MOBILE_QUERY } from '@/lib/ui/media'
+import { MOBILE_QUERY, STACKED_QUERY } from '@/lib/ui/media'
+import { COLLAPSED_PANES_KEY, resetCollapsedPanes, setPaneCollapsed } from '@/lib/ui/paneCollapsePrefs'
 
 import { COMPOSER_TEXT_ID } from './components/NoteComposer'
 import { GamePage, MOVES_WIDTH_KEY } from './GamePage'
@@ -477,6 +478,9 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   setEngineHidden(false)
+  for (const pane of ['engine', 'moves', 'notes', 'evalGraph'] as const) {
+    setPaneCollapsed(pane, false)
+  }
 })
 
 describe('GamePage', () => {
@@ -680,13 +684,13 @@ describe('GamePage', () => {
 
     // Down is forwards, as it is for the wheel: the next move worth stopping at.
     await user.keyboard('{ArrowDown}')
-    expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
+    expect(screen.getByText('ply 2 / 4')).toBeInTheDocument()
 
     // And back to it from the end of the game.
     await user.keyboard('{End}')
     expect(screen.getByText('ply 4 / 4')).toBeInTheDocument()
     await user.keyboard('{ArrowUp}')
-    expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
+    expect(screen.getByText('ply 2 / 4')).toBeInTheDocument()
 
     // The ends of the game are Home and End now, which is where the arrows used to go.
     await user.keyboard('{Home}')
@@ -1105,9 +1109,10 @@ describe('GamePage', () => {
 
     await user.keyboard('t')
     expect(screen.getByRole('tab', { name: 'Move time' })).toHaveAttribute('aria-selected', 'true')
-    // A tab key opens its tab rather than cycling: pressed again, it stays put.
+    // A tab key opens its tab rather than cycling: pressed again, it folds the pane away, and
+    // the other tab's key brings the pane back with that tab.
     await user.keyboard('t')
-    expect(screen.getByRole('tab', { name: 'Move time' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByTestId('eval-graph-collapsed')).toHaveTextContent('Evaluation & move time')
     await user.keyboard('v')
     expect(screen.getByRole('tab', { name: 'Evaluation' })).toHaveAttribute('aria-selected', 'true')
 
@@ -1342,14 +1347,20 @@ describe('GamePage', () => {
     expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
   })
 
-  it('jumps to the position the next flagged move was made from with .', async () => {
+  it('lands on the flagged move itself with ., the better line under it', async () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
 
+    // 1…d5 is the game's one blunder, its second half-move.
     await user.keyboard('.')
-    // The blunder is ply 1, so the board sits after ply 0 — where the decision was made.
-    expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
+    expect(screen.getByText('ply 2 / 4')).toBeInTheDocument()
+    expect(screen.getByTestId('better-line')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next flagged move' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Previous flagged move' })).toBeDisabled()
+
+    // The position it was made from: what a human and the engine play there, and the move.
+    await user.keyboard('{ArrowLeft}')
     // Maia is a panel under the engine lines now, not a card floating over the board.
     expect(screen.getByTestId('maia-panel')).toHaveTextContent('Maia 1500')
     expect(screen.getByTestId('board').contains(screen.getByTestId('maia-panel'))).toBe(false)
@@ -1371,7 +1382,7 @@ describe('GamePage', () => {
 
     // The blunder on ply 1 is tinted in its own colour — mixed from the token, so it
     // survives as CSS and follows the theme.
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     const flagged = screen.getByTestId('engine-played-line')
     expect(flagged.style.background).toBe(
       'color-mix(in srgb, var(--bb-blunder) 6%, transparent)',
@@ -1824,7 +1835,7 @@ describe('GamePage', () => {
     )
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     // The game was played at 1500 and the blob still carries that band, but the pass was
     // pinned to 1700 — which is the level the panel and the board arrow speak for.
@@ -1836,7 +1847,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     const panel = screen.getByTestId('maia-panel')
     // 62% of players at this level walk into the blunder — popularity beside cost is the
@@ -1854,7 +1865,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     // On the game line the human column is the run's own stored answer, free and instant.
     expect(screen.getByTestId('maia-panel')).toHaveTextContent('Maia 1500')
 
@@ -1903,7 +1914,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     // On the game line, the bar says the stored eval after 1.e4.
     const bar = () => screen.getByRole('img', { name: /Evaluation/ })
@@ -1932,7 +1943,7 @@ describe('GamePage', () => {
     renderPage()
     await screen.findByText('Scandinavian Defense')
     // The run's line at this position is 1…c6 2.d4, at +0.40.
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     const panel = () => within(screen.getByTestId('maia-panel'))
     expect(panel().getByText('+0.40')).toBeInTheDocument()
 
@@ -1975,7 +1986,7 @@ describe('GamePage', () => {
     renderPage()
     await screen.findByText('Scandinavian Defense')
     // The position the blunder was played from: the run's line here is 1…c6 2.d4.
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     // Clicking its *first* move puts the board one move in — and keeps the second.
     const panel = () => within(screen.getByTestId('maia-panel'))
@@ -2007,7 +2018,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'd4' }))
     expect(screen.getByText('analysis +2')).toBeInTheDocument()
@@ -2034,7 +2045,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     // The run's line here is 1…c6 2.d4; clicking its first move walks into it.
     await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'c6' }))
@@ -2073,7 +2084,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'c6' }))
     await user.click(screen.getByRole('button', { name: /Back to game/ }))
 
@@ -2109,7 +2120,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     const view = renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'c6' }))
     await user.click(screen.getByRole('button', { name: /Back to game/ }))
     expect(screen.getByTestId('kept-variation')).toBeInTheDocument()
@@ -2119,7 +2130,7 @@ describe('GamePage', () => {
     view.unmount()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     expect(await screen.findByTestId('kept-variation')).toHaveTextContent('1…c62.d4')
   })
 
@@ -2127,7 +2138,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     const panel = () => screen.getByTestId('maia-panel')
     expect(panel()).toHaveTextContent('Maia 1500')
@@ -2256,13 +2267,13 @@ describe('the board’s controls', () => {
       expect(controlRow()).not.toContainElement(button)
       // One square box for the three that act on the board: they are buttons of equal
       // weight side by side, and a wider one among them reads as a difference in kind.
-      expect(button).toHaveClass('size-6')
+      expect(button).toHaveClass('size-control-xs')
       expect(button.querySelector('svg')).toHaveClass('size-4')
     }
     // The settings gear opens something, so it goes last, at the same height, with a ⌄.
     const settings = within(top!).getByRole('button', { name: 'Board settings' })
     expect(controlRow()).not.toContainElement(settings)
-    expect(settings).toHaveClass('h-6')
+    expect(settings).toHaveClass('h-control-xs')
     expect(settings).toHaveAttribute('aria-haspopup', 'dialog')
     expect(settings.querySelectorAll('svg')).toHaveLength(2)
     expect(settings.parentElement!.lastElementChild).toBe(settings)
@@ -2385,7 +2396,7 @@ describe('the board’s controls', () => {
   it('offers the way back to a game it was reached from, to the position left there', async () => {
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    expect(screen.queryByRole('link', { name: /^←/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'phib — Hubert2001' })).not.toBeInTheDocument()
 
     cleanup()
     // What the Notes tab's link to where a note was written carries (`leaving`).
@@ -2396,7 +2407,7 @@ describe('the board’s controls', () => {
     await screen.findByText('Scandinavian Defense')
     // A button in the row, named for the game: "Back to game" here already means leaving
     // a variation for this game's own line.
-    const back = screen.getByRole('link', { name: '← phib — Hubert2001' })
+    const back = screen.getByRole('link', { name: 'phib — Hubert2001' })
     expect(back).toHaveAttribute('href', '/games/9?ply=12')
     expect(controlRow()).toContainElement(back)
   })
@@ -3267,6 +3278,7 @@ describe('the board/moves splitter', () => {
   // Left standing it would follow the next test into a different band.
   afterEach(() => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: viewport })
+    vi.restoreAllMocks()
   })
 
   it('sizes the board column to its board and gives the rest away, until the boundary is moved', async () => {
@@ -3278,7 +3290,11 @@ describe('the board/moves splitter', () => {
     // is what puts the splitter against the board's edge rather than at the end of a column
     // padded out with slack. jsdom applies no CSS, so what is asserted is the class and that
     // nothing has written an inline width.
-    expect(boardColumn()).toHaveClass('w-[calc(100dvh-9.5625rem)]', 'shrink', 'grow-0')
+    expect(boardColumn()).toHaveClass(
+      'w-[calc(100dvh-10.8125rem-var(--touch-extra,0rem))]',
+      'shrink',
+      'grow-0',
+    )
     expect(movesColumn()).toHaveClass('flex-1')
     expect(movesColumn().style.flexBasis).toBe('')
   })
@@ -3331,26 +3347,63 @@ describe('the board/moves splitter', () => {
     await screen.findByText('Scandinavian Defense')
     const splitter = rowWidth(1200)
 
-    // 1200px of viewport is the narrow band, whose floor is a 250-design-pixel move track
-    // plus a readable book row beside it.
+    // One pane across, which is what the column turns into on the way there.
     drag(splitter, 560, 2400)
-    expect(movesColumn().style.flexBasis).toBe('26.875rem')
-    expect(storage.getItem(MOVES_WIDTH_KEY)).toBe('26.875')
+    expect(movesColumn().style.flexBasis).toBe('20rem')
+    expect(storage.getItem(MOVES_WIDTH_KEY)).toBe('20')
   })
 
-  it('keeps the narrow floor up to 1440, where the CSS moves it', async () => {
+  /** jsdom lays nothing out, so the column is as wide as the test says, in `rem`. */
+  function columnIs(rem: number) {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return new DOMRect(0, 0, this.dataset.testid === 'moves-column' ? rem * 16 : 0, 0)
+    })
+  }
+
+  it('has the moves beside the notes where the column has room for both', async () => {
+    columnIs(31)
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    // 1300px is `xl` — the board has its floor — but under `min-[90rem]`, so the column is
-    // still drawn at its narrow floor. The clamp used to switch at 1280 and stop the drag
-    // at 31.75rem, five rem short of where the column could go.
-    const splitter = rowWidth(1200, 1300)
+    expect(screen.getByTestId('moves-cell')).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Moves' })).not.toBeInTheDocument()
+    expect(movesColumn().style.gridTemplateColumns).toBe('17rem minmax(0,1fr)')
+  })
 
-    drag(splitter, 560, 2400)
-    expect(movesColumn().style.flexBasis).toBe('26.875rem')
-    // And the board's floor holds from 1280: 75rem of row less its 26.25rem.
-    drag(splitter, 560, -400)
-    expect(movesColumn().style.flexBasis).toBe('48.75rem')
+  it('has one pane across in a narrower one, the moves as the first tab of the notes', async () => {
+    columnIs(24)
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    expect(screen.queryByTestId('moves-cell')).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Moves' })).toHaveAttribute('aria-selected', 'true')
+    // The divider stays, since it is the way back.
+    expect(screen.getByRole('separator', { name: 'Moves column width' })).toBeInTheDocument()
+
+    // The note box takes the graph's place, and the moves stay open over it.
+    expect(screen.getByRole('tab', { name: 'Evaluation' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Annotate' }))
+    expect(screen.queryByRole('tab', { name: 'Evaluation' })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Moves' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('puts the board over one strip of tabs in a window held upright', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === STACKED_QUERY,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+    const panes = within(screen.getByRole('tablist', { name: 'Panes' }))
+    expect(panes.getByRole('tab', { name: 'Eval' })).toBeInTheDocument()
+    expect(panes.getByRole('tab', { name: 'Engine' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Annotate' }))
+    expect(panes.getByRole('tab', { name: /^Notes/ })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('widens it no further than the board’s floor allows', async () => {
@@ -3448,6 +3501,14 @@ describe('the game view below md', () => {
   /** A tab on the phone strip, by the name a screen reader reads — counts included. */
   const tab = (name: RegExp | string) => strip().getByRole('tab', { name })
 
+  it('has the tour point at the menu the board settings are in, not at the unseen button', async () => {
+    renderPage()
+    await screen.findByRole('tab', { name: 'Moves' })
+    const anchors = document.querySelectorAll('[data-tour="board-settings"]')
+    expect(anchors).toHaveLength(1)
+    expect(anchors[0]).toContainElement(screen.getByRole('button', { name: 'More for this game' }))
+  })
+
   it('replaces the two sized panes with a tabbed pane', async () => {
     renderPage()
     await screen.findByRole('tab', { name: 'Moves' })
@@ -3472,7 +3533,7 @@ describe('the game view below md', () => {
     renderPage()
     await screen.findByRole('tab', { name: 'Moves' })
     const written = () => posted.filter((call) => call.url.endsWith('/notes'))
-    await user.keyboard('.{ArrowRight}')
+    await user.keyboard('.')
     await user.keyboard('5')
     expect(written()).toEqual([])
 
@@ -3600,8 +3661,8 @@ describe('the game view below md', () => {
     expect(row).toHaveTextContent('26.3%')
 
     await user.click(row)
-    // 1…d5 is ply 1, so the board stands on the position it was played from.
-    expect(within(screen.getByTestId('mobile-header')).getByText('ply 1/4')).toBeInTheDocument()
+    // The board stands on 1…d5 itself, the game's second half-move.
+    expect(within(screen.getByTestId('mobile-header')).getByText('ply 2/4')).toBeInTheDocument()
   })
 
   it('stacks Maia over the engine, each with the width to itself', async () => {
@@ -3665,9 +3726,12 @@ describe('the game view below md', () => {
     await screen.findByText('Scandinavian Defense')
 
     await user.click(screen.getByRole('button', { name: 'Next flagged move' }))
-    // The blunder is ply 1, so the board lands on the position it was played from — the
-    // same place `j` goes.
-    expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
+    // On the blunder itself, where ↓ goes too.
+    expect(screen.getByText('ply 2/4')).toBeInTheDocument()
+    // The steps are at the foot of the window, under whichever tab is open.
+    expect(screen.getByTestId('tool-dock')).toContainElement(
+      screen.getByRole('button', { name: 'Next' }),
+    )
   })
 })
 
@@ -3812,7 +3876,7 @@ describe('GamePage notes', () => {
     )
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.{ArrowRight}')
+    await user.keyboard('.')
     // The keys are the mode's: somebody only reading the game marks nothing by accident.
     await user.keyboard('5')
     expect(sent).toEqual([])
@@ -3856,27 +3920,27 @@ describe('GamePage notes', () => {
     )
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     await user.click(screen.getByRole('button', { name: 'Annotate' }))
     const row = () =>
       within(screen.getByRole('group', { name: 'Symbols' }))
         .getAllByRole('button')
         .slice(6)
         .map((button) => button.textContent)
-    expect(row()).toEqual(['□', ''])
+    expect(row()).toEqual(['□'])
 
     await user.click(screen.getByRole('button', { name: 'More symbols' }))
     // One press after the other: the second must not lose the first.
     await user.click(screen.getByRole('button', { name: 'Pin →' }))
     await user.click(screen.getByRole('button', { name: 'Pin ±' }))
-    expect(row()).toEqual(['□', '→', '±', ''])
+    expect(row()).toEqual(['□', '→', '±'])
     await user.click(screen.getByRole('button', { name: 'Unpin □' }))
     await waitFor(() => expect(sent).toHaveLength(3))
     expect(sent.at(-1)).toEqual({ pinned: ['→', '±'] })
 
     await user.type(screen.getByRole('textbox', { name: 'Symbol' }), '★')
     await user.type(screen.getByRole('textbox', { name: 'What it means' }), 'Again{Enter}')
-    await waitFor(() => expect(row()).toEqual(['→', '±', '★', '']))
+    await waitFor(() => expect(row()).toEqual(['→', '±', '★']))
     expect(sent.at(-1)).toEqual({
       own: [{ sign: '★', meaning: 'Again' }],
       pinned: ['→', '±', '★'],
@@ -3888,7 +3952,7 @@ describe('GamePage notes', () => {
     renderPage()
     await screen.findByText('Scandinavian Defense')
     // The board on the position 1…d5 was played from.
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     await user.click(screen.getByRole('button', { name: 'Annotate' }))
     const composer = within(screen.getByTestId('note-composer'))
@@ -3916,7 +3980,7 @@ describe('GamePage notes', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Annotate' }))
@@ -3936,7 +4000,7 @@ describe('GamePage notes', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     // Walk one move into the run's line 1…c6 2.d4.
     await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'c6' }))
     expect(screen.getByText('analysis +1')).toBeInTheDocument()
@@ -3976,7 +4040,7 @@ describe('GamePage notes', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'c6' }))
 
     await user.click(screen.getByRole('button', { name: 'Pin this line' }))
@@ -4069,7 +4133,7 @@ describe('GamePage notes', () => {
     /** Walk the engine's line up to `san`; it is longer than that. */
     async function walk(san: string) {
       const user = await begin()
-      await user.keyboard('.')
+      await user.keyboard('{ArrowRight}')
       await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: san }))
       return user
     }
@@ -4573,6 +4637,155 @@ describe('GamePage reached by a link to a note', () => {
         expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/lines'))).toBe(true),
       )
       expect(panel(/^Moves/)).toHaveAttribute('aria-selected', 'true')
+    })
+  })
+
+  describe('collapsible desktop panes', () => {
+    beforeEach(() => {
+      window.localStorage.removeItem(COLLAPSED_PANES_KEY)
+      resetCollapsedPanes()
+    })
+
+    afterEach(() => {
+      window.localStorage.removeItem(COLLAPSED_PANES_KEY)
+      resetCollapsedPanes()
+    })
+
+    it('folds and unfolds the engine band, notes track, and evaluation graph', async () => {
+      const user = userEvent.setup()
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+
+      await user.click(screen.getByRole('button', { name: 'Collapse engine band' }))
+      expect(screen.getByTestId('maia-panel-collapsed')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Expand engine band' }))
+      expect(screen.getByTestId('maia-panel')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Collapse notes & book' }))
+      expect(screen.getByTestId('notes-track-collapsed')).toBeInTheDocument()
+      expect(screen.getByTestId('moves-column').style.gridTemplateColumns).toBe(
+        'minmax(0,1fr) 2rem',
+      )
+      await user.click(screen.getByRole('button', { name: 'Expand notes & book' }))
+      expect(screen.queryByTestId('notes-track-collapsed')).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: /^Collapse evaluation/ }))
+      expect(screen.getByTestId('eval-graph-collapsed')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: /^Expand evaluation/ }))
+      expect(screen.queryByTestId('eval-graph-collapsed')).not.toBeInTheDocument()
+    })
+
+    it('gives the notes the width of the folded moves, and keeps one of the two open', async () => {
+      const user = userEvent.setup()
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+      const tracks = () => screen.getByTestId('moves-column').style.gridTemplateColumns
+
+      await user.click(screen.getByRole('button', { name: 'Collapse moves' }))
+      expect(screen.getByTestId('moves-collapsed')).toBeInTheDocument()
+      expect(screen.queryByTestId('moves-cell')).not.toBeInTheDocument()
+      expect(tracks()).toBe('2rem minmax(0,1fr)')
+
+      await user.click(screen.getByRole('button', { name: 'Collapse notes & book' }))
+      expect(screen.getByTestId('moves-cell')).toBeInTheDocument()
+      expect(tracks()).toBe('minmax(0,1fr) 2rem')
+    })
+
+    it('folds and unfolds by the key of the tab in it', async () => {
+      const user = userEvent.setup()
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+      // From the notes to the book first, and only then away.
+      const book = () => screen.getByRole('tab', { name: /^Book/ })
+      await user.keyboard('b')
+      expect(book()).toHaveAttribute('aria-selected', 'true')
+      await user.keyboard('b')
+      expect(screen.getByTestId('notes-track-collapsed')).toHaveTextContent('Notes & book')
+      await user.keyboard('b')
+      expect(book()).toHaveAttribute('aria-selected', 'true')
+
+      await user.keyboard('v')
+      expect(screen.getByTestId('eval-graph-collapsed')).toBeInTheDocument()
+      await user.keyboard('v')
+      expect(screen.getByRole('tab', { name: 'Evaluation' })).toBeInTheDocument()
+    })
+
+    it('leaves the notes as a tab where one pane is across, folded or not', async () => {
+      window.localStorage.setItem(
+        COLLAPSED_PANES_KEY,
+        JSON.stringify({ engine: true, notes: true, evalGraph: true }),
+      )
+      resetCollapsedPanes()
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return new DOMRect(0, 0, this.dataset.testid === 'moves-column' ? 384 : 0, 0)
+      })
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+      expect(screen.getByRole('tab', { name: /^Notes/ })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Collapse notes & book' })).not.toBeInTheDocument()
+      // The two that have a row of their own stay folded.
+      expect(screen.getByTestId('maia-panel-collapsed')).toBeInTheDocument()
+      expect(screen.getByTestId('eval-graph-collapsed')).toBeInTheDocument()
+      vi.restoreAllMocks()
+    })
+
+    it('copies the PGN with c while the moves are folded away', async () => {
+      const user = userEvent.setup()
+      const copied: string[] = []
+      vi.stubGlobal('navigator', {
+        ...navigator,
+        clipboard: { writeText: (text: string) => (copied.push(text), Promise.resolve()) },
+      })
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+      await user.click(screen.getByRole('button', { name: 'Collapse moves' }))
+      expect(screen.queryByRole('button', { name: 'Copy PGN' })).not.toBeInTheDocument()
+
+      await user.keyboard('c')
+      await waitFor(() => expect(copied).toHaveLength(1))
+    })
+
+    it('unfolds the engine band with l rather than switching the levels unseen', async () => {
+      const user = userEvent.setup()
+      setMaiaCompare(false)
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+      await user.click(screen.getByRole('button', { name: 'Collapse engine band' }))
+
+      await user.keyboard('l')
+      expect(screen.getByLabelText('Maia level')).toHaveValue('compare')
+      await user.keyboard('l')
+      expect(screen.getByTestId('maia-panel')).not.toHaveTextContent('All levels')
+    })
+
+    it('opens the tab of the key where one strip has them all, and leaves the folds alone', async () => {
+      const user = userEvent.setup()
+      setMaiaCompare(false)
+      window.localStorage.setItem(COLLAPSED_PANES_KEY, JSON.stringify({ evalGraph: true }))
+      resetCollapsedPanes()
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === STACKED_QUERY,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+      const tab = (name: string) => screen.getByRole('tab', { name })
+      expect(tab('Moves')).toHaveAttribute('aria-selected', 'true')
+
+      await user.keyboard('v')
+      expect(tab('Eval')).toHaveAttribute('aria-selected', 'true')
+      expect(JSON.parse(window.localStorage.getItem(COLLAPSED_PANES_KEY)!)).toMatchObject({
+        evalGraph: true,
+      })
+
+      await user.keyboard('l')
+      expect(tab('Maia')).toHaveAttribute('aria-selected', 'true')
+      expect(screen.getByLabelText('Maia level')).toHaveValue('compare')
+      setMaiaCompare(false)
     })
   })
 })

@@ -6,6 +6,48 @@ directory are local snapshots pulled 2026-08-25.
 
 ## Decisions
 
+- **The bar under a board (owner, 2027-01-01).** One quiet strip (`components/ui/tool-bar.tsx`),
+  the same for a mouse and a finger: what is done to the game on the left, each tool an icon with
+  its name under it, and the steps through the moves at the right end. Larger bordered buttons
+  were tried first for the finger and turned down as ugly; the strip looked better on the
+  desktop too.
+  - The strip says "controls", so nothing in it has a face: tools are `Button size="tool"`,
+    `ghost`, and on is `bg-selected`. This is the one place for a ghost button with a word.
+  - What the board *shows* (flip, hints, type a move, settings) is not in it. Those are icons in
+    the player's row over the board, and on a phone the head of the **More** menu.
+  - On a phone the tools are a row of their own and the steps are docked at the foot of the
+    window (`ToolDock`), under the thumb.
+  - It is one line, checked in German from a 1280px window up. Where a column is narrow the tools
+    move closer together first, and then the jumps to either end go (`Home` and `End` do them).
+
+- **Panes go by the room they have (owner, 2027-01-01).** Beside a board stand two panes side by
+  side, or one, and the width of that side decides it, not the device (`useWidthStep` and
+  `useSinglePane`). On an iPad two panes side by side were two narrow ones; with the rail folded
+  in there is room for both. So the divider is also how the reader picks the layout.
+  - Two across need 26.875rem with a mouse and 32rem under a finger. Below that there is one
+    pane per row: Engine and Maia share a strip, and the moves are the first tab before Notes
+    and Book. In a window lower than 620px everything is one strip of tabs.
+  - Held upright (`stacked:`) the board stands over one strip of tabs.
+  - While a game is annotated in a narrow column the note box has the graph's place, so the
+    moves stay as tall as they were.
+  - The column's floor is the same in every arrangement, and the divider and the measured box
+    stay the same elements, or a drag would end where the layout changes.
+  - The move table's column is tight, 17rem: a move, two signs and a clock. What is over goes to
+    the notes.
+  - On the game page the engine, the moves, the notes and the graph fold away (`FoldedPane`,
+    remembered per browser in `paneCollapsePrefs`) and what is beside them gets the room. One of
+    the moves and the notes is always open: folding one unfolds the other. A folded pane is named
+    after all its tabs ("Notes & book"). Only where that gives room to something: behind tabs nothing folds, and with one pane across the notes are a tab of the
+    moves. `B`, `V` and `T` bring their tab up, out of a folded pane too, and fold the pane away
+    when that tab is already in sight. `E` starts a search and unfolds the engine for it.
+    Dragging panes into another order was offered with it and left out, as too many options.
+
+- **Touch.** Sizes go by the pointer (`pointer-coarse:`) and not by the window's width, since an
+  iPad is as wide as a laptop. Heights have names by role (`h-control-sm`, `size-control-xs`,
+  `h-tool`, `h-row`; the table is in `web/src/index.css`), and a component asks for the role and
+  never for a device. What stays small to the eye, a checkbox or the × on a row, has a larger
+  target around it.
+
 - **The note box (owner, 2026-12-27).** Annotating is a mode of the game screen with one plain
   comment box between the moves and the graph, with the six marks on it, the way every chess
   program has it. A staged review mode that asked for a reason per mistake was drawn first and turned
@@ -17,8 +59,9 @@ directory are local snapshots pulled 2026-08-25.
     phone the Notes tab is the mode.
   - While it is there it is whole, and about the move on the board. It saves itself, so nothing
     in it has to be opened or closed.
-  - One row over the text has the six marks, the signs the owner pinned and the `+` to all of
-    them. A second row of common signs under the text was tried and turned down: they belong
+  - One strip over the text has the six marks and the signs the owner pinned. Each has the same
+    width, so the strip starts at the left and grows, and is never spread out or centred. The
+    `+` to all of them is a button of its own beside it, since it is no sign. A second row of common signs under the text was tried and turned down: they belong
     beside the six, and which ones they are is the owner's choice, made with the pin in the
     `+` list. It starts with `□ = ∞ ⊕`.
   - A symbol, a sentence and a drawing are one note. The owner's mark takes the engine's place
@@ -380,7 +423,8 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
     `faint` for decoration and tertiary marks only (separators, parentheses,
     placeholders); `faint-2` for disabled and "passed" tokens only. A control's idle
     text is never below `soft`, and essential data is never below `body`.
-  - **Controls** (`components/ui/button.tsx`). Sizes: `xs` (h-6, `text-label`,
+  - **Controls** (`components/ui/button.tsx`). The heights here are the mouse's; a finger's are
+    larger (see "Touch" above). Sizes: `xs` (h-6, `text-label`,
     size-3 icons — the pane-title strips), `sm` (h-7, `text-data`, size-3.5 icons —
     the standard toolbar, control-row and footer button), `default` (h-8,
     `text-data` — forms and dialogs), `lg` (h-9, `text-lead`), and the squares
@@ -399,7 +443,7 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
       squares take `control-edge-strong`, since without a label the edge is the whole
       signal (≥ 3:1).
     - `ghost`: icon actions in table rows, note cards and pane strips, where a face would
-      be noise. No ghost *text* buttons.
+      be noise. No ghost *text* buttons, except the tools in the bar under a board.
     - `destructive-outline`: the red command in a toolbar (Delete, Reset synced games), a face
       with a blunder border and text, last after a gap. `destructive`, filled red, is only
       a confirmation dialog's confirm button.
@@ -420,8 +464,8 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
       `shadow-thumb`), no dividers, sans, never wrapping; a `radiogroup` with the arrow
       keys choosing. `ViewToggle` wraps it. Neutral, because a setting's value is not a
       selection of data.
-    - **`ButtonGroup`** (`button-group.tsx`): "do one of these" (⏮ ◀ ▶ ⏭, flag and explorer
-      navigation). Attached faces under one outline, never a sunken track.
+    - **`ButtonGroup`** (`button-group.tsx`): "do one of these" (the games either side, a
+      promotion). Attached faces under one outline, never a sunken track.
     - **`PickerButton`** (`picker-button.tsx`): a value from a list (the Games and Notes
       filters, Speed, Rows, the Maia level). A face reading "Label" or "Label: value" and
       ending in `ChevronsUpDown` inside the button; lit blue while set (it narrows), with
@@ -531,8 +575,8 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
   one, and has a divider the reader can drag (`web/src/lib/ui/boardColumns.ts`).
   The Board (`web/src/routes/board`) has game review's panes instead: the board column is as
   wide as the window's height allows, the engine runs across the top right, and the moves
-  stand beside tabs for notes, games and repertoire. Under 1280px the moves become a tab too,
-  and on a phone the engine does.
+  stand beside tabs for notes, games and repertoire. Where they have no room there the moves
+  become a tab too, and on a phone or in an upright window the engine does.
   - Media-query breakpoints are deliberately *not* scaled: `rem` inside a media
     query resolves against the browser's initial font size, so `xl:` still means
     1280 physical pixels and the three-column Stats grid still appears at 1440.

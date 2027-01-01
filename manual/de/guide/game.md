@@ -2,7 +2,7 @@
 
 ## Durch die Partie gehen { #move-through-the-game }
 
-![Eine Partie auf dem Brett, darüber die Titelleiste und die Zeile zur Partie, rund ums Brett die Schaltflächen](../assets/shots/game-controls.webp)
+![Eine Partie auf dem Brett, darüber die Titelleiste und die Zeile zur Partie, darunter die Leiste mit den Schaltflächen](../assets/shots/game-controls.webp)
 
 1. Zurück zu deiner Liste.
 2. Zur Partie. **↗** öffnet sie auf Lichess oder Chess.com, **‹ ›** blättern durch deine Liste.
@@ -10,16 +10,22 @@
    [Bretteinstellungen](settings.md#set-up-the-board).
 4. Wo du stehst, in Halbzügen, und die Bewertung.
 5. [Kommentieren](#write-a-note), [Fehler verbessern](#retry-your-mistakes),
-   [üben](#practise-from-a-position). Alles Weitere steckt hinter **⋯**.
+   [üben](#practise-from-a-position). Alles Weitere steckt hinter **⋯**, auf dem Handy
+   auch das aus Punkt 3.
 6. Zug für Zug durch die Partie: `←` `→`, oder auf einem Touchscreen nach links und rechts wischen.
 7. Zum vorigen oder nächsten Fehler: `↑` `↓`.
+
+An der Linie neben dem Brett ziehst du dir den Platz zurecht, ein Doppelklick setzt sie zurück. Wird die
+rechte Seite schmal, wechseln sich die Felder dort in Tabs ab. Platz schaffst du auch, indem du links das
+Menü einklappst. Der kleine Pfeil am Ende eines Felds klappt dieses Feld ein, ein Klick auf den Rest holt es
+zurück.
 
 Die `Leertaste` spielt den besten Zug der Engine, `Enter` bringt dich zurück in die Partie.
 [Alle Tastenkürzel](settings.md#every-keyboard-shortcut)
 
 ## Die Partie lesen { #read-the-game }
 
-![Die rechte Hälfte der Partieansicht: oben Maia und die Engine, darunter die Züge neben den Notizen, unten das Diagramm](../assets/shots/game-panels.webp){ width=676 }
+![Die rechte Hälfte der Partieansicht: oben Maia und die Engine, darunter die Züge neben den Notizen, unten das Diagramm](../assets/shots/game-panels.webp){ width=666 }
 
 1. [Was ein Mensch ziehen würde](#what-a-human-would-play).
 2. [Die Varianten der Engine](#engine-lines-and-the-preview), gespeichert oder live.
@@ -30,7 +36,7 @@ Die `Leertaste` spielt den besten Zug der Engine, `Enter` bringt dich zurück in
 
 ### Was die Markierungen bedeuten { #what-the-badges-mean }
 
-![Die Zugliste mit einer angehefteten Variante unter Zug 11 und der besseren Variante der Engine unter dem groben Patzer in Zug 19](../assets/shots/game-moves.webp){ width=435 }
+![Die Zugliste mit einer angehefteten Variante unter Zug 11 und der besseren Variante der Engine unter dem groben Patzer in Zug 19](../assets/shots/game-moves.webp){ width=353 }
 
 1. **Zeit** oder **Eval** neben jedem Zug. **PGN kopieren** (`C`), das Symbol daneben, kopiert die Partie
    samt Notizen, Symbolen und angehefteten Varianten. Ohne sie geht es mit
@@ -44,20 +50,20 @@ ersetzt die Markierung.
 
 ### Der Bewertungsverlauf { #read-the-evaluation-graph }
 
-![Der Bewertungsverlauf, mit einem Pfeil auf den Haken bei „nur meine“](../assets/shots/game-graph.webp){ width=676 }
+![Der Bewertungsverlauf, mit einem Pfeil auf den Haken bei „nur meine“](../assets/shots/game-graph.webp){ width=666 }
 
 Ein Klick auf die Kurve springt zu diesem Zug. **nur meine** blendet die Fehler deines Gegners aus.
 
 ### Die Bedenkzeit je Zug { #see-how-long-each-move-took }
 
-![Eine Säule für jeden Zug, die von Weiß nach oben, die von Schwarz nach unten](../assets/shots/game-move-time.webp){ width=676 }
+![Eine Säule für jeden Zug, die von Weiß nach oben, die von Schwarz nach unten](../assets/shots/game-move-time.webp){ width=666 }
 
 **Bedenkzeit** (`T`) zeigt, wie lange ihr jeweils überlegt habt, wenn die Partie mit Uhr gespielt
 wurde. Die feine Linie ist das Inkrement: Eine Säule darunter hat Zeit gewonnen.
 
 ### Das Buch { #the-book }
 
-![Der Reiter Buch mit den Zügen, die von hier aus gespielt wurden, und einem Pfeil auf die Auswahl der Partien](../assets/shots/game-book.webp){ width=502 }
+![Der Reiter Buch mit den Zügen, die von hier aus gespielt wurden, und einem Pfeil auf die Auswahl der Partien](../assets/shots/game-book.webp){ width=608 }
 
 **Buch** (`B`) zeigt, wie Partien von hier aus weitergingen. Beim Pfeil wählst du, welche: deine eigenen,
 die der Meister oder die auf Lichess. Für die letzten beiden musst du
@@ -67,7 +73,7 @@ die der Meister oder die auf Lichess. Für die letzten beiden musst du
 
 ### Engine-Varianten und die Vorschau { #engine-lines-and-the-preview }
 
-![Die Varianten der Engine, daneben die Züge von Maia](../assets/shots/game-engine.webp){ width=676 }
+![Die Varianten der Engine, daneben die Züge von Maia](../assets/shots/game-engine.webp){ width=666 }
 
 1. Darunter stehen die Varianten aus der gespeicherten Analyse; wie viele sie behält, steht unter
    [Einstellungen › Analyse](settings.md#how-much-work-does-a-pass-do). Schalt **Live** ein, und eine
@@ -122,7 +128,7 @@ Varianten kommen dann auf das [Brett](board.md).
 
 ### Die eigenen Fehler verbessern { #retry-your-mistakes }
 
-![Eine Runde „Fehler verbessern“, die nach einem guten Zug statt 19.Sd5 fragt](../assets/shots/game-retry.webp){ width=676 }
+![Eine Runde „Fehler verbessern“, die nach einem guten Zug statt 19.Sd5 fragt](../assets/shots/game-retry.webp){ width=666 }
 
 1. **Grobe Patzer** lässt die kleineren Fehler weg.
 2. Mit **Notizen** hältst du nebenbei fest, warum es schiefging.
@@ -154,13 +160,13 @@ unter [Eine Notiz teilen](notes.md#share-a-note).
 
 ### Symbole { #symbols }
 
-Anklicken oder `1` bis `6` drücken. Unter **+** gibt es mehr, auch eigene. Anders als der Text gehört
+Anklicken oder `1` bis `6` drücken. Das **+** daneben zeigt alle, auch eigene. Anders als der Text gehört
 ein Symbol nur zu dieser Partie.
 
 ### Pfeile und Kreise { #arrows-and-circles }
 
-Ziehen mit der rechten Maustaste zeichnet einen Pfeil, ein Rechtsklick einen Kreis. Auf dem Handy
-schaltest du vorher **Zeichnen** ein.
+Ziehen mit der rechten Maustaste zeichnet einen Pfeil, ein Rechtsklick einen Kreis. Auf einem
+Touchscreen schaltest du vorher **Zeichnen** ein.
 
 ### Eine Notiz zur ganzen Partie { #a-note-about-the-whole-game }
 

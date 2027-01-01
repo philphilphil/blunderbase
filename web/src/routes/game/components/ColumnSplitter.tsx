@@ -77,7 +77,10 @@ export function ColumnSplitter({
       tabIndex={0}
       data-dragging={dragging ? '' : undefined}
       className={cn(
-        'group flex flex-none cursor-col-resize touch-none justify-center px-[0.3125rem] select-none',
+        'group relative flex flex-none cursor-col-resize touch-none justify-center px-[0.3125rem] select-none',
+        // A finger gets half as much again on either side, over the edges of the two columns,
+        // where nothing is pressed.
+        "pointer-coarse:after:absolute pointer-coarse:after:inset-y-0 pointer-coarse:after:-inset-x-2 pointer-coarse:after:content-['']",
         className,
       )}
       onPointerDown={(event) => {

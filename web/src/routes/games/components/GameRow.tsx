@@ -543,8 +543,10 @@ export const GameRow = memo(function GameRow({
  * beside a click target that opens the game and a permanently visible bin on forty rows
  * reads as a page about deleting games. It confirms first, like every other delete here —
  * and it is desktop-only: the phone card has no room for a hover affordance, and a
- * selection plus the footer's Delete… is the same act with a bigger target. It needs no
- * margin to reach the end: the last cell's content takes the spare width (`Cell`).
+ * selection plus the footer's Delete… is the same act with a bigger target. A tablet does
+ * without it for the same reason, and there it was worse: unseen, and still pressed by a
+ * finger that meant the row. It needs no margin to reach the end: the last cell's content
+ * takes the spare width (`Cell`).
  */
 function DeleteGameButton({ id, onDelete }: { id: number; onDelete: (id: number) => void }) {
   const { t } = useLingui()
@@ -562,7 +564,7 @@ function DeleteGameButton({ id, onDelete }: { id: number; onDelete: (id: number)
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') event.stopPropagation()
       }}
-      className="flex-none opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:not-disabled:text-blunder focus-visible:opacity-100 max-md:hidden"
+      className="flex-none opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:not-disabled:text-blunder focus-visible:opacity-100 max-md:hidden pointer-coarse:hidden"
     >
       <Trash2 className="size-3.5" aria-hidden />
     </Button>

@@ -22,6 +22,7 @@ import {
 import type { MoveFigure } from '../moveFigure'
 import { usePlyNumbering, usePlyOffset } from '../plyNumbering'
 import { isPrefix } from '../sessionVariations'
+import { FoldButton } from './FoldedPane'
 import { STRIP_FACTS, STRIP_RULE, TAB_ROW } from './paneTabs'
 import { PgnButton, type PgnSource } from './PgnButton'
 import { VariationMenu, type Removal } from './VariationMenu'
@@ -159,6 +160,8 @@ export interface MoveListProps {
    * and since the PGN affordance lives in this one, it has to place `PgnButton` itself.
    */
   showTitleStrip?: boolean
+  /** Folds the moves to a rail at the column's edge, where the notes stand beside them. */
+  onCollapse?: () => void
   className?: string
 }
 
@@ -232,6 +235,7 @@ export function MoveList({
   figure = 'clock',
   onFigureChange,
   showTitleStrip = true,
+  onCollapse,
   className,
 }: MoveListProps) {
   const { t } = useLingui()
@@ -460,52 +464,15 @@ export function MoveList({
           <Trans>Moves</Trans>
         </h2>
         <div className="flex-1" />
-        {/*
-          The strip's order is title │ facts │ tools. `flex-none`, so whatever else this row
-          has to give up, the PGN tool is never the thing that gets clipped off the right edge.
-
-          The ply total goes below `md`: of everything here it is the one thing said
-          elsewhere — the phone's own header carries `ply 34/91`. The phone layout switches
-          this whole strip off (`showTitleStrip`) and draws its own strip, so this only bites a
-          narrow desktop window; it is kept because that window is real and a clipped PGN
-          button is not worth the two words.
-        */}
-        <div className="flex flex-none items-center gap-2 whitespace-nowrap">
-          {/* And on a desktop whose track is at its 15.625rem floor, by the row's own width:
-              German's "Halbzüge" is longer than the word this was fitted to. With the switch
-              in the strip the room is gone sooner, and the total is what gives way to it. */}
-          <span
-            className={cn(
-              STRIP_FACTS,
-              'font-mono max-md:hidden',
-              onFigureChange ? '@max-[20rem]:hidden' : '@max-[16.5rem]:hidden',
-            )}
-          >
-            <Trans>{plyCount} plies</Trans>
-          </span>
-          {onFigureChange ? (
-            <Segmented
-              size="xs"
-              label={t`What to show beside each move`}
-              value={figure}
-              onChange={onFigureChange}
-              options={[
-                {
-                  value: 'clock',
-                  label: <Trans context="switch in the move list, very little room">Time</Trans>,
-                  title: t`The clock after each move`,
-                },
-                {
-                  value: 'eval',
-                  label: <Trans context="switch in the move list, very little room">Eval</Trans>,
-                  title: t`The evaluation after each move`,
-                },
-              ]}
-            />
-          ) : null}
-          {pgn ? <span aria-hidden className={STRIP_RULE} /> : null}
-          <PgnButton pgn={pgn} />
-        </div>
+        <MoveListTools
+          plyCount={plyCount}
+          figure={figure}
+          onFigureChange={onFigureChange}
+          pgn={pgn}
+        />
+        {onCollapse ? (
+          <FoldButton side="left" label={t`Collapse moves`} onFold={onCollapse} />
+        ) : null}
       </div>
       ) : null}
 
@@ -560,7 +527,7 @@ export function MoveList({
                 <div ref={active ? activeRow : undefined}>
                   {/* A number gutter and two cells, capped at 22rem so a wide pane leaves its
                       spare width after the row rather than between a move and its clock. */}
-                  <div className="grid h-6 max-w-[22rem] grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)]">
+                  <div className="grid h-row max-w-[22rem] grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)]">
                     {/* The pair under the cursor says so in its number, accent and bold: the
                         cell already carries the one selected fill, and a tinted row under it
                         was a second highlight for the same fact. */}
@@ -821,7 +788,7 @@ function MoveCell({
       )}
     >
       {signed ? (
-        <span className="flex h-6 max-w-full min-w-0 items-center gap-[0.1875rem]">{said}</span>
+        <span className="flex h-row max-w-full min-w-0 items-center gap-[0.1875rem]">{said}</span>
       ) : (
         said
       )}
@@ -1007,6 +974,65 @@ function Variation({
 }
 
 /**
+ * The facts and tools at the end of the moves' strip, apart from the strip so that a narrow
+ * column can put them at the end of its row of tabs (`NotesTrack`'s `panes`).
+ *
+ * The strip's order is title │ facts │ tools. `flex-none`, so whatever else the row has to give
+ * up, the PGN tool is never the thing that gets clipped off the right edge.
+ */
+export function MoveListTools({
+  plyCount,
+  figure,
+  onFigureChange,
+  pgn,
+}: {
+  /** Left out where the row has tabs in it, and no room for a total. */
+  plyCount?: number
+} & Pick<MoveListProps, 'figure' | 'onFigureChange' | 'pgn'>) {
+  const { t } = useLingui()
+  return (
+    <div className="flex flex-none items-center gap-2 whitespace-nowrap">
+      {/* By the row's own width, for a desktop whose track is at its 15.625rem floor: German's
+          "Halbzüge" is longer than the word this was fitted to. With the switch in the strip
+          the room is gone sooner, and the total is what gives way to it. */}
+      {plyCount === undefined ? null : (
+        <span
+          className={cn(
+            STRIP_FACTS,
+            'font-mono max-md:hidden',
+            onFigureChange ? '@max-[20rem]:hidden' : '@max-[16.5rem]:hidden',
+          )}
+        >
+          <Trans>{plyCount} plies</Trans>
+        </span>
+      )}
+      {onFigureChange ? (
+        <Segmented
+          size="xs"
+          label={t`What to show beside each move`}
+          value={figure ?? 'clock'}
+          onChange={onFigureChange}
+          options={[
+            {
+              value: 'clock',
+              label: <Trans context="switch in the move list, very little room">Time</Trans>,
+              title: t`The clock after each move`,
+            },
+            {
+              value: 'eval',
+              label: <Trans context="switch in the move list, very little room">Eval</Trans>,
+              title: t`The evaluation after each move`,
+            },
+          ]}
+        />
+      ) : null}
+      {pgn ? <span aria-hidden className={STRIP_RULE} /> : null}
+      <PgnButton pgn={pgn} />
+    </div>
+  )
+}
+
+/**
  * Keep this line, or stop keeping it — the one affordance that turns a session's reading
  * into something the database holds.
  *
@@ -1040,9 +1066,9 @@ function PinButton({
         onClick={() => onUnpin(lineId)}
         aria-label={t`Unpin this line`}
         title={t`Stop keeping this line`}
-        className="ml-0.5 text-brilliant/70 hover:text-blunder"
+        className="ml-0.5 text-brilliant/70 hover:text-blunder pointer-coarse:-my-2 pointer-coarse:-mr-2 pointer-coarse:-ml-1.5 pointer-coarse:self-center pointer-coarse:p-2"
       >
-        <PinOff className="size-2.5" aria-hidden />
+        <PinOff className="size-2.5 pointer-coarse:size-3.5" aria-hidden />
       </button>
     )
   }
@@ -1059,11 +1085,12 @@ function PinButton({
           : t`Keep this line with the game`
       }
       className={cn(
-        'ml-0.5 opacity-0 transition-opacity focus-visible:opacity-100 group-hover/line:opacity-100',
+        // A finger points at nothing before it presses, so there it is always to be seen.
+        'ml-0.5 opacity-0 transition-opacity focus-visible:opacity-100 group-hover/line:opacity-100 pointer-coarse:-my-2 pointer-coarse:-mr-2 pointer-coarse:-ml-1.5 pointer-coarse:self-center pointer-coarse:p-2 pointer-coarse:opacity-100',
         extendable ? 'text-brilliant/70 hover:text-brilliant' : 'text-soft hover:text-brilliant',
       )}
     >
-      <Pin className="size-2.5" aria-hidden />
+      <Pin className="size-2.5 pointer-coarse:size-3.5" aria-hidden />
     </button>
   )
 }

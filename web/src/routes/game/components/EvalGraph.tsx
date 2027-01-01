@@ -26,6 +26,7 @@ import { usePlyLabel } from '../plyNumbering'
 import { padForBars, PlotBars, PlotMarks, PlotScale, type PlotPoint } from './graphParts'
 import { FILL_BLACK, FILL_WHITE } from './graphTokens'
 import { MoveTimePlot, TimeTallies } from './MoveTimeGraph'
+import { FoldButton } from './FoldedPane'
 import { TAB_ROW } from './paneTabs'
 import { PaneTab, PaneTabList } from './PaneTabList'
 
@@ -136,6 +137,7 @@ export function EvalGraph({
   time,
   tab: controlledTab,
   onTabChange,
+  onCollapse,
   className,
 }: {
   /**
@@ -170,6 +172,8 @@ export function EvalGraph({
    * scrubbing the desktop curve would be a behaviour change nobody asked for.
    */
   scrub?: boolean
+  /** Folds the graph down to a strip, where the page has a place for one. */
+  onCollapse?: () => void
   className?: string
 }) {
   const domain = useMemo<[number, number]>(
@@ -249,6 +253,13 @@ export function EvalGraph({
             onCheckedChange={(next) => setOnlyMine(next)}
             label={<Trans>only mine</Trans>}
             className="self-center gap-1.5 text-label text-soft enabled:hover:text-ink"
+          />
+        ) : null}
+        {onCollapse ? (
+          <FoldButton
+            side="bottom"
+            label={timed ? t`Collapse evaluation & move time` : t`Collapse evaluation`}
+            onFold={onCollapse}
           />
         ) : null}
       </div>

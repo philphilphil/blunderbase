@@ -40,7 +40,7 @@ export function Checkbox({
       disabled={disabled}
       onClick={(event) => onCheckedChange(checked !== true, event)}
       className={cn(
-        'group inline-flex flex-none items-center gap-2 rounded-sm text-left text-data text-body disabled:cursor-not-allowed disabled:opacity-50',
+        'tap-area group inline-flex flex-none items-center gap-2 rounded-sm text-left text-data text-body disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...props}

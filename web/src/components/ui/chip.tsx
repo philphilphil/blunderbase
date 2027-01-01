@@ -88,7 +88,7 @@ export function FilterChip({
       // Sans, like every other label: a chip names a choice ("blitz", "2000+"), and mono is
       // for figures that must line up.
       className={cn(
-        'inline-flex h-6 items-center gap-1 rounded-md border px-2 font-sans text-label tabular transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex h-control-xs items-center gap-1 rounded-md border px-2 font-sans text-label tabular transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         !on && 'border-edge text-soft enabled:hover:border-edge-hover enabled:hover:text-ink',
         on && narrowed && 'border-accent-teal/45 bg-selected text-ink [&_svg]:text-accent-teal',
         on &&

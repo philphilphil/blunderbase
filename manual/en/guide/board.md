@@ -27,11 +27,11 @@ note shows in that game too.
 
 ## Save as a note
 
-**Save as note…** puts the whole Board away in one [note](notes.md). You then see it in every game that reaches it.
+**Save** puts the whole Board away in one [note](notes.md). You then see it in every game that reaches it.
 The note keeps the whole Board, side lines included: **Open the saved Board** on the note brings it back.
 Your moves are already in the box, unless one of your games is on the Board: then they are kept with the game.
 
-If you change the lines afterwards, **Update note** saves them in the same note. Its text stays as it is.
+If you change the lines afterwards, **Update** saves them in the same note. Its text stays as it is.
 
 ## The panels beside the Board
 
@@ -42,8 +42,8 @@ If you change the lines afterwards, **Update note** saves them in the same note.
 3. A side line, under the move it replaces. Its own side lines are indented below it.
 4. Your [notes, games and repertoire](#what-you-know-here)
 
-Drag the line beside the board to make the board bigger or smaller; a double-click resets it. On a narrow window
-the panels share one place, with a tab for each.
+Drag the line beside the board to make the board bigger or smaller; a double-click resets it. Where the
+right side gets narrow, the panels share one place, with a tab for each.
 
 ## The Moves panel
 

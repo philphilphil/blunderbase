@@ -2,25 +2,16 @@ import type { Api } from '@lichess-org/chessground/api'
 import type { DrawShape } from '@lichess-org/chessground/draw'
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { Chess } from 'chessops/chess'
-import {
-  ChevronLeft,
-  ChevronRight,
-  Flag,
-  FlipVertical2,
-  Keyboard,
-  Lightbulb,
-  StickyNote,
-  Undo2,
-} from 'lucide-react'
+import { FlipVertical2, Keyboard, Lightbulb, PencilLine, Undo2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 
 import { SideDot } from '@/components/badges/SideDot'
 import { Board, type BoardArrow, type BoardSquare } from '@/components/board/Board'
-import { BoardSettingsButton } from '@/components/board/BoardSettings'
+import { BOARD_SETTINGS_ID, BoardSettingsButton } from '@/components/board/BoardSettings'
 import { NO_DRAWINGS, toDrawShapes, toNoteShapes } from '@/components/board/noteShapes'
 import { AnalyseButton } from '@/components/analysis/AnalyseButton'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
+import { Button } from '@/components/ui/button'
+import { ToolBar, ToolRule } from '@/components/ui/tool-bar'
 import type {
   Color,
   GameRunSummary,
@@ -44,9 +35,16 @@ import type { RunProgress } from '../useAnalysisRequest'
 import { EvalBar } from './EvalBar'
 import { MoveInput } from './MoveInput'
 import { RowMenu, type RowMenuItem } from './RowMenu'
+import { MistakeJumps, MoveSteps } from './Transport'
 
-/** One line of the row under the board, `h-7`: what the board's height cap budgets for it. */
-const CONTROL_ROW_REM = 1.75
+/**
+ * The bar under the board at one line, in `rem`: what the board's height cap budgets for it, a
+ * tool and the bar's `p-1`. Read from the stylesheet, which has one height for a mouse and a
+ * taller one for a finger; the number is the mouse's, for a renderer without the stylesheet.
+ */
+function barRem(root: CSSStyleDeclaration): number {
+  return (parseFloat(root.getPropertyValue('--spacing-tool')) || 2.5) + 0.5
+}
 
 export interface BoardPanelProps {
   /** The game position the cursor is on. */
@@ -165,8 +163,8 @@ export interface BoardPanelProps {
   onFlip: () => void
   onSeek: (cursor: number) => void
   /**
-   * The cursor the next (and previous) flagged move is made *from* — one ply before the
-   * mistake, which is the position worth reading — or null where there is none that way.
+   * The next (and previous) flagged move, as the cursor that stands on it, or null where
+   * there is none that way.
    * The same jump ↑/↓ make, and drawn as buttons at every width: getting to the
    * blunder is what the page is opened for, and a keybinding with no affordance is a
    * feature only the person who wrote it knows about.
@@ -226,17 +224,17 @@ export interface BoardPanelProps {
    */
   menu?: RowMenuItem[]
   /**
-   * Put the four board toggles and the two readouts in the control row rather than in the
-   * player rows flanking the board.
+   * The phone's arrangement: the bar is the tools alone, in a row of their own under the board.
    *
-   * The desktop's answer is the player rows: they exist, they are two-thirds empty, and a
-   * control that rides one costs the board nothing, where the same control in the row under
-   * the board is what was crowding it. The phone has no player rows — `MobileGameView` names
-   * both players in its own header and this panel hides them — so there the row is still the
-   * only place they can go, which is what this says. A board with no game behind it (the
-   * explorer's stand-in) has no player rows either, and falls back on its own.
+   * The steps are not in it, since the page docks them at the foot of the window
+   * (`MobileGameView`'s `dock`), and what the board shows (flip, hints, settings) is behind ⋯.
+   * On the desktop those ride the player rows flanking the board, which a phone does not have:
+   * `MobileGameView` names both players in its own header and carries the two readouts there.
    */
-  toolsInRow?: boolean
+  phone?: boolean
+  /** The column scrolls, in a window too low for board and bar: the panel's width is then the
+   *  board's only cap. */
+  scrolls?: boolean
   className?: string
 }
 
@@ -311,7 +309,8 @@ export function BoardPanel({
   noting,
   actions,
   menu = [],
-  toolsInRow = false,
+  phone = false,
+  scrolls = false,
   className,
 }: BoardPanelProps) {
   const { t } = useLingui()
@@ -404,20 +403,20 @@ export function BoardPanel({
     interactiveBoard: Boolean(onPlayMove),
     enabled: !drawing,
   })
-  const walksLine = lineGoesOn !== undefined && onStep !== undefined
 
-  // The board's cap below budgets one line for the row under it. How many lines that row takes
+  // The board's cap below budgets one line for the bar under it. How many lines the bar takes
   // is up to its labels, the language, the window and whether a line is being walked, so what it
   // takes beyond the one is measured and comes off the board: the arrows are the last thing in
-  // the row, and unmeasured they were what fell below the window. Only the board gives way and
-  // the panel keeps its width, so the row never narrows because of its own height.
+  // the bar, and unmeasured they were what fell below the window. Only the board gives way and
+  // the panel keeps its width, so the bar never narrows because of its own height.
   const controls = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const row = controls.current
     if (!row || typeof ResizeObserver === 'undefined') return
     const measure = () => {
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-      const extra = Math.max(0, row.offsetHeight / rem - CONTROL_ROW_REM)
+      const root = getComputedStyle(document.documentElement)
+      const rem = parseFloat(root.fontSize) || 16
+      const extra = Math.max(0, row.offsetHeight / rem - barRem(root))
       column.current?.style.setProperty('--row-extra', `${extra}rem`)
     }
     measure()
@@ -473,18 +472,33 @@ export function BoardPanel({
     })
   }, [analysis])
 
-  // Where the four toggles and the two readouts go. The player rows are the desktop's
-  // answer; without them — the phone, or a board with no game behind it — they are back in
-  // the control row, exactly as they were drawn before.
-  const inRow = toolsInRow || !game
-  const tools = <BoardTools
-    compact={!inRow}
-    hints={hints}
-    onHintsChange={onHintsChange}
-    engineHidden={engineHidden}
-    onFlip={onFlip}
-    moveEntry={moveEntry}
-  />
+  // What the board shows rides the player row above it. A phone has none, so there it is the
+  // head of the ⋯, with the words the row's icons leave out.
+  const tools = (
+    <BoardTools
+      hints={hints}
+      onHintsChange={onHintsChange}
+      engineHidden={engineHidden}
+      onFlip={onFlip}
+      moveEntry={moveEntry}
+    />
+  )
+  const boardItems: RowMenuItem[] = phone
+    ? [
+        { id: 'flip', label: <Trans>Flip the board</Trans>, onSelect: onFlip },
+        {
+          id: 'hints',
+          label: hints ? <Trans>Hide the hints</Trans> : <Trans>Show the hints</Trans>,
+          onSelect: () => onHintsChange(!hints),
+        },
+        {
+          id: 'board-settings',
+          label: <Trans>Board settings…</Trans>,
+          // The button below, out of sight, owns the dialog: see `BOARD_SETTINGS_ID`.
+          onSelect: () => document.getElementById(BOARD_SETTINGS_ID)?.click(),
+        },
+      ]
+    : []
   const readouts = (
     <Readouts
       inLine={inLine && analysis !== null}
@@ -501,11 +515,11 @@ export function BoardPanel({
     <div
       ref={column}
       // The panel is the width of the board it is about, not the width of the column it
-      // stands in — `min(100%, 100dvh - 11.3125rem)` is the board's own cap below with the
+      // stands in — `min(100%, 100dvh - 12.5625rem)` is the board's own cap below with the
       // 1.5rem the eval bar and its gap take added back to every term. So the
-      // player rows end where the board ends and the transport row's `flex-1` spacer parks
-      // the ply readout and the score chip against the board's right edge, instead of
-      // stranding them at the far side of a column that is wider than the board. (Which
+      // player rows end where the board ends and the bar's arrows stand against the board's
+      // right edge, instead of being stranded at the far side of a column that is wider than
+      // the board. (Which
       // means these two numbers move whenever the budget below does. Below `md` there is no
       // width here at all: the column is the board's width already.) `GameHeaderBar` is
       // outside this panel and still spans the column, exactly as the design draws it.
@@ -515,11 +529,10 @@ export function BoardPanel({
       // stand 1.5rem wider than the board they belong to, which is the misalignment this
       // width exists to prevent.
       className={cn(
-        // Named for the row under the board, whose labels give way by this width (`GamePage`).
-        '@container/panel flex flex-col gap-2',
+        'flex flex-col gap-2',
         engineHidden
-          ? 'md:w-[min(100%,calc(100dvh-12.8125rem))]'
-          : 'md:w-[min(100%,calc(100dvh-11.3125rem))]',
+          ? 'md:w-[min(100%,calc(100dvh-14.0625rem-var(--touch-extra,0rem)))]'
+          : 'md:w-[min(100%,calc(100dvh-12.5625rem-var(--touch-extra,0rem)))]',
         className,
       )}
     >
@@ -535,8 +548,8 @@ export function BoardPanel({
         // The four board toggles ride this row's empty right half. They are about what the
         // board is *showing* rather than about the game, they are pressed with the eye on
         // the board, and up here they cost the board nothing — which is the whole of why
-        // the control row under it fits on one line again.
-        tools={inRow ? null : tools}
+        // the bar under it fits on one line again.
+        tools={phone ? null : tools}
       />
 
       {/*
@@ -555,12 +568,15 @@ export function BoardPanel({
                    rule — one line, fixed, so this number cannot drift when somebody adds a
                    fact to it
            1.25    the board column's `py-2.5`, both ends
-           3       the two player rows flanking the board, `h-6` each
-           1.5     this panel's three `gap-2`s: player → board row → player → transport
-           1.75    the transport row: Button `sm` and the transport groups, both `h-7`. What
-                   it takes beyond one line is `--row-extra`, measured above
+           3       the two player rows flanking the board, `h-control-xs` each
+           1.5     this panel's three `gap-2`s: player → board row → player → bar
+           3       the bar: `h-tool` and its own `p-1`. What it takes beyond one line is
+                   `--row-extra`, measured above
           -------
-          12.8125  which is `calc(100dvh-12.8125rem)`
+          14.0625  which is `calc(100dvh-14.0625rem)`
+
+        Those are a mouse's heights. A finger's rows are taller, and `--touch-extra`
+        (`index.css`) is the 1.5rem they add up to; on a mouse there is none.
 
         `dvh`, the same as the phone's cap below and for the same reason: the shell is
         `height: 100%`, the *visible* viewport, while iPad Safari's `vh` is the height with
@@ -572,9 +588,9 @@ export function BoardPanel({
         gap come off the squares horizontally, a 0.375rem gap and a ~0.75rem file row go on
         vertically), so the capped board is a hair *shorter* than the room reserved for it.
         Worked through at the design's own window — 1160 physical pixels tall, where 1rem is
-        19.2 — the chrome is 246px, the cap is 914px, and the board draws 911.6 tall, which
-        leaves the same 2.4px to spare the old budget did. The gain over that budget is the
-        header's gap and the column's tighter padding.
+        19.2 — the chrome is 270px, the cap is 890px, and the board draws 887.6 tall. The bar
+        cost it 24 of those: names under the icons are height, and the row they replaced was
+        one line of words.
 
         There is deliberately no ceiling on top of that. One was tried — 48rem, on the
         reasoning that ~115px squares are as large as a board wants to be — and it was the
@@ -649,16 +665,19 @@ export function BoardPanel({
           //   2.625  the titlebar (`AppShell`/`TopBar`)
           //   2.75   the phone header: players over result/ply/opening
           //   1      this panel's `max-md:py-2`, both ends
-          //   0.5    its one `gap-2`, board row → transport — the player rows are
+          //   0.5    its one `gap-2`, board row → tools — the player rows are
           //          `max-md:hidden` and a hidden flex child eats neither row nor gap,
           //          which is why this sum is untouched by them
-          //   4.2    the transport row, which wraps to two lines at 375px: the transport
-          //          and flagged groups on the first, the four toggles and the score chip
-          //          on the second, over a `max-md:gap-1.5` row gap
+          //   3      the tools at a finger's `h-tool`, without the strip's padding
           //   2.5    the tab strip
-          //   9      the floor left for the tab pane itself — about five move rows
+          //   3.5    the steps docked at the foot of the window (`MobileGameView`'s `dock`)
+          //   4.125  the floor left for the tab pane itself — two move rows and a bit
           //   -----
-          //   22.75  which is `calc(100dvh-22.75rem)`
+          //   20     which is `calc(100dvh-20rem)`
+          //
+          // The floor was nine, and in Safari on an ordinary iPhone, whose bars leave 664
+          // pixels, that drew the board at half the phone's width. Two rows are enough to
+          // see where the game is; the squares are what a finger has to hit.
           //
           // `dvh`, not `vh`: on iOS `vh` is the height with the address bar *hidden*, so a
           // `vh` cap over-feeds the board and eats the pane the moment the bar is showing.
@@ -669,7 +688,10 @@ export function BoardPanel({
           // binds on a short phone (at 812 the board is already full width and the `100%`
           // wins), and short phones are the un-notched ones whose insets are zero.
           className={cn(
-            'min-w-0 max-w-[min(100%,calc(100dvh-12.8125rem-var(--row-extra,0rem)))] flex-1 max-md:max-w-[min(100%,calc(100dvh-22.75rem))]',
+            'min-w-0 flex-1',
+            scrolls
+              ? 'max-w-full'
+              : 'max-w-[min(100%,calc(100dvh-14.0625rem-var(--touch-extra,0rem)-var(--row-extra,0rem)))] max-md:max-w-[min(100%,calc(100dvh-20rem))]',
             previewDim && 'bb-preview-dim',
           )}
         >
@@ -690,96 +712,41 @@ export function BoardPanel({
         // `ply 34 / 91` and the score, directly above the transport that changes them: the
         // answer is beside the thing that sets it, and one row further from the board than
         // it used to be.
-        tools={inRow ? null : readouts}
+        tools={phone ? null : readouts}
       />
 
       {/*
-        Two groups on the desktop now: what to *do* to the game, and how to move through it.
+        The bar (`ToolBar`): what to *do* to the game, and how to move through it.
 
-        The row used to hold three, and the first of them — board settings, Flip, Hints, the
-        typed-move box — has gone up to the top player row, while the ply and score readouts
-        have gone down to the bottom one. Both rows were already there and two-thirds empty,
-        so the controls cost the board nothing where they are and were the reason the row
-        under the board wrapped onto a second line on an ordinary window. What is left here
-        is Analyse game… (only while ⇧E has taken the engine pane away), Note, Practise, whatever
-        exists only in a state (Back to game, Show the engine, Add to library), the ⋯ for
-        what a game rarely needs, and hard right the transport and the flagged jumps.
+        What the board is showing (flip, hints, a typed move, the settings) is not here but in
+        the top player row, and the ply and the score are in the bottom one. Both rows were
+        already there and two-thirds empty, so the controls cost the board nothing where they
+        are. What is left is Annotate, Retry, Practise, whatever exists only in a state (Analyse
+        while ⇧E has taken the engine pane away, Back to game, Engine, Add to library), the ⋯
+        for what a game rarely needs, and hard right the steps and the mistakes.
 
-        The stepping controls anchor the right because that is where the hand lives while a
-        game is being read — against the moves column, beside the list they are walking, and
-        in the one corner of this row that never moves as the group beside it grows and
-        shrinks.
+        The steps anchor the right because that is where the hand lives while a game is being
+        read: against the moves column, beside the list they are walking, and in the one corner
+        of this bar that never moves as the group beside it grows and shrinks.
 
-        Which leaves the phone, where none of that holds. It has no player rows at all
-        (`MobileGameView` names both players in its own header), so there the toggles and the
-        readouts are in this row exactly as they always were — `toolsInRow`. There the row sits directly under
-        the board with the thumb already on it, and what the thumb is there for is the next
-        move — so the navigation group takes `max-md:order-first` and leads. That, and the
-        rules, are the only things the two layouts disagree about; a vertical rule goes below
-        `md` because in a wrapping row it is as likely to open a line as to divide one.
+        On a phone they leave it altogether. The page docks them at the foot of the window,
+        under the thumb of the hand that holds it, and the tools have this row to themselves
+        and share out its width (`flat`).
 
-        Below `md` this row wraps onto exactly two lines, and the split is designed rather
-        than left to chance. At 375px the navigation group comes to about 296 of the 356
-        available, so it takes the first line — the thumb line, directly under the board —
-        and the settings group is the first thing that cannot follow it. That group, the
-        analysis buttons and Note come to about 341 and make the second. The `flex-1`
-        spacer is dropped there: in a wrapping row it is a forced line break.
-
-        Two lines is what the phone's `100dvh` cap budgets for. "Back to game" appears
-        only while a line is being walked and can push it to three; the pane below is
-        `flex-1 min-h-0` and gives up the height, which is the right way round.
-
-        The row wraps at *every* width now, and every child is `flex-none`. A desktop board
-        column can be narrower than this row wants — the column yields its width to the moves
-        column's floor on a window that is tall for how wide it is — and a shrinking row spent
-        that shortfall by squeezing the four transport arrows into a sliver, which is the one
-        thing here that has to stay hittable. Wrapping, the row spends it on a second line
-        instead; and a column narrow enough to wrap is by definition one where the board is
-        limited by width rather than by the height budget, so the line it takes is mostly height
-        the board was not going to use, and `--row-extra` takes the rest off the board. On a
-        column between the two, wide enough for a tall board and too narrow for the row, the
-        labelled buttons give up their words first (`GamePage`'s `ICONS_ON_GAME`), which costs
-        the board less than a second line would. The groups wrap whole for the same reason: a group split over two
-        lines is worse than a group that moved.
-
-        Every labelled button in the row is the app's one tool button (`buttonVariants`,
-        `secondary` at `sm`), whose `h-7` is exactly the 1.75rem the budget above reserves —
-        so the row is the standard control rather than eight hand-copied class strings that
-        had each drifted by a shade. Below `md` each one keeps `max-md:h-auto max-md:py-1.5`,
-        the thumb-sized target the phone's two-line budget was measured with. The groups are
-        told apart by their order and a hairline rule, not by boxes round them: a box per
-        group would make the row wider and busier to say what the order already says.
+        The bar wraps, and every child is `flex-none`. A desktop board column can be narrower
+        than the bar wants — the column yields its width to the moves column's floor on a window
+        that is tall for how wide it is — and a shrinking bar spends that shortfall by squeezing
+        the arrows into a sliver, which is the one thing here that has to stay hittable.
+        Wrapping, it spends it on a second line instead; and a column narrow enough to wrap is
+        by definition one where the board is limited by width rather than by the height budget,
+        so the line it takes is mostly height the board was not going to use, and `--row-extra`
+        takes the rest off the board. The steps wrap whole: a group split over two lines is
+        worse than a group that moved.
       */}
-      <div ref={controls} className="flex flex-wrap items-center gap-2 max-md:gap-1.5">
-        {inRow ? (
-          <>
-            <div className="flex flex-none items-center gap-2 max-md:gap-1.5">{tools}</div>
-            {/* A rule with nothing behind it divides the row from the air. The actions group
-                can be empty — the explorer's stand-in board queues no run, takes no note and
-                is not a game anybody arrived at — so its rule is drawn only when it separates
-                something. */}
-            {(readOnly || !onAnalyse) && !onNote && !(inLine && onExitAnalysis) && !actions ? null : (
-              <Rule />
-            )}
-          </>
-        ) : null}
-
-        {/* The box the moves are typed into, when its button — up in the player row on the
-            desktop — is lit. It is here rather than beside that button because it is a text
-            field the width of a move list entry, and the player row is `h-6` with a name in
-            it; this row is the one thing on the screen that can grow a box. */}
-        {!inRow && moveEntry?.open ? (
-          <MoveInput
-            board={moveEntry.board}
-            onPlay={moveEntry.onPlay}
-            onClose={() => moveEntry.onOpenChange(false)}
-            focusNonce={moveEntry.focusNonce}
-          />
-        ) : null}
-
+      <ToolBar ref={controls} data-testid="board-bar" flat={phone}>
         {readOnly || !onAnalyse ? null : (
           <AnalyseButton
-            variant="row"
+            variant="tool"
             finishedRun={finishedRun}
             busy={analysisBusy}
             activeRun={activeRun}
@@ -793,10 +760,10 @@ export function BoardPanel({
 
         {onNote ? (
           // Lit while the mode is on the one way every pressed toggle is (`aria-pressed` on the
-          // tool button) rather than with a tint of its own.
+          // button) rather than with a tint of its own.
           <Button
-            variant="secondary"
-            size="sm"
+            variant="ghost"
+            size="tool"
             onClick={onNote}
             aria-pressed={noting}
             // The mode is worked from the board with the arrows and 1 to 6, and a button that
@@ -807,146 +774,73 @@ export function BoardPanel({
                 ? t`Write a note about this position (N)`
                 : t`Annotate this game: symbols, comments and arrows (N)`
             }
-            className={ROW_BUTTON_EXTRA}
           >
-            <StickyNote aria-hidden />
+            <PencilLine aria-hidden />
             {noting === undefined ? (
               <Trans comment="Button in the transport row that opens the note composer">Note</Trans>
             ) : (
-              // Back to game is in the row too while a line is walked, and on a board as tall as
-              // the window allows there is no second row for it: the word goes (`GamePage`'s
-              // `ICONS_IN_LINE` has the same for the other two).
-              <span
-                className={
-                  !inLine
-                    ? undefined
-                    : onAnalyse && !readOnly
-                      ? '@min-[30rem]/panel:@max-[50rem]/panel:sr-only'
-                      : '@min-[30rem]/panel:@max-[40rem]/panel:sr-only'
-                }
-              >
-                <Trans comment="Button that turns annotating the game on and off">Annotate</Trans>
-              </span>
+              <Trans comment="Button that turns annotating the game on and off">Annotate</Trans>
             )}
           </Button>
         ) : null}
 
         {inLine && onExitAnalysis ? (
           // The analysis line's own purple, the colour the score chip turns while a line is
-          // walked: the one semantic one-off in the row, at the row's standard size.
+          // walked: the one semantic one-off in the bar.
           <Button
-            variant="secondary"
-            size="sm"
+            variant="ghost"
+            size="tool"
             onClick={onExitAnalysis}
+            aria-label={t`Back to game`}
             title={t`Leave the analysis line and go back to the game (Esc)`}
-            className={cn(
-              ROW_BUTTON_EXTRA,
-              'border-brilliant/40 bg-brilliant/10 text-brilliant hover:not-disabled:not-aria-pressed:bg-brilliant/15 hover:not-disabled:text-brilliant',
-            )}
+            className="bg-brilliant/10 text-brilliant hover:not-disabled:not-aria-pressed:bg-brilliant/15 hover:not-disabled:text-brilliant"
           >
             <Undo2 aria-hidden />
-            <Trans>Back to game</Trans>
+            <Trans context="tool bar">Back to game</Trans>
           </Button>
         ) : null}
 
         {actions}
 
-        {/* What this game rarely needs. Nothing is drawn when there is nothing in it, which
-            is the ordinary library game opened from the library. */}
-        <RowMenu items={menu} />
+        {/* What this game rarely needs. Nothing is drawn when there is nothing in it. */}
+        <RowMenu
+          items={[...boardItems, ...menu]}
+          tour={phone ? 'board-settings' : undefined}
+        />
 
-        <div className="flex-1 max-md:hidden" />
-        {/*
-          The readouts ride the bottom player row on the desktop. Here only where there is no
-          such row — and below `md` not at all: `MobileGameView`'s header carries both,
-          `+0.32 · 1-0 · ply 34/91` on a line it was drawing anyway. Kept here they wrapped
-          onto a third line of their own, which spent a third of a `rem` of pinned height on
-          two small pieces of text and took it straight out of the tab pane underneath.
-        */}
-        {inRow ? (
-          <>
-            <div className="flex flex-none items-center gap-2 max-md:hidden">{readouts}</div>
-            {/* Only here, where the readouts stand against the transport. On the desktop only
-                the spacer stands to the transport's left, and a rule there divided the arrows
-                from empty space. */}
-            <Rule />
-          </>
+        {/* The box the moves are typed into, when its button up in the player row is lit. It is
+            here rather than beside that button because it is a text field the width of a move
+            list entry, and the player row is one line with a name in it; this bar is the one
+            thing on the screen that can grow a box. */}
+        {!phone && moveEntry?.open ? (
+          <MoveInput
+            board={moveEntry.board}
+            onPlay={moveEntry.onPlay}
+            onClose={() => moveEntry.onOpenChange(false)}
+            focusNonce={moveEntry.focusNonce}
+            className="ml-2"
+          />
         ) : null}
 
-        <div className="flex flex-none items-center gap-2 max-md:order-first max-md:gap-1.5">
-          <ButtonGroup label={t`Move navigation`} className={TRANSPORT_GROUP}>
-            <TransportButton
-              label={t`First`}
-              hint="Home"
-              disabled={cursor < 0}
-              onClick={() => onSeek(-1)}
-            >
-              ⏮
-            </TransportButton>
-            <TransportButton
-              label={t`Previous`}
-              hint="←"
-              disabled={!walksLine && cursor < 0}
-              onClick={() => (walksLine ? onStep(-1) : onSeek(cursor - 1))}
-            >
-              ◀
-            </TransportButton>
-            <TransportButton
-              label={t`Next`}
-              hint="→"
-              disabled={walksLine ? !lineGoesOn : cursor >= plyCount - 1}
-              onClick={() => (walksLine ? onStep(1) : onSeek(cursor + 1))}
-            >
-              ▶
-            </TransportButton>
-            <TransportButton
-              label={t`Last`}
-              hint="End"
-              disabled={cursor >= plyCount - 1}
-              onClick={() => onSeek(plyCount - 1)}
-            >
-              ⏭
-            </TransportButton>
-          </ButtonGroup>
+        {phone ? (
+          <MistakeJumps previous={previousFlagged} next={nextFlagged} onSeek={onSeek} />
+        ) : (
+          <div className="ml-auto flex flex-none items-center">
+            <MoveSteps
+              cursor={cursor}
+              plyCount={plyCount}
+              onSeek={onSeek}
+              onStep={onStep}
+              lineGoesOn={lineGoesOn}
+            />
+            <ToolRule />
+            <MistakeJumps previous={previousFlagged} next={nextFlagged} onSeek={onSeek} />
+          </div>
+        )}
+      </ToolBar>
 
-          {/*
-            The flagged-move jumps, as their own group beside the transport, at every width.
-            They used to be `md:hidden` — drawn for the phone, which has no keys to press,
-            and left to the arrows on the desktop. That was a keybinding with no affordance:
-            getting to the blunder is what the page is opened for, and the only way to find out
-            the jump existed was to read the shortcut sheet. Stepping ⏭ twenty times to reach
-            it is not a review on a mouse either.
-
-            A group of its own rather than two more cells in the transport group: the jumps
-            are a different question (where is the next mistake?) from the arrows (where is
-            the next move?), and the gap between the two groups is what says so.
-          */}
-          <ButtonGroup label={t`Flagged moves`} className={TRANSPORT_GROUP}>
-            <TransportButton
-              label={t`Previous flagged move`}
-              hint="↑"
-              disabled={previousFlagged == null}
-              onClick={() => previousFlagged != null && onSeek(previousFlagged)}
-            >
-              <span className="flex items-center">
-                <ChevronLeft className="size-3.5" aria-hidden />
-                <Flag className="size-3" aria-hidden />
-              </span>
-            </TransportButton>
-            <TransportButton
-              label={t`Next flagged move`}
-              hint="↓"
-              disabled={nextFlagged == null}
-              onClick={() => nextFlagged != null && onSeek(nextFlagged)}
-            >
-              <span className="flex items-center">
-                <Flag className="size-3" aria-hidden />
-                <ChevronRight className="size-3.5" aria-hidden />
-              </span>
-            </TransportButton>
-          </ButtonGroup>
-        </div>
-      </div>
+      {/* Never seen on a phone: ⋯ and the S key press it, and the dialog is its own. */}
+      {phone ? <BoardSettingsButton unseen /> : null}
     </div>
   )
 }
@@ -973,7 +867,7 @@ const CAPTURED_GLYPH: Record<CapturedRole, string> = {
  * has taken and by how much they are ahead.
  *
  * It is the smallest thing that can carry the players, and deliberately so — it was three
- * lines in the header until tonight, and the board's height budget names its `h-6` by
+ * lines in the header until tonight, and the board's height budget names its height by
  * number. So: one line, no wrapping, the name the only part that gives way.
  *
  * The material is here rather than beside the eval bar because it answers a different
@@ -1011,11 +905,11 @@ function PlayerRow({
   return (
     // `pl-6` is the eval bar's `w-3.5` plus the board row's `gap-2.5`: the dot lines up with
     // the board's left edge, not with the bar's, so the two rows and the squares share one
-    // margin. `h-6` is the budgeted height and `flex-none` keeps it that.
+    // margin. `h-control-xs` is the budgeted height, its tools', and `flex-none` keeps it that.
     <div
       data-testid="player-row"
       data-side={side}
-      className="flex h-6 flex-none items-center gap-2 pl-6 max-md:hidden"
+      className="flex h-control-xs flex-none items-center gap-2 pl-6 max-md:hidden"
     >
       <SideDot side={side} size="sm" />
       {/* The names are the primary data on this row and read at the body size (`text-lead`):
@@ -1034,7 +928,7 @@ function PlayerRow({
       {captured.length > 0 ? (
         // A size up from the text beside it: a figurine reads by its silhouette, and at
         // the rating's size the queen and the bishop are the same blob. `leading-none` keeps
-        // the taller glyph inside the row's `h-6`.
+        // the taller glyph inside the row's height.
         <span aria-hidden className="flex-none text-[1.0625rem] leading-none tracking-tight text-dim">
           {captured.map((role) => CAPTURED_GLYPH[role]).join('')}
         </span>
@@ -1073,23 +967,19 @@ function PlayerRow({
  * The four things that change what the board is showing: its settings, Flip, Hints, and the
  * box a move is typed into.
  *
- * Two weights. `compact` is the player row's — icon-only at the row's own height, since a
- * row that is 1.5rem tall with a name in it cannot carry four words, and these are the four
- * controls on the screen whose key everybody learns first (S, F, H, M). Otherwise it is the
- * control row's, which is what it has always been: Flip and Hints keep their words.
- *
- * Every button says its key in its tooltip either way, which is the only thing an icon owes
- * a reader who has not learned it yet.
+ * Icon-only at the player row's own height, since a row that is one line tall with a name in
+ * it cannot carry four words, and these are the four controls on the screen whose key
+ * everybody learns first (S, F, H, M). Each says its key in its tooltip, which is the only
+ * thing an icon owes a reader who has not learned it yet. A phone has them behind ⋯ with their
+ * words, without the typed move: that is a keyboard's way of playing.
  */
 function BoardTools({
-  compact,
   hints,
   onHintsChange,
   engineHidden,
   onFlip,
   moveEntry,
 }: {
-  compact: boolean
   hints: boolean
   onHintsChange: (hints: boolean) => void
   engineHidden: boolean
@@ -1102,8 +992,8 @@ function BoardTools({
    *
    * Flip, Hints and Type a move are buttons of equal weight side by side, so anything that
    * differs between them — a wider box, a smaller glyph — reads as a difference in kind that
-   * is not there. The compact box is the ghost `icon-xs` square, `size-6` — the player
-   * row's own `h-6`, so they fill the row they ride rather than floating inside it. Ghost
+   * is not there. The box is the ghost `icon-xs` square — the player row's own
+   * height, so they fill the row they ride rather than floating inside it. Ghost
    * rather than faced: boxes on the name row were the busiest thing beside the board, and
    * an icon on the row's own ground says "button" by its hover. On is `aria-pressed`, lit the
    * one way every pressed toggle in the app is (`button.tsx`): the selected fill with the
@@ -1111,50 +1001,35 @@ function BoardTools({
    *
    * The settings gear opens a dialog, so it goes last, after a rule, with a ⌄: the one icon
    * here that opens something no longer shares the toggles' silhouette.
-   *
-   * In the control row (the phone, the explorer's stand-in) they are that row's tool
-   * buttons, and the gear and the keyboard are icon squares at the row's height. Below `md`
-   * they take the row's `max-md:h-auto max-md:py-1.5` like every other button there, so the
-   * phone's line of them keeps one thumb-sized height.
    */
   const icon = 'size-4'
-  const shape = compact
-    ? cn(buttonVariants({ variant: 'ghost', size: 'icon-xs' }), 'flex-none')
-    : cn(ROW_BUTTON, 'flex-none')
-  const square = compact
-    ? shape
-    : cn(
-        buttonVariants({ variant: 'secondary', size: 'icon-sm' }),
-        'flex-none p-0 max-md:h-auto max-md:py-1.5',
-      )
 
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="icon-xs"
         onClick={onFlip}
-        // Only the icon-only one needs a label of its own; the row's button says its word.
-        aria-label={compact ? t`Flip the board` : undefined}
+        aria-label={t`Flip the board`}
         title={t`Flip the board (F)`}
-        className={shape}
       >
         {/* A drawn icon rather than the `⇅` this button used to carry: an arrow pair is a
             *swap* (and the picker's mark), and what this does is turn the board over — the
             mirror the icon draws. The same icon and the same word "Flip" on every board
             (the game, the explorer, the repertoire, Live, correspondence). */}
         <FlipVertical2 className={icon} aria-hidden />
-        {compact ? null : <span>{t`Flip`}</span>}
-      </button>
+      </Button>
 
       {/* While the engine is hidden the button's own title is a promise the screen has
           already kept twice over, and the columns it names are not on the page — but the
           standing arrow for the move the game played next is still its business, so it stays
           and only its tooltip narrows. */}
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="icon-xs"
         onClick={() => onHintsChange(!hints)}
         aria-pressed={hints}
-        aria-label={compact ? t`Hints` : undefined}
+        aria-label={t`Hints`}
         title={
           engineHidden
             ? hints
@@ -1164,17 +1039,17 @@ function BoardTools({
               ? t`Hints are on (H): the board's arrows and marks, and the engine columns. Off, to read the position yourself first.`
               : t`Hints are off (H): turn on the board's arrows and marks, and the engine columns.`
         }
-        className={shape}
       >
-        {compact ? <Lightbulb className={icon} aria-hidden /> : <Trans>Hints</Trans>}
-      </button>
+        <Lightbulb className={icon} aria-hidden />
+      </Button>
 
       {/* Typing a move is another way of playing on the board, not something done to the
           game, so it belongs with the board's own controls. Lit while the box is open; the
-          box itself is in the control row, which is the row that can hold a text field. */}
+          box itself is in the bar under the board, which can hold a text field. */}
       {moveEntry ? (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon-xs"
           onClick={() => moveEntry.onOpenChange(!moveEntry.open)}
           aria-pressed={moveEntry.open}
           aria-label={t`Type a move (M)`}
@@ -1183,20 +1058,13 @@ function BoardTools({
               ? t`Typing a move (M): close the box to go back to dragging`
               : t`Type a move (M) — Nf3, exd5, O-O — instead of dragging it`
           }
-          className={square}
         >
           <Keyboard className={icon} aria-hidden />
-        </button>
+        </Button>
       ) : null}
 
-      {compact ? (
-        <>
-          <span aria-hidden className="mx-0.5 h-4 w-px flex-none bg-hairline" />
-          <BoardSettingsButton variant="ghost" size="xs" chevron className="h-6" iconClassName={icon} />
-        </>
-      ) : (
-        <BoardSettingsButton className={square} iconClassName={icon} />
-      )}
+      <span aria-hidden className="mx-0.5 h-4 w-px flex-none bg-hairline" />
+      <BoardSettingsButton variant="ghost" size="xs" chevron iconClassName={icon} />
     </>
   )
 }
@@ -1258,64 +1126,5 @@ function Readouts({
         </span>
       )}
     </>
-  )
-}
-
-/**
- * The control row's labelled button: the app's tool button (`button.tsx`, `secondary` at
- * `sm`, `h-7`) with the phone's thumb-sized height put back below `md` — the height the
- * phone's two-line `100dvh` budget was measured with.
- */
-const ROW_BUTTON_EXTRA = 'flex-none max-md:h-auto max-md:py-1.5'
-const ROW_BUTTON = cn(buttonVariants({ variant: 'secondary', size: 'sm' }), ROW_BUTTON_EXTRA)
-
-/**
- * A transport group: the app's `ButtonGroup` (attached faces, "do one of these"), `h-7`, the
- * row's budgeted height, border included; below `md` the cells set the height instead.
- */
-const TRANSPORT_GROUP = 'max-md:h-auto'
-
-/**
- * The rule between two groups of the transport row. Decoration and nothing else, so it is
- * `aria-hidden` and carries no `role="separator"`: a screen reader walking the row wants the
- * buttons, and a hairline that announces itself three times is noise. Gone below `md`, where
- * the row wraps and a vertical rule is as likely to open a line as to divide one.
- */
-function Rule() {
-  return <span aria-hidden className="h-4 w-px flex-none self-center bg-hairline max-md:hidden" />
-}
-
-/**
- * One cell of a transport group: a `ButtonGroupItem`, each cell carrying the face, so a
- * spent cell (⏮ at the start of the game) drops its face and keeps a title, while its
- * neighbours stay raised. Hover lifts the face; it used to hover in the selection blue,
- * which made every arrow under the pointer look like the current move. Below `md` the cell
- * grows into a thumb-sized target; it is the same button.
- */
-function TransportButton({
-  children,
-  label,
-  hint,
-  disabled,
-  onClick,
-}: {
-  children: ReactNode
-  label: string
-  /** The key that does the same thing, named in the tooltip but not in the accessible
-   * name — a screen reader is reading a button, not a shortcut sheet. */
-  hint?: string
-  disabled?: boolean
-  onClick: () => void
-}) {
-  return (
-    <ButtonGroupItem
-      aria-label={label}
-      title={hint ? `${label} (${hint})` : label}
-      disabled={disabled}
-      onClick={onClick}
-      className="text-data max-md:px-3 max-md:py-1.5 max-md:text-heading"
-    >
-      {children}
-    </ButtonGroupItem>
   )
 }

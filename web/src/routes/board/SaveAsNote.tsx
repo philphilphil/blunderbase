@@ -114,37 +114,29 @@ export function SaveAsNote({ active, moves, note, busy, onUpdate }: SaveAsNotePr
 
   return (
     <div ref={host} className="contents">
-      {note?.saved && !open ? (
-        <span className="inline-flex items-center gap-1.5 text-label text-good">
-          <Check className="size-3" aria-hidden />
-          <Trans>Saved</Trans>
-          <TextLink to={`/notes?note=${note.id}`}>
-            <Trans>open it</Trans>
-          </TextLink>
-        </span>
-      ) : null}
-
       {note && !note.saved ? (
         <Button
           type="button"
-          size="sm"
-          variant="secondary"
+          size="tool"
+          variant="ghost"
           disabled={busy}
+          aria-label={t`Update note`}
           title={t`Save the Board as it is now in its note. The text stays.`}
           onClick={onUpdate}
         >
           <Check aria-hidden />
-          <Trans>Update note</Trans>
+          <Trans context="tool bar, updates the note the Board belongs to">Update</Trans>
         </Button>
       ) : null}
 
-      {/* A secondary face ending in "…": it opens a small form that asks for the words. */}
+      {/* It opens a small form that asks for the words. */}
       <Button
         ref={trigger}
         type="button"
-        size="sm"
-        variant="secondary"
+        size="tool"
+        variant="ghost"
         disabled={!active}
+        aria-label={t`Save as note…`}
         aria-expanded={open}
         title={
           active
@@ -152,11 +144,23 @@ export function SaveAsNote({ active, moves, note, busy, onUpdate }: SaveAsNotePr
             : t`Play a move or set up a position first`
         }
         onClick={toggle}
-        className="aria-expanded:bg-raised aria-expanded:shadow-none"
       >
         <Save aria-hidden />
-        <Trans>Save as note…</Trans>
+        <Trans context="tool bar, saves the Board as a note">Save</Trans>
       </Button>
+
+      {/* After the tools, which then do not move when it comes and goes. */}
+      {note?.saved && !open ? (
+        <span className="inline-flex flex-none flex-col items-start px-1.5 text-label text-good">
+          <span className="inline-flex items-center gap-1">
+            <Check className="size-3" aria-hidden />
+            <Trans>Saved</Trans>
+          </span>
+          <TextLink to={`/notes?note=${note.id}`}>
+            <Trans>open it</Trans>
+          </TextLink>
+        </span>
+      ) : null}
 
       {open ? (
         // The panel hangs off the row of buttons, not off its own: that one can be anywhere in
