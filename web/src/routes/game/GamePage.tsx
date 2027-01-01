@@ -2591,7 +2591,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           : single === 'rows'
             ? 'col-span-full h-[clamp(8.5rem,22dvh,10.5rem)] border-b border-edge-strong'
             : oneStrip
-              ? 'max-h-none flex-1'
+              ? 'max-h-none min-h-0 flex-1'
               : 'col-span-full border-b border-edge-strong'
       }
     />
