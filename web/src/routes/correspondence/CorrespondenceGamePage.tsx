@@ -36,8 +36,8 @@ import {
   Scissors,
   Trash2,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { Board, type BoardArrow, type Square } from '@/components/board/Board'
 import { Frame } from '@/components/engine-dialog/DialogFrame'
@@ -165,6 +165,10 @@ function CorrespondenceGameView() {
   const mobile = useIsMobile()
   const prefs = useLinePreviewPrefs()
 
+  const [searchParams] = useSearchParams()
+  const rawNode = searchParams.get('node')
+  const requestedNodeId = rawNode !== null && /^\d+$/.test(rawNode) ? Number(rawNode) : null
+  const appliedNode = useRef<number | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [flipped, setFlipped] = useState(false)
   const [dialog, setDialog] = useState<
@@ -245,16 +249,22 @@ function CorrespondenceGameView() {
   const tree = detail.data?.tree ?? null
   const index = useMemo(() => indexTree(tree), [tree])
 
-  // The selection follows the payload: a node that no longer exists (a subtree deleted, a
-  // move taken back) falls back to the position the game stands in rather than leaving the
+  // The selection follows the payload: a deep-linked `?node=` is honoured once on arrival
+  // (when it names a node in the tree), and a node that no longer exists (a subtree deleted,
+  // a move taken back) falls back to the position the game stands in rather than leaving the
   // board on something that is gone.
   const tipId = game?.current_node_id ?? tree?.id ?? null
   useEffect(() => {
     if (!tree) return
+    if (requestedNodeId !== null && appliedNode.current !== requestedNodeId) {
+      appliedNode.current = requestedNodeId
+      setSelectedId(index.has(requestedNodeId) ? requestedNodeId : (tipId ?? tree.id))
+      return
+    }
     setSelectedId((current) =>
       current !== null && index.has(current) ? current : (tipId ?? tree.id),
     )
-  }, [tree, index, tipId])
+  }, [tree, index, tipId, requestedNodeId])
 
   const selected = selectedId !== null ? (index.get(selectedId)?.node ?? null) : null
   // The search dialog stands on the node its verb was raised from, which is the selected

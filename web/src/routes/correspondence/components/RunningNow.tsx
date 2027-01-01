@@ -148,7 +148,10 @@ function Card({
   )
 
   return game ? (
-    <Link to={`/correspondence/${game.game_id}`} className="group/card block rounded-md no-underline">
+    <Link
+      to={`/correspondence/${game.game_id}?node=${search.node_id}`}
+      className="group/card block rounded-md no-underline"
+    >
       {body}
     </Link>
   ) : (

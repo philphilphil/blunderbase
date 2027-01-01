@@ -38,3 +38,39 @@ it('says how big a quick look is, in nodes or in the time a refresh gives it', (
   expect(screen.getByTestId('running-search-1')).toHaveTextContent('up to 40M nodes')
   expect(screen.getByTestId('running-search-2')).toHaveTextContent('up to 5m')
 })
+
+it('links each card to the position its engine is working on', () => {
+  render(
+    <I18nProvider>
+      <MemoryRouter>
+        <RunningNow
+          searches={[{ ...LOOK, id: 3, game_id: 7, node_id: 42 }]}
+          games={[
+            {
+              game_id: 7,
+              white: 'Baum',
+              black: 'Kowalski',
+              owner_color: 'white',
+              source: 'iccf',
+              result: '*',
+              state: 'ongoing',
+              finished: false,
+              ply_count: 10,
+              move_number: 6,
+              to_move: 'white',
+              your_move: true,
+              moves_uci: [],
+              moves_san: [],
+              start_fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+              created_at: '',
+              updated_at: '',
+            },
+          ]}
+          status={undefined}
+          now={0}
+        />
+      </MemoryRouter>
+    </I18nProvider>,
+  )
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/correspondence/7?node=42')
+})
