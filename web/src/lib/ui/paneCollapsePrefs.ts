@@ -1,6 +1,9 @@
 /**
- * Which panes on the desktop Game page the reader has folded away (`engine`, `notes`,
+ * Which panes on the desktop Game page the reader has folded away (`engine`, `moves`, `notes`,
  * `evalGraph`).
+ *
+ * The moves and the notes stand side by side and have each other's room, so one of the two is
+ * always open: folding one unfolds the other.
  *
  * A per-browser reading preference like `evalGraphPrefs.ts` and stored the same way — a
  * localStorage blob behind `useSyncExternalStore`, sanitised field by field so a stale or
@@ -8,12 +11,13 @@
  */
 import { useSyncExternalStore } from 'react'
 
-export type GamePane = 'engine' | 'notes' | 'evalGraph'
+export type GamePane = 'engine' | 'moves' | 'notes' | 'evalGraph'
 
 export type CollapsedPanes = Record<GamePane, boolean>
 
 export const COLLAPSED_PANES_DEFAULTS: CollapsedPanes = {
   engine: false,
+  moves: false,
   notes: false,
   evalGraph: false,
 }
@@ -36,6 +40,7 @@ function sanitize(raw: unknown): CollapsedPanes {
   const record = isRecord(raw) ? raw : {}
   return {
     engine: record.engine === true,
+    moves: record.moves === true && record.notes !== true,
     notes: record.notes === true,
     evalGraph: record.evalGraph === true,
   }
@@ -88,7 +93,9 @@ function subscribe(listener: () => void): () => void {
 
 export function setPaneCollapsed(pane: GamePane, collapsed: boolean): void {
   const now = snapshot()
-  if (now[pane] !== collapsed) write({ ...now, [pane]: collapsed })
+  if (now[pane] === collapsed) return
+  const beside = pane === 'moves' ? 'notes' : pane === 'notes' ? 'moves' : null
+  write({ ...now, ...(collapsed && beside ? { [beside]: false } : {}), [pane]: collapsed })
 }
 
 /** Test seam: forget what was read, so the next read hits storage again. */

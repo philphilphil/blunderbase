@@ -34,10 +34,12 @@ directory are local snapshots pulled 2026-08-25.
     stay the same elements, or a drag would end where the layout changes.
   - The move table's column is tight, 17rem: a move, two signs and a clock. What is over goes to
     the notes.
-  - On the game page the engine, the notes and the graph fold away (`FoldedPane`, remembered per
-    browser in `paneCollapsePrefs`) and the moves get the room. Only where that gives room to
-    something: behind tabs nothing folds, and with one pane across the notes are a tab of the
-    moves. A key that asks for a folded pane (`B`, `V`, `T`, and `E` for a search) unfolds it.
+  - On the game page the engine, the moves, the notes and the graph fold away (`FoldedPane`,
+    remembered per browser in `paneCollapsePrefs`) and what is beside them gets the room. One of
+    the moves and the notes is always open: folding one unfolds the other. A folded pane is named
+    after all its tabs ("Notes & book"). Only where that gives room to something: behind tabs nothing folds, and with one pane across the notes are a tab of the
+    moves. `B`, `V` and `T` bring their tab up, out of a folded pane too, and fold the pane away
+    when that tab is already in sight. `E` starts a search and unfolds the engine for it.
     Dragging panes into another order was offered with it and left out, as too many options.
 
 - **Touch.** Sizes go by the pointer (`pointer-coarse:`) and not by the window's width, since an

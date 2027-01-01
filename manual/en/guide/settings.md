@@ -169,9 +169,9 @@ for switching tabs and `Ctrl+Shift+I` for developer tools; `Ctrl+K` and the side
 | `H` | Hints — the board's arrows and the engine columns |
 | `E` | The live engine on this position |
 | `L` | Maia — every level side by side, or back to one |
-| `V` | The evaluation graph |
-| `T` | The move-time graph |
-| `B` | Your book for this position |
+| `V` | The evaluation graph, and again to fold it away |
+| `T` | The move-time graph, and again to fold it away |
+| `B` | Your book for this position, and again to fold it away |
 | `Space` | Play the engine's move onto the board |
 | `M` | Type a move — `Nf3`, `exd5`, `O-O` — instead of dragging it |
 | `S` | Board settings |

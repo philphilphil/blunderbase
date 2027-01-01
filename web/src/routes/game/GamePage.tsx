@@ -387,10 +387,11 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    */
   const collapsed = useCollapsedPanes()
   const foldable = !mobile && !oneStrip
-  const notesFoldable = foldable && single === null
+  const sideFoldable = foldable && single === null
   const fold = {
     engine: foldable && collapsed.engine,
-    notes: notesFoldable && collapsed.notes,
+    moves: sideFoldable && collapsed.moves,
+    notes: sideFoldable && collapsed.notes,
     graph: foldable && collapsed.evalGraph,
   }
   /**
@@ -406,10 +407,6 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * `V`, `T` and `B` can open them. Neither follows the position — see the panes' own notes.
    */
   const [graphTab, setGraphTab] = useState<GraphTab>('eval')
-  const showGraph = (tab: GraphTab) => {
-    setPaneCollapsed('evalGraph', false)
-    setGraphTab(tab)
-  }
   const [notesTab, setNotesTab] = useState<NotesTrackTab>('notes')
 
   const [cursor, setCursor] = useState(-1)
@@ -1441,8 +1438,24 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   /** Whether the note box is there: by the mode, and in a round by the round's own switch. */
   const noteBox =
     !readOnly && (round === null ? mobile || annotating : writingRound && round.at !== null)
+  /**
+   * `V`, `T` and `B` bring their tab up, out of a folded pane too, and pressed again while it is
+   * in sight fold the pane away. In a narrow column the note box has the graph's place, and a
+   * pane nobody sees is not folded by a key.
+   */
+  const graphInSight = foldable && !fold.graph && !(single === 'rows' && noteBox)
+  const graphKey = (tab: GraphTab) => {
+    const open = times.length === 0 ? 'eval' : graphTab
+    setPaneCollapsed('evalGraph', graphInSight && open === tab)
+    setGraphTab(tab)
+  }
+  const bookKey = () => {
+    if (single) return setSingleTab('book')
+    setPaneCollapsed('notes', !fold.notes && notesTab === 'book')
+    setNotesTab('book')
+  }
   /** Whether a note can be asked for here, which opens the box where it is not up yet. */
-  const canNote = noteBox || (!readOnly && round === null)
+  const canNote =noteBox || (!readOnly && round === null)
   /** The note is about the board as it stands, so its drawing belongs on it. */
   const noteAboutBoard =
     canNote && !noteHeldBack && !aboutPlayed && !practiceGame && target.kind !== 'game'
@@ -2433,16 +2446,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       maiaCompare: maiaEnabled && shownHints && humanColumn ? () => setMaiaCompare(!compare) : undefined,
       // The graph pane is engine, and gone under ⇧E; the time tab exists only with a clock.
       // The phone reaches these panes through its own tab strip, so the keys are desktop's.
-      // A key that asks for a folded pane unfolds it.
-      graphEval: mobile || quiet ? undefined : () => showGraph('eval'),
-      graphTime: mobile || quiet || times.length === 0 ? undefined : () => showGraph('time'),
-      bookTab: mobile
-        ? undefined
-        : () => {
-            if (single) return setSingleTab('book')
-            setPaneCollapsed('notes', false)
-            setNotesTab('book')
-          },
+      graphEval: mobile || quiet ? undefined : () => graphKey('eval'),
+      graphTime: mobile || quiet || times.length === 0 ? undefined : () => graphKey('time'),
+      bookTab: mobile ? undefined : bookKey,
       previousGame: stepRun(-1) ?? undefined,
       nextGame: stepRun(1) ?? undefined,
     },
@@ -2901,11 +2907,11 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const evalGraph = quiet ? null : fold.graph ? (
     <FoldedPane
       side="bottom"
-      label={t`Expand evaluation`}
+      label={times.length > 0 ? t`Expand evaluation & move time` : t`Expand evaluation`}
       testId="eval-graph-collapsed"
       onUnfold={() => setPaneCollapsed('evalGraph', false)}
     >
-      <Trans>Evaluation</Trans>
+      {times.length > 0 ? <Trans>Evaluation & move time</Trans> : <Trans>Evaluation</Trans>}
     </FoldedPane>
   ) : (
     <EvalGraph
@@ -3148,7 +3154,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       emptyNotes={readOnly ? readOnlyNotes : undefined}
       tab={single ?singleTab : notesTab}
       onTabChange={single ?setSingleTab : setNotesTab}
-      onCollapse={notesFoldable ? () => setPaneCollapsed('notes', true) : undefined}
+      onCollapse={sideFoldable ?() => setPaneCollapsed('notes', true) : undefined}
       // On the phone the whole tab scrolls, the box and this under it (`MobileGameView`).
       className={mobile ? 'flex-none' : undefined}
     />
@@ -3166,6 +3172,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           <Trans>The rest of the game shows when you stop.</Trans>
         ) : undefined
       }
+      onCollapse={sideFoldable ? () => setPaneCollapsed('moves', true) : undefined}
       figure={figure}
       onFigureChange={hasEvals ? moveFigure.set : undefined}
       pgn={pgn}
@@ -3198,11 +3205,11 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const notesTrack = fold.notes ? (
     <FoldedPane
       side="right"
-      label={t`Expand notes`}
+      label={t`Expand notes & book`}
       testId="notes-track-collapsed"
       onUnfold={() => setPaneCollapsed('notes', false)}
     >
-      <Trans>Notes</Trans>
+      <Trans>Notes & book</Trans>
     </FoldedPane>
   ) : notesTrackWith(
     single === null
@@ -3246,7 +3253,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     workspace is a matrix of panes divided by rules, and a boundary that is quieter than its
     neighbours reads as an accident rather than as a division.
   */
-  const movesCell = (
+  const movesCell = fold.moves ? (
+    <FoldedPane
+      side="left"
+      label={t`Expand moves`}
+      testId="moves-collapsed"
+      onUnfold={() => setPaneCollapsed('moves', false)}
+    >
+      <Trans>Moves</Trans>
+    </FoldedPane>
+  ) : (
     <div
       data-testid="moves-cell"
       className="flex min-h-0 min-w-0 flex-col border-r border-edge-strong"
@@ -3440,7 +3456,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         engine={maiaPanel}
         moves={movesCell}
         track={notesTrack}
-        trackFolded={fold.notes}
+        folded={fold.notes ? 'track' : fold.moves ? 'moves' : null}
         composer={composer}
         graph={evalGraph}
       />

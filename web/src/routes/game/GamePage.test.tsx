@@ -24,7 +24,7 @@ import { rememberBlunders, rememberTrail, resetTrail } from '@/routes/games/game
 import { toast } from '@/lib/toast'
 import { setEngineHidden } from '@/lib/ui/engineVisibility'
 import { MOBILE_QUERY, STACKED_QUERY } from '@/lib/ui/media'
-import { COLLAPSED_PANES_KEY, resetCollapsedPanes } from '@/lib/ui/paneCollapsePrefs'
+import { COLLAPSED_PANES_KEY, resetCollapsedPanes, setPaneCollapsed } from '@/lib/ui/paneCollapsePrefs'
 
 import { COMPOSER_TEXT_ID } from './components/NoteComposer'
 import { GamePage, MOVES_WIDTH_KEY } from './GamePage'
@@ -478,6 +478,9 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   setEngineHidden(false)
+  for (const pane of ['engine', 'moves', 'notes', 'evalGraph'] as const) {
+    setPaneCollapsed(pane, false)
+  }
 })
 
 describe('GamePage', () => {
@@ -1106,9 +1109,10 @@ describe('GamePage', () => {
 
     await user.keyboard('t')
     expect(screen.getByRole('tab', { name: 'Move time' })).toHaveAttribute('aria-selected', 'true')
-    // A tab key opens its tab rather than cycling: pressed again, it stays put.
+    // A tab key opens its tab rather than cycling: pressed again, it folds the pane away, and
+    // the other tab's key brings the pane back with that tab.
     await user.keyboard('t')
-    expect(screen.getByRole('tab', { name: 'Move time' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByTestId('eval-graph-collapsed')).toHaveTextContent('Evaluation & move time')
     await user.keyboard('v')
     expect(screen.getByRole('tab', { name: 'Evaluation' })).toHaveAttribute('aria-selected', 'true')
 
@@ -4644,28 +4648,51 @@ describe('GamePage reached by a link to a note', () => {
       await user.click(screen.getByRole('button', { name: 'Expand engine band' }))
       expect(screen.getByTestId('maia-panel')).toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Collapse notes' }))
+      await user.click(screen.getByRole('button', { name: 'Collapse notes & book' }))
       expect(screen.getByTestId('notes-track-collapsed')).toBeInTheDocument()
       expect(screen.getByTestId('moves-column').style.gridTemplateColumns).toBe(
         'minmax(0,1fr) 2rem',
       )
-      await user.click(screen.getByRole('button', { name: 'Expand notes' }))
+      await user.click(screen.getByRole('button', { name: 'Expand notes & book' }))
       expect(screen.queryByTestId('notes-track-collapsed')).not.toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Collapse evaluation' }))
+      await user.click(screen.getByRole('button', { name: /^Collapse evaluation/ }))
       expect(screen.getByTestId('eval-graph-collapsed')).toBeInTheDocument()
-      await user.click(screen.getByRole('button', { name: 'Expand evaluation' }))
+      await user.click(screen.getByRole('button', { name: /^Expand evaluation/ }))
       expect(screen.queryByTestId('eval-graph-collapsed')).not.toBeInTheDocument()
     })
 
-    it('unfolds a pane that a key asks for', async () => {
+    it('gives the notes the width of the folded moves, and keeps one of the two open', async () => {
       const user = userEvent.setup()
       renderPage('/games/14')
       await screen.findByText('Scandinavian Defense')
-      await user.click(screen.getByRole('button', { name: 'Collapse notes' }))
+      const tracks = () => screen.getByTestId('moves-column').style.gridTemplateColumns
+
+      await user.click(screen.getByRole('button', { name: 'Collapse moves' }))
+      expect(screen.getByTestId('moves-collapsed')).toBeInTheDocument()
+      expect(screen.queryByTestId('moves-cell')).not.toBeInTheDocument()
+      expect(tracks()).toBe('2rem minmax(0,1fr)')
+
+      await user.click(screen.getByRole('button', { name: 'Collapse notes & book' }))
+      expect(screen.getByTestId('moves-cell')).toBeInTheDocument()
+      expect(tracks()).toBe('minmax(0,1fr) 2rem')
+    })
+
+    it('folds and unfolds by the key of the tab in it', async () => {
+      const user = userEvent.setup()
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+      // From the notes to the book first, and only then away.
+      const book = () => screen.getByRole('tab', { name: /^Book/ })
       await user.keyboard('b')
-      expect(screen.getByRole('tab', { name: /^Book/ })).toHaveAttribute('aria-selected', 'true')
-      await user.click(screen.getByRole('button', { name: 'Collapse evaluation' }))
+      expect(book()).toHaveAttribute('aria-selected', 'true')
+      await user.keyboard('b')
+      expect(screen.getByTestId('notes-track-collapsed')).toHaveTextContent('Notes & book')
+      await user.keyboard('b')
+      expect(book()).toHaveAttribute('aria-selected', 'true')
+
+      await user.keyboard('v')
+      expect(screen.getByTestId('eval-graph-collapsed')).toBeInTheDocument()
       await user.keyboard('v')
       expect(screen.getByRole('tab', { name: 'Evaluation' })).toBeInTheDocument()
     })
@@ -4684,7 +4711,7 @@ describe('GamePage reached by a link to a note', () => {
       renderPage('/games/14')
       await screen.findByText('Scandinavian Defense')
       expect(screen.getByRole('tab', { name: /^Notes/ })).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Collapse notes' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Collapse notes & book' })).not.toBeInTheDocument()
       // The two that have a row of their own stay folded.
       expect(screen.getByTestId('maia-panel-collapsed')).toBeInTheDocument()
       expect(screen.getByTestId('eval-graph-collapsed')).toBeInTheDocument()

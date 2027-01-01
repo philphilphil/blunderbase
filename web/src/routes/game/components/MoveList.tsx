@@ -22,6 +22,7 @@ import {
 import type { MoveFigure } from '../moveFigure'
 import { usePlyNumbering, usePlyOffset } from '../plyNumbering'
 import { isPrefix } from '../sessionVariations'
+import { FoldButton } from './FoldedPane'
 import { STRIP_FACTS, STRIP_RULE, TAB_ROW } from './paneTabs'
 import { PgnButton, type PgnSource } from './PgnButton'
 import { VariationMenu, type Removal } from './VariationMenu'
@@ -159,6 +160,8 @@ export interface MoveListProps {
    * and since the PGN affordance lives in this one, it has to place `PgnButton` itself.
    */
   showTitleStrip?: boolean
+  /** Folds the moves to a rail at the column's edge, where the notes stand beside them. */
+  onCollapse?: () => void
   className?: string
 }
 
@@ -232,8 +235,10 @@ export function MoveList({
   figure = 'clock',
   onFigureChange,
   showTitleStrip = true,
+  onCollapse,
   className,
 }: MoveListProps) {
+  const { t } = useLingui()
   const [expanded, setExpanded] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   const activeRow = useRef<HTMLDivElement>(null)
@@ -465,6 +470,9 @@ export function MoveList({
           onFigureChange={onFigureChange}
           pgn={pgn}
         />
+        {onCollapse ? (
+          <FoldButton side="left" label={t`Collapse moves`} onFold={onCollapse} />
+        ) : null}
       </div>
       ) : null}
 

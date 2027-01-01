@@ -5,10 +5,10 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 /** The side of the column a pane folds away to, which is where its arrow points. */
-export type FoldSide = 'top' | 'right' | 'bottom'
+export type FoldSide = 'top' | 'right' | 'bottom' | 'left'
 
-const AWAY = { top: ChevronUp, right: ChevronRight, bottom: ChevronDown }
-const BACK = { top: ChevronDown, right: ChevronLeft, bottom: ChevronUp }
+const AWAY = { top: ChevronUp, right: ChevronRight, bottom: ChevronDown, left: ChevronLeft }
+const BACK = { top: ChevronDown, right: ChevronLeft, bottom: ChevronUp, left: ChevronRight }
 
 /** Last on a pane's strip: folds the pane away (`paneCollapsePrefs`). */
 export function FoldButton({
@@ -56,7 +56,7 @@ export function FoldedPane({
   children: ReactNode
 }) {
   const Icon = BACK[side]
-  const rail = side === 'right'
+  const rail = side === 'left' || side === 'right'
   return (
     <Button
       type="button"
@@ -70,8 +70,10 @@ export function FoldedPane({
       className={cn(
         'min-w-0 rounded-none border-0 bg-panel text-dim focus-visible:outline-offset-[-0.125rem]',
         rail
-          ? 'h-full w-8 flex-col justify-start gap-2 border-l border-edge-strong px-0 py-2.5'
+          ? 'h-full w-8 flex-col justify-start gap-2 border-edge-strong px-0 py-2.5'
           : 'col-span-full h-control-sm justify-between border-edge-strong px-3',
+        side === 'left' && 'border-r',
+        side === 'right' && 'border-l',
         side === 'top' && 'border-b',
         side === 'bottom' && 'border-t',
       )}

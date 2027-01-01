@@ -1128,7 +1128,6 @@ msgstr "Openings"
 #: src/lib/ui/shortcuts.ts
 #: src/routes/board/BoardPage.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
-#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/MobileGameView.tsx
 #: src/routes/game/components/NotesTrack.tsx
 #: src/routes/game/components/RetryBar.tsx
@@ -2396,16 +2395,16 @@ msgid "Maia — every level side by side, or back to one"
 msgstr "Maia — every level side by side, or back to one"
 
 #: src/lib/ui/shortcuts.ts
-msgid "The evaluation graph"
-msgstr "The evaluation graph"
+msgid "The evaluation graph, and again to fold it away"
+msgstr "The evaluation graph, and again to fold it away"
 
 #: src/lib/ui/shortcuts.ts
-msgid "The move-time graph"
-msgstr "The move-time graph"
+msgid "The move-time graph, and again to fold it away"
+msgstr "The move-time graph, and again to fold it away"
 
 #: src/lib/ui/shortcuts.ts
-msgid "Your book for this position"
-msgstr "Your book for this position"
+msgid "Your book for this position, and again to fold it away"
+msgstr "Your book for this position, and again to fold it away"
 
 #: src/lib/ui/shortcuts.ts
 msgid "Play the engine’s move onto the board"
@@ -6378,8 +6377,16 @@ msgid "Previous game"
 msgstr "Previous game"
 
 #: src/routes/game/GamePage.tsx
+msgid "Expand evaluation & move time"
+msgstr "Expand evaluation & move time"
+
+#: src/routes/game/GamePage.tsx
 msgid "Expand evaluation"
 msgstr "Expand evaluation"
+
+#: src/routes/game/GamePage.tsx
+msgid "Evaluation & move time"
+msgstr "Evaluation & move time"
 
 #: src/routes/game/GamePage.tsx
 #: src/routes/game/components/EvalGraph.tsx
@@ -6427,8 +6434,16 @@ msgid "The rest of the game shows when you stop."
 msgstr "The rest of the game shows when you stop."
 
 #: src/routes/game/GamePage.tsx
-msgid "Expand notes"
-msgstr "Expand notes"
+msgid "Expand notes & book"
+msgstr "Expand notes & book"
+
+#: src/routes/game/GamePage.tsx
+msgid "Notes & book"
+msgstr "Notes & book"
+
+#: src/routes/game/GamePage.tsx
+msgid "Expand moves"
+msgstr "Expand moves"
 
 #: src/routes/game/GamePage.tsx
 msgid "Moves column width"
@@ -6574,6 +6589,10 @@ msgstr "Graph"
 #: src/routes/game/components/EvalGraph.tsx
 msgid "only mine"
 msgstr "only mine"
+
+#: src/routes/game/components/EvalGraph.tsx
+msgid "Collapse evaluation & move time"
+msgstr "Collapse evaluation & move time"
 
 #: src/routes/game/components/EvalGraph.tsx
 msgid "Collapse evaluation"
@@ -6841,6 +6860,10 @@ msgid "Type a move in notation; it is played as soon as it is unambiguous."
 msgstr "Type a move in notation; it is played as soon as it is unambiguous."
 
 #: src/routes/game/components/MoveList.tsx
+msgid "Collapse moves"
+msgstr "Collapse moves"
+
+#: src/routes/game/components/MoveList.tsx
 msgid "moves 1–{collapsedThrough} collapsed"
 msgstr "moves 1–{collapsedThrough} collapsed"
 
@@ -7050,8 +7073,8 @@ msgid "Open this position in the explorer"
 msgstr "Open this position in the explorer"
 
 #: src/routes/game/components/NotesTrack.tsx
-msgid "Collapse notes"
-msgstr "Collapse notes"
+msgid "Collapse notes & book"
+msgstr "Collapse notes & book"
 
 #. Label on a note that hangs on the whole game rather than one move
 #: src/routes/game/components/NotesTrack.tsx

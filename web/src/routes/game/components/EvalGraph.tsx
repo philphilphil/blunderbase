@@ -256,7 +256,11 @@ export function EvalGraph({
           />
         ) : null}
         {onCollapse ? (
-          <FoldButton side="bottom" label={t`Collapse evaluation`} onFold={onCollapse} />
+          <FoldButton
+            side="bottom"
+            label={timed ? t`Collapse evaluation & move time` : t`Collapse evaluation`}
+            onFold={onCollapse}
+          />
         ) : null}
       </div>
 

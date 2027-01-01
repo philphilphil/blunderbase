@@ -20,11 +20,10 @@ describe('useCollapsedPanes', () => {
     expect(result.current).toEqual(COLLAPSED_PANES_DEFAULTS)
 
     act(() => setPaneCollapsed('notes', true))
-    expect(result.current).toEqual({ engine: false, notes: true, evalGraph: false })
+    expect(result.current).toEqual({ ...COLLAPSED_PANES_DEFAULTS, notes: true })
     expect(JSON.parse(window.localStorage.getItem(COLLAPSED_PANES_KEY) ?? '{}')).toEqual({
-      engine: false,
+      ...COLLAPSED_PANES_DEFAULTS,
       notes: true,
-      evalGraph: false,
     })
 
     act(() => setPaneCollapsed('engine', true))
@@ -42,6 +41,19 @@ describe('useCollapsedPanes', () => {
 
     window.localStorage.setItem(COLLAPSED_PANES_KEY, JSON.stringify({ evalGraph: true, extra: 1 }))
     act(() => resetCollapsedPanes())
-    expect(result.current).toEqual({ engine: false, notes: false, evalGraph: true })
+    expect(result.current).toEqual({ ...COLLAPSED_PANES_DEFAULTS, evalGraph: true })
+  })
+
+  it('keeps one of the moves and the notes open', () => {
+    const { result } = renderHook(() => useCollapsedPanes())
+    act(() => setPaneCollapsed('notes', true))
+    act(() => setPaneCollapsed('moves', true))
+    expect(result.current).toMatchObject({ moves: true, notes: false })
+    act(() => setPaneCollapsed('notes', true))
+    expect(result.current).toMatchObject({ moves: false, notes: true })
+
+    window.localStorage.setItem(COLLAPSED_PANES_KEY, JSON.stringify({ moves: true, notes: true }))
+    act(() => resetCollapsedPanes())
+    expect(result.current).toMatchObject({ moves: false, notes: true })
   })
 })

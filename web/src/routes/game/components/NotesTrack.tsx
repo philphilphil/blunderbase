@@ -323,7 +323,7 @@ export function NotesTrack({
           </button>
         ) : null}
         {onCollapse ? (
-          <FoldButton side="right" label={t`Collapse notes`} onFold={onCollapse} />
+          <FoldButton side="right" label={t`Collapse notes & book`} onFold={onCollapse} />
         ) : null}
       </div>
 
