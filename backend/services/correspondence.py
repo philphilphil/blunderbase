@@ -1779,8 +1779,9 @@ def refresh_subtree(
     `seconds` is how long each look may take; None is the task's own node budget. A time
     rather than a target depth, because a Leela may never reach the depth that was asked for.
 
-    Excluded moves are skipped along with everything under them, and a node that already
-    has an engine on it is left alone: it is being made current as we speak.
+    Excluded moves are skipped along with everything under them, terminal positions
+    (checkmate and stalemate) are skipped because no engine can search them, and a node that
+    already has an engine on it is left alone: it is being made current as we speak.
     """
     node = _node(session, node_id)
     _row, game = _load(session, node.game_id)
@@ -1804,6 +1805,11 @@ def refresh_subtree(
             continue
         chosen = chosen_eval(evals.get(current.epd, []), current.pinned_engine_id)
         if chosen is None or (chosen.depth or 0) < below_depth:
+            # Checkmate and stalemate have no legal moves and store no eval row, so a refresh
+            # would otherwise re-queue them every time.
+            board = _board_at(game, current, nodes)
+            if board.is_checkmate() or board.is_stalemate():
+                continue
             wanted.append(current)
     if len(wanted) > limit:
         raise TooMuchToRefreshError(
