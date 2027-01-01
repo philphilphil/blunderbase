@@ -24,6 +24,7 @@ import { rememberBlunders, rememberTrail, resetTrail } from '@/routes/games/game
 import { toast } from '@/lib/toast'
 import { setEngineHidden } from '@/lib/ui/engineVisibility'
 import { MOBILE_QUERY, STACKED_QUERY } from '@/lib/ui/media'
+import { COLLAPSED_PANES_KEY, resetCollapsedPanes } from '@/lib/ui/paneCollapsePrefs'
 
 import { COMPOSER_TEXT_ID } from './components/NoteComposer'
 import { GamePage, MOVES_WIDTH_KEY } from './GamePage'
@@ -4619,6 +4620,75 @@ describe('GamePage reached by a link to a note', () => {
         expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/lines'))).toBe(true),
       )
       expect(panel(/^Moves/)).toHaveAttribute('aria-selected', 'true')
+    })
+  })
+
+  describe('collapsible desktop panes', () => {
+    beforeEach(() => {
+      window.localStorage.removeItem(COLLAPSED_PANES_KEY)
+      resetCollapsedPanes()
+    })
+
+    afterEach(() => {
+      window.localStorage.removeItem(COLLAPSED_PANES_KEY)
+      resetCollapsedPanes()
+    })
+
+    it('folds and unfolds the engine band, notes track, and evaluation graph', async () => {
+      const user = userEvent.setup()
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+
+      await user.click(screen.getByRole('button', { name: 'Collapse engine band' }))
+      expect(screen.getByTestId('maia-panel-collapsed')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Expand engine band' }))
+      expect(screen.getByTestId('maia-panel')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Collapse notes' }))
+      expect(screen.getByTestId('notes-track-collapsed')).toBeInTheDocument()
+      expect(screen.getByTestId('moves-column').style.gridTemplateColumns).toBe(
+        'minmax(0,1fr) 2rem',
+      )
+      await user.click(screen.getByRole('button', { name: 'Expand notes' }))
+      expect(screen.queryByTestId('notes-track-collapsed')).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Collapse evaluation' }))
+      expect(screen.getByTestId('eval-graph-collapsed')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Expand evaluation' }))
+      expect(screen.queryByTestId('eval-graph-collapsed')).not.toBeInTheDocument()
+    })
+
+    it('unfolds a pane that a key asks for', async () => {
+      const user = userEvent.setup()
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+      await user.click(screen.getByRole('button', { name: 'Collapse notes' }))
+      await user.keyboard('b')
+      expect(screen.getByRole('tab', { name: /^Book/ })).toHaveAttribute('aria-selected', 'true')
+      await user.click(screen.getByRole('button', { name: 'Collapse evaluation' }))
+      await user.keyboard('v')
+      expect(screen.getByRole('tab', { name: 'Evaluation' })).toBeInTheDocument()
+    })
+
+    it('leaves the notes as a tab where one pane is across, folded or not', async () => {
+      window.localStorage.setItem(
+        COLLAPSED_PANES_KEY,
+        JSON.stringify({ engine: true, notes: true, evalGraph: true }),
+      )
+      resetCollapsedPanes()
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return new DOMRect(0, 0, this.dataset.testid === 'moves-column' ? 384 : 0, 0)
+      })
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+      expect(screen.getByRole('tab', { name: /^Notes/ })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Collapse notes' })).not.toBeInTheDocument()
+      // The two that have a row of their own stay folded.
+      expect(screen.getByTestId('maia-panel-collapsed')).toBeInTheDocument()
+      expect(screen.getByTestId('eval-graph-collapsed')).toBeInTheDocument()
+      vi.restoreAllMocks()
     })
   })
 })

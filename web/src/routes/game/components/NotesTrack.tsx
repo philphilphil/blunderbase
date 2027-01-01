@@ -51,6 +51,7 @@ import type { NoteRow } from '../notesModel'
 import { useDebounced } from '../useLiveMaia'
 import { BookFiltersDialog } from './BookFiltersDialog'
 import { BookPanel, type BookEntry, type BookMove } from './BookPanel'
+import { FoldButton } from './FoldedPane'
 import { PANE_TOOL, STRIP_FACTS, STRIP_RULE, TAB_ROW } from './paneTabs'
 import { PaneTab, PaneTabList } from './PaneTabList'
 import { ReferenceBook } from './ReferenceBook'
@@ -142,6 +143,8 @@ export interface NotesTrackProps {
   /** The open tab, when the page holds it. */
   tab?: NotesTrackTab
   onTabChange?: (tab: NotesTrackTab) => void
+  /** Folds the track to a rail at the column's edge, where it stands beside the moves. */
+  onCollapse?: () => void
   className?: string
 }
 
@@ -164,6 +167,7 @@ export function NotesTrack({
   emptyNotes,
   tab,
   onTabChange,
+  onCollapse,
   className,
 }: NotesTrackProps) {
   const { t, i18n } = useLingui()
@@ -317,6 +321,9 @@ export function NotesTrack({
           >
             <ArrowUpRight className="size-3.5" aria-hidden />
           </button>
+        ) : null}
+        {onCollapse ? (
+          <FoldButton side="right" label={t`Collapse notes`} onFold={onCollapse} />
         ) : null}
       </div>
 

@@ -30,6 +30,7 @@ import {
   type MaiaMove,
 } from '../gameModel'
 import { usePlyLabel, usePlyOffset } from '../plyNumbering'
+import { FoldButton } from './FoldedPane'
 import { MoveButton, PlyNumber } from './LineMove'
 import { STRIP_RULE } from './paneTabs'
 import { PaneTab, PaneTabList } from './PaneTabList'
@@ -177,6 +178,8 @@ export interface MaiaPanelProps {
    * of it none for a variation. The engine is the tab that is open first.
    */
   tabbed?: boolean
+  /** Folds the band away to a strip, where the page has a place for one. */
+  onCollapse?: () => void
   className?: string
 }
 
@@ -250,6 +253,7 @@ export function MaiaPanel({
   search,
   analyse,
   tabbed = false,
+  onCollapse,
   className,
 }: MaiaPanelProps) {
   const { t } = useLingui()
@@ -261,6 +265,9 @@ export function MaiaPanel({
   const split = humanPane && !tabbed
   const showsMaia = split || (humanPane && tab === 'maia')
   const showsEngine = split ? !comparing : !showsMaia
+  const fold = onCollapse ? (
+    <FoldButton side="top" label={t`Collapse engine band`} onFold={onCollapse} />
+  ) : null
   const tabs =
     humanPane && tabbed ? (
       <PaneTabList label={t`Engines`} className="mr-1.5 -ml-1.5 flex-none">
@@ -411,6 +418,8 @@ export function MaiaPanel({
             />
             <div className="flex-1" />
             {showHuman && live ? <LivePill pending={live.pending} /> : null}
+            {/* Last on the band, which is here while the engine's pane is not beside it. */}
+            {showsEngine ? null : fold}
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-[0.4375rem] py-1.5">
@@ -571,6 +580,7 @@ export function MaiaPanel({
               them.
             */}
             {analyse && !searching ? <AnalyseButton {...analyse} variant="strip" /> : null}
+            {fold}
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[0.4375rem] py-1.5">

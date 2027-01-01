@@ -17,7 +17,8 @@
 
 An der Linie neben dem Brett ziehst du dir den Platz zurecht, ein Doppelklick setzt sie zurück. Wird die
 rechte Seite schmal, wechseln sich die Felder dort in Tabs ab. Platz schaffst du auch, indem du links das
-Menü einklappst.
+Menü einklappst. Der kleine Pfeil am Ende eines Felds klappt dieses Feld ein, ein Klick auf den Rest holt es
+zurück.
 
 Die `Leertaste` spielt den besten Zug der Engine, `Enter` bringt dich zurück in die Partie.
 [Alle Tastenkürzel](settings.md#every-keyboard-shortcut)

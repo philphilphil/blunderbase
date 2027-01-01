@@ -14,7 +14,8 @@
 7. Jump to the previous or next mistake: `↑` `↓`.
 
 Drag the line beside the board to share out the room; a double-click resets it. Where the right side gets
-narrow, its panels take turns behind tabs. Folding in the menu on the left makes room too.
+narrow, its panels take turns behind tabs. Folding in the menu on the left makes room too. The small arrow
+at the end of a panel folds that panel away, and a click on what is left of it brings it back.
 
 `Space` plays the engine's best move, `Enter` takes you back into the game.
 [All shortcuts](settings.md#every-keyboard-shortcut)

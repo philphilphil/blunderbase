@@ -47,6 +47,7 @@ import type { Thresholds } from '@/lib/runner/protocol'
 import { toast } from '@/lib/toast'
 import { useEngineHidden } from '@/lib/ui/engineVisibility'
 import { useIsMobile, useSinglePane } from '@/lib/ui/media'
+import { setPaneCollapsed, useCollapsedPanes } from '@/lib/ui/paneCollapsePrefs'
 import { useWidthStep } from '@/lib/ui/useWidthStep'
 import { rootPx } from '@/lib/ui/scale'
 import { WAY_BACK } from '@/lib/ui/wayBack'
@@ -66,6 +67,7 @@ import { tokenTrouble } from '@/routes/explorer/reference'
 import { buildAnalysisLine, lineStartingWith, withBoardMove } from './analysisLine'
 import type { TypedMove } from './moveInput'
 import { BoardPanel } from './components/BoardPanel'
+import { FoldedPane } from './components/FoldedPane'
 import { GameColumns } from './components/GameColumns'
 import { MoveSteps } from './components/Transport'
 import type { BookEntry, BookMove } from './components/BookPanel'
@@ -379,6 +381,19 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   /** The tab open there, the moves first for the reason the phone has them first. */
   const [singleTab, setSingleTab] = useState<NotesTrackTab>('moves')
   /**
+   * What the reader folded away, where folding gives its room to a pane beside it. Behind one
+   * strip of tabs nothing stands beside anything, and with one pane across the notes are a tab
+   * of the moves, so there the choice waits until the window has the place again.
+   */
+  const collapsed = useCollapsedPanes()
+  const foldable = !mobile && !oneStrip
+  const notesFoldable = foldable && single === null
+  const fold = {
+    engine: foldable && collapsed.engine,
+    notes: notesFoldable && collapsed.notes,
+    graph: foldable && collapsed.evalGraph,
+  }
+  /**
    * Which panel the phone is showing. Page state, not persisted: a game is opened to look
    * at the game, and landing on the moves every time is the predictable thing. Held here
    * rather than inside `MobileGameView` because it is not only the strip that moves it —
@@ -391,6 +406,10 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * `V`, `T` and `B` can open them. Neither follows the position — see the panes' own notes.
    */
   const [graphTab, setGraphTab] = useState<GraphTab>('eval')
+  const showGraph = (tab: GraphTab) => {
+    setPaneCollapsed('evalGraph', false)
+    setGraphTab(tab)
+  }
   const [notesTab, setNotesTab] = useState<NotesTrackTab>('notes')
 
   const [cursor, setCursor] = useState(-1)
@@ -2355,7 +2374,11 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // disabled under: with nothing on the board there is nothing to search.
       toggleEngine:
         boardPosition?.fen && !engineHidden && !concealed && !retrying
-          ? () => setStreamEnabled(!stream.enabled)
+          ? () => {
+              // A search nobody sees costs the same as one that is read.
+              if (!stream.enabled) setPaneCollapsed('engine', false)
+              setStreamEnabled(!stream.enabled)
+            }
           : undefined,
       // A note hangs off a game row, so a model game nobody has added has none to write.
       note: canNote ? writePositionNote : undefined,
@@ -2410,9 +2433,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       maiaCompare: maiaEnabled && shownHints && humanColumn ? () => setMaiaCompare(!compare) : undefined,
       // The graph pane is engine, and gone under ⇧E; the time tab exists only with a clock.
       // The phone reaches these panes through its own tab strip, so the keys are desktop's.
-      graphEval: mobile || quiet ? undefined : () => setGraphTab('eval'),
-      graphTime: mobile || quiet || times.length === 0 ? undefined : () => setGraphTab('time'),
-      bookTab: mobile ? undefined : () => (single ?setSingleTab : setNotesTab)('book'),
+      // A key that asks for a folded pane unfolds it.
+      graphEval: mobile || quiet ? undefined : () => showGraph('eval'),
+      graphTime: mobile || quiet || times.length === 0 ? undefined : () => showGraph('time'),
+      bookTab: mobile
+        ? undefined
+        : () => {
+            if (single) return setSingleTab('book')
+            setPaneCollapsed('notes', false)
+            setNotesTab('book')
+          },
       previousGame: stepRun(-1) ?? undefined,
       nextGame: stepRun(1) ?? undefined,
     },
@@ -2465,7 +2495,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   //
   // A practice game with its answers hidden is the same silence for the same reason, and
   // leaves the same panels out (`quiet`); the practice strip takes the band's row instead.
-  const maiaPanel = quiet ? null : (
+  const maiaPanel = quiet ? null : fold.engine ? (
+    <FoldedPane
+      side="top"
+      label={t`Expand engine band`}
+      testId="maia-panel-collapsed"
+      onUnfold={() => setPaneCollapsed('engine', false)}
+    >
+      {maiaEnabled ? <Trans>Maia & engine</Trans> : <Trans>Engine</Trans>}
+    </FoldedPane>
+  ) : (
     <MaiaPanel
       humanPane={maiaEnabled}
       rating={maia?.rating ?? null}
@@ -2523,6 +2562,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // With one pane across it is one with two tabs, of one height, so that changing between them
       // does not move the table under it.
       tabbed={single !== null}
+      onCollapse={foldable ? () => setPaneCollapsed('engine', true) : undefined}
       className={
         mobile
           ? undefined
@@ -2858,7 +2898,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     />
   )
 
-  const evalGraph = quiet ? null : (
+  const evalGraph = quiet ? null : fold.graph ? (
+    <FoldedPane
+      side="bottom"
+      label={t`Expand evaluation`}
+      testId="eval-graph-collapsed"
+      onUnfold={() => setPaneCollapsed('evalGraph', false)}
+    >
+      <Trans>Evaluation</Trans>
+    </FoldedPane>
+  ) : (
     <EvalGraph
       points={curve}
       plyCount={plyCount}
@@ -2906,6 +2955,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       }
       // A drag along the curve walks the game. Only here: see `EvalGraph`'s own note.
       scrub={mobile || single !== null}
+      onCollapse={foldable ? () => setPaneCollapsed('evalGraph', true) : undefined}
     />
   )
 
@@ -3098,6 +3148,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       emptyNotes={readOnly ? readOnlyNotes : undefined}
       tab={single ?singleTab : notesTab}
       onTabChange={single ?setSingleTab : setNotesTab}
+      onCollapse={notesFoldable ? () => setPaneCollapsed('notes', true) : undefined}
       // On the phone the whole tab scrolls, the box and this under it (`MobileGameView`).
       className={mobile ? 'flex-none' : undefined}
     />
@@ -3144,7 +3195,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       className="min-h-0 flex-1"
     />
   )
-  const notesTrack = notesTrackWith(
+  const notesTrack = fold.notes ? (
+    <FoldedPane
+      side="right"
+      label={t`Expand notes`}
+      testId="notes-track-collapsed"
+      onUnfold={() => setPaneCollapsed('notes', false)}
+    >
+      <Trans>Notes</Trans>
+    </FoldedPane>
+  ) : notesTrackWith(
     single === null
       ? undefined
       : [
@@ -3380,6 +3440,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         engine={maiaPanel}
         moves={movesCell}
         track={notesTrack}
+        trackFolded={fold.notes}
         composer={composer}
         graph={evalGraph}
       />

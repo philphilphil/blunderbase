@@ -34,6 +34,11 @@ directory are local snapshots pulled 2026-08-25.
     stay the same elements, or a drag would end where the layout changes.
   - The move table's column is tight, 17rem: a move, two signs and a clock. What is over goes to
     the notes.
+  - On the game page the engine, the notes and the graph fold away (`FoldedPane`, remembered per
+    browser in `paneCollapsePrefs`) and the moves get the room. Only where that gives room to
+    something: behind tabs nothing folds, and with one pane across the notes are a tab of the
+    moves. A key that asks for a folded pane (`B`, `V`, `T`, and `E` for a search) unfolds it.
+    Dragging panes into another order was offered with it and left out, as too many options.
 
 - **Touch.** Sizes go by the pointer (`pointer-coarse:`) and not by the window's width, since an
   iPad is as wide as a laptop. Heights have names by role (`h-control-sm`, `size-control-xs`,

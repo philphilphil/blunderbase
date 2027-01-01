@@ -22,6 +22,8 @@ export interface GameColumnsProps {
   /** The moves in a track of their own; with one pane across they are a tab of `track`. */
   moves: ReactNode
   track: ReactNode
+  /** The track is folded to a rail (`FoldedPane`), and the moves have its width. */
+  trackFolded: boolean
   composer: ReactNode
   graph: ReactNode
 }
@@ -65,6 +67,7 @@ export function GameColumns({
   engine,
   moves,
   track,
+  trackFolded,
   composer,
   graph,
 }: GameColumnsProps) {
@@ -132,7 +135,11 @@ export function GameColumns({
           under || width === null ? 'flex-1' : 'grow-0',
         )}
         style={{
-          gridTemplateColumns: single ? 'minmax(0,1fr)' : `${movesTrack}rem minmax(0,1fr)`,
+          gridTemplateColumns: single
+            ? 'minmax(0,1fr)'
+            : trackFolded
+              ? 'minmax(0,1fr) 2rem'
+              : `${movesTrack}rem minmax(0,1fr)`,
           gridTemplateRows: `${'auto '.repeat(above)}minmax(0,1fr)${' auto'.repeat(below)}`,
           ...(under || width === null ? {} : { flexBasis: `${width}rem` }),
         }}
