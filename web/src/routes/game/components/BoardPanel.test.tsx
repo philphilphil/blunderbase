@@ -414,7 +414,7 @@ describe('BoardPanel line preview', () => {
  * are *only* shown below `md` is asserted as the class it is.
  */
 describe('BoardPanel flagged jumps', () => {
-  it('seeks the position the flagged move was made from, either way', () => {
+  it('seeks the flagged move it is given, either way', () => {
     const { onSeek } = renderPanel({ cursor: 4, nextFlagged: 8, previousFlagged: 0 })
 
     fireEvent.click(screen.getByRole('button', { name: 'Next flagged move' }))

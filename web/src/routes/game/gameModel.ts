@@ -828,7 +828,7 @@ export function firstFlaggedPly(moves: MoveRow[]): number | null {
   return found ? found.ply : null
 }
 
-/** The next flagged ply strictly after `ply`, for the `J` shortcut. */
+/** The next flagged ply strictly after `ply`, for ↓. */
 export function nextFlaggedPly(moves: MoveRow[], ply: number): number | null {
   const found = moves.find((move) => move.ply > ply && isFlagged(move.classification))
   return found ? found.ply : null

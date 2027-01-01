@@ -35,19 +35,17 @@ describe('FlaggedMoments', () => {
     expect(screen.queryByText('Nf3')).not.toBeInTheDocument()
   })
 
-  it('seeks the position the mistake was made from, not the one it produced', () => {
+  it('seeks the mistake itself, as the jumps under the board do', () => {
     const onSelect = vi.fn()
     render(<FlaggedMoments moves={MOVES} cursor={-1} onSelect={onSelect} />)
 
-    // Qh4 is ply 3, so the board goes to cursor 2 — where the board still marks the
-    // blunder's squares and the engine can say what it would have played. The same landing
-    // as `j` and the flagged-jump buttons under the board.
+    // Qh4 is ply 3.
     fireEvent.click(screen.getAllByRole('button')[0]!)
-    expect(onSelect).toHaveBeenCalledWith(2)
+    expect(onSelect).toHaveBeenCalledWith(3)
   })
 
   it('lights the row the board is standing at', () => {
-    render(<FlaggedMoments moves={MOVES} cursor={2} onSelect={vi.fn()} />)
+    render(<FlaggedMoments moves={MOVES} cursor={3} onSelect={vi.fn()} />)
 
     const [blunder, inaccuracy] = screen.getAllByRole('button')
     expect(blunder).toHaveClass('bg-selected')

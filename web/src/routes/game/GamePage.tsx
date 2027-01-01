@@ -754,20 +754,13 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   )
   const analysisSummary = useMemo(() => gameAnalysisSummary(moves), [moves])
 
-  // Where `j` and `shift+J` land, as cursors rather than as plies: one ply short of the
-  // flagged move, which puts the board in the position the mistake was made *from* — where
-  // the engine lines and Maia's prediction are worth reading. Held here rather than
-  // computed twice because the phone layout draws the same two jumps as buttons, and the
-  // key and the button must be the same jump. Null is "none that way", which is what
-  // disables the button.
-  const nextFlagged = useMemo(() => {
-    const ply = nextFlaggedPly(moves, cursor + 1)
-    return ply === null ? null : ply - 1
-  }, [moves, cursor])
-  const previousFlagged = useMemo(() => {
-    const ply = previousFlaggedPly(moves, cursor + 1)
-    return ply === null ? null : ply - 1
-  }, [moves, cursor])
+  // Where ↓ and ↑ land: on the flagged move itself, so that it is the move lit in the table,
+  // with the better line under it. They used to stop one ply short, in the position the mistake
+  // was made from, which lit the good move before it and read as a jump to the wrong move;
+  // looking for the better move unaided is what Retry mistakes is for. Held here because the
+  // key and the button must be the same jump. Null is "none that way", which disables the button.
+  const nextFlagged = useMemo(() => nextFlaggedPly(moves, cursor), [moves, cursor])
+  const previousFlagged = useMemo(() => previousFlaggedPly(moves, cursor), [moves, cursor])
 
   const boardIndex = Math.min(cursor + 1, line.positions.length - 1)
   const position = line.positions[Math.max(0, boardIndex)]
@@ -1721,9 +1714,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * What the engine would have played for the move the board is on, where that was a mistake,
    * for the table to draw under it.
    *
-   * It is about the move at the cursor and never about the *upcoming* one: `j` lands one ply
-   * short of a mistake so that the reader can look for the better move there, and naming it
-   * would take that away. In a line it is about the move the line replaces, which is what the
+   * It is about the move at the cursor and never about the *upcoming* one: a reader standing
+   * before a mistake may be looking for the better move, and naming it would take that away. In a line it is about the move the line replaces, which is what the
    * line is drawn under. Not in a round of Retry mistakes or a practice game, where it may be
    * the answer.
    */
@@ -2393,7 +2385,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       nextGameMove: () => seek(cursor + 1),
       seekStart: () => seek(-1),
       seekEnd: () => seek(plyCount - 1),
-      // Both land one ply short of the flagged move — see the memos the buttons share.
+      // Both land on the flagged move itself — see the memos the buttons share.
       nextFlagged: () => {
         if (nextFlagged !== null) seek(nextFlagged)
       },

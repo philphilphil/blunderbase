@@ -163,8 +163,8 @@ export interface BoardPanelProps {
   onFlip: () => void
   onSeek: (cursor: number) => void
   /**
-   * The cursor the next (and previous) flagged move is made *from* — one ply before the
-   * mistake, which is the position worth reading — or null where there is none that way.
+   * The next (and previous) flagged move, as the cursor that stands on it, or null where
+   * there is none that way.
    * The same jump ↑/↓ make, and drawn as buttons at every width: getting to the
    * blunder is what the page is opened for, and a keybinding with no affordance is a
    * feature only the person who wrote it knows about.

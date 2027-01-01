@@ -684,13 +684,13 @@ describe('GamePage', () => {
 
     // Down is forwards, as it is for the wheel: the next move worth stopping at.
     await user.keyboard('{ArrowDown}')
-    expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
+    expect(screen.getByText('ply 2 / 4')).toBeInTheDocument()
 
     // And back to it from the end of the game.
     await user.keyboard('{End}')
     expect(screen.getByText('ply 4 / 4')).toBeInTheDocument()
     await user.keyboard('{ArrowUp}')
-    expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
+    expect(screen.getByText('ply 2 / 4')).toBeInTheDocument()
 
     // The ends of the game are Home and End now, which is where the arrows used to go.
     await user.keyboard('{Home}')
@@ -1347,14 +1347,20 @@ describe('GamePage', () => {
     expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
   })
 
-  it('jumps to the position the next flagged move was made from with .', async () => {
+  it('lands on the flagged move itself with ., the better line under it', async () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
 
+    // 1…d5 is the game's one blunder, its second half-move.
     await user.keyboard('.')
-    // The blunder is ply 1, so the board sits after ply 0 — where the decision was made.
-    expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
+    expect(screen.getByText('ply 2 / 4')).toBeInTheDocument()
+    expect(screen.getByTestId('better-line')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next flagged move' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Previous flagged move' })).toBeDisabled()
+
+    // The position it was made from: what a human and the engine play there, and the move.
+    await user.keyboard('{ArrowLeft}')
     // Maia is a panel under the engine lines now, not a card floating over the board.
     expect(screen.getByTestId('maia-panel')).toHaveTextContent('Maia 1500')
     expect(screen.getByTestId('board').contains(screen.getByTestId('maia-panel'))).toBe(false)
@@ -1376,7 +1382,7 @@ describe('GamePage', () => {
 
     // The blunder on ply 1 is tinted in its own colour — mixed from the token, so it
     // survives as CSS and follows the theme.
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     const flagged = screen.getByTestId('engine-played-line')
     expect(flagged.style.background).toBe(
       'color-mix(in srgb, var(--bb-blunder) 6%, transparent)',
@@ -1829,7 +1835,7 @@ describe('GamePage', () => {
     )
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     // The game was played at 1500 and the blob still carries that band, but the pass was
     // pinned to 1700 — which is the level the panel and the board arrow speak for.
@@ -1841,7 +1847,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     const panel = screen.getByTestId('maia-panel')
     // 62% of players at this level walk into the blunder — popularity beside cost is the
@@ -1859,7 +1865,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     // On the game line the human column is the run's own stored answer, free and instant.
     expect(screen.getByTestId('maia-panel')).toHaveTextContent('Maia 1500')
 
@@ -1908,7 +1914,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     // On the game line, the bar says the stored eval after 1.e4.
     const bar = () => screen.getByRole('img', { name: /Evaluation/ })
@@ -1937,7 +1943,7 @@ describe('GamePage', () => {
     renderPage()
     await screen.findByText('Scandinavian Defense')
     // The run's line at this position is 1…c6 2.d4, at +0.40.
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     const panel = () => within(screen.getByTestId('maia-panel'))
     expect(panel().getByText('+0.40')).toBeInTheDocument()
 
@@ -1980,7 +1986,7 @@ describe('GamePage', () => {
     renderPage()
     await screen.findByText('Scandinavian Defense')
     // The position the blunder was played from: the run's line here is 1…c6 2.d4.
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     // Clicking its *first* move puts the board one move in — and keeps the second.
     const panel = () => within(screen.getByTestId('maia-panel'))
@@ -2012,7 +2018,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'd4' }))
     expect(screen.getByText('analysis +2')).toBeInTheDocument()
@@ -2039,7 +2045,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     // The run's line here is 1…c6 2.d4; clicking its first move walks into it.
     await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'c6' }))
@@ -2078,7 +2084,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'c6' }))
     await user.click(screen.getByRole('button', { name: /Back to game/ }))
 
@@ -2114,7 +2120,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     const view = renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'c6' }))
     await user.click(screen.getByRole('button', { name: /Back to game/ }))
     expect(screen.getByTestId('kept-variation')).toBeInTheDocument()
@@ -2124,7 +2130,7 @@ describe('GamePage', () => {
     view.unmount()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     expect(await screen.findByTestId('kept-variation')).toHaveTextContent('1…c62.d4')
   })
 
@@ -2132,7 +2138,7 @@ describe('GamePage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     const panel = () => screen.getByTestId('maia-panel')
     expect(panel()).toHaveTextContent('Maia 1500')
@@ -3527,7 +3533,7 @@ describe('the game view below md', () => {
     renderPage()
     await screen.findByRole('tab', { name: 'Moves' })
     const written = () => posted.filter((call) => call.url.endsWith('/notes'))
-    await user.keyboard('.{ArrowRight}')
+    await user.keyboard('.')
     await user.keyboard('5')
     expect(written()).toEqual([])
 
@@ -3655,8 +3661,8 @@ describe('the game view below md', () => {
     expect(row).toHaveTextContent('26.3%')
 
     await user.click(row)
-    // 1…d5 is ply 1, so the board stands on the position it was played from.
-    expect(within(screen.getByTestId('mobile-header')).getByText('ply 1/4')).toBeInTheDocument()
+    // The board stands on 1…d5 itself, the game's second half-move.
+    expect(within(screen.getByTestId('mobile-header')).getByText('ply 2/4')).toBeInTheDocument()
   })
 
   it('stacks Maia over the engine, each with the width to itself', async () => {
@@ -3720,9 +3726,8 @@ describe('the game view below md', () => {
     await screen.findByText('Scandinavian Defense')
 
     await user.click(screen.getByRole('button', { name: 'Next flagged move' }))
-    // The blunder is ply 1, so the board lands on the position it was played from — the
-    // same place `j` goes.
-    expect(screen.getByText('ply 1/4')).toBeInTheDocument()
+    // On the blunder itself, where ↓ goes too.
+    expect(screen.getByText('ply 2/4')).toBeInTheDocument()
     // The steps are at the foot of the window, under whichever tab is open.
     expect(screen.getByTestId('tool-dock')).toContainElement(
       screen.getByRole('button', { name: 'Next' }),
@@ -3871,7 +3876,7 @@ describe('GamePage notes', () => {
     )
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.{ArrowRight}')
+    await user.keyboard('.')
     // The keys are the mode's: somebody only reading the game marks nothing by accident.
     await user.keyboard('5')
     expect(sent).toEqual([])
@@ -3915,7 +3920,7 @@ describe('GamePage notes', () => {
     )
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     await user.click(screen.getByRole('button', { name: 'Annotate' }))
     const row = () =>
       within(screen.getByRole('group', { name: 'Symbols' }))
@@ -3947,7 +3952,7 @@ describe('GamePage notes', () => {
     renderPage()
     await screen.findByText('Scandinavian Defense')
     // The board on the position 1…d5 was played from.
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
 
     await user.click(screen.getByRole('button', { name: 'Annotate' }))
     const composer = within(screen.getByTestId('note-composer'))
@@ -3975,7 +3980,7 @@ describe('GamePage notes', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Annotate' }))
@@ -3995,7 +4000,7 @@ describe('GamePage notes', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     // Walk one move into the run's line 1…c6 2.d4.
     await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'c6' }))
     expect(screen.getByText('analysis +1')).toBeInTheDocument()
@@ -4035,7 +4040,7 @@ describe('GamePage notes', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    await user.keyboard('.')
+    await user.keyboard('{ArrowRight}')
     await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: 'c6' }))
 
     await user.click(screen.getByRole('button', { name: 'Pin this line' }))
@@ -4128,7 +4133,7 @@ describe('GamePage notes', () => {
     /** Walk the engine's line up to `san`; it is longer than that. */
     async function walk(san: string) {
       const user = await begin()
-      await user.keyboard('.')
+      await user.keyboard('{ArrowRight}')
       await user.click(within(screen.getByTestId('maia-panel')).getByRole('button', { name: san }))
       return user
     }
