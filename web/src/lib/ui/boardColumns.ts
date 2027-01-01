@@ -20,8 +20,9 @@
  * may go up to what leaves the controls under the board in the window (14rem).
  *
  * The columns scroll separately, so what stands under the board stays reachable on a short
- * window. Below `md` they are one column in the page's own scroll, there is no divider, and
- * the board is as wide as the phone.
+ * window. On a phone, and on a tablet held upright, they are one column in the page's own
+ * scroll (`stacked:`), there is no divider, and the board is as wide as the page, or on the
+ * tablet as wide as leaves the top of the table in the window.
  */
 
 // The numbers in the classes below, for the drag that has to stop where they do.
@@ -33,14 +34,14 @@ export const BOARD_ROW_SPENT_REM = 3.5625
 
 /** The row that holds the two columns; the divider's own padding is the gap. */
 export const BOARD_ROW =
-  'flex min-h-0 flex-1 overflow-hidden px-5 py-[1.125rem] max-md:flex-col max-md:gap-3 max-md:overflow-y-auto max-md:px-3 max-md:py-3'
+  'flex min-h-0 flex-1 overflow-hidden px-5 py-[1.125rem] stacked:flex-col stacked:gap-3 stacked:overflow-y-auto max-md:px-3 max-md:py-3'
 
 export const BOARD_COLUMN =
-  'flex min-h-0 min-w-[min(20rem,50%)] shrink-[999] grow-0 basis-[min(var(--board-column,max(28.75rem,min(50%,100dvh-18rem))),max(28.75rem,100dvh-14rem))] flex-col gap-3.5 overflow-y-auto *:flex-none max-md:w-full max-md:min-w-0 max-md:flex-none max-md:overflow-visible'
+  'flex min-h-0 min-w-[min(20rem,50%)] shrink-[999] grow-0 basis-[min(var(--board-column,max(28.75rem,min(50%,100dvh-18rem))),max(28.75rem,100dvh-14rem))] flex-col gap-3.5 overflow-y-auto *:flex-none stacked:w-full stacked:min-w-0 stacked:flex-none stacked:overflow-visible md:stacked:mx-auto md:stacked:max-w-[calc(100dvh-22rem)]'
 
 /** `ColumnSplitter` between the two. */
 export const BOARD_DIVIDER = 'px-[0.5rem]'
 
 /** The pane beside it; the page adds the basis its table needs. */
 export const BESIDE_BOARD =
-  'flex min-w-0 grow flex-col gap-3.5 overflow-y-auto max-md:flex-none max-md:overflow-visible'
+  'flex min-w-0 grow flex-col gap-3.5 overflow-y-auto stacked:flex-none stacked:overflow-visible'

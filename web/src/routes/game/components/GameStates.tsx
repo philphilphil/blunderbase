@@ -46,14 +46,14 @@ export function GameViewSkeleton() {
         {/* a player row, the eval bar and board, the other player row, and the control row
             — `BoardPanel`'s own order, at the board column's own padding. On a phone the
             board is the whole width and the player rows are not drawn. */}
-        <div className="flex w-[calc(100dvh-9.5625rem)] max-w-full min-w-[24.5rem] shrink grow-0 flex-col gap-2.5 overflow-hidden px-3.5 py-2.5 xl:min-w-[26.25rem] max-md:w-auto max-md:min-w-0 max-md:px-3 max-md:py-3">
-          <Skeleton className="h-6 w-48 rounded-sm max-md:hidden" />
+        <div className="flex w-[calc(100dvh-10.8125rem-var(--touch-extra,0rem))] max-w-full min-w-[24.5rem] shrink grow-0 flex-col gap-2.5 overflow-hidden px-3.5 py-2.5 xl:min-w-[26.25rem] max-md:w-auto max-md:min-w-0 max-md:px-3 max-md:py-3">
+          <Skeleton className="h-control-xs w-48 rounded-sm max-md:hidden" />
           <div className="flex gap-1.5">
             <Skeleton className="w-3.5 flex-none rounded-sm" />
             <Skeleton className="aspect-square min-w-0 flex-1 rounded-sm" />
           </div>
-          <Skeleton className="h-6 w-48 rounded-sm max-md:hidden" />
-          <Skeleton className="h-7 w-full rounded-md" />
+          <Skeleton className="h-control-xs w-48 rounded-sm max-md:hidden" />
+          <Skeleton className="h-[calc(var(--spacing-tool)+0.5rem)] w-full rounded-bar max-md:rounded-md" />
         </div>
 
         {/* the splitter's rule, which is a control rather than a skeleton */}

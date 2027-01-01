@@ -1,11 +1,13 @@
 /**
- * The right column's second track: Notes and Book behind a tab.
+ * The right column's second track: Notes and Book behind a tab, and where the column has room
+ * for one pane only, the others as tabs in front of them (`panes`).
  *
- * THE ANNOTATION BOX IS NOT IN THIS TRACK. It belongs to the position on the board, not to
- * what the reader is looking up, so it is a pane of its own (`NoteComposer`) and switching
- * tabs never moves the box somebody is typing in. On the desktop the track fills what it is
- * given and its pane scrolls. On the phone it stands in a page that scrolls already, and
- * `flex-none` makes it as tall as its rows, so there is one scroll and not two.
+ * THE ANNOTATION BOX IS A PANE OF ITS OWN wherever there is a place for one. It belongs to the
+ * position on the board, not to what the reader is looking up, so switching tabs never moves
+ * the box somebody is typing in. Where every pane is a tab of this one strip it heads the
+ * Notes (`composer`). On the desktop the track fills what it is given and its pane scrolls. On
+ * the phone it stands in a page that scrolls already, and `flex-none` makes it as tall as its
+ * rows, so there is one scroll and not two.
  *
  * Book and Notes share one pane because they answer the same question at two scopes — what
  * happened here before, and what you wrote about it — and because they are never both
@@ -33,7 +35,7 @@ import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { ArrowUpRight, Library, SlidersHorizontal } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { shapeSummary } from '@/components/notes/shapeSummary'
@@ -63,9 +65,29 @@ const SOURCE_NAMES: Record<ExplorerSource, MessageDescriptor> = {
 /** How long the board sits on a position before the Book's count asks Masters or Lichess. */
 const BOOK_COUNT_SETTLE_MS = 300
 
-export type NotesTrackTab = 'book' | 'notes'
+export type NotesTrackTab = 'book' | 'notes' | 'moves' | 'eval' | 'engine'
+
+/** A pane of its own in a wide column that is a tab of this track in a narrow one. */
+export interface TrackPane {
+  name: Exclude<NotesTrackTab, 'book' | 'notes'>
+  label: ReactNode
+  /** At the end of the strip while the tab is open. */
+  tools?: ReactNode
+  body: ReactNode
+}
 
 export interface NotesTrackProps {
+  /**
+   * The tabs in front of Notes and Book. A narrow column has no room for two panes side by
+   * side (`useSinglePane`), so there the moves are the first tab of this track, and held upright
+   * the evaluation and the engine too.
+   */
+  panes?: readonly TrackPane[]
+  /**
+   * The note box, over the notes, where the whole screen has one strip of tabs and the box no
+   * place of its own. Everywhere else it is not in here (see above).
+   */
+  composer?: ReactNode
   /**
    * The owner's own tree from the position on the board — `GameDetail.book[bookPly]`, passed
    * straight through. Absent, or carrying no continuations, is the common case and the Book
@@ -124,6 +146,8 @@ export interface NotesTrackProps {
 }
 
 export function NotesTrack({
+  panes = [],
+  composer,
   book,
   bookPly,
   opening = null,
@@ -148,7 +172,11 @@ export function NotesTrack({
   // behind the reader's back (see the note above). The game view holds the pick so `B`
   // can make it; left uncontrolled, the track keeps its own.
   const [ownActive, setOwnActive] = useState<NotesTrackTab>('notes')
-  const active = tab ?? ownActive
+  const wanted = tab ?? ownActive
+  const pane = panes.find(({ name }) => name === wanted)
+  // The one asked for can be gone: the engine's tabs leave while it is hidden.
+  const active = pane || wanted === 'book' || wanted === 'notes' ? wanted : (panes[0]?.name ?? 'notes')
+  const shownPane = panes.find(({ name }) => name === active)
   const setActive = (next: NotesTrackTab) =>
     onTabChange ? onTabChange(next) : setOwnActive(next)
 
@@ -194,7 +222,18 @@ export function NotesTrack({
       className={cn('flex min-h-0 min-w-0 flex-col', className)}
     >
       <div className={cn(TAB_ROW, '@container')}>
-        <PaneTabList label={t`Book and notes`}>
+        <PaneTabList label={panes.length > 0 ? t`Panes` : t`Book and notes`}>
+          {panes.map(({ name, label }) => (
+            <PaneTab
+              key={name}
+              id={`notes-track-tab-${name}`}
+              controls="notes-track-pane"
+              selected={active === name}
+              onSelect={() => setActive(name)}
+            >
+              {label}
+            </PaneTab>
+          ))}
           <PaneTab
             id="notes-track-tab-notes"
             controls="notes-track-pane"
@@ -215,6 +254,7 @@ export function NotesTrack({
           </PaneTab>
         </PaneTabList>
         <span className="flex-1" />
+        {shownPane?.tools}
         {/* Which book, on the Book tab: a value picked from a list, so a strip picker — no
             face at rest among the strip's quiet facts — and beside it, for Lichess only, the
             way into its filters. Masters is one book with nothing to filter. */}
@@ -287,10 +327,14 @@ export function NotesTrack({
       <div
         role="tabpanel"
         id="notes-track-pane"
-        aria-labelledby={active === 'book' ? 'notes-track-tab-book' : 'notes-track-tab-notes'}
-        className="min-h-0 overflow-y-auto"
+        aria-labelledby={`notes-track-tab-${active}`}
+        // The panes that come in from outside fill the track and scroll themselves.
+        className={cn('min-h-0', shownPane ? 'flex flex-1 flex-col' : 'overflow-y-auto')}
       >
-        {active === 'book' && reference ? (
+        {active === 'notes' ? composer : null}
+        {shownPane ? (
+          shownPane.body
+        ) : active === 'book' && reference ? (
           fen ? (
             <ReferenceBook
               source={source}

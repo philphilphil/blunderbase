@@ -233,6 +233,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   FakeSocket.last = null
 })
 
@@ -289,8 +290,13 @@ describe('BoardPage', () => {
     },
   )
 
-  it('puts the moves in a tab too where the window has no room beside them', async () => {
-    windowIs(1100)
+  it('puts the moves in a tab too where the panes have no room beside them', async () => {
+    // 24rem: jsdom lays nothing out.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return new DOMRect(0, 0, this.dataset.testid === 'board-panes' ? 384 : 0, 0)
+    })
     stubFetch({ '/api/live': PLAYED, '/api/positions/knowledge': KNOWN_NOTHING })
     renderPage(<BoardPage />)
     expect(await screen.findByRole('button', { name: '1. e4' })).toBeInTheDocument()

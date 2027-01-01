@@ -8,8 +8,8 @@ import {
   ChevronsLeft,
   ChevronsRight,
   FlipVertical2,
+  PencilLine,
   RotateCcw,
-  StickyNote,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -21,7 +21,7 @@ import { NO_DRAWINGS, toDrawShapes, toNoteShapes } from '@/components/board/note
 import { PositionKnowledge, type KnowledgeKind } from '@/components/position-knowledge/PositionKnowledge'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { Button } from '@/components/ui/button'
-import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
+import { ToolBar, ToolDock, ToolStep, ToolSteps } from '@/components/ui/tool-bar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TextLink } from '@/components/ui/text-link'
 import { liveScore, useStreamSession } from '@/lib/analysis'
@@ -48,7 +48,8 @@ import { QUICK_MARKS } from '@/lib/chess/noteSymbols'
 import { useEvents, useLiveUpdates } from '@/lib/events/EventsProvider'
 import { useFeatures } from '@/lib/features'
 import { useRuntimeCapabilities } from '@/lib/runtime/capabilities'
-import { NARROW_QUERY, useIsMobile, useMediaQuery } from '@/lib/ui/media'
+import { useIsMobile, useSinglePane } from '@/lib/ui/media'
+import { useWidthStep } from '@/lib/ui/useWidthStep'
 import { useBoardColumn, type BoardScreen } from '@/lib/ui/useBoardColumn'
 import { cn } from '@/lib/utils'
 import { ColumnSplitter } from '@/routes/game/components/ColumnSplitter'
@@ -96,9 +97,11 @@ const SCREEN: BoardScreen = {
   chromeRem: 5.125,
   spentRem: 0.6875,
 }
-/** What the panes beside it need at least: two side by side, or one with tabs on a narrower window. */
-const PANES_REM = 26.875
-const ONE_PANE_REM = 20
+/** What a drag leaves the panes beside it: room for one, with tabs. */
+const PANES_REM = 20
+/** From where there are two side by side, as in game review (`GamePage`). */
+const TWO_PANES = { mouse: 26.875, touch: 32 }
+const PANE_STEPS = [TWO_PANES.mouse, TWO_PANES.touch]
 
 /** What a tab beside or under the board can show. */
 type BoardTab = 'moves' | 'engine' | 'notes' | KnowledgeKind
@@ -388,7 +391,14 @@ export function BoardPage() {
     [standAfter],
   )
   const mobile = useIsMobile()
-  const narrow = useMediaQuery(NARROW_QUERY)
+  /** One pane beside the board and not two: by the room there is for them, as in a game. */
+  const [measurePanes, room] = useWidthStep(PANE_STEPS)
+  const single = useSinglePane(room, TWO_PANES)
+  const narrow = mobile || single !== null
+  /** The board over the tabs on a tablet held upright. */
+  const under = single === 'under'
+  /** Nothing but tabs beside or under the board, the engine and the note box in them too. */
+  const oneStrip = mobile || under || single === 'tabs'
   // What was chosen can be gone, on a wider window or with the repertoire switched off, and is
   // back when that is. Until then the first tab stands in.
   const [picked, setPicked] = useState<BoardTab>('moves')
@@ -405,9 +415,9 @@ export function BoardPage() {
   const { focus: focusComposer } = composer
   const writeNote = useCallback(() => {
     setAnnotating(true)
-    if (mobile) setPicked('notes')
+    if (oneStrip) setPicked('notes')
     focusComposer()
-  }, [focusComposer, mobile])
+  }, [focusComposer, oneStrip])
   /** A note of the list: to its move, and into the box where the box can rewrite it. */
   const { pick: pickNote } = notes
   const openNote = (row: BoardNoteRow) => {
@@ -418,7 +428,7 @@ export function BoardPage() {
     pickNote(row.note.id)
     writeNote()
   }
-  const boxInSight = mobile ? picked === 'notes' : annotating
+  const boxInSight = (mobile || annotating) && (!oneStrip || picked === 'notes')
   const { boxPlace, place: notePlace } = notes
   useEffect(() => {
     boxPlace.current = boxInSight ? notePlace : null
@@ -460,11 +470,11 @@ export function BoardPage() {
   )
 
   const score = liveScore(stream.snapshot, fen)
-  const boardColumn = useBoardColumn(narrow ? ONE_PANE_REM : PANES_REM, SCREEN)
+  const boardColumn = useBoardColumn(PANES_REM, SCREEN)
   const known = usePositionKnowledge(fen).data
   const tabs: { name: BoardTab; label: string; count?: number }[] = [
     ...(narrow ? [{ name: 'moves' as const, label: t`Moves` }] : []),
-    ...(mobile ? [{ name: 'engine' as const, label: t`Engine` }] : []),
+    ...(oneStrip ? [{ name: 'engine' as const, label: t`Engine` }] : []),
     { name: 'notes', label: t`Notes`, count: notes.rows?.length },
     { name: 'games', label: t`Games`, count: known?.games.total },
     ...(repertoire ? [{ name: 'repertoire' as const, label: t`Repertoire` }] : []),
@@ -504,7 +514,7 @@ export function BoardPage() {
         enabled={assistant}
         pending={control.isPending}
         onPosition={(index) => control.mutate(index)}
-        className={cn('border-edge-strong', mobile ? 'border-b' : 'border-t')}
+        className={cn('border-edge-strong', oneStrip ? 'border-b' : 'border-t')}
       />
     ) : null
   const noteBox = (
@@ -522,12 +532,14 @@ export function BoardPage() {
       onDelete={notes.clear}
       onClose={composer.blur}
       onDone={mobile ? undefined : () => setAnnotating(false)}
-      opensUp={!mobile}
+      opensUp={!oneStrip}
       canDraw={keepsDrawing}
       drawing={drawingAt === notePlace}
       onDrawing={(on) => setDrawingAt(on ? notePlace : null)}
       carry={composer.carry}
-      className={mobile ? 'flex-none border-b border-line' : 'flex-none border-t border-edge-strong'}
+      className={
+        oneStrip ? 'flex-none border-b border-line' : 'flex-none border-t border-edge-strong'
+      }
     />
   )
   const tabbed = (
@@ -559,16 +571,16 @@ export function BoardPage() {
       >
         {tab === 'moves' ? (
           <>
-            {/* On a phone the assistant's words lead the tab that is open first: at the foot of
-                the page they would cost the moves their room under every tab. */}
-            {mobile ? words : null}
+            {/* In one strip of tabs the assistant's words lead the tab that is open first: at the
+                foot of the page they would cost the moves their room under every tab. */}
+            {oneStrip ? words : null}
             {moves}
           </>
         ) : tab === 'engine' ? (
           <div className="min-h-0 flex-1 overflow-y-auto">{engine}</div>
         ) : (
           <>
-            {mobile && tab === 'notes' ? noteBox : null}
+            {oneStrip && boxInSight && tab === 'notes' ? noteBox : null}
             {tab === 'notes' ? (
               <div className="min-h-0 flex-1 overflow-y-auto">
                 {notes.rows ? (
@@ -591,44 +603,42 @@ export function BoardPage() {
 
   /** The steps along the line the board is in; ← and → do the same from the keyboard. */
   const steps = (
-    <ButtonGroup label={t`Move navigation`} className="ml-auto max-md:-order-2 max-md:ml-0">
-      <ButtonGroupItem
+    <ToolSteps label={t`Move navigation`} docked={mobile}>
+      <ToolStep
+        minor
         aria-label={t`Back to the start`}
         title={t`Back to the start`}
         disabled={busy || cursor === 0}
         onClick={() => walk(0)}
-        className="max-md:px-3.5"
       >
         <ChevronsLeft aria-hidden />
-      </ButtonGroupItem>
-      <ButtonGroupItem
+      </ToolStep>
+      <ToolStep
         aria-label={t`Take back`}
         title={cursor === 0 ? t`Already at the start` : t`Take back (←)`}
         disabled={busy || cursor === 0}
         onClick={() => walk(cursor - 1)}
-        className="max-md:px-3.5"
       >
         <ChevronLeft aria-hidden />
-      </ButtonGroupItem>
-      <ButtonGroupItem
+      </ToolStep>
+      <ToolStep
         aria-label={t`Forward`}
         title={cursor >= lineLength ? t`Nothing ahead` : t`Forward (→)`}
         disabled={busy || cursor >= lineLength}
         onClick={() => walk(cursor + 1)}
-        className="max-md:px-3.5"
       >
         <ChevronRight aria-hidden />
-      </ButtonGroupItem>
-      <ButtonGroupItem
+      </ToolStep>
+      <ToolStep
+        minor
         aria-label={t`To the end`}
         title={t`To the end`}
         disabled={busy || cursor >= lineLength}
         onClick={() => walk(lineLength)}
-        className="max-md:px-3.5"
       >
         <ChevronsRight aria-hidden />
-      </ButtonGroupItem>
-    </ButtonGroup>
+      </ToolStep>
+    </ToolSteps>
   )
   const on = describeSession(state, game)
 
@@ -641,7 +651,12 @@ export function BoardPage() {
       />
 
       {/* A phone too short for the board and a few rows under it scrolls the page. */}
-      <div className="flex min-h-0 flex-1 max-md:flex-col max-md:overflow-y-auto">
+      <div
+        className={cn(
+          'flex min-h-0 flex-1 max-md:flex-col max-md:overflow-y-auto',
+          under && 'flex-col',
+        )}
+      >
         {/*
           The page's title is the bar's ("Board"), so the line over the board is its status:
           what is on it and, with the assistant on, whether the assistant is driving it (on air,
@@ -655,9 +670,18 @@ export function BoardPage() {
         <div
           {...boardColumn.column}
           data-testid="board-column"
-          className="@container flex min-h-0 min-w-[min(20rem,50%)] shrink-[999] grow-0 basis-[min(var(--board-column,100dvh),max(28.75rem,calc(100dvh-5.125rem)))] flex-col gap-2 bg-surface px-3.5 py-2.5 max-md:min-w-0 max-md:flex-none max-md:basis-auto max-md:px-2 max-md:py-2"
+          className={cn(
+            '@container flex min-h-0 flex-col gap-2 bg-surface px-3.5 py-2.5 max-md:px-2 max-md:py-2',
+            mobile || under
+              ? 'min-w-0 flex-none'
+              : 'min-w-[min(20rem,50%)] shrink-[999] grow-0 basis-[min(var(--board-column,100dvh),max(28.75rem,calc(100dvh-5.125rem)))]',
+            // Centred with the board, so the lines over and under it end where it does.
+            under && 'mx-auto w-[min(100%,calc(100dvh-27rem))]',
+            // Too low for board and bar: the board is fit to play on, and the column scrolls.
+            single === 'tabs' && 'overflow-y-auto',
+          )}
         >
-          <div className="flex h-7 flex-none items-center gap-2.5">
+          <div className="flex h-control-sm flex-none items-center gap-2.5">
             {assistant && onAir(state) ? (
               <span className="inline-flex flex-none items-center gap-1.5 text-label font-medium text-ink">
                 <StatusDot tone="working" />
@@ -696,8 +720,8 @@ export function BoardPage() {
                 aria-pressed={words !== null}
                 onClick={() => {
                   setAssistantOpen(words === null)
-                  // On a phone its words stand in the Moves tab.
-                  if (mobile) setPicked('moves')
+                  // In one strip of tabs its words stand in the Moves tab.
+                  if (oneStrip) setPicked('moves')
                 }}
                 aria-label={t`Assistant`}
                 title={t`What your AI assistant writes about this Board`}
@@ -745,8 +769,24 @@ export function BoardPage() {
             here has to know how tall the rows around it are. On a phone the page may scroll,
             and the board keeps the full width unless that leaves too little under it.
           */}
-          <div className="min-h-0 w-full shrink basis-[calc(100cqw-1.5rem)] [container-type:size] max-md:flex-none max-md:basis-auto max-md:[container-type:normal]">
-            <div className="flex w-[min(100cqw,calc(100cqh+1.5rem))] gap-2.5 max-md:mx-auto max-md:w-[min(100%,max(17rem,calc(100dvh-23rem)))] max-md:gap-1.5">
+          <div
+            className={cn(
+              'w-full',
+              oneStrip
+                ? 'flex-none'
+                : 'min-h-0 shrink basis-[calc(100cqw-1.5rem)] [container-type:size]',
+            )}
+          >
+            <div
+              className={cn(
+                'flex gap-2.5 max-md:gap-1.5',
+                mobile
+                  ? 'mx-auto w-[min(100%,max(17rem,calc(100dvh-23rem)))]'
+                  : oneStrip
+                    ? 'w-full'
+                    : 'w-[min(100cqw,calc(100cqh+1.5rem))]',
+              )}
+            >
               <EvalBar
                 win={score ? whiteWinPercent(score) : null}
                 score={score}
@@ -830,37 +870,35 @@ export function BoardPage() {
           </div>
 
           {/* What is done to the board on the left, the steps along the line against the moves
-              on the right. On a phone the steps lead, under the thumb, and Reset is the button
-              that fits beside them: two lines instead of three. `relative` for the two forms,
-              which hang off this row. */}
-          <div className="relative flex flex-none flex-wrap items-center gap-2 max-md:gap-1.5">
+              on the right: the same bar as the game's, and like there the steps are docked on a
+              phone. `relative` for the two forms, which hang off this row. */}
+          <ToolBar flat={mobile} className="relative flex-none">
             <SetUpBoard disabled={busy} />
             <Button
-              size="sm"
-              variant="secondary"
+              size="tool"
+              variant="ghost"
               disabled={!active || busy}
               title={active ? t`Back to the starting position` : t`The board is at the starting position`}
               onClick={() => control.mutate(null)}
-              aria-label={t`Reset`}
-              className="max-md:-order-1"
             >
               <RotateCcw aria-hidden />
-              <span className="md:@max-[42rem]:hidden">
-                <Trans>Reset</Trans>
-              </span>
+              <Trans context="tool bar, clears the Board: one short word">Reset</Trans>
             </Button>
             {/* A phone has the box in its Notes tab, which is there to be found. */}
             {mobile ? null : (
               <Button
-                size="sm"
-                variant="secondary"
+                size="tool"
+                variant="ghost"
                 aria-pressed={annotating}
                 // The mode is worked from the board, so the button does not take the focus.
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => setAnnotating((on) => !on)}
+                onClick={() => {
+                  setAnnotating((on) => !on)
+                  if (oneStrip) setPicked('notes')
+                }}
                 title={t`Annotate this position: comments and arrows (N)`}
               >
-                <StickyNote aria-hidden />
+                <PencilLine aria-hidden />
                 <Trans comment="Button that turns annotating the game on and off">Annotate</Trans>
               </Button>
             )}
@@ -871,8 +909,8 @@ export function BoardPage() {
               busy={busy}
               onUpdate={() => update.mutate()}
             />
-            {steps}
-          </div>
+            {mobile ? null : steps}
+          </ToolBar>
         </div>
 
         {mobile ? (
@@ -887,42 +925,55 @@ export function BoardPage() {
           </div>
         ) : (
           <>
-            <ColumnSplitter label={t`Board column width`} {...boardColumn.divider} />
-            {/* What the panes ask for before the board gives way: game review's widths while
-                nobody has moved the divider, and the least they can do with once somebody has. */}
+            {under ? null : (
+              <ColumnSplitter label={t`Board column width`} {...boardColumn.divider} />
+            )}
+            {/* What the panes ask for before the board gives way: with a mouse game review's
+                widths while nobody has moved the divider, and room for one pane once somebody
+                has, or under a finger. The same in either arrangement (`useWidthStep`), and the
+                divider and this box are the same two elements in all of them, so that a drag
+                outlives the change. */}
             <div
+              ref={measurePanes}
               data-testid="board-panes"
               className={cn(
-                'flex min-h-0 min-w-0 grow basis-[26.875rem] flex-col max-xl:basis-[20rem]',
-                boardColumn.column.style === undefined &&
-                  'min-[90rem]:basis-[31.75rem] min-[100rem]:basis-[35.25rem]',
+                'flex min-h-0 min-w-0 flex-col',
+                under ? 'flex-1 border-t border-edge-strong' : 'grow basis-[20rem]',
+                !under &&
+                  boardColumn.column.style === undefined &&
+                  'not-pointer-coarse:xl:basis-[26.875rem] not-pointer-coarse:min-[90rem]:basis-[30rem] not-pointer-coarse:min-[100rem]:basis-[31rem]',
               )}
             >
-              {/* Over the panes under it, for the small board that hangs off a pointed-at line. */}
-              <div className="relative z-10 flex-none border-b border-edge-strong">{engine}</div>
-              <div className="flex min-h-0 flex-1">
-                {narrow ? null : (
-                  <section className="flex min-h-0 min-w-0 flex-[54] flex-col border-r border-edge-strong bg-surface">
-                    <div className={TAB_ROW}>
-                      <h2 className="flex items-center px-3 text-data font-medium text-ink">
-                        <Trans>Moves</Trans>
-                      </h2>
-                      <div className="flex-1" />
-                      <span className="flex items-center">{pgn}</span>
-                    </div>
-                    {moves}
-                  </section>
-                )}
-                <div className={cn('flex min-h-0 min-w-0', narrow ? 'flex-1' : 'flex-[46]')}>
-                  {tabbed}
-                </div>
-              </div>
-              {annotating ? noteBox : null}
-              {words}
+              {oneStrip ? (
+                tabbed
+              ) : (
+                <>
+                  {/* Over the panes under it, for the small board that hangs off a pointed-at line. */}
+                  <div className="relative z-10 flex-none border-b border-edge-strong">{engine}</div>
+                  <div className="flex min-h-0 flex-1">
+                    {narrow ? null : (
+                      <section className="flex min-h-0 w-[min(54%,17rem)] flex-none flex-col border-r border-edge-strong bg-surface">
+                        <div className={TAB_ROW}>
+                          <h2 className="flex items-center px-3 text-data font-medium text-ink">
+                            <Trans>Moves</Trans>
+                          </h2>
+                          <div className="flex-1" />
+                          <span className="flex items-center">{pgn}</span>
+                        </div>
+                        {moves}
+                      </section>
+                    )}
+                    <div className="flex min-h-0 min-w-0 flex-1">{tabbed}</div>
+                  </div>
+                  {annotating ? noteBox : null}
+                  {words}
+                </>
+              )}
             </div>
           </>
         )}
       </div>
+      {mobile ? <ToolDock>{steps}</ToolDock> : null}
     </div>
   )
 }

@@ -12,13 +12,15 @@
  * from nowhere in particular — so the row does not grow a permanent ⋯ to hold an empty
  * list. Every library game has at least its collections in here.
  *
- * It is the app's one action menu (`ActionMenu`, icon-only): the tool button's face as an
- * `icon-sm` square, opening upwards because this row is the last thing in the board column
- * and a menu opening downwards would hang off the bottom of the window. Open, it sinks
- * (`raised`) rather than turning blue: blue means on or narrowed, and an open menu is
- * neither.
+ * It is the app's one action menu (`ActionMenu`) as one of the bar's tools, opening upwards
+ * because this row is the last thing in the board column and a menu opening downwards would
+ * hang off the bottom of the window. Open, it is `raised` rather than blue: blue means on or
+ * narrowed, and an open menu is neither.
+ *
+ * On a phone the board's own switches (flip, hints, settings) are in here as well, since there
+ * is no player row for them there (`BoardPanel`).
  */
-import { useLingui } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
 
 import { ActionMenu } from '@/components/ui/action-menu'
@@ -37,7 +39,7 @@ export function RowMenu({ items, className }: { items: RowMenuItem[]; className?
   return (
     <ActionMenu
       label={t`More for this game`}
-      iconOnly
+      tool={<Trans context="tool bar">More</Trans>}
       side="top"
       className={className}
       items={items.map((item) => ({

@@ -303,7 +303,7 @@ function Row({
         COLUMNS,
         // The cells name their columns, because the `⋯` lies over several of them and the grid
         // would otherwise deal the others around it.
-        'group/row grid cursor-pointer items-baseline gap-x-2 rounded-sm py-px pr-1 whitespace-nowrap',
+        'group/row grid cursor-pointer items-baseline gap-x-2 rounded-sm py-px pr-1 whitespace-nowrap pointer-coarse:py-1.5',
         // The move list's current move: the blue fill and its inset ring, and no hover of
         // its own, so it stays put under the pointer. A tree row is a move, so it is marked
         // the way a move is; every other row is the app's clickable row.
@@ -371,7 +371,7 @@ function Row({
             fold.onToggle()
           }}
           className={cn(
-            'inline-flex size-3.5 items-center justify-center rounded-sm border text-meta leading-none',
+            'inline-flex size-3.5 items-center justify-center rounded-sm border text-meta leading-none pointer-coarse:-my-1 pointer-coarse:size-6',
             fold.collapsed
               ? 'border-edge-strong text-body hover:bg-raised'
               : 'border-edge text-dim hover:border-edge-hover hover:text-ink',
@@ -473,6 +473,7 @@ function Comment({ text, level }: { text: string; level: number }) {
 function Heading() {
   return (
     <div
+      data-tree-heads
       className={cn(
         COLUMNS,
         COLUMN_HEAD,
@@ -680,6 +681,22 @@ export function TreePane({
     if (more) more.focus()
     else if (onMore) held.blur()
   }, [selectedId])
+
+  // Keep the selected move in view inside this pane, clear of the column heads stuck over the
+  // rows. Only when it changes: the tree is refetched while engines search it, and that must
+  // not take a reader who scrolled away back to it.
+  const loaded = tree !== null
+  useLayoutEffect(() => {
+    const pane = host.current
+    const row = pane?.querySelector('[data-selected]')
+    if (!pane || !row) return
+    const outer = pane.getBoundingClientRect()
+    const inner = row.getBoundingClientRect()
+    const top =
+      outer.top + (pane.querySelector('[data-tree-heads]')?.getBoundingClientRect().height ?? 0)
+    if (inner.top < top) pane.scrollTop -= top - inner.top
+    else if (inner.bottom > outer.bottom) pane.scrollTop += inner.bottom - outer.bottom
+  }, [selectedId, loaded])
 
   if (!tree) {
     return (

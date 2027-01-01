@@ -14,7 +14,7 @@ import { pickerLook, type PickerSize } from './picker-look'
  */
 export function NativeSelect({ className, ...props }: React.ComponentProps<'select'>) {
   return (
-    <select data-slot="native-select" className={cn(FIELD, 'h-7 px-2', className)} {...props} />
+    <select data-slot="native-select" className={cn(FIELD, 'h-control-sm px-2', className)} {...props} />
   )
 }
 

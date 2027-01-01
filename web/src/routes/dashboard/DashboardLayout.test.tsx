@@ -64,7 +64,7 @@ describe('DashboardPage — layout', () => {
     draw()
     const link = screen.getByRole('link', { name: 'Import PGN' })
     expect(link).toHaveAttribute('href', '/library/import')
-    expect(link).toHaveClass('h-7')
+    expect(link).toHaveClass('h-control-sm')
   })
 
   it('takes the worst moments off the page while the engine is hidden, and nothing else', () => {

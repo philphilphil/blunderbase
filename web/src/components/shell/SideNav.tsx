@@ -677,8 +677,9 @@ function SavedFilterRow({
         marker="dot"
         markerClass="bg-accent-teal"
         trailing={count.data === undefined ? '' : formatCount(count.data.total)}
-        // The count gives its place to the forget button while the row is pointed at.
-        trailingClass="group-hover/saved:invisible group-focus-within/saved:invisible"
+        // The count gives its place to the forget button while the row is pointed at. With a
+        // finger there is no pointing, so the button is always there and the count beside it.
+        trailingClass="group-hover/saved:invisible group-focus-within/saved:invisible pointer-coarse:visible! pointer-coarse:mr-7"
       >
         {name}
       </DotRow>
@@ -689,7 +690,7 @@ function SavedFilterRow({
         title={t`Forget this filter`}
         disabled={forget.isPending}
         onClick={() => setAsking(true)}
-        className="absolute top-1/2 right-0.5 hidden size-5 -translate-y-1/2 text-dim group-focus-within/saved:flex group-hover/saved:flex hover:not-disabled:text-blunder"
+        className="absolute top-1/2 right-0.5 hidden size-5 -translate-y-1/2 text-dim group-focus-within/saved:flex group-hover/saved:flex hover:not-disabled:text-blunder pointer-coarse:flex pointer-coarse:size-8"
       >
         <X className="size-3" aria-hidden />
       </Button>
@@ -895,7 +896,7 @@ function NavFooter({ collapsed, correspondence }: { collapsed: boolean; correspo
         <EnginesLine correspondence={correspondence} />
       </div>
       <HelpMenu />
-      <span className="flex h-7 flex-none items-center">
+      <span className="flex h-control-sm flex-none items-center">
         <ConnectionDot />
       </span>
     </div>
@@ -1044,7 +1045,10 @@ function BrandMark() {
   )
 }
 
-/** The folded rail's way back out: the mark, turning into the unfold glyph under the pointer. */
+/**
+ * The folded rail's way back out: the mark, turning into the unfold glyph under the pointer.
+ * For a finger it is the glyph from the start, since nothing would ever turn it.
+ */
 function UnfoldButton({ onToggle, className }: { onToggle: () => void; className?: string }) {
   const { t } = useLingui()
   const label = t`Expand the navigation`
@@ -1058,11 +1062,11 @@ function UnfoldButton({ onToggle, className }: { onToggle: () => void; className
       title={label}
       className={cn('group', className)}
     >
-      <span className="group-hover:hidden group-focus-visible:hidden">
+      <span className="group-hover:hidden group-focus-visible:hidden pointer-coarse:hidden">
         <BrandMark />
       </span>
       <PanelLeftOpen
-        className="hidden size-4 text-dim group-hover:block group-focus-visible:block"
+        className="hidden size-4 text-dim group-hover:block group-focus-visible:block pointer-coarse:block"
         aria-hidden
       />
     </Button>
@@ -1205,7 +1209,7 @@ function SearchField({ onOpen }: { onOpen?: () => void }) {
       onClick={open}
       aria-label={t`Search everything`}
       title={t`Search everything (⌘K)`}
-      className="mt-2 mb-1 flex h-7 w-full flex-none items-center gap-1.5 rounded-md border border-edge-input bg-field px-2 text-left text-data text-dim shadow-field transition-colors hover:border-edge-hover hover:text-body"
+      className="mt-2 mb-1 flex h-control-sm w-full flex-none items-center gap-1.5 rounded-md border border-edge-input bg-field px-2 text-left text-data text-dim shadow-field transition-colors hover:border-edge-hover hover:text-body"
     >
       <Search className="size-3.5 flex-none" aria-hidden />
       <span className="min-w-0 flex-1 truncate">

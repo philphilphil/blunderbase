@@ -12,10 +12,10 @@
  *
  * It lives at the end of the engine pane's title strip while Live is off, among the tools
  * after the strip's rule: it is the stored lines' one command, a labelled `xs` face, since
- * it queues a run of this game. `variant="strip"` is that placement. `variant="row"` is the
- * board's control row, where it stands in only while ⇧E has taken the engine pane off the
+ * it queues a run of this game. `variant="strip"` is that placement. `variant="tool"` is the
+ * bar under the board, where it stands in only while ⇧E has taken the engine pane off the
  * screen — the one moment a reader most wants to ask, having written their own verdict
- * down; there it carries the scan icon (`ScanIcons`) like the row's other commands.
+ * down; there it is the scan icon (`ScanIcons`) over one word, like the bar's other tools.
  *
  * **Held, it can be stopped.** A depth-40 look that turns out to take an hour is a run the
  * reader has to be able to take back, so while a requested run holds the button a stop
@@ -25,7 +25,7 @@
  * spinner would say it is: the pause icon and "Paused" stand in until the queue is resumed.
  * A run already on an engine keeps spinning — the pause only stops the next claim.
  */
-import { useLingui } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { Loader2, Pause, Square } from 'lucide-react'
 
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -47,7 +47,7 @@ export interface AnalyseButtonProps {
   stopping?: boolean
   /** The analysis queue is paused. */
   queuePaused?: boolean
-  variant?: 'strip' | 'row'
+  variant?: 'strip' | 'tool'
 }
 
 export function AnalyseButton({
@@ -85,14 +85,14 @@ export function AnalyseButton({
         ? t`Analysed — choose a run to go deeper (A)`
         : t`Choose an engine, a limit and the moves to analyse (A)`
 
-  // The tool button (`secondary`) at the placement's standard size — `xs` in the strip, `sm`
-  // in the control row. The phone's taller row target (`max-md:`) is the control row's own.
   // In the strip it is the label alone: the word says it, and the glyph would cost the
   // strip's facts their room; a spinner or the pause stands in while a run holds it.
   //
   // A finished run is not marked on the button: "analysed …" in the header says it, and
   // accent text is a link's, a blue fill a pressed toggle's.
-  const icon = strip ? 'size-3' : 'size-3.5'
+  const icon = strip ? 'size-3' : undefined
+  /** What it says in place of its name while a run holds it. */
+  const held = waiting ? t`Paused` : percent !== null ? `${percent}%` : null
   const glyph = waiting ? (
     <Pause className={icon} aria-hidden />
   ) : busy ? (
@@ -105,23 +105,27 @@ export function AnalyseButton({
       <Tooltip>
         <TooltipTrigger asChild wrapDisabled>
           <Button
-            variant="secondary"
-            size={strip ? 'xs' : 'sm'}
+            variant={strip ? 'secondary' : 'ghost'}
+            size={strip ? 'xs' : 'tool'}
             disabled={busy}
             onClick={onAnalyse}
-            aria-label={busy ? undefined : name}
-            className={cn('flex-none', !strip && 'max-md:h-auto max-md:py-1.5')}
+            aria-label={held ?? name}
+            className="flex-none"
           >
             {glyph}
-            <span
-              className={cn(
-                strip && busy && '@max-[24rem]:sr-only',
-                // The control row's last word to go, after Practise and the others gave up
-                // theirs (`GamePage`'s `ICONS_ON_GAME`): a second row would come off the board.
-                !strip && !busy && '@min-[30rem]/panel:@max-[45rem]/panel:sr-only',
-              )}
-            >
-              {waiting ? t`Paused` : percent !== null ? `${percent}%` : name}
+            <span className={cn(strip && busy && '@max-[24rem]:sr-only')}>
+              {held ??
+                (strip ? (
+                  <>
+                    {/* A tablet's strip has the two tabs in it as well, and no room for both words. */}
+                    <span className="@max-[22rem]:hidden">{name}</span>
+                    <span className="hidden @max-[22rem]:inline">
+                      <Trans context="tool bar">Analyse</Trans>…
+                    </span>
+                  </>
+                ) : (
+                  <Trans context="tool bar">Analyse</Trans>
+                ))}
             </span>
           </Button>
         </TooltipTrigger>
@@ -138,7 +142,7 @@ export function AnalyseButton({
           disabled={stopping}
           onClick={onStop}
           className={cn(
-            buttonVariants({ variant: 'ghost', size: 'icon-xs' }),
+            buttonVariants({ variant: 'ghost', size: strip ? 'icon-xs' : 'step' }),
             'hover:not-disabled:text-blunder',
           )}
         >

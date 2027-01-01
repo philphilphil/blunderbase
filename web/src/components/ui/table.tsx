@@ -96,7 +96,7 @@ function SortableHead({
     <th
       data-slot="table-head"
       aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'}
-      className={cn('h-7 p-0 text-left align-middle', className)}
+      className={cn('h-control-sm p-0 text-left align-middle', className)}
       {...props}
     >
       <SortButton sorted={sorted} onSort={onSort} className={buttonClassName}>
@@ -154,7 +154,7 @@ function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
   return (
     <td
       data-slot="table-cell"
-      className={cn('h-8 px-2.5 align-middle whitespace-nowrap text-body', className)}
+      className={cn('h-control px-2.5 align-middle whitespace-nowrap text-body', className)}
       {...props}
     />
   )

@@ -1,6 +1,5 @@
 import type { DrawShape } from '@lichess-org/chessground/draw'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { Chess } from 'chessops/chess'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -513,7 +512,6 @@ describe('BoardPanel analyse button', () => {
     const button = screen.getByRole('button', { name: 'Analyse game…' })
     expect(button).toBeEnabled()
     // Not marked on the button: accent text is a link's, and the header says "analysed".
-    expect(button).toHaveClass('text-body')
     expect(button).not.toHaveClass('text-accent-teal')
 
     fireEvent.click(button)
@@ -527,37 +525,25 @@ describe('BoardPanel analyse button', () => {
 })
 
 /**
- * The row's three groups. What is asserted is the grouping and the phone's order, not the
- * pixels: `css: false` means the rule and `max-md:order-first` are classes here rather than
- * geometry, and the grouping is the part a later edit could quietly undo.
+ * The bar under the board. What is asserted is what stands where, not the pixels: with
+ * `css: false` there is no geometry, and the grouping is the part a later edit could undo.
  */
 describe('BoardPanel transport row', () => {
-  it('keeps the settings, the navigation and the actions in three groups', () => {
+  it('keeps the tools on the left, the steps together at the right end and the settings out of it', () => {
     renderPanel()
 
-    const settings = screen.getByRole('button', { name: 'Flip' }).parentElement!
-    const row = settings.parentElement!
-    const navigation = screen.getByRole('button', { name: 'First' }).closest('div')!.parentElement!
-
-    // Flip, Hints and the gear together; the arrows and the flagged jumps together; and the
-    // analysis button in neither.
-    for (const name of ['Hints', 'Board settings']) {
-      expect(settings.contains(screen.getByRole('button', { name }))).toBe(true)
+    const bar = screen.getByTestId('board-bar')
+    const steps = bar.lastElementChild!
+    for (const name of ['First', 'Last', 'Next flagged move']) {
+      expect(steps).toContainElement(screen.getByRole('button', { name }))
     }
-    for (const name of ['Last', 'Next flagged move']) {
-      expect(navigation.contains(screen.getByRole('button', { name }))).toBe(true)
+    const analyse = screen.getByRole('button', { name: 'Analyse game…' })
+    expect(bar).toContainElement(analyse)
+    expect(steps).not.toContainElement(analyse)
+    // What the board is showing stands over it, in the player's row.
+    for (const name of ['Flip the board', 'Hints', 'Board settings']) {
+      expect(within(bar).queryByRole('button', { name })).not.toBeInTheDocument()
     }
-    expect(settings.contains(screen.getByRole('button', { name: 'Analyse game…' }))).toBe(false)
-    expect(navigation.contains(screen.getByRole('button', { name: 'Analyse game…' }))).toBe(false)
-    expect(row.contains(screen.getByRole('button', { name: 'Analyse game…' }))).toBe(true)
-
-    // The arrows anchor the right end of the row, last in the document — and the phone puts
-    // them back on top, because the thumb rests under the board and what it is there for is
-    // the next move.
-    const children = [...row.children]
-    expect(children.indexOf(settings)).toBe(0)
-    expect(children.indexOf(navigation)).toBe(children.length - 1)
-    expect(navigation.className).toContain('max-md:order-first')
   })
 
   it('calls the button Annotate where that is a mode, and lights it while it is on', () => {
@@ -655,29 +641,22 @@ describe('BoardPanel transport row', () => {
     })
   })
 
-  it('keeps the row at its budgeted height, and the phone’s taller targets below md', () => {
-    // `h-7` is the 1.75rem the board's `100dvh` budget reserves for this row; the
-    // `max-md:` overrides are what the phone's two-line budget was measured with.
-    renderPanel({ onNote: vi.fn() })
-    const note = screen.getByRole('button', { name: 'Note' })
-    expect(note).toHaveClass('h-7', 'max-md:h-auto', 'max-md:py-1.5')
-    const group = screen.getByRole('button', { name: 'First' }).parentElement!
-    expect(group).toHaveClass('h-7', 'max-md:h-auto')
-  })
-
-  it('gives the phone row’s icon squares the same thumb-sized height as its labelled buttons', () => {
-    // In the row (the phone), the gear, the keyboard and ⋯ are `icon-sm` squares; below
-    // `md` they take the row's `max-md:h-auto max-md:py-1.5` like Flip and Hints beside them.
+  it('gives every tool and step of the bar the one height the board’s budget reserves', () => {
+    // `h-tool` is the bar's line in the `100dvh` sum, and grows with a finger by itself
+    // (`index.css`), so nothing in the bar may bring a height of its own.
     renderPanel({
-      toolsInRow: true,
-      moveEntry: { open: false, onOpenChange: vi.fn(), board: Chess.default(), onPlay: vi.fn(), focusNonce: 0 },
+      onNote: vi.fn(),
       menu: [{ id: 'x', label: 'Something rare', onSelect: vi.fn() }],
     })
-    for (const name of ['Board settings', 'Type a move (M)']) {
-      expect(screen.getByRole('button', { name })).toHaveClass('max-md:h-auto', 'max-md:py-1.5')
+    for (const name of ['Note', 'More for this game', 'First', 'Next', 'Next flagged move']) {
+      expect(screen.getByRole('button', { name })).toHaveClass('h-tool')
     }
-    // The ⋯ is the app's `ActionMenu`: its `icon-sm` square, h-7, on every width.
-    expect(screen.getByRole('button', { name: 'More for this game' })).toHaveClass('size-7')
-    expect(screen.getByRole('button', { name: 'Hints' })).toHaveClass('max-md:h-auto', 'max-md:py-1.5')
+  })
+
+  it('leaves the phone’s bar to the tools, the steps being docked by the page', () => {
+    renderPanel({ phone: true, onNote: vi.fn() })
+    expect(screen.getByRole('button', { name: 'Note' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'First' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Flip the board' })).not.toBeInTheDocument()
   })
 })

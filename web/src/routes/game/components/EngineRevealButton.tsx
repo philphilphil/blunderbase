@@ -19,9 +19,9 @@
  * game's own flag, but the screen stays quiet until the mode is turned off too — otherwise
  * a press would seem to have done nothing.
  *
- * The row's tool button, plain. Its word used to be in the accent, but accent text is
- * reserved for links (the clarity pass), and a blue border or fill would make it read as a
- * toggle that is already on; the eye icon and the words say what it does.
+ * One of the bar's tools, plain: an eye over "Engine". Its word used to be in the accent, but
+ * accent text is reserved for links (the clarity pass), and a blue fill would make it read as a
+ * toggle that is already on.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Eye } from 'lucide-react'
@@ -29,15 +29,13 @@ import { Eye } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useSetGameEngineHidden } from '@/lib/api/queries'
 import { toast } from '@/lib/toast'
-import { cn } from '@/lib/utils'
 
 export function EngineRevealButton({
   gameId,
   hidden,
   modeHidden,
-  variant = 'secondary',
+  variant = 'tool',
   onRevealed,
-  className,
 }: {
   gameId: number
   /** `GameSummary.engine_hidden` — the button exists only while this is true. */
@@ -48,9 +46,8 @@ export function EngineRevealButton({
    * `default` where showing the engine is the next step rather than one tool among several:
    * the end of a round of Retry mistakes, which closes itself through `onRevealed`.
    */
-  variant?: 'secondary' | 'default'
+  variant?: 'tool' | 'default'
   onRevealed?: () => void
-  className?: string
 }) {
   const { t } = useLingui()
   const reveal = useSetGameEngineHidden({
@@ -60,8 +57,9 @@ export function EngineRevealButton({
   if (!hidden) return null
   return (
     <Button
-      variant={variant}
-      size="sm"
+      variant={variant === 'tool' ? 'ghost' : 'default'}
+      size={variant === 'tool' ? 'tool' : 'sm'}
+      aria-label={t`Show the engine`}
       onClick={() => reveal.mutate({ gameId, hidden: false })}
       disabled={reveal.isPending}
       title={
@@ -69,13 +67,15 @@ export function EngineRevealButton({
           ? t`The engine was held back on this game when it was imported. Show it — the screen stays quiet until ⇧E is off as well.`
           : t`The engine was held back on this game when it was imported, so you could read it first. Show its evaluations, badges and lines now.`
       }
-      // The row's tool button: accent text is a link's, and this does something.
-      className={cn('flex-none max-md:h-auto max-md:py-1.5', className)}
     >
       <Eye aria-hidden />
-      <Trans comment="Button in the transport row that reveals the engine on a game imported with it hidden">
-        Show the engine
-      </Trans>
+      {variant === 'tool' ? (
+        <Trans>Engine</Trans>
+      ) : (
+        <Trans comment="Button in the transport row that reveals the engine on a game imported with it hidden">
+          Show the engine
+        </Trans>
+      )}
     </Button>
   )
 }

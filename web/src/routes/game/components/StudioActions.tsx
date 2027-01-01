@@ -36,12 +36,6 @@ import type { StudioGame } from '../GamePage'
 import { GameCollectionsDialog } from './GameCollectionsDialog'
 import type { RowMenuItem } from './RowMenu'
 
-/**
- * The board row's metrics on a `Button` at the row's `sm`: the phone's taller target below
- * `md` — the same as everything else in that band (`BoardPanel`).
- */
-const BUTTON_EXTRA = 'flex-none max-md:h-auto max-md:py-1.5'
-
 export function StudioActions({
   game,
   /** The explorer position this was opened from, or null where it was not. */
@@ -167,24 +161,26 @@ function AddToLibrary({
       // filled accent): accent *text* is a link's, and this does something. A failed add
       // turns to the red outline — an error is one of the few things strong colour is for.
       variant={add.isError ? 'destructive-outline' : 'default'}
-      size="sm"
+      size="tool"
       onClick={() => add.mutate({ source, gameId: id })}
       disabled={add.isPending}
+      aria-label={
+        add.isPending ? t`Adding…` : add.isError ? t`Could not add — retry` : t`Add to library`
+      }
       title={
         add.isPending
           ? t`Adding this game to your library…`
           : (add.error?.message ??
             t`Kept as somebody else’s game: analysed and annotated like your own, counted in no statistic.`)
       }
-      className={BUTTON_EXTRA}
     >
       <Plus aria-hidden />
       {add.isPending ? (
         <Trans>Adding…</Trans>
       ) : add.isError ? (
-        <Trans>Could not add — retry</Trans>
+        <Trans context="tool bar, after adding the game failed">Try again</Trans>
       ) : (
-        <Trans>Add to library</Trans>
+        <Trans context="tool bar, puts a model game in the library">Add</Trans>
       )}
     </Button>
   )

@@ -65,6 +65,11 @@ msgid "Paused"
 msgstr "Pausiert"
 
 #: src/components/analysis/AnalyseButton.tsx
+msgctxt "tool bar"
+msgid "Analyse"
+msgstr "Analyse"
+
+#: src/components/analysis/AnalyseButton.tsx
 msgid "Stop this analysis"
 msgstr "Diese Analyse abbrechen"
 
@@ -85,6 +90,9 @@ msgstr "Eine Analyse dieser Partie, vor jedem Import in der Warteschlange. Wo si
 #: src/routes/correspondence/components/SearchDialog.tsx
 #: src/routes/correspondence/components/TaskDialog.tsx
 #: src/routes/engines/EngineBadges.tsx
+#: src/routes/game/GamePage.tsx
+#: src/routes/game/components/EngineRevealButton.tsx
+#: src/routes/game/components/MaiaPanel.tsx
 #: src/routes/game/components/MobileGameView.tsx
 msgid "Engine"
 msgstr "Engine"
@@ -130,6 +138,7 @@ msgstr "Der Analysedurchlauf endet nach {budget} Knoten."
 
 #: src/components/analysis/AnalyseDialog.tsx
 #: src/routes/board/BoardPage.tsx
+#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/MobileGameView.tsx
 #: src/routes/game/components/MoveList.tsx
 #: src/routes/games/components/columns.ts
@@ -587,6 +596,7 @@ msgstr "Symbole"
 #: src/components/shell/SideNav.tsx
 #: src/routes/board/BoardPage.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
+#: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/notes/filters.ts
 msgid "Board"
 msgstr "Brett"
@@ -1256,6 +1266,7 @@ msgstr "Fernschach, KI-Assistent, Repertoire und Maia einschalten"
 #: src/routes/correspondence/CorrespondencePage.tsx
 #: src/routes/engines/DemoEngines.tsx
 #: src/routes/engines/EnginesPage.tsx
+#: src/routes/game/components/MaiaPanel.tsx
 msgid "Engines"
 msgstr "Engines"
 
@@ -1767,8 +1778,8 @@ msgstr "Zurück"
 
 #. Button in Retry mistakes that goes to the next mistake
 #: src/components/tour/TourCoachmark.tsx
-#: src/routes/game/components/BoardPanel.tsx
 #: src/routes/game/components/RetryBar.tsx
+#: src/routes/game/components/Transport.tsx
 msgid "Next"
 msgstr "Weiter"
 
@@ -2920,7 +2931,7 @@ msgstr "Noch keine Notizen zu diesen Zügen."
 #: src/routes/board/BoardPage.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 #: src/routes/explorer/ExplorerPage.tsx
-#: src/routes/game/components/BoardPanel.tsx
+#: src/routes/game/components/Transport.tsx
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Move navigation"
 msgstr "Zugnavigation"
@@ -2975,8 +2986,8 @@ msgid "Flip the board (F)"
 msgstr "Brett drehen (F)"
 
 #: src/routes/board/BoardPage.tsx
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
 #: src/routes/explorer/ExplorerPage.tsx
-#: src/routes/game/components/BoardPanel.tsx
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Flip"
 msgstr "Drehen"
@@ -2998,11 +3009,9 @@ msgid "The board is at the starting position"
 msgstr "Das Brett steht in der Ausgangsstellung"
 
 #: src/routes/board/BoardPage.tsx
-#: src/routes/explorer/ExplorerPage.tsx
-#: src/routes/game/components/BookFiltersDialog.tsx
-#: src/routes/repertoire/RepertoirePage.tsx
+msgctxt "tool bar, clears the Board: one short word"
 msgid "Reset"
-msgstr "Zurücksetzen"
+msgstr "Leeren"
 
 #: src/routes/board/BoardPage.tsx
 msgid "Annotate this position: comments and arrows (N)"
@@ -3048,20 +3057,21 @@ msgid "Promote to"
 msgstr "Umwandeln in"
 
 #: src/routes/board/SaveAsNote.tsx
-msgid "Saved"
-msgstr "Gespeichert"
-
-#: src/routes/board/SaveAsNote.tsx
-msgid "open it"
-msgstr "öffnen"
+msgid "Update note"
+msgstr "Notiz aktualisieren"
 
 #: src/routes/board/SaveAsNote.tsx
 msgid "Save the Board as it is now in its note. The text stays."
 msgstr "Das Brett, wie es jetzt ist, in seiner Notiz speichern. Der Text bleibt."
 
 #: src/routes/board/SaveAsNote.tsx
-msgid "Update note"
-msgstr "Notiz aktualisieren"
+msgctxt "tool bar, updates the note the Board belongs to"
+msgid "Update"
+msgstr "Aktualisieren"
+
+#: src/routes/board/SaveAsNote.tsx
+msgid "Save as note…"
+msgstr "Als Notiz speichern …"
 
 #: src/routes/board/SaveAsNote.tsx
 msgid "Write a note about the position on the board"
@@ -3072,8 +3082,17 @@ msgid "Play a move or set up a position first"
 msgstr "Erst ziehen oder eine Stellung aufstellen"
 
 #: src/routes/board/SaveAsNote.tsx
-msgid "Save as note…"
-msgstr "Als Notiz speichern …"
+msgctxt "tool bar, saves the Board as a note"
+msgid "Save"
+msgstr "Speichern"
+
+#: src/routes/board/SaveAsNote.tsx
+msgid "Saved"
+msgstr "Gespeichert"
+
+#: src/routes/board/SaveAsNote.tsx
+msgid "open it"
+msgstr "öffnen"
 
 #: src/routes/board/SaveAsNote.tsx
 #: src/routes/game/components/NotesTrack.tsx
@@ -3090,12 +3109,16 @@ msgid "Save note"
 msgstr "Notiz speichern"
 
 #: src/routes/board/SetUpBoard.tsx
+msgid "Set up…"
+msgstr "Aufstellen …"
+
+#: src/routes/board/SetUpBoard.tsx
 msgid "Set the board up from a FEN or a PGN"
 msgstr "Das Brett aus einer FEN oder einem PGN aufstellen"
 
 #: src/routes/board/SetUpBoard.tsx
-msgid "Set up…"
-msgstr "Aufstellen …"
+msgid "Set up"
+msgstr "Aufstellen"
 
 #: src/routes/board/SetUpBoard.tsx
 msgid "A FEN, or a PGN"
@@ -3116,10 +3139,6 @@ msgstr "Das Brett springt ans Ende der Hauptvariante. Nebenvarianten bleiben erh
 #: src/routes/board/SetUpBoard.tsx
 msgid "Paste something first"
 msgstr "Erst etwas einfügen"
-
-#: src/routes/board/SetUpBoard.tsx
-msgid "Set up"
-msgstr "Aufstellen"
 
 #: src/routes/board/boardNotes.ts
 #: src/routes/correspondence/components/NotesPane.tsx
@@ -3319,26 +3338,6 @@ msgstr "Diese Züge standen schon im Baum."
 msgid "There is nothing to search again there."
 msgstr "Dort gibt es nichts neu zu rechnen."
 
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "Previous move"
-msgstr "Vorheriger Zug"
-
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "Previous move (←)"
-msgstr "Vorheriger Zug (←)"
-
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "Next move"
-msgstr "Nächster Zug"
-
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "Next move (→)"
-msgstr "Nächster Zug (→)"
-
-#: src/routes/correspondence/CorrespondenceGamePage.tsx
-msgid "End of this line"
-msgstr "Ende dieser Variante"
-
 #. placeholder {0}: node.ply
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "ply {0}"
@@ -3359,6 +3358,26 @@ msgstr "dreifache Wiederholung"
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "fifty-move draw"
 msgstr "50-Züge-Regel"
+
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+msgid "Previous move"
+msgstr "Vorheriger Zug"
+
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+msgid "Previous move (←)"
+msgstr "Vorheriger Zug (←)"
+
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+msgid "Next move"
+msgstr "Nächster Zug"
+
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+msgid "Next move (→)"
+msgstr "Nächster Zug (→)"
+
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+msgid "End of this line"
+msgstr "Ende dieser Variante"
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "Tree"
@@ -3417,6 +3436,7 @@ msgid "Search with…"
 msgstr "Suchen mit …"
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
+#: src/routes/game/components/NotesTrack.tsx
 msgid "Panes"
 msgstr "Bereiche"
 
@@ -4438,6 +4458,7 @@ msgid "{0} of {1}"
 msgstr "{0} von {1}"
 
 #: src/routes/correspondence/components/TreePane.tsx
+#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/MobileGameView.tsx
 msgid "Eval"
 msgstr "Bewertung"
@@ -5905,6 +5926,36 @@ msgid "The initial position"
 msgstr "Die Anfangsstellung"
 
 #: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/game/components/BookFiltersDialog.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/game/GamePage.tsx
+#: src/routes/notes/components/NoteItem.tsx
+msgid "Open on Board"
+msgstr "Auf dem Brett öffnen"
+
+#: src/routes/explorer/ExplorerPage.tsx
+msgid "Open this line on the Board"
+msgstr "Diese Variante auf dem Brett öffnen"
+
+#: src/routes/explorer/ExplorerPage.tsx
+msgid "← Back to game"
+msgstr "← Zurück zur Partie"
+
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/game/components/BoardPanel.tsx
+msgctxt "tool bar"
+msgid "Back to game"
+msgstr "Zur Partie"
+
+#: src/routes/explorer/ExplorerPage.tsx
+msgid "{turn} to move · ply {ply}"
+msgstr "{turn} am Zug · Halbzug {ply}"
+
+#: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Back one move (←)"
 msgstr "Einen Zug zurück (←)"
@@ -5918,24 +5969,6 @@ msgstr "Einen Zug vor"
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Forward one move (→)"
 msgstr "Einen Zug vor (→)"
-
-#: src/routes/explorer/ExplorerPage.tsx
-msgid "Open this line on the Board"
-msgstr "Diese Variante auf dem Brett öffnen"
-
-#: src/routes/explorer/ExplorerPage.tsx
-#: src/routes/game/GamePage.tsx
-#: src/routes/notes/components/NoteItem.tsx
-msgid "Open on Board"
-msgstr "Auf dem Brett öffnen"
-
-#: src/routes/explorer/ExplorerPage.tsx
-msgid "← Back to game"
-msgstr "← Zurück zur Partie"
-
-#: src/routes/explorer/ExplorerPage.tsx
-msgid "{turn} to move · ply {ply}"
-msgstr "{turn} am Zug · Halbzug {ply}"
 
 #: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/repertoire/RepertoirePage.tsx
@@ -6289,13 +6322,18 @@ msgid "The game payload was empty."
 msgstr "Die Antwort zu dieser Partie war leer."
 
 #: src/routes/game/GamePage.tsx
+#: src/routes/game/components/RetryBar.tsx
+msgid "Retry mistakes"
+msgstr "Fehler verbessern"
+
+#: src/routes/game/GamePage.tsx
 msgid "Go back to your mistakes in this game and find something better (R)"
 msgstr "Zu deinen Fehlern in dieser Partie zurückgehen und etwas Besseres finden (R)"
 
 #: src/routes/game/GamePage.tsx
-#: src/routes/game/components/RetryBar.tsx
-msgid "Retry mistakes"
-msgstr "Fehler verbessern"
+msgctxt "tool bar, opens Retry mistakes"
+msgid "Retry"
+msgstr "Verbessern"
 
 #: src/routes/game/GamePage.tsx
 msgid "Show the clock beside the moves"
@@ -6306,13 +6344,17 @@ msgid "Show the evaluation beside the moves"
 msgstr "Bewertung neben den Zügen zeigen"
 
 #: src/routes/game/GamePage.tsx
+msgid "Practise…"
+msgstr "Üben …"
+
+#: src/routes/game/GamePage.tsx
 msgid "Play this position out against the computer (P)"
 msgstr "Diese Stellung gegen den Computer ausspielen (P)"
 
-#. Button in the transport row that opens the practice dialog
 #: src/routes/game/GamePage.tsx
-msgid "Practise…"
-msgstr "Üben …"
+msgctxt "tool bar, opens the practice dialog"
+msgid "Practise"
+msgstr "Üben"
 
 #: src/routes/game/GamePage.tsx
 msgid "Back to {backToGameLabel}, where you left it"
@@ -6371,6 +6413,18 @@ msgid "Moves column width"
 msgstr "Breite der Zugspalte"
 
 #: src/routes/game/components/BoardPanel.tsx
+msgid "Hide the hints"
+msgstr "Hinweise ausblenden"
+
+#: src/routes/game/components/BoardPanel.tsx
+msgid "Show the hints"
+msgstr "Hinweise einblenden"
+
+#: src/routes/game/components/BoardPanel.tsx
+msgid "Board settings…"
+msgstr "Bretteinstellungen …"
+
+#: src/routes/game/components/BoardPanel.tsx
 msgid "Write a note about this position (N)"
 msgstr "Eine Notiz zu dieser Stellung schreiben (N)"
 
@@ -6379,36 +6433,12 @@ msgid "Annotate this game: symbols, comments and arrows (N)"
 msgstr "Diese Partie kommentieren: Symbole, Text und Pfeile (N)"
 
 #: src/routes/game/components/BoardPanel.tsx
-msgid "Leave the analysis line and go back to the game (Esc)"
-msgstr "Die Analysevariante verlassen und zurück zur Partie (Esc)"
-
-#: src/routes/game/components/BoardPanel.tsx
 msgid "Back to game"
 msgstr "Zurück zur Partie"
 
 #: src/routes/game/components/BoardPanel.tsx
-msgid "First"
-msgstr "Erster Zug"
-
-#: src/routes/game/components/BoardPanel.tsx
-msgid "Previous"
-msgstr "Vorheriger Zug"
-
-#: src/routes/game/components/BoardPanel.tsx
-msgid "Last"
-msgstr "Letzter Zug"
-
-#: src/routes/game/components/BoardPanel.tsx
-msgid "Flagged moves"
-msgstr "Markierte Züge"
-
-#: src/routes/game/components/BoardPanel.tsx
-msgid "Previous flagged move"
-msgstr "Vorheriger markierter Zug"
-
-#: src/routes/game/components/BoardPanel.tsx
-msgid "Next flagged move"
-msgstr "Nächster markierter Zug"
+msgid "Leave the analysis line and go back to the game (Esc)"
+msgstr "Die Analysevariante verlassen und zurück zur Partie (Esc)"
 
 #: src/routes/game/components/BoardPanel.tsx
 msgid "Up {advantage} in material"
@@ -6482,14 +6512,6 @@ msgstr "Deine Partien ab dieser Stellung"
 msgid "Drag to resize · double-click to reset"
 msgstr "Ziehen zum Anpassen · Doppelklick setzt zurück"
 
-#: src/routes/game/components/EngineRevealButton.tsx
-msgid "The engine was held back on this game when it was imported. Show it — the screen stays quiet until ⇧E is off as well."
-msgstr "Die Engine wurde bei dieser Partie beim Import zurückgehalten. Zeig sie – der Bildschirm bleibt stumm, bis auch ⇧E aus ist."
-
-#: src/routes/game/components/EngineRevealButton.tsx
-msgid "The engine was held back on this game when it was imported, so you could read it first. Show its evaluations, badges and lines now."
-msgstr "Die Engine wurde bei dieser Partie beim Import zurückgehalten, damit du sie erst selbst liest. Zeig jetzt ihre Bewertungen, Markierungen und Varianten."
-
 #. Button in the transport row that reveals the engine on a game imported with it hidden
 #. Selection footer button that reveals the engine on games imported with it hidden
 #: src/routes/game/components/EngineRevealButton.tsx
@@ -6498,6 +6520,14 @@ msgstr "Die Engine wurde bei dieser Partie beim Import zurückgehalten, damit du
 #: src/routes/games/components/TableFooter.tsx
 msgid "Show the engine"
 msgstr "Engine zeigen"
+
+#: src/routes/game/components/EngineRevealButton.tsx
+msgid "The engine was held back on this game when it was imported. Show it — the screen stays quiet until ⇧E is off as well."
+msgstr "Die Engine wurde bei dieser Partie beim Import zurückgehalten. Zeig sie – der Bildschirm bleibt stumm, bis auch ⇧E aus ist."
+
+#: src/routes/game/components/EngineRevealButton.tsx
+msgid "The engine was held back on this game when it was imported, so you could read it first. Show its evaluations, badges and lines now."
+msgstr "Die Engine wurde bei dieser Partie beim Import zurückgehalten, damit du sie erst selbst liest. Zeig jetzt ihre Bewertungen, Markierungen und Varianten."
 
 #: src/routes/game/components/EvalBar.tsx
 msgid "{evaluation} · White {percent}%"
@@ -6785,6 +6815,14 @@ msgid "Type a move in notation; it is played as soon as it is unambiguous."
 msgstr "Tipp einen Zug in Notation; er wird gespielt, sobald er eindeutig ist."
 
 #: src/routes/game/components/MoveList.tsx
+msgid "moves 1–{collapsedThrough} collapsed"
+msgstr "Züge 1–{collapsedThrough} eingeklappt"
+
+#: src/routes/game/components/MoveList.tsx
+msgid "No moves — this game has an empty move list."
+msgstr "Keine Züge – diese Partie hat eine leere Zugliste."
+
+#: src/routes/game/components/MoveList.tsx
 msgid "{plyCount} plies"
 msgstr "{plyCount} Halbzüge"
 
@@ -6809,14 +6847,6 @@ msgstr "Eval"
 #: src/routes/game/components/MoveList.tsx
 msgid "The evaluation after each move"
 msgstr "Die Bewertung nach jedem Zug"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "moves 1–{collapsedThrough} collapsed"
-msgstr "Züge 1–{collapsedThrough} eingeklappt"
-
-#: src/routes/game/components/MoveList.tsx
-msgid "No moves — this game has an empty move list."
-msgstr "Keine Züge – diese Partie hat eine leere Zugliste."
 
 #: src/routes/game/components/MoveList.tsx
 msgid "Unpin this line"
@@ -7404,6 +7434,11 @@ msgstr "{leftOut, plural, one {Den einen Fehler verbessern} other {Die # Fehler 
 msgid "More for this game"
 msgstr "Mehr zu dieser Partie"
 
+#: src/routes/game/components/RowMenu.tsx
+msgctxt "tool bar"
+msgid "More"
+msgstr "Mehr"
+
 #: src/routes/game/components/StudioActions.tsx
 msgid "Collections…"
 msgstr "Sammlungen …"
@@ -7411,14 +7446,6 @@ msgstr "Sammlungen …"
 #: src/routes/game/components/StudioActions.tsx
 msgid "← Back to explorer"
 msgstr "← Zurück zum Explorer"
-
-#: src/routes/game/components/StudioActions.tsx
-msgid "Adding this game to your library…"
-msgstr "Diese Partie wird deiner Bibliothek hinzugefügt …"
-
-#: src/routes/game/components/StudioActions.tsx
-msgid "Kept as somebody else’s game: analysed and annotated like your own, counted in no statistic."
-msgstr "Als fremde Partie behalten: analysiert und kommentiert wie deine eigenen, in keiner Statistik gezählt."
 
 #: src/routes/game/components/StudioActions.tsx
 msgid "Adding…"
@@ -7431,6 +7458,24 @@ msgstr "Konnte nicht hinzugefügt werden – erneut versuchen"
 #: src/routes/game/components/StudioActions.tsx
 msgid "Add to library"
 msgstr "Zur Bibliothek hinzufügen"
+
+#: src/routes/game/components/StudioActions.tsx
+msgid "Adding this game to your library…"
+msgstr "Diese Partie wird deiner Bibliothek hinzugefügt …"
+
+#: src/routes/game/components/StudioActions.tsx
+msgid "Kept as somebody else’s game: analysed and annotated like your own, counted in no statistic."
+msgstr "Als fremde Partie behalten: analysiert und kommentiert wie deine eigenen, in keiner Statistik gezählt."
+
+#: src/routes/game/components/StudioActions.tsx
+msgctxt "tool bar, after adding the game failed"
+msgid "Try again"
+msgstr "Nochmal"
+
+#: src/routes/game/components/StudioActions.tsx
+msgctxt "tool bar, puts a model game in the library"
+msgid "Add"
+msgstr "Hinzufügen"
 
 #: src/routes/game/components/SymbolPicker.tsx
 msgid "You have {MAX_OWN} symbols of your own, which is the most there can be."
@@ -7536,6 +7581,35 @@ msgstr "{sign} aus deinen Symbolen entfernen"
 #: src/routes/game/components/SymbolPicker.tsx
 msgid "Remove {sign} from your symbols. Notes that carry it keep it."
 msgstr "{sign} aus deinen Symbolen entfernen. Notizen, die es tragen, behalten es."
+
+#: src/routes/game/components/Transport.tsx
+msgid "First"
+msgstr "Erster Zug"
+
+#: src/routes/game/components/Transport.tsx
+msgid "Previous"
+msgstr "Vorheriger Zug"
+
+#: src/routes/game/components/Transport.tsx
+msgid "Last"
+msgstr "Letzter Zug"
+
+#: src/routes/game/components/Transport.tsx
+msgid "Previous flagged move"
+msgstr "Vorheriger markierter Zug"
+
+#: src/routes/game/components/Transport.tsx
+msgid "Next flagged move"
+msgstr "Nächster markierter Zug"
+
+#: src/routes/game/components/Transport.tsx
+msgid "Flagged moves"
+msgstr "Markierte Züge"
+
+#: src/routes/game/components/Transport.tsx
+msgctxt "tool bar"
+msgid "Mistakes"
+msgstr "Fehler"
 
 #: src/routes/game/components/VariationMenu.tsx
 msgid "The line is already pinned this far"

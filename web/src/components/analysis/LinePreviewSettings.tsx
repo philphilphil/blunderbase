@@ -178,7 +178,8 @@ export function LinePreviewRowChip({
       title={compact ? `${mode}: ${i18n._(ROW_SAYS[prefs.row])}` : i18n._(ROW_SAYS[prefs.row])}
       leading={<Icon className="size-3.5 flex-none text-soft" aria-hidden />}
       className={cn(
-        'flex-none',
+        // It says what pointing at a line does, and a finger does not point.
+        'flex-none pointer-coarse:hidden',
         compact === 'narrow'
           ? '@max-[24rem]:[&>span.font-medium]:sr-only'
           : compact && '[&>span.font-medium]:sr-only',

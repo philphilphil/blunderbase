@@ -15,7 +15,8 @@ import { Button } from '@/components/ui/button'
 import { FIELD } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import type { OwnSymbol } from '@/lib/api/types'
-import { QUICK_MARKS, symbolMeaning } from '@/lib/chess/noteSymbols'
+import { GLYPHS } from '@/lib/chess/classification'
+import { QUICK_MARKS, glyphOfSign, symbolMeaning } from '@/lib/chess/noteSymbols'
 import { commitsOnEnter } from '@/lib/ui/shortcuts'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +24,14 @@ import type { GameNote } from '../gameModel'
 import type { NoteContent, NoteView } from '../noteWriter'
 import { targetHasMove, type NoteTarget } from '../notesModel'
 import { SymbolPicker } from './SymbolPicker'
+
+/**
+ * One place in the strip of signs, of one width, so that the strip starts at the left and grows
+ * with each sign somebody pins. Narrow, since a dozen of them stand beside a move's name; a
+ * finger's are as wide as leaves the usual eleven in one line of the box.
+ */
+const SIGN =
+  'w-7 flex-none rounded-tool px-0 not-pointer-coarse:@max-[34rem]:w-6 pointer-coarse:w-9 pointer-coarse:@max-[30rem]:w-7 pointer-coarse:@max-[24.5rem]:w-[1.4rem] pointer-coarse:@max-[20.75rem]:w-[1.3rem]'
 
 export interface NoteComposerProps {
   /** What the note hangs on, already worked out by `noteTarget`. */
@@ -90,8 +99,8 @@ function sameTags(left: readonly string[], right: readonly string[]): boolean {
 /**
  * The annotation box: what the reader has to say about the move on the board.
  *
- * It stands under the moves while a game is being annotated, and is always whole. It
- * used to be one line docked at the
+ * It stands under the moves while a game is being annotated, and is always whole; in a column
+ * with room for one pane it has the graph's place meanwhile. It used to be one line docked at the
  * foot of the move table that opened over it (#45), which kept the table tall and made writing
  * something you went looking for; the owner asked for the box to be the place annotating
  * happens, with the signs every chess program has (2026-12-27). So the marks are on it, one
@@ -259,22 +268,26 @@ export function NoteComposer({
     content.shapes.length === 0
   const something =
     content.id !== null || content.symbols.length > 0 || content.shapes.length > 0
-  const sign = (mark: string, title: string) => (
-    <Button
-      key={mark}
-      type="button"
-      variant="secondary"
-      size="sm"
-      aria-pressed={content.symbols.includes(mark)}
-      aria-label={symbolMeaning(mark, ownSymbols)}
-      title={title}
-      disabled={!hasMove}
-      onClick={() => onToggleSymbol(mark)}
-      className="min-w-7 px-1.5 font-mono text-lead font-semibold md:@max-[34rem]:min-w-6 md:@max-[34rem]:px-1"
-    >
-      {mark}
-    </Button>
-  )
+  // In the colour it has in the move list, so the strip is also its legend.
+  const sign = (mark: string, title: string) => {
+    const glyph = glyphOfSign(mark)
+    return (
+      <Button
+        key={mark}
+        type="button"
+        variant="ghost"
+        size="sm"
+        aria-pressed={content.symbols.includes(mark)}
+        aria-label={symbolMeaning(mark, ownSymbols)}
+        title={title}
+        disabled={!hasMove}
+        onClick={() => onToggleSymbol(mark)}
+        className={cn(SIGN, 'font-mono text-lead font-semibold', glyph && GLYPHS[glyph].textClass)}
+      >
+        {mark}
+      </Button>
+    )
+  }
 
   return (
     <section
@@ -300,11 +313,21 @@ export function NoteComposer({
       {/* What it is about, the marks, and the way to the rest: one row where there is room.
           It wraps for the two tabs of an answered mistake, which stand where the name does. */}
       <div className="relative">
-        <div className={cn('flex flex-wrap items-start gap-x-2.5 gap-y-1.5', onDone && 'pr-9')}>
+        <div
+          className={cn(
+            'flex flex-wrap items-start gap-x-2.5 gap-y-1.5',
+            onDone && 'pr-9 pointer-coarse:pr-0',
+          )}
+        >
           {lead ? (
             <div ref={leadRef}>{lead}</div>
           ) : (
-            <h2 className="flex h-7 min-w-0 items-center gap-2 text-lead">
+            <h2
+              className={cn(
+                'flex h-control-sm min-w-0 items-center gap-2 text-lead',
+                onDone && 'pointer-coarse:pr-10',
+              )}
+            >
               <span className="truncate font-mono font-semibold text-ink">
                 {target.kind === 'game' ? <Trans>The whole game</Trans> : target.label}
               </span>
@@ -319,30 +342,33 @@ export function NoteComposer({
               an answered mistake that would be a narrow column, so there they go under them. */}
           {/* A sign judges a move of a game. The Board without one has only a position. */}
           {target.kind === 'position' ? null : (
-            <div
-              role="group"
-              aria-label={t`Symbols`}
-              className={cn(
-                'flex flex-wrap items-center gap-1 md:@max-[34rem]:gap-0.5',
-                !lead && 'min-w-0 flex-1',
-              )}
-            >
-              {QUICK_MARKS.map((mark, index) =>
-                sign(mark, t`${symbolMeaning(mark)} (${index + 1})`),
-              )}
-              {signs.length > 0 ? <span aria-hidden className="w-1" /> : null}
-              {signs.map((mark) => sign(mark, symbolMeaning(mark, ownSymbols)))}
+            <div className="flex min-w-0 items-start gap-1.5 pointer-coarse:basis-full">
+              {/* One strip and no box per sign, as in the bar under the board. */}
+              <div
+                role="group"
+                aria-label={t`Symbols`}
+                className="flex min-w-0 flex-wrap items-center rounded-tool bg-panel px-0.5"
+              >
+                {QUICK_MARKS.map((mark, index) =>
+                  sign(mark, t`${symbolMeaning(mark)} (${index + 1})`),
+                )}
+                {signs.length > 0 ? (
+                  <span aria-hidden className="mx-1 h-4 w-px flex-none bg-hairline" />
+                ) : null}
+                {signs.map((mark) => sign(mark, symbolMeaning(mark, ownSymbols)))}
+              </div>
+              {/* Beside the strip and not in it: it opens the full set, and is no sign. */}
               <Button
                 type="button"
-                variant="secondary"
-                size="sm"
+                variant="ghost"
+                size="icon-sm"
                 aria-expanded={picking}
                 aria-haspopup="dialog"
                 disabled={!hasMove}
                 onClick={() => setPicking((open) => !open)}
                 aria-label={t`More symbols`}
                 title={t`More symbols`}
-                className="px-1.5 md:@max-[34rem]:px-1"
+                className="flex-none rounded-tool bg-panel"
               >
                 <Plus aria-hidden />
               </Button>
@@ -395,7 +421,8 @@ export function NoteComposer({
         // Two lines and a fixed height: every line here is a row off the move table, and a box
         // that grew with its text would push the moves about while somebody types. A longer
         // note scrolls, and reads whole in the Notes tab. The phone has no table under it.
-        className="h-[3.25rem] max-md:h-[4.5rem] flex-none resize-none px-2.5 py-1.5 text-lead text-ink"
+        // In a narrow column the box has the graph's height and the text what is left of it.
+        className="h-[3.25rem] max-md:h-[4.5rem] flex-[1_0_auto] resize-none px-2.5 py-1.5 text-lead text-ink"
       />
 
       {content.error ? (
@@ -438,12 +465,12 @@ export function NoteComposer({
         {canDraw && onDrawing ? (
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             size="sm"
             aria-pressed={drawing}
             onClick={() => onDrawing(!drawing)}
             title={t`Draw arrows and circles on the board`}
-            className="hidden pointer-coarse:inline-flex"
+            className="-ml-1.5 hidden rounded-tool px-2 pointer-coarse:inline-flex"
           >
             <Pencil aria-hidden />
             <Trans context="on the board, with a finger">Draw</Trans>
@@ -506,7 +533,7 @@ export function NoteComposer({
             key={note.id}
             note={{ ...note, game_id: target.gameId }}
             place="game"
-            variant="secondary"
+            variant="ghost"
             size="icon-xs"
             className="text-soft"
           />
@@ -514,7 +541,7 @@ export function NoteComposer({
         {something && onDelete ? (
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             size="icon-xs"
             onClick={() => {
               setText('')
@@ -526,7 +553,7 @@ export function NoteComposer({
             }}
             aria-label={t`Delete this note`}
             title={t`Delete this note, with its symbols and arrows`}
-            className="text-soft hover:not-disabled:border-blunder/40 hover:not-disabled:text-blunder"
+            className="text-soft hover:not-disabled:text-blunder"
           >
             <Trash2 className="size-3.5" aria-hidden />
           </Button>

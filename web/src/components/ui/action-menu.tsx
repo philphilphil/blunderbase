@@ -45,6 +45,7 @@ export function ActionMenu({
   items,
   icon: TriggerIcon,
   iconOnly = false,
+  tool,
   side = 'bottom',
   align = 'start',
   size = 'sm',
@@ -52,12 +53,14 @@ export function ActionMenu({
   title,
   className,
 }: {
-  /** The trigger's words, or its accessible name when `iconOnly`. */
+  /** The trigger's words, or its accessible name when `iconOnly` or a `tool`. */
   label: string
   items: readonly ActionMenuItem[]
   /** Drawn before a labelled trigger's words, as on every labelled command ("Export ⌄"). */
   icon?: LucideIcon
   iconOnly?: boolean
+  /** In a `ToolBar`: the ⋯ drawn as one of its tools, with this word under it. */
+  tool?: ReactNode
   /** `top` where the trigger is the last thing in its column (the board row). */
   side?: 'bottom' | 'top'
   align?: 'start' | 'end'
@@ -154,18 +157,26 @@ export function ActionMenu({
     <div ref={wrap} className={cn('relative inline-flex flex-none', className)}>
       <Button
         ref={trigger}
-        variant="secondary"
-        size={iconOnly ? (size === 'xs' ? 'icon-xs' : 'icon-sm') : size}
+        variant={tool ? 'ghost' : 'secondary'}
+        size={tool ? 'tool' : iconOnly ? (size === 'xs' ? 'icon-xs' : 'icon-sm') : size}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={iconOnly ? label : undefined}
-        title={title ?? (iconOnly ? label : undefined)}
+        aria-label={iconOnly || tool ? label : undefined}
+        title={title ?? (iconOnly || tool ? label : undefined)}
         disabled={disabled}
         onClick={() => setOpen((was) => !was)}
-        className="aria-expanded:bg-raised aria-expanded:shadow-none aria-expanded:hover:bg-raised"
+        className={cn(
+          'aria-expanded:bg-raised aria-expanded:shadow-none aria-expanded:hover:bg-raised',
+          tool && 'w-full',
+        )}
       >
-        {iconOnly ? (
+        {tool ? (
+          <>
+            <MoreHorizontal aria-hidden />
+            <span>{tool}</span>
+          </>
+        ) : iconOnly ? (
           <MoreHorizontal aria-hidden />
         ) : (
           <>
@@ -208,7 +219,7 @@ export function ActionMenu({
                   trigger.current?.focus()
                   item.onSelect()
                 }}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-soft transition-colors focus-visible:outline-offset-[-0.125rem] enabled:hover:bg-raised enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-h-control-sm w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-soft transition-colors focus-visible:outline-offset-[-0.125rem] enabled:hover:bg-raised enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {Icon ? <Icon aria-hidden className="size-3.5 flex-none" /> : null}
                 <span className="flex-1 whitespace-nowrap">{item.label}</span>

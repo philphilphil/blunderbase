@@ -105,6 +105,42 @@ function draw(overrides: Partial<Parameters<typeof TreePane>[0]> = {}) {
 }
 
 describe('the tree pane', () => {
+  it('scrolls its selected move into view, clear of the column heads', () => {
+    // jsdom lays nothing out: a pane 200 tall, heads of 20, and the row where the test puts it.
+    let rowTop = 300
+    const rects = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.selected) return new DOMRect(0, rowTop, 100, 20)
+        if ('treeHeads' in this.dataset) return new DOMRect(0, 0, 100, 20)
+        return new DOMRect(0, 0, 100, 200)
+      })
+    const acts = {
+      onSelect: vi.fn(),
+      onMark: vi.fn(),
+      onComment: vi.fn(),
+      onPromote: vi.fn(),
+      onDelete: vi.fn(),
+    }
+    const pane = (selectedId: number) => (
+      <I18nProvider>
+        <TreePane tree={sample()} selectedId={selectedId} {...acts} />
+      </I18nProvider>
+    )
+    const view = render(pane(3))
+    const box = view.container.firstElementChild!
+    expect(box.scrollTop).toBe(120)
+    // Under the heads is out of view as well.
+    rowTop = 5
+    view.rerender(pane(4))
+    expect(box.scrollTop).toBe(105)
+    // The same move in a tree that came back from the server moves nothing.
+    rowTop = 300
+    view.rerender(pane(4))
+    expect(box.scrollTop).toBe(105)
+    rects.mockRestore()
+  })
+
   it('prints the spine, the numbers and the alternative under it', () => {
     draw()
     expect(within(screen.getByTestId('tree-node-2')).getByText('e4')).toBeInTheDocument()

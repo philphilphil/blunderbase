@@ -247,7 +247,7 @@ const Pair = memo(function Pair({
   return (
     <div
       data-testid="main-line"
-      className="grid h-6 grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)] max-md:h-7 pointer-coarse:select-none [-webkit-touch-callout:none]"
+      className="grid h-row grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)] max-md:h-7 pointer-coarse:select-none [-webkit-touch-callout:none]"
     >
       <span
         className={cn(

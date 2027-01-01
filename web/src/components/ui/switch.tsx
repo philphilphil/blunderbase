@@ -47,7 +47,7 @@ export function Switch({
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        'group inline-flex flex-none items-center gap-[0.4375rem] py-0.5 text-label text-soft focus-visible:outline-none enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 aria-checked:text-ink',
+        'tap-area group inline-flex flex-none items-center gap-[0.4375rem] py-0.5 text-label text-soft focus-visible:outline-none enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 aria-checked:text-ink',
         className,
       )}
     >

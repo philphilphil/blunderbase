@@ -70,19 +70,19 @@ export function SetUpBoard({ disabled, disabledTitle }: { disabled?: boolean; di
       <Button
         ref={trigger}
         type="button"
-        size="sm"
-        variant="secondary"
+        size="tool"
+        variant="ghost"
         disabled={disabled}
+        aria-label={t`Set up…`}
         aria-expanded={open}
         title={disabled ? disabledTitle : t`Set the board up from a FEN or a PGN`}
         onClick={() => {
           setUp.reset()
           setOpen((was) => !was)
         }}
-        className="aria-expanded:bg-raised aria-expanded:shadow-none"
       >
         <ClipboardPaste aria-hidden />
-        <Trans>Set up…</Trans>
+        <Trans>Set up</Trans>
       </Button>
 
       {open ? (

@@ -23,7 +23,7 @@ import { rememberBlunders, rememberTrail, resetTrail } from '@/routes/games/game
 
 import { toast } from '@/lib/toast'
 import { setEngineHidden } from '@/lib/ui/engineVisibility'
-import { MOBILE_QUERY } from '@/lib/ui/media'
+import { MOBILE_QUERY, STACKED_QUERY } from '@/lib/ui/media'
 
 import { COMPOSER_TEXT_ID } from './components/NoteComposer'
 import { GamePage, MOVES_WIDTH_KEY } from './GamePage'
@@ -2256,13 +2256,13 @@ describe('the board’s controls', () => {
       expect(controlRow()).not.toContainElement(button)
       // One square box for the three that act on the board: they are buttons of equal
       // weight side by side, and a wider one among them reads as a difference in kind.
-      expect(button).toHaveClass('size-6')
+      expect(button).toHaveClass('size-control-xs')
       expect(button.querySelector('svg')).toHaveClass('size-4')
     }
     // The settings gear opens something, so it goes last, at the same height, with a ⌄.
     const settings = within(top!).getByRole('button', { name: 'Board settings' })
     expect(controlRow()).not.toContainElement(settings)
-    expect(settings).toHaveClass('h-6')
+    expect(settings).toHaveClass('h-control-xs')
     expect(settings).toHaveAttribute('aria-haspopup', 'dialog')
     expect(settings.querySelectorAll('svg')).toHaveLength(2)
     expect(settings.parentElement!.lastElementChild).toBe(settings)
@@ -2385,7 +2385,7 @@ describe('the board’s controls', () => {
   it('offers the way back to a game it was reached from, to the position left there', async () => {
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    expect(screen.queryByRole('link', { name: /^←/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'phib — Hubert2001' })).not.toBeInTheDocument()
 
     cleanup()
     // What the Notes tab's link to where a note was written carries (`leaving`).
@@ -2396,7 +2396,7 @@ describe('the board’s controls', () => {
     await screen.findByText('Scandinavian Defense')
     // A button in the row, named for the game: "Back to game" here already means leaving
     // a variation for this game's own line.
-    const back = screen.getByRole('link', { name: '← phib — Hubert2001' })
+    const back = screen.getByRole('link', { name: 'phib — Hubert2001' })
     expect(back).toHaveAttribute('href', '/games/9?ply=12')
     expect(controlRow()).toContainElement(back)
   })
@@ -3267,6 +3267,7 @@ describe('the board/moves splitter', () => {
   // Left standing it would follow the next test into a different band.
   afterEach(() => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: viewport })
+    vi.restoreAllMocks()
   })
 
   it('sizes the board column to its board and gives the rest away, until the boundary is moved', async () => {
@@ -3278,7 +3279,11 @@ describe('the board/moves splitter', () => {
     // is what puts the splitter against the board's edge rather than at the end of a column
     // padded out with slack. jsdom applies no CSS, so what is asserted is the class and that
     // nothing has written an inline width.
-    expect(boardColumn()).toHaveClass('w-[calc(100dvh-9.5625rem)]', 'shrink', 'grow-0')
+    expect(boardColumn()).toHaveClass(
+      'w-[calc(100dvh-10.8125rem-var(--touch-extra,0rem))]',
+      'shrink',
+      'grow-0',
+    )
     expect(movesColumn()).toHaveClass('flex-1')
     expect(movesColumn().style.flexBasis).toBe('')
   })
@@ -3331,26 +3336,63 @@ describe('the board/moves splitter', () => {
     await screen.findByText('Scandinavian Defense')
     const splitter = rowWidth(1200)
 
-    // 1200px of viewport is the narrow band, whose floor is a 250-design-pixel move track
-    // plus a readable book row beside it.
+    // One pane across, which is what the column turns into on the way there.
     drag(splitter, 560, 2400)
-    expect(movesColumn().style.flexBasis).toBe('26.875rem')
-    expect(storage.getItem(MOVES_WIDTH_KEY)).toBe('26.875')
+    expect(movesColumn().style.flexBasis).toBe('20rem')
+    expect(storage.getItem(MOVES_WIDTH_KEY)).toBe('20')
   })
 
-  it('keeps the narrow floor up to 1440, where the CSS moves it', async () => {
+  /** jsdom lays nothing out, so the column is as wide as the test says, in `rem`. */
+  function columnIs(rem: number) {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return new DOMRect(0, 0, this.dataset.testid === 'moves-column' ? rem * 16 : 0, 0)
+    })
+  }
+
+  it('has the moves beside the notes where the column has room for both', async () => {
+    columnIs(31)
     renderPage()
     await screen.findByText('Scandinavian Defense')
-    // 1300px is `xl` — the board has its floor — but under `min-[90rem]`, so the column is
-    // still drawn at its narrow floor. The clamp used to switch at 1280 and stop the drag
-    // at 31.75rem, five rem short of where the column could go.
-    const splitter = rowWidth(1200, 1300)
+    expect(screen.getByTestId('moves-cell')).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Moves' })).not.toBeInTheDocument()
+    expect(movesColumn().style.gridTemplateColumns).toBe('17rem minmax(0,1fr)')
+  })
 
-    drag(splitter, 560, 2400)
-    expect(movesColumn().style.flexBasis).toBe('26.875rem')
-    // And the board's floor holds from 1280: 75rem of row less its 26.25rem.
-    drag(splitter, 560, -400)
-    expect(movesColumn().style.flexBasis).toBe('48.75rem')
+  it('has one pane across in a narrower one, the moves as the first tab of the notes', async () => {
+    columnIs(24)
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    expect(screen.queryByTestId('moves-cell')).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Moves' })).toHaveAttribute('aria-selected', 'true')
+    // The divider stays, since it is the way back.
+    expect(screen.getByRole('separator', { name: 'Moves column width' })).toBeInTheDocument()
+
+    // The note box takes the graph's place, and the moves stay open over it.
+    expect(screen.getByRole('tab', { name: 'Evaluation' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Annotate' }))
+    expect(screen.queryByRole('tab', { name: 'Evaluation' })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Moves' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('puts the board over one strip of tabs in a window held upright', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === STACKED_QUERY,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+    const panes = within(screen.getByRole('tablist', { name: 'Panes' }))
+    expect(panes.getByRole('tab', { name: 'Eval' })).toBeInTheDocument()
+    expect(panes.getByRole('tab', { name: 'Engine' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Annotate' }))
+    expect(panes.getByRole('tab', { name: /^Notes/ })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('widens it no further than the board’s floor allows', async () => {
@@ -3667,7 +3709,11 @@ describe('the game view below md', () => {
     await user.click(screen.getByRole('button', { name: 'Next flagged move' }))
     // The blunder is ply 1, so the board lands on the position it was played from — the
     // same place `j` goes.
-    expect(screen.getByText('ply 1 / 4')).toBeInTheDocument()
+    expect(screen.getByText('ply 1/4')).toBeInTheDocument()
+    // The steps are at the foot of the window, under whichever tab is open.
+    expect(screen.getByTestId('tool-dock')).toContainElement(
+      screen.getByRole('button', { name: 'Next' }),
+    )
   })
 })
 
@@ -3863,20 +3909,20 @@ describe('GamePage notes', () => {
         .getAllByRole('button')
         .slice(6)
         .map((button) => button.textContent)
-    expect(row()).toEqual(['□', ''])
+    expect(row()).toEqual(['□'])
 
     await user.click(screen.getByRole('button', { name: 'More symbols' }))
     // One press after the other: the second must not lose the first.
     await user.click(screen.getByRole('button', { name: 'Pin →' }))
     await user.click(screen.getByRole('button', { name: 'Pin ±' }))
-    expect(row()).toEqual(['□', '→', '±', ''])
+    expect(row()).toEqual(['□', '→', '±'])
     await user.click(screen.getByRole('button', { name: 'Unpin □' }))
     await waitFor(() => expect(sent).toHaveLength(3))
     expect(sent.at(-1)).toEqual({ pinned: ['→', '±'] })
 
     await user.type(screen.getByRole('textbox', { name: 'Symbol' }), '★')
     await user.type(screen.getByRole('textbox', { name: 'What it means' }), 'Again{Enter}')
-    await waitFor(() => expect(row()).toEqual(['→', '±', '★', '']))
+    await waitFor(() => expect(row()).toEqual(['→', '±', '★']))
     expect(sent.at(-1)).toEqual({
       own: [{ sign: '★', meaning: 'Again' }],
       pinned: ['→', '±', '★'],

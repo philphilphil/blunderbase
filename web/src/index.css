@@ -39,6 +39,14 @@
  */
 @custom-variant dark (&:is(.dark *));
 
+/* One column in the page's own scroll: a phone, and a tablet or a narrow window held upright,
+ * where two columns are two strips. `STACKED_QUERY` in lib/ui/media.ts is the same question. */
+@custom-variant stacked {
+  @media (max-width: 767.98px), (orientation: portrait) and (max-width: 1279.98px) {
+    @slot;
+  }
+}
+
 /* --------------------------------------------------------------------------
  * Design tokens.
  *
@@ -581,7 +589,7 @@
  * the word on hover. In CSS rather than as a size, because only CSS knows the bar's width.
  */
 @utility icon-only {
-  width: 1.75rem;
+  width: var(--spacing-control-sm);
   padding-inline: 0;
   &.border-control-edge:not(:disabled) {
     border-color: var(--bb-control-edge-strong);
@@ -591,7 +599,85 @@
   }
 }
 
+/*
+ * The heights of everything that is pressed (docs/design/README.md, "Touch"): `h-control-sm`,
+ * `size-control-xs`, `min-h-row` and so on. Named by role, because a finger needs them larger
+ * than a mouse does and the two cannot be one number. The values here are the mouse's;
+ * the finger's are in the `pointer: coarse` block below, so a component asks for "the toolbar
+ * height" and never for a device.
+ *
+ * It goes by the pointer and not by the window's width: an iPad is as wide as a laptop and has
+ * the desktop's layout, and it was being handed the desktop's 34-pixel buttons with it.
+ *
+ *              mouse      finger     where
+ *   control-xs 1.5  (29)  2    (38)  pane strips, chips
+ *   control-sm 1.75 (34)  2.25 (43)  toolbars, control rows, footers
+ *   control    2    (38)  2.25 (43)  forms and dialogs
+ *   control-lg 2.25 (43)  2.5  (48)
+ *   row        1.5  (29)  1.75 (34)  a move in a move table: more would cost too many moves
+ *   tool       2.5  (48)  3    (58)  the bar under a board: an icon with its name under it
+ *
+ * The bar and what is in it have radii of their own. They are the one place where a button has
+ * no edge to be told by, and the rounder shape is what its hover and its press are seen by.
+ *
+ * `lib/utils.ts` teaches tailwind-merge the names.
+ */
+@theme {
+  --spacing-tool: 2.5rem;
+  --radius-bar: 0.75rem;
+  --radius-tool: 0.5rem;
+  --spacing-control-xs: 1.5rem;
+  --spacing-control-sm: 1.75rem;
+  --spacing-control: 2rem;
+  --spacing-control-lg: 2.25rem;
+  --spacing-row: 1.5rem;
+}
+
+/*
+ * A control that stays small to the eye and is a finger's size to the finger: a checkbox, a
+ * switch, the × on a row. The mouse gets nothing, since it does not need it and a larger
+ * target than the one drawn would take clicks meant for what is beside it.
+ */
+@utility tap-area {
+  @media (pointer: coarse) {
+    &:not(.absolute) {
+      position: relative;
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 2.25rem);
+      height: max(100%, 2.25rem);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
 @layer base {
+  @media (pointer: coarse) {
+    :root {
+      --spacing-control-xs: 2rem;
+      --spacing-control-sm: 2.25rem;
+      --spacing-control: 2.25rem;
+      --spacing-control-lg: 2.5rem;
+      --spacing-row: 1.75rem;
+      --spacing-tool: 3rem;
+      /* What the larger player rows (0.5rem each) and the larger bar under them (0.5rem) take
+         off the game screen's board, which is sized by the height left over (`BoardPanel`). */
+      --touch-extra: 1.5rem;
+    }
+
+    /* Safari on an iPhone zooms the whole page into a field whose text is under 16px, and
+       leaves it there. `!important` because the size is a utility on the field itself. */
+    input,
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
+
   /*
    * Global scale (docs/design/README.md, "120 % as the base scale"): the owner reads the
    * app at 120 % browser zoom, so 120 % is what the app ships at. Every size in the code

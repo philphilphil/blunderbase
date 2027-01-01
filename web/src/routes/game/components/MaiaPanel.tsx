@@ -32,6 +32,7 @@ import {
 import { usePlyLabel, usePlyOffset } from '../plyNumbering'
 import { MoveButton, PlyNumber } from './LineMove'
 import { STRIP_RULE } from './paneTabs'
+import { PaneTab, PaneTabList } from './PaneTabList'
 import { PeekBoard } from './PeekBoard'
 
 /** The human column's own colour — the purple `docs/design/README.md` gives Maia. */
@@ -170,6 +171,12 @@ export interface MaiaPanelProps {
    * Left out where nothing can be queued — a model game nobody has added to the library.
    */
   analyse?: Omit<AnalyseButtonProps, 'variant'>
+  /**
+   * One pane with a tab for each engine rather than two side by side: a narrow
+   * column (`useSinglePane`), where a quarter of the column is no width for Maia and three quarters
+   * of it none for a variation. The engine is the tab that is open first.
+   */
+  tabbed?: boolean
   className?: string
 }
 
@@ -242,13 +249,29 @@ export function MaiaPanel({
   onPlayLine,
   search,
   analyse,
+  tabbed = false,
   className,
 }: MaiaPanelProps) {
   const { t } = useLingui()
+  const [tab, setTab] = useState<'engine' | 'maia'>('engine')
   const searching = search?.enabled ? search : null
   const rollout = live?.rollout ?? []
   const nodes = formatNodes(run?.nodes)
   const comparing = humanPane && showHuman && compare && comparison.length > 1
+  const split = humanPane && !tabbed
+  const showsMaia = split || (humanPane && tab === 'maia')
+  const showsEngine = split ? !comparing : !showsMaia
+  const tabs =
+    humanPane && tabbed ? (
+      <PaneTabList label={t`Engines`} className="mr-1.5 -ml-1.5 flex-none">
+        <PaneTab selected={tab === 'engine'} onSelect={() => setTab('engine')}>
+          <Trans>Engine</Trans>
+        </PaneTab>
+        <PaneTab selected={tab === 'maia'} onSelect={() => setTab('maia')}>
+          Maia
+        </PaneTab>
+      </PaneTabList>
+    ) : null
   // The toggle stays offered while compare is on even with nothing to compare here, so a
   // position with one level is never a position the reader cannot get out of.
   const canCompare = onCompareChange !== undefined && (comparison.length > 1 || compare)
@@ -299,7 +322,7 @@ export function MaiaPanel({
     }
     node.addEventListener('wheel', onWheel, { passive: false })
     return () => node.removeEventListener('wheel', onWheel)
-  }, [comparing])
+  }, [showsEngine])
 
   // Peek is the panel's own drawing rather than the row's: the engine column scrolls, and a
   // scroll container clips whatever a row inside it positions outside itself. So the board
@@ -349,7 +372,7 @@ export function MaiaPanel({
         //
         // `relative` is for the peek board, which hangs off the bottom edge.
         'relative grid max-h-[18rem] min-w-0 flex-none bg-surface max-md:max-h-none',
-        comparing || !humanPane
+        comparing || !split
           ? 'grid-cols-1'
           : 'grid-cols-[minmax(8.25rem,22%)_minmax(0,1fr)] max-md:grid-cols-1',
         className,
@@ -363,12 +386,13 @@ export function MaiaPanel({
         headings across the workspace sit on one line — which is what makes the panes read
         as one instrument rather than as four boxes that happen to be adjacent.
       */}
-      {humanPane ? (
+      {showsMaia ? (
         <section data-shot="maia-pane" className="flex min-w-0 flex-col overflow-hidden">
           {/* A container, because this column is usually at its floor: there the "live" word
               leaves and the pulsing dot inside the level picker says it instead, so the picker
               is never the thing pushed off. */}
           <div className="bb-pane-title @container flex-nowrap gap-1 px-1.5">
+            {tabs}
             {/*
               The visible label is the level itself, as a strip picker: the header has room
               for one reading of who this column speaks for, and "Maia 1700" is that reading
@@ -419,7 +443,7 @@ export function MaiaPanel({
         </section>
       ) : null}
 
-      {comparing ? null : (
+      {!showsEngine ? null : (
         // The wider pane, and the one thing in this column that genuinely wants width: its
         // variations wrap rather than truncate, which is what the three quarters buy. The
         // rule down its left edge is the division between the human column and the engine's;
@@ -430,7 +454,7 @@ export function MaiaPanel({
           data-testid="maia-engine-lines"
           className={cn(
             'flex min-w-0 flex-col overflow-hidden',
-            humanPane && 'border-l border-edge-strong max-md:border-t max-md:border-l-0',
+            split && 'border-l border-edge-strong max-md:border-t max-md:border-l-0',
           )}
         >
           {/* A container, so the readouts on the strip can give way by the strip's own
@@ -438,7 +462,8 @@ export function MaiaPanel({
               is not, and it is the tools at the end that must survive (`LiveSearchMeta`). */}
           {/* The strip's order is the grammar's: switch │ facts … │ tools (spec §3.3). The
               facts say what the pane is showing; the tools after the rule act on it. */}
-          <div className="bb-pane-title @container gap-1 pr-2">
+          <div className={cn('bb-pane-title @container gap-1 pr-2', tabs && 'pl-1.5')}>
+            {tabs}
             {search ? (
               <>
                 <LiveSwitch stream={search} fen={fen ?? null} />

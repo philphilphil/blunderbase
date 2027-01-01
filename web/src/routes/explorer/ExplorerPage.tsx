@@ -39,7 +39,14 @@
  */
 import type { Api } from '@lichess-org/chessground/api'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ChevronLeft, ChevronRight, FlipVertical2, RefreshCw, RotateCcw } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  FlipVertical2,
+  RefreshCw,
+  RotateCcw,
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 
@@ -47,8 +54,8 @@ import { Board } from '@/components/board/Board'
 import { BoardIcon } from '@/components/icons/NavIcons'
 import { LichessConnectCard } from '@/components/lichess/ConnectLichess'
 import { SetPageChrome } from '@/components/shell/PageChrome'
-import { Button } from '@/components/ui/button'
-import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { ToolBar, ToolStep, ToolSteps } from '@/components/ui/tool-bar'
 import { Segmented } from '@/components/ui/segmented'
 import {
   useExplorer,
@@ -61,7 +68,7 @@ import type { Color, ExplorerMove } from '@/lib/api/types'
 import { openOnBoard } from '@/lib/board/openOnBoard'
 import { useFeatures } from '@/lib/features'
 import { BESIDE_BOARD, BOARD_COLUMN, BOARD_DIVIDER, BOARD_ROW } from '@/lib/ui/boardColumns'
-import { useIsMobile } from '@/lib/ui/media'
+import { useIsStacked } from '@/lib/ui/media'
 import { isTyping } from '@/lib/ui/shortcuts'
 import { useBoardColumn } from '@/lib/ui/useBoardColumn'
 import { WAY_BACK } from '@/lib/ui/wayBack'
@@ -125,7 +132,7 @@ const NO_DESTS: LinePosition['dests'] = new Map()
 export function ExplorerPage() {
   const [params, setParams] = useSearchParams()
   const { t } = useLingui()
-  const mobile = useIsMobile()
+  const stacked = useIsStacked()
   // The pane's `basis` below, in rem.
   const boardColumn = useBoardColumn(27.5)
   /**
@@ -397,7 +404,7 @@ export function ExplorerPage() {
       <SetPageChrome breadcrumb={[{ label: t`Explorer`, to: '/explorer' }]} manual="guide/explorer" />
 
       {/*
-        Below `md` the two panels become one column that scrolls as a whole: the board and
+        On a phone and on a tablet held upright the two panels become one column that scrolls as a whole: the board and
         its controls first, the tree under them. The desktop layout is two panes that never
         scroll together (`boardColumns.ts`) and on a phone that would be a 460px board over
         a 200px scroller, so the outer row takes the scrolling and both panes go back to
@@ -445,42 +452,27 @@ export function ExplorerPage() {
             ref={boardApi}
           />
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* "Do one of these": attached faces, the same group as the game's transport. */}
-            <ButtonGroup label={t`Move navigation`}>
-              <ButtonGroupItem
-                aria-label={t`Back one move`}
-                title={line.steps.length === 0 ? t`Already at the start` : t`Back one move (←)`}
-                onClick={back}
-                disabled={line.steps.length === 0}
-              >
-                <ChevronLeft aria-hidden />
-              </ButtonGroupItem>
-              <ButtonGroupItem
-                aria-label={t`Forward one move`}
-                title={t`Forward one move (→)`}
-                onClick={forward}
-              >
-                <ChevronRight aria-hidden />
-              </ButtonGroupItem>
-            </ButtonGroup>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setFlipped((current) => !current)}
-            >
+          {/* The same bar as under the game: what is done on the left, the steps on the right. */}
+          <ToolBar sticky>
+            <Button variant="ghost" size="tool" onClick={() => setFlipped((current) => !current)}>
               <FlipVertical2 aria-hidden />
               <Trans>Flip</Trans>
             </Button>
-            {line.steps.length > 0 ? (
-              <Button variant="secondary" size="sm" onClick={() => setLine([])}>
-                <RotateCcw aria-hidden />
-                <Trans>Reset</Trans>
-              </Button>
-            ) : null}
+            {/* Spent rather than gone at the start, so that the tools after it stay put. */}
             <Button
-              variant="secondary"
-              size="sm"
+              variant="ghost"
+              size="tool"
+              disabled={line.steps.length === 0}
+              title={line.steps.length === 0 ? t`Already at the start` : undefined}
+              onClick={() => setLine([])}
+            >
+              <RotateCcw aria-hidden />
+              <Trans>Reset</Trans>
+            </Button>
+            <Button
+              variant="ghost"
+              size="tool"
+              aria-label={t`Open on Board`}
               title={t`Open this line on the Board`}
               onClick={() =>
                 openOnBoard({
@@ -490,7 +482,7 @@ export function ExplorerPage() {
               }
             >
               <BoardIcon aria-hidden />
-              <Trans>Open on Board</Trans>
+              <Trans>Board</Trans>
             </Button>
             {/*
               In the board's own control row, exactly where the game screen puts "← Back to
@@ -500,18 +492,36 @@ export function ExplorerPage() {
             {backToGame ? (
               <Link
                 to={backToGame}
-                className={cn(WAY_BACK, 'inline-flex h-7 items-center px-2.5 text-data')}
+                aria-label={t`← Back to game`}
+                className={buttonVariants({ variant: 'ghost', size: 'tool', className: WAY_BACK })}
               >
-                <Trans>← Back to game</Trans>
+                <ArrowLeft aria-hidden />
+                <Trans context="tool bar">Back to game</Trans>
               </Link>
             ) : null}
-            <div className="flex-1" />
-            <span className="font-mono text-label tabular text-dim">
+            <span className="ml-auto pl-2 text-right font-mono text-label tabular text-dim @max-[27rem]:hidden">
               <Trans>
                 {turn} to move · ply {ply}
               </Trans>
             </span>
-          </div>
+            <ToolSteps label={t`Move navigation`} className="ml-0 pl-1 @max-[27rem]:ml-auto">
+              <ToolStep
+                aria-label={t`Back one move`}
+                title={line.steps.length === 0 ? t`Already at the start` : t`Back one move (←)`}
+                onClick={back}
+                disabled={line.steps.length === 0}
+              >
+                <ChevronLeft aria-hidden />
+              </ToolStep>
+              <ToolStep
+                aria-label={t`Forward one move`}
+                title={t`Forward one move (→)`}
+                onClick={forward}
+              >
+                <ChevronRight aria-hidden />
+              </ToolStep>
+            </ToolSteps>
+          </ToolBar>
 
           {/*
             Under the board rather than in the tree pane: a note is about the position on
@@ -527,7 +537,7 @@ export function ExplorerPage() {
           )}
         </div>
 
-        {mobile ? null : (
+        {stacked ? null : (
           <ColumnSplitter label={t`Board width`} {...boardColumn.divider} className={BOARD_DIVIDER} />
         )}
 

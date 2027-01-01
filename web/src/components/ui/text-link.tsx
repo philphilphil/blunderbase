@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 const LOOK = {
   // The one "go there" of a region ("All 3,000 ›", "Open in Games ›").
   accent:
-    'group/link inline-flex items-center gap-0.5 text-accent-teal underline-offset-2 hover:text-accent-link hover:underline',
+    'tap-area group/link inline-flex items-center gap-0.5 text-accent-teal underline-offset-2 hover:text-accent-link hover:underline',
   // Repeated metadata links in dense lists (note card feet, recent-game rows, sync counts).
   quiet:
     'group/link inline-flex items-center gap-0.5 text-soft underline-offset-2 hover:text-accent-teal hover:underline',

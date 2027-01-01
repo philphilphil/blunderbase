@@ -26,7 +26,7 @@ export function pickerLook({
 }): string {
   const base = cn(
     'inline-flex items-stretch rounded-md border font-sans text-label whitespace-nowrap transition-colors',
-    size === 'strip' ? 'h-6' : 'h-7',
+    size === 'strip' ? 'h-control-xs' : 'h-control-sm',
   )
   if (disabled) return cn(base, DISABLED_LOOK)
   if (set) return cn(base, 'border-accent-teal/45 bg-selected text-ink shadow-none')
