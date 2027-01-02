@@ -4,6 +4,27 @@ One line per change, newest first. Written by hand when a release is cut — see
 
 ## Unreleased
 
+## v1.20.0 — 2027-01-02
+
+- Added a phone and tablet layout for the whole web app (#82)
+- Added swiping on the board to step through moves (#60, thanks @aacero)
+- Added folding panes on the game page (#60, thanks @aacero)
+- Added Maia as a one-click download, no separate engine needed (#86)
+- Added a switch for Maia under Settings › Features (#86)
+- Added `db compact` to shrink the library file
+- Changed the buttons under every board to one icon bar
+- Changed the panes beside the board to follow the available width
+- Changed Maia's predictions to a much smaller format (the first start converts the library and takes longer; back up first, older versions cannot read it afterwards)
+- Changed mistake jumps to land on the mistake itself
+- Changed deleting a note to always ask first
+- Fixed new games left unanalysed with Maia on another machine
+- Fixed Chess.com games skipped as duplicates of unrelated ones
+- Fixed new Chess.com months showing up hours late
+- Fixed rate-limited syncs not saying what they wait for
+- Fixed correspondence refresh queueing finished positions again (thanks @aacero)
+- Fixed Running now opening the wrong position in correspondence (thanks @aacero)
+- Fixed the Dashboard's rating controls overlapping Recent games (thanks @aacero)
+
 ## v1.19.0 — 2026-12-31
 
 ### Board
