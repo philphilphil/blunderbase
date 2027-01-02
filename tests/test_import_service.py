@@ -103,6 +103,28 @@ def _locked() -> OperationalError:
     return OperationalError("INSERT INTO games", {}, sqlite3.OperationalError("database is locked"))
 
 
+def test_chesscom_uuid_links_do_not_make_two_games_one(session: Session, tmp_path: Path) -> None:
+    """Chess.com's API names a game's page by UUID, and two of them can start with one digit."""
+    path = tmp_path / "chesscom.pgn"
+    path.write_text(
+        "\n".join(
+            f'[Site "Chess.com"]\n[Date "2027.01.01"]\n[White "{white}"]\n[Black "blunderbase"]\n'
+            f'[Result "1-0"]\n[Link "https://www.chess.com/game/live/{uuid}"]\n\n1. e4 e5 1-0\n'
+            for white, uuid in (
+                ("opponent1", "4d51db30-0596-11f2-ab81-c3d7e201000f"),
+                ("opponent2", "4e5bfc57-0597-11f2-924d-f9fbe301000f"),
+            )
+        ),
+        encoding="utf-8",
+    )
+
+    first = import_service.run_import(session, "pgn", path=path)
+    again = import_service.run_import(session, "pgn", path=path)
+
+    assert (first.games_imported, first.games_skipped) == (2, 0)
+    assert (again.games_imported, again.games_skipped) == (0, 2)
+
+
 def test_a_pgn_file_imports_every_readable_game(session: Session, fixtures_dir: Path) -> None:
     job = import_service.run_import(session, "pgn", path=_multi_game(fixtures_dir))
 
