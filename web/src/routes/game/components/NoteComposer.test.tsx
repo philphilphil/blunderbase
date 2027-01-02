@@ -219,8 +219,24 @@ describe('NoteComposer', () => {
     expect(screen.queryByRole('button', { name: 'Delete this note' })).not.toBeInTheDocument()
     again({ content: view({ id: 77, text: 'gone soon', symbols: ['?'] }) })
     await user.click(screen.getByRole('button', { name: 'Delete this note' }))
+    expect(onDelete).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
     expect(onDelete).toHaveBeenCalledOnce()
     expect(text()).toHaveValue('')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('writes nothing that is being typed while it asks whether to delete it', async () => {
+    const user = userEvent.setup()
+    const onDelete = vi.fn()
+    const { onWrite } = draw({ onDelete, content: view({ id: 77, text: 'kept' }) })
+    await user.type(text(), ' and more')
+    await user.click(screen.getByRole('button', { name: 'Delete this note' }))
+    await user.keyboard('{Escape}')
+    expect(text()).toHaveValue('kept and more')
+    expect(text()).toHaveFocus()
+    expect(onWrite).not.toHaveBeenCalled()
+    expect(onDelete).not.toHaveBeenCalled()
   })
 
   it('has the link on a saved note only, and only while sharing is on', () => {

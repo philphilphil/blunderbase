@@ -9,6 +9,7 @@ import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
 import type { Color } from '@/lib/api/types'
 import type { EvalGraphMarks } from '@/lib/ui/evalGraphPrefs'
 import { scaleMargin } from '@/lib/ui/scale'
+import { cn } from '@/lib/utils'
 
 import {
   formatRemaining,
@@ -21,6 +22,7 @@ import {
 } from '../gameModel'
 import { usePlyLabel } from '../plyNumbering'
 import { padForBars, PlotBars, PlotMarks, type PlotPoint } from './graphParts'
+import { TALLIES, TALLY, TALLY_FIGURE, TALLY_NAME } from './tallies'
 
 const AXIS = 0
 const CONFIG: ChartConfig = { value: { label: <Trans>Move time</Trans>, color: 'var(--bb-text-2)' } }
@@ -221,7 +223,7 @@ export function TimeTallies({
   return (
     <div
       data-testid="time-summaries"
-      className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 [grid-area:tallies] md:flex-col md:flex-nowrap md:items-stretch md:justify-center md:gap-2.5"
+      className={cn(TALLIES, 'max-md:grid-cols-[minmax(0,1fr)_repeat(3,auto_auto)]')}
     >
       {TALLY_SIDES.map((side) => (
         <TimeTally
@@ -256,32 +258,32 @@ function TimeTally({
     <div
       role="group"
       aria-label={t`${name}: ${average} per move, longest ${longest}, ${remaining} left`}
-      className="flex min-w-0 flex-col items-center gap-[0.15625rem] text-label"
+      className={TALLY}
     >
-      <span className="flex min-w-0 max-w-full items-center gap-1.5">
+      <span className={TALLY_NAME}>
         <SideDot side={side} size="sm" />
         <span className="min-w-0 truncate text-body-3">{name}</span>
       </span>
       {/*
         The accuracy tally's own grid — two figure/label pairs to a row — so the two
         clusters have one silhouette whichever tab is up: average and longest think on the
-        first line, what was left on the second.
+        first line, what was left on the second; on a phone all three on the player's line.
       */}
-      <span className="grid grid-cols-[auto_1fr_auto_1fr] items-baseline gap-x-[0.3125rem] gap-y-[0.09375rem]">
-        <span className="text-right font-mono text-body">{average}</span>
+      <span className="contents">
+        <span className={cn(TALLY_FIGURE, 'text-body')}>{average}</span>
         <span title={t`Average time per move`} className="font-mono text-dim">
           <Trans comment="Label beside a player's average time per move">avg</Trans>
         </span>
         <span
           title={longestAt ? t`The longest think, on move ${longestAt}` : undefined}
-          className="text-right font-mono text-body"
+          className={cn(TALLY_FIGURE, 'text-body')}
         >
           {longest}
         </span>
         <span className="font-mono text-dim">
           <Trans comment="Label beside a player's longest think">max</Trans>
         </span>
-        <span className="text-right font-mono text-body">{remaining}</span>
+        <span className={cn(TALLY_FIGURE, 'text-body')}>{remaining}</span>
         <span title={t`Time left at the end`} className="font-mono text-dim">
           <Trans comment="Label beside the time a player had left at the end">left</Trans>
         </span>

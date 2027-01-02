@@ -24,6 +24,27 @@ export interface CopyNoteLinkProps {
 }
 
 /**
+ * The address a note's link button copies, null while it is not there yet; `sharing` is false
+ * where there is to be no button at all. `CopyNoteLink` says what decides both.
+ */
+export function useNoteLink(note: NoteResponse, place: 'notes' | 'game') {
+  const { noteSharing, notePreviews } = useFeatures()
+  const signed = useNote(note.id, {
+    enabled: notePreviews && place === 'game' && !note.share_url,
+  })
+  const client = useQueryClient()
+  const outdated = notePreviews && place === 'notes' && !note.share_url
+  useEffect(() => {
+    if (!outdated) return
+    void client.invalidateQueries({ queryKey: queryKeys.notes() }, { cancelRefetch: false })
+  }, [client, outdated])
+  const shared = { ...note, share_url: note.share_url ?? signed.data?.share_url ?? null }
+  const link =
+    place === 'game' ? gameNoteLink(shared, notePreviews) : notesPageLink(shared, notePreviews)
+  return { sharing: noteSharing, link }
+}
+
+/**
  * The link icon on a saved note, and the whole of note sharing as somebody uses it: no menu
  * and no question about what kind of link. That follows from where the icon stands and from
  * the two switches in the settings, so both places draw this one button and cannot disagree
@@ -47,16 +68,7 @@ export interface CopyNoteLinkProps {
  */
 export function CopyNoteLink({ note, place, variant, size, className }: CopyNoteLinkProps) {
   const { t } = useLingui()
-  const { noteSharing, notePreviews } = useFeatures()
-  const signed = useNote(note.id, {
-    enabled: notePreviews && place === 'game' && !note.share_url,
-  })
-  const client = useQueryClient()
-  const outdated = notePreviews && place === 'notes' && !note.share_url
-  useEffect(() => {
-    if (!outdated) return
-    void client.invalidateQueries({ queryKey: queryKeys.notes() }, { cancelRefetch: false })
-  }, [client, outdated])
+  const { sharing, link } = useNoteLink(note, place)
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -64,11 +76,7 @@ export function CopyNoteLink({ note, place, variant, size, className }: CopyNote
     if (timer.current !== null) clearTimeout(timer.current)
   }, [])
 
-  if (!noteSharing) return null
-
-  const shared = { ...note, share_url: note.share_url ?? signed.data?.share_url ?? null }
-  const link =
-    place === 'game' ? gameNoteLink(shared, notePreviews) : notesPageLink(shared, notePreviews)
+  if (!sharing) return null
 
   async function copy() {
     if (link === null) return

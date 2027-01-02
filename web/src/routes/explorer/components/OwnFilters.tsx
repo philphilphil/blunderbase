@@ -24,13 +24,15 @@
  *
  * The pickers stand side by side and wrap; once the filter form's container is wide
  * enough for two columns (`ExplorerPage`, `@min-[28rem]`) they stack into the second
- * column, one beside each labelled segment.
+ * column, one beside each labelled segment. On a phone they are one row that scrolls
+ * sideways, as the filters are on every screen (`FilterStrip`).
  */
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 
 import { CollectionSwatch } from '@/components/collections/CollectionChip'
+import { FilterStrip } from '@/components/filters/FilterStrip'
 import { SpeedPicker } from '@/components/filters/SpeedPicker'
 import { PickerSelect } from '@/components/ui/native-select'
 import { SPEEDS } from '@/lib/api/types'
@@ -97,7 +99,7 @@ export function OwnFilters({
     // as the library's filter bar does for its pickers (`FilterPopover`). From `md` up they
     // anchor to this row (`align="row"`): the pane beside a board is too narrow for a panel
     // that hangs from a picker's own edge, on both screens that show these.
-    <div className="flex min-w-0 flex-wrap items-start gap-1.5 md:relative @min-[28rem]:flex-col">
+    <FilterStrip className="flex min-w-0 flex-wrap items-start gap-1.5 md:relative md:@min-[28rem]:flex-col">
       <SpeedPicker speeds={SPEEDS} value={speeds} onChange={onSpeeds} align="row" />
       {/* "Date" is the library's own name for the same picker. */}
       <FilterPopover
@@ -140,6 +142,6 @@ export function OwnFilters({
           className="max-w-full overflow-hidden"
         />
       ) : null}
-    </div>
+    </FilterStrip>
   )
 }

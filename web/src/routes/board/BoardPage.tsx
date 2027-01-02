@@ -11,7 +11,7 @@ import {
   PencilLine,
   RotateCcw,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { InfiniteAnalysisPanel } from '@/components/analysis/InfiniteAnalysisPanel'
 import { StatusDot } from '@/components/badges/StatusDot'
@@ -21,7 +21,7 @@ import { NO_DRAWINGS, toDrawShapes, toNoteShapes } from '@/components/board/note
 import { PositionKnowledge, type KnowledgeKind } from '@/components/position-knowledge/PositionKnowledge'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { Button } from '@/components/ui/button'
-import { ToolBar, ToolDock, ToolStep, ToolSteps } from '@/components/ui/tool-bar'
+import { ToolBar, ToolStep, ToolSteps } from '@/components/ui/tool-bar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TextLink } from '@/components/ui/text-link'
 import { liveScore, useStreamSession } from '@/lib/analysis'
@@ -405,7 +405,7 @@ export function BoardPage() {
 
   /*
    * Annotating, as in game review (`GamePage`): a mode with the box under the moves, and on a
-   * phone no mode but the box in the Notes tab. What is drawn on the board while the box is
+   * phone over the board, clear of the keyboard. What is drawn on the board while the box is
    * there is the note's; without it an arrow is a thought that goes with the next move.
    */
   const notes = useBoardNotes(state, fen)
@@ -413,11 +413,18 @@ export function BoardPage() {
   const [annotating, setAnnotating] = useState(false)
   const composer = useComposerFocus()
   const { focus: focusComposer } = composer
+  /** Tabs under the board with the box in one of them, which a phone has over the board. */
+  const boxInTab = oneStrip && !mobile
   const writeNote = useCallback(() => {
     setAnnotating(true)
-    if (oneStrip) setPicked('notes')
+    if (boxInTab) setPicked('notes')
     focusComposer()
-  }, [focusComposer, oneStrip])
+  }, [boxInTab, focusComposer])
+  // The phone's box opens at the top of a page that may be scrolled down.
+  const scroller = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (mobile && annotating && scroller.current) scroller.current.scrollTop = 0
+  }, [annotating, mobile])
   /** A note of the list: to its move, and into the box where the box can rewrite it. */
   const { pick: pickNote } = notes
   const openNote = (row: BoardNoteRow) => {
@@ -428,7 +435,7 @@ export function BoardPage() {
     pickNote(row.note.id)
     writeNote()
   }
-  const boxInSight = (mobile || annotating) && (!oneStrip || picked === 'notes')
+  const boxInSight = annotating && (!boxInTab || picked === 'notes')
   const { boxPlace, place: notePlace } = notes
   useEffect(() => {
     boxPlace.current = boxInSight ? notePlace : null
@@ -461,7 +468,7 @@ export function BoardPage() {
       playBest: best && best.length > 0 ? () => playLine(best, 0) : undefined,
       note: writeNote,
       mark: canMark ? (index) => notes.toggleMark(QUICK_MARKS[index]!) : undefined,
-      exitLine: annotating && !mobile ? () => setAnnotating(false) : undefined,
+      exitLine: annotating ? () => setAnnotating(false) : undefined,
       boardSettings: () => document.getElementById(BOARD_SETTINGS_ID)?.click(),
       // Presses the button, which says whether it worked (`PGN_BUTTON_ID`).
       copyPgn: () => document.getElementById(PGN_BUTTON_ID)?.click(),
@@ -531,7 +538,7 @@ export function BoardPage() {
       onToggleSymbol={notes.toggleMark}
       onDelete={notes.clear}
       onClose={composer.blur}
-      onDone={mobile ? undefined : () => setAnnotating(false)}
+      onDone={() => setAnnotating(false)}
       opensUp={!oneStrip}
       canDraw={keepsDrawing}
       drawing={drawingAt === notePlace}
@@ -567,7 +574,7 @@ export function BoardPage() {
         id="board-tab-panel"
         role="tabpanel"
         aria-labelledby={`board-tab-${tab}`}
-        className="flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom,0rem)]"
+        className="flex min-h-0 flex-1 flex-col md:pb-[env(safe-area-inset-bottom,0rem)]"
       >
         {tab === 'moves' ? (
           <>
@@ -580,7 +587,7 @@ export function BoardPage() {
           <div className="min-h-0 flex-1 overflow-y-auto">{engine}</div>
         ) : (
           <>
-            {oneStrip && boxInSight && tab === 'notes' ? noteBox : null}
+            {boxInTab && boxInSight && tab === 'notes' ? noteBox : null}
             {tab === 'notes' ? (
               <div className="min-h-0 flex-1 overflow-y-auto">
                 {notes.rows ? (
@@ -603,7 +610,7 @@ export function BoardPage() {
 
   /** The steps along the line the board is in; ← and → do the same from the keyboard. */
   const steps = (
-    <ToolSteps label={t`Move navigation`} docked={mobile}>
+    <ToolSteps label={t`Move navigation`}>
       <ToolStep
         minor
         aria-label={t`Back to the start`}
@@ -652,11 +659,13 @@ export function BoardPage() {
 
       {/* A phone too short for the board and a few rows under it scrolls the page. */}
       <div
+        ref={scroller}
         className={cn(
           'flex min-h-0 flex-1 max-md:flex-col max-md:overflow-y-auto',
           under && 'flex-col',
         )}
       >
+        {mobile && annotating ? noteBox : null}
         {/*
           The page's title is the bar's ("Board"), so the line over the board is its status:
           what is on it and, with the assistant on, whether the assistant is driving it (on air,
@@ -681,7 +690,13 @@ export function BoardPage() {
             single === 'tabs' && 'overflow-y-auto',
           )}
         >
-          <div className="flex h-control-sm flex-none items-center gap-2.5">
+          {/* On a phone the line gives way to the note box, as the game's header does. */}
+          <div
+            className={cn(
+              'flex h-control-sm flex-none items-center gap-2.5',
+              annotating && 'max-md:hidden',
+            )}
+          >
             {assistant && onAir(state) ? (
               <span className="inline-flex flex-none items-center gap-1.5 text-label font-medium text-ink">
                 <StatusDot tone="working" />
@@ -781,7 +796,10 @@ export function BoardPage() {
               className={cn(
                 'flex gap-2.5 max-md:gap-1.5',
                 mobile
-                  ? 'mx-auto w-[min(100%,max(17rem,calc(100dvh-23rem)))]'
+                  ? annotating
+                    ? // The bar stays in the window under the box: the titlebar, box and bar.
+                      'mx-auto w-[min(100%,max(14rem,calc(100dvh-20rem)))]'
+                    : 'mx-auto w-[min(100%,max(17rem,calc(100dvh-23rem)))]'
                   : oneStrip
                     ? 'w-full'
                     : 'w-[min(100cqw,calc(100cqh+1.5rem))]',
@@ -870,9 +888,9 @@ export function BoardPage() {
           </div>
 
           {/* What is done to the board on the left, the steps along the line against the moves
-              on the right: the same bar as the game's, and like there the steps are docked on a
-              phone. `relative` for the two forms, which hang off this row. */}
-          <ToolBar flat={mobile} className="relative flex-none">
+              on the right: the same bar as the game's. `relative` for the two forms, which hang
+              off this row. */}
+          <ToolBar dock className="relative flex-none">
             <SetUpBoard disabled={busy} />
             <Button
               size="tool"
@@ -884,24 +902,29 @@ export function BoardPage() {
               <RotateCcw aria-hidden />
               <Trans context="tool bar, clears the Board: one short word">Reset</Trans>
             </Button>
-            {/* A phone has the box in its Notes tab, which is there to be found. */}
-            {mobile ? null : (
-              <Button
-                size="tool"
-                variant="ghost"
-                aria-pressed={annotating}
-                // The mode is worked from the board, so the button does not take the focus.
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  setAnnotating((on) => !on)
-                  if (oneStrip) setPicked('notes')
-                }}
-                title={t`Annotate this position: comments and arrows (N)`}
-              >
-                <PencilLine aria-hidden />
+            <Button
+              size="tool"
+              variant="ghost"
+              aria-pressed={annotating}
+              // The mode is worked from the board, so the button does not take the focus. On a
+              // phone it goes into the text: there, opening the box is about to type.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                if (mobile && !annotating) return writeNote()
+                setAnnotating((on) => !on)
+                if (boxInTab) setPicked('notes')
+              }}
+              title={t`Annotate this position: comments and arrows (N)`}
+            >
+              <PencilLine aria-hidden />
+              {mobile ? (
+                <Trans context="a phone’s tool bar, turns the note box on and off: one short word">
+                  Note
+                </Trans>
+              ) : (
                 <Trans comment="Button that turns annotating the game on and off">Annotate</Trans>
-              </Button>
-            )}
+              )}
+            </Button>
             <SaveAsNote
               active={active}
               moves={state?.game_id ? null : notate(state?.movetext ?? '')}
@@ -909,7 +932,7 @@ export function BoardPage() {
               busy={busy}
               onUpdate={() => update.mutate()}
             />
-            {mobile ? null : steps}
+            {steps}
           </ToolBar>
         </div>
 
@@ -974,7 +997,6 @@ export function BoardPage() {
           </>
         )}
       </div>
-      {mobile ? <ToolDock>{steps}</ToolDock> : null}
     </div>
   )
 }

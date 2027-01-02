@@ -54,13 +54,16 @@ const MENU_ITEM = '[role="menuitem"]:not([disabled])'
 const FOCUSABLE =
   'button:not([disabled]):not([tabindex="-1"]), a[href], [tabindex]:not([tabindex="-1"])'
 
-/** The Appearance row: its name on the left, the `Segmented` that sets it on the right. */
-const FIELD = 'flex items-center gap-2 py-1 pr-1 pl-2 text-label text-soft'
+/**
+ * The Appearance row: its name on the left, the `Segmented` that sets it on the right, or under
+ * it where a finger's sizes leave no room beside it.
+ */
+const FIELD = 'flex flex-wrap items-center gap-2 py-1 pr-1 pl-2 text-label text-soft'
 
 /**
  * Where the menu stands: its bottom edge a step above the trigger, its left edge at the
  * left of the row the trigger sits in. The trigger is a square at the row's right end, and
- * a 20rem menu hung from there would run off a phone's drawer; the row's left is where the
+ * a 20rem menu hung from there would run off a phone's window; the row's left is where the
  * menu stood when the whole row was its trigger.
  */
 function placeAbove(trigger: HTMLElement | null): CSSProperties {

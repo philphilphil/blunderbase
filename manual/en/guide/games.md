@@ -24,9 +24,9 @@ The search field (`/`) finds player names, openings and ECO codes. To look for a
 
 ## Save a filter
 
-**Save filter…** puts the current filter in the sidebar under **Games**. It always shows the games that
-match right now; for a set that stays as you made it, use a [collection](collections.md). To rename a
-filter, remove it and save it again.
+**Save filter…** puts the current filter in the sidebar under **Games**; on a phone it is under **More**
+while you are on Games. It always shows the games that match right now; for a set that stays as you made it,
+use a [collection](collections.md). To rename a filter, remove it and save it again.
 
 ## Choose and arrange the columns
 
@@ -35,9 +35,9 @@ on every computer.
 
 ## Sort and page
 
-Click a column header to sort the whole list, not only the page you see. **Worst** is the most win
-chance you gave away with one move, so sorting by it brings up your most expensive mistakes. **Notes**
-finds the games you wrote something about.
+Click a column header to sort the whole list, not only the page you see; on a phone, **Sort** is at the end
+of the filters, and a page is always 50 games. **Worst** is the most win chance you gave away with one move,
+so sorting by it brings up your most expensive mistakes. **Notes** finds the games you wrote something about.
 
 ## Read the list without the engine
 

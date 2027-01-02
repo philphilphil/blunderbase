@@ -33,7 +33,7 @@ export function TagChip({
       disabled={!onClick}
       title={onClick ? t`Show only notes tagged ${tag}` : undefined}
       className={cn(
-        'group/tag inline-flex h-5 flex-none items-center gap-px rounded-sm border border-edge pr-1.5 pl-[0.3125rem] text-meta text-soft transition-colors enabled:hover:border-edge-hover enabled:hover:text-ink',
+        'group/tag inline-flex h-5 flex-none items-center gap-px rounded-sm border border-edge pr-1.5 pl-[0.3125rem] text-meta text-soft transition-colors enabled:hover:border-edge-hover enabled:hover:text-ink pointer-coarse:h-control-xs pointer-coarse:px-2.5 pointer-coarse:text-label',
         className,
       )}
     >

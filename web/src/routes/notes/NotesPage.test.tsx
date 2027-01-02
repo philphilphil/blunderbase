@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Providers } from '@/app/Providers'
 import { hostOpenOnBoard } from '@/lib/board/openOnBoard'
 import type { NoteResponse, TagCount } from '@/lib/api/types'
+import { MOBILE_QUERY, TOUCH_QUERY } from '@/lib/ui/media'
 import { ChromeActions } from '@/test/chrome'
 
 import { NotesPage } from './NotesPage'
@@ -22,6 +23,19 @@ class FakeSocket {
     this.url = url
   }
   close() {}
+}
+
+/** A phone: narrow, and pressed with a finger. */
+function onPhone() {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query === MOBILE_QUERY || query === TOUCH_QUERY,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  )
 }
 
 function json(status: number, body: unknown) {
@@ -267,7 +281,7 @@ describe('NotesPage', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     // The open note has the tools, and the row gives up its own: one set, never two.
     expect(own.getAllByRole('button', { name: 'Rewrite this note' })).toHaveLength(1)
-    expect(own.getAllByRole('button', { name: 'Forget this note' })).toHaveLength(1)
+    expect(own.getAllByRole('button', { name: 'Delete this note' })).toHaveLength(1)
   })
 
   it('rewrites and forgets from a closed row of the list', async () => {
@@ -278,12 +292,14 @@ describe('NotesPage', () => {
     await screen.findByText('Loose thought about rook endings.')
     const row = within(document.querySelector<HTMLElement>('[data-note-row="2"]')!)
 
-    // The bin asks first, under the row and without opening it.
-    await user.click(row.getByRole('button', { name: 'Forget this note' }))
-    expect(row.getByText('Forget this note for good?')).toBeInTheDocument()
+    // The bin asks first, and opens nothing under the dialog, whichever way it is answered.
+    await user.click(row.getByRole('button', { name: 'Delete this note' }))
+    const question = within(screen.getByRole('dialog', { name: 'Delete this note?' }))
+    expect(question.getByText('Loose thought about rook endings.')).toBeInTheDocument()
+    await user.click(question.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(row.queryByRole('textbox', { name: 'Note' })).toBeNull()
-    await user.click(row.getByRole('button', { name: 'Keep it' }))
-    expect(row.queryByText('Forget this note for good?')).toBeNull()
+    expect(document.querySelector('[data-note-id="2"]')).toBeNull()
 
     // The pencil opens the note with the editor already in it.
     await user.click(row.getByRole('button', { name: 'Rewrite this note' }))
@@ -361,7 +377,7 @@ describe('NotesPage', () => {
 
     // Rewriting takes the pencil and the bin away and leaves the link, which is to the note.
     await user.click(card.getByRole('button', { name: 'Rewrite this note' }))
-    expect(card.queryByRole('button', { name: 'Forget this note' })).toBeNull()
+    expect(card.queryByRole('button', { name: 'Delete this note' })).toBeNull()
     await user.type(card.getByRole('textbox', { name: 'Note' }), ' And pawns.')
     await user.click(card.getByRole('button', { name: 'Copy link to this note' }))
 
@@ -383,6 +399,64 @@ describe('NotesPage', () => {
 
     await user.click(row.getByRole('button', { name: /Loose thought/ }))
     expect(await row.findByRole('button', { name: 'Copy link to this note' })).toBeEnabled()
+  })
+
+  it('gives a finger one bar of tools per note, and the bin asks first', async () => {
+    onPhone()
+    const user = userEvent.setup()
+    draw()
+    await screen.findByText('Loose thought about rook endings.')
+
+    const placed = within(document.querySelector<HTMLElement>('[data-note-id="1"]')!)
+    const bar = within(placed.getByRole('group', { name: 'This note' }))
+    expect(bar.getByRole('link', { name: 'Game' })).toHaveAttribute('href', '/games/10?ply=8')
+    expect(bar.getByRole('link', { name: 'Explorer' })).toBeInTheDocument()
+    expect(bar.getByRole('button', { name: 'Board' })).toBeInTheDocument()
+    // What the links said is still there to read.
+    expect(placed.getByText(/Written on/)).toHaveTextContent('4... Bb4')
+
+    // A loose note has no game and no position, so only its own two.
+    const loose = within(document.querySelector<HTMLElement>('[data-note-id="2"]')!)
+    expect(loose.queryByRole('link')).toBeNull()
+    await user.click(loose.getByRole('button', { name: 'Delete' }))
+    const question = within(screen.getByRole('dialog', { name: 'Delete this note?' }))
+    await user.click(question.getByRole('button', { name: 'Cancel' }))
+
+    await user.click(loose.getByRole('button', { name: 'Edit' }))
+    expect(loose.getByRole('textbox', { name: 'Note' })).toHaveValue(
+      'Loose thought about rook endings.',
+    )
+  })
+
+  it('has the link behind the ⋯ of that bar while note sharing is on', async () => {
+    onPhone()
+    settings = { maia_target_elo: 1500, note_sharing_enabled: 1 }
+    const user = userEvent.setup()
+    const copied: string[] = []
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text: string) => void copied.push(text) },
+    })
+    draw()
+    await screen.findByText('Loose thought about rook endings.')
+    const card = within(document.querySelector<HTMLElement>('[data-note-id="2"]')!)
+    await user.click(await card.findByRole('button', { name: 'More' }))
+    expect(card.getByRole('menuitem', { name: 'Delete this note' })).toBeInTheDocument()
+    await user.click(card.getByRole('menuitem', { name: 'Copy link to this note' }))
+    await waitFor(() => expect(copied).toEqual([`${window.location.origin}/notes?note=2`]))
+  })
+
+  it('makes a row of the list one button on a phone', async () => {
+    onPhone()
+    window.localStorage.setItem(NOTE_VIEW_KEY, 'list')
+    resetNoteView()
+    const user = userEvent.setup()
+    draw()
+    await screen.findByText('Loose thought about rook endings.')
+    const row = within(document.querySelector<HTMLElement>('[data-note-row="1"]')!)
+    expect(row.getAllByRole('button')).toHaveLength(1)
+    await user.click(row.getByRole('button'))
+    expect(row.getByRole('group', { name: 'This note' })).toBeInTheDocument()
   })
 
   it('re-asks with the tag when a tag chip is clicked', async () => {

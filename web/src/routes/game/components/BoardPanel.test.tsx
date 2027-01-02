@@ -648,15 +648,19 @@ describe('BoardPanel transport row', () => {
       onNote: vi.fn(),
       menu: [{ id: 'x', label: 'Something rare', onSelect: vi.fn() }],
     })
-    for (const name of ['Note', 'More for this game', 'First', 'Next', 'Next flagged move']) {
+    for (const name of ['Annotate', 'More for this game', 'First', 'Next', 'Next flagged move']) {
       expect(screen.getByRole('button', { name })).toHaveClass('h-tool')
     }
   })
 
-  it('leaves the phone’s bar to the tools, the steps being docked by the page', () => {
-    renderPanel({ phone: true, onNote: vi.fn() })
+  it('leaves the phone’s bar to the tools and the two steps', () => {
+    renderPanel({ phone: true, onNote: vi.fn(), nextFlagged: 2 })
     expect(screen.getByRole('button', { name: 'Note' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'First' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument()
+    for (const name of ['First', 'Last']) {
+      expect(screen.getByRole('button', { name })).toHaveClass('max-md:hidden')
+    }
+    expect(screen.queryByRole('button', { name: 'Next flagged move' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Flip the board' })).not.toBeInTheDocument()
   })
 })

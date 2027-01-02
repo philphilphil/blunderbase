@@ -6,6 +6,7 @@ import { toast, Toaster } from 'sonner'
 import { OpenOnBoard } from '@/components/board/OpenOnBoard'
 import { useLichessSignInResult } from '@/components/lichess/useLichessSignInResult'
 import { TourCoachmark } from '@/components/tour/TourCoachmark'
+import { ToolDockProvider } from '@/components/ui/tool-bar'
 import { onWriteRefused } from '@/lib/api/readOnly'
 import { SITE_URL } from '@/lib/links'
 import { browserRunner } from '@/lib/runner'
@@ -23,7 +24,9 @@ import { CommandPaletteProvider } from './CommandPalette'
 import { ShortcutsOverlayProvider } from './ShortcutsOverlay'
 import { usePageChrome } from './PageChrome'
 import { pageForKey } from './pageKeys'
-import { NavDrawer, SideNav } from './SideNav'
+import { walk, wayBack } from './phoneNav'
+import { NavSheet, SideNav } from './SideNav'
+import { TabBar } from './TabBar'
 import { TitleTooltips } from './TitleTooltips'
 import { TopBar } from './TopBar'
 
@@ -54,12 +57,13 @@ const TOAST_CLASSES = {
  * `md` up (`SetPageChrome`'s `actions`), but at 375px it has no room left beside the way
  * back, the title, the engine switch and search — so below `md` they stand in one row of
  * their own under it, on the page's canvas. Rendered here or in the titlebar, never both: a
- * button mounted twice would be two sets of ids and two of whatever state it keeps.
+ * button mounted twice would be two sets of ids and two of whatever state it keeps. A page
+ * with a `phoneMenu` has no such row: its commands are behind the ⋯ in the bar.
  */
 function PhoneActions() {
-  const { actions } = usePageChrome()
+  const { actions, phoneMenu } = usePageChrome()
   const mobile = useIsMobile()
-  if (!mobile || !actions) return null
+  if (!mobile || !actions || phoneMenu) return null
   return (
     <div className="flex flex-none flex-wrap items-center justify-end gap-2 border-b border-hairline px-4 py-2">
       {actions}
@@ -88,10 +92,11 @@ function PhoneActions() {
  * inside it for the same reason — and inside rather than outside, so the list can be
  * raised from anywhere the palette can be.
  *
- * Below `md` the rail has nowhere to stand, so the bar runs the full width and the rail
- * becomes a drawer over the page. Whether it is up is the shell's state and not the
- * titlebar's: the button that opens it is in the titlebar but the drawer itself covers
- * everything, and the two would otherwise have to reach across the layout for each other.
+ * Below `md` the rail has nowhere to stand, so the titlebar runs the full width and the rail
+ * becomes a tab bar at the foot of the window (`TabBar`), with what does not fit in a sheet
+ * over the page (`NavSheet`). Whether the sheet is up is the shell's state and not the tab
+ * bar's: the button is in the bar, but the sheet covers everything. A screen with a board has
+ * its tools there instead (`ToolBar`'s `dock`), so the shell also remembers the way there, for the titlebar to lead back.
  *
  * The orientation tour wraps the lot for the reason the palette does and one more: its
  * steps walk from screen to screen, so it has to outlive every route under it, and the
@@ -99,7 +104,7 @@ function PhoneActions() {
  */
 export function AppShell() {
   const capabilities = useRuntimeCapabilities()
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   // If a browser runner is installed in this browser, this is where it comes back: the
   // shell is what a signed-in tab mounts, and the link has to be alive on every page rather
   // than only while somebody is looking at `/engines`. A no-op when nothing is installed,
@@ -153,11 +158,23 @@ export function AppShell() {
   useShellTheme()
 
   const [navOpen, setNavOpen] = useState(false)
+  // State and not a ref: a page drawn before the slot is there is drawn again with it.
+  const [dock, setDock] = useState<HTMLElement | null>(null)
   const main = useRef<HTMLElement>(null)
   const location = useLocation()
   const navigate = useNavigate()
   const closeNav = useCallback(() => setNavOpen(false), [])
   const openNav = useCallback(() => setNavOpen(true), [])
+
+  // Kept during the render rather than in an effect, so a screen is never drawn once with the
+  // way back of the one before it.
+  const { pathname, search } = location
+  const [trail, setTrail] = useState(() => walk([], { pathname, search }))
+  const last = trail.at(-1)
+  if (last?.pathname !== pathname || last.search !== search) {
+    setTrail(walk(trail, { pathname, search }))
+  }
+  const before = wayBack(trail)
 
   // A route change starts at the page rather than wherever focus happened to be in the
   // previous screen. The main landmark remains visible because it takes no custom outline.
@@ -202,7 +219,7 @@ export function AppShell() {
           <div className="flex h-full min-h-0 flex-col bg-surface md:grid md:grid-cols-[auto_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
             <SideNav />
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-              <TopBar onOpenNav={openNav} />
+              <TopBar wayBack={before ? { label: i18n._(before.label), to: before.to } : null} />
               <main
                 ref={main}
                 id="main-content"
@@ -210,22 +227,27 @@ export function AppShell() {
                 className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden outline-none"
               >
                 <PhoneActions />
-                <Suspense
-                  fallback={
-                    <div
-                      role="status"
-                      className="flex flex-1 items-center justify-center text-data text-dim"
-                    >
-                      <Trans>Loading…</Trans>
-                    </div>
-                  }
-                >
-                  <Outlet />
-                </Suspense>
+                <ToolDockProvider value={dock}>
+                  <Suspense
+                    fallback={
+                      <div
+                        role="status"
+                        className="flex flex-1 items-center justify-center text-data text-dim"
+                      >
+                        <Trans>Loading…</Trans>
+                      </div>
+                    }
+                  >
+                    <Outlet />
+                  </Suspense>
+                </ToolDockProvider>
               </main>
+              {/* Empty but on a phone's screens with a board, where the tab bar is not. */}
+              <div ref={setDock} className="flex-none" />
+              <TabBar open={navOpen} onMore={openNav} />
             </div>
           </div>
-          <NavDrawer open={navOpen} onClose={closeNav} />
+          <NavSheet open={navOpen} onClose={closeNav} />
           {/* Every `title=` in the app, drawn by the app rather than by the browser. */}
           <TitleTooltips />
           <PgnDropOverlay />
@@ -235,6 +257,8 @@ export function AppShell() {
           <Toaster
             position="bottom-right"
             gap={8}
+            // On a phone, clear of the tab bar or the tools in its place.
+            mobileOffset={{ bottom: 'calc(4rem + env(safe-area-inset-bottom, 0rem))' }}
             toastOptions={{ unstyled: true, classNames: TOAST_CLASSES }}
           />
         </ShortcutsOverlayProvider>

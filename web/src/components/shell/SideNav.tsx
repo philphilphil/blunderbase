@@ -1,6 +1,6 @@
 /**
- * The 200px rail, which carries the app (the clarity pass, decision D3-A), and the drawer it
- * becomes on a phone.
+ * The 200px rail, which carries the app (the clarity pass, decision D3-A), and the sheet that
+ * holds on a phone what the tab bar has no room for.
  *
  * Top to bottom, full height: the brand row (42px, its rule continuing the bar's, with the
  * demo tint and the fold control), a search field, the destinations, and a foot: the engine
@@ -24,9 +24,10 @@
  * The rail folds to an icon strip and back from a control at the end of its brand row; the
  * choice is remembered per browser. See `SideNav` and `BrandRow`.
  *
- * Below `md` there is no room for a rail beside the page, so the same rail slides in over
- * it from the titlebar's ☰ — see `NavDrawer`. The two share `RailBody` rather than each
- * keeping their own copy of the nav model: a second copy is a second place to forget a route.
+ * Below `md` there is no room for a rail beside the page. Four of its entries are the tabs at
+ * the foot of the window (`TabBar`), and More there opens the others: see `NavSheet`. Both
+ * draw `NavSections` rather than each keeping their own copy of the nav model: a second copy
+ * is a second place to forget a route.
  */
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
@@ -99,6 +100,7 @@ import { HelpMenu } from './HelpMenu'
 import { useCommandPalette } from './CommandPalette'
 import { LINE_SAMPLE, scoreTone, topLines } from './openingLines'
 import { pageKeyHint } from './pageKeys'
+import { TABS } from './phoneNav'
 
 interface NavItem {
   to: string
@@ -235,8 +237,7 @@ const COLLAPSED_KEY = 'blunderbase.navCollapsed'
  * Whether the rail is folded to icons.
  *
  * Context rather than a prop threaded through six components: every row, label and fold in
- * here has to know, and the drawer — which is never folded, because a drawer that is only
- * icons is a worse drawer — has to be able to say so for its whole subtree at once.
+ * here has to know. The phone's sheet provides nothing, so there it is never folded.
  */
 const Collapsed = createContext(false)
 const useCollapsed = () => useContext(Collapsed)
@@ -313,7 +314,8 @@ function Item({
       // The row's shortcut, where it has one: the rail is where the numbers are learned.
       title={key ? `${label} ${key}` : collapsed ? label : undefined}
       className={cn(
-        'group flex items-center gap-2.5 rounded-md py-[0.4375rem] text-lead transition-colors',
+        // Below `md` a row is the sheet's, and a finger's.
+        'group flex items-center gap-2.5 rounded-md py-[0.4375rem] text-lead transition-colors max-md:py-2.5',
         RING,
         collapsed ? 'justify-center px-0' : 'px-2',
         shown === 'leaf' ? LEAF : shown === 'parent' ? 'text-ink' : IDLE,
@@ -362,7 +364,7 @@ function SubPages({ pages, pathname }: { pages: SubPage[]; pathname: string }) {
             to={page.to}
             aria-current={here ? 'page' : undefined}
             className={cn(
-              'rounded-md px-1.5 py-[0.375rem] text-data transition-colors',
+              'rounded-md px-1.5 py-[0.375rem] text-data transition-colors max-md:py-2',
               RING,
               here ? LEAF : IDLE,
             )}
@@ -412,7 +414,7 @@ function DotRow({
       title={title}
       aria-current={lit ? 'page' : undefined}
       className={cn(
-        'flex items-center gap-1.5 rounded-md px-1.5 py-[0.375rem] text-data transition-colors',
+        'flex items-center gap-1.5 rounded-md px-1.5 py-[0.375rem] text-data transition-colors max-md:py-2',
         RING,
         lit ? LEAF : IDLE,
       )}
@@ -930,7 +932,8 @@ function Folded({ to, pathname, search }: { to: string; pathname: string; search
 
 /**
  * The destinations, and which one is lit: the same fragment fills the desktop rail and the
- * phone drawer, so a route added here appears in both.
+ * phone's sheet, so a route added here appears in both. The sheet leaves out the entries that
+ * are tabs, and keeps the one list that hung under any of them: on Games, the saved filters.
  *
  * Only the leaf lights (`Mark`). An entry whose fold holds the current place — Library
  * or Settings with a page, Games with a saved cut — is its plain parent. A collection shown whole on Games is the collection's place, not Games': its
@@ -938,7 +941,7 @@ function Folded({ to, pathname, search }: { to: string; pathname: string; search
  * parent, and Games stays unlit with its Filters fold shut. That answer comes from
  * `lib/libraryPlace`, which the Games title asks too, so the rail and the bar never disagree.
  */
-function NavSections({ features }: { features: Features }) {
+function NavSections({ features, sheet = false }: { features: Features; sheet?: boolean }) {
   const { pathname, search } = useLocation()
   const { t } = useLingui()
   const games = useGames({ limit: 1 })
@@ -1001,7 +1004,12 @@ function NavSections({ features }: { features: Features }) {
 
   return (
     <>
-      {workspace.map((item) =>
+      {sheet && onGames ? (
+        <div className="mb-1 flex flex-col border-b border-hairline pb-1">
+          <SavedFilters search={search} />
+        </div>
+      ) : null}
+      {workspace.filter((item) => !sheet || !TABS.includes(item.to)).map((item) =>
         entry(
           item,
           item.to === '/games' && total !== undefined
@@ -1080,8 +1088,7 @@ function UnfoldButton({ onToggle, className }: { onToggle: () => void; className
  * the silhouette stays the one the app always had; the brand simply sits in the rail's
  * column now. The demo tint is a fact about this instance and a way out (↗ to where a copy
  * of one's own comes from), so it is a flat tint with no border, not a control; "read-only"
- * went to its `title`, where the sentence has room. In the drawer the close button ends
- * the row.
+ * went to its `title`, where the sentence has room (`DemoBadge`).
  *
  * On the desktop the fold control ends it: the right end of the brand row is where a
  * sidebar's fold lives in most apps, always in the same place, and it used to be the first
@@ -1096,12 +1103,11 @@ function UnfoldButton({ onToggle, className }: { onToggle: () => void; className
  * band of the strip, so the band is only for dragging and the mark moves to the head of the
  * list (`RailBody`).
  */
-function BrandRow({ onClose, onToggle }: { onClose?: () => void; onToggle?: () => void }) {
+function BrandRow({ onToggle }: { onToggle: () => void }) {
   const collapsed = useCollapsed()
-  const capabilities = useRuntimeCapabilities()
   const overlay = useOverlayTitlebar()
   const { t } = useLingui()
-  if (collapsed && onToggle) {
+  if (collapsed) {
     return (
       <div
         {...dragRegion(overlay)}
@@ -1111,67 +1117,62 @@ function BrandRow({ onClose, onToggle }: { onClose?: () => void; onToggle?: () =
       </div>
     )
   }
-  const named = !collapsed && !overlay
   return (
     <div
       {...dragRegion(overlay)}
       className={cn(
-        'flex h-[calc(2.625rem+env(safe-area-inset-top,0rem))] flex-none items-center gap-2 border-b border-edge-strong pt-[env(safe-area-inset-top,0rem)]',
-        collapsed ? 'justify-center px-0' : 'px-3',
+        'flex h-[calc(2.625rem+env(safe-area-inset-top,0rem))] flex-none items-center gap-2 border-b border-edge-strong px-3 pt-[env(safe-area-inset-top,0rem)]',
         overlay && 'pl-[4.5rem]',
       )}
     >
       <Link
         to="/"
-        aria-label={named ? undefined : 'Blunderbase'}
+        aria-label={overlay ? 'Blunderbase' : undefined}
         className="flex min-w-0 items-center gap-2 rounded-md"
       >
         <BrandMark />
-        {!named ? null : (
+        {overlay ? null : (
           <span className="truncate text-lead font-semibold tracking-[-0.01em] text-ink">
             Blunderbase
           </span>
         )}
       </Link>
-      {capabilities.read_only && !collapsed ? (
-        <a
-          href={SITE_URL}
-          target="_blank"
-          rel="noreferrer"
-          // The screenshot script hides the badge by this, since the README's and the
-          // site's pictures are of the app rather than of the demo (scripts/screenshots.py).
-          data-demo-badge=""
-          title={t`This is the public demo · read-only: look at everything, change nothing. Get your own Blunderbase at blunderbase.org.`}
-          className="ml-auto inline-flex flex-none items-center gap-[0.1875rem] rounded-sm bg-chip-info px-1.5 text-label font-medium text-info transition-colors hover:text-ink"
-        >
-          <Trans>Demo</Trans>
-          <ArrowUpRight className="size-3" aria-hidden />
-        </a>
-      ) : null}
-      {onClose ? (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={onClose}
-          aria-label={t`Close the navigation`}
-          className={cn('-mr-1 text-dim', !capabilities.read_only && 'ml-auto')}
-        >
-          <X className="size-4" aria-hidden />
-        </Button>
-      ) : onToggle ? (
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          onClick={onToggle}
-          aria-label={t`Collapse the navigation`}
-          aria-expanded
-          title={t`Collapse the navigation`}
-          className={cn('-mr-1 text-dim', !capabilities.read_only && 'ml-auto')}
-        >
-          <PanelLeftClose className="size-3.5" aria-hidden />
-        </Button>
-      ) : null}
+      <span className="flex-1" />
+      <DemoBadge />
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        onClick={onToggle}
+        aria-label={t`Collapse the navigation`}
+        aria-expanded
+        title={t`Collapse the navigation`}
+        className="-mr-1 text-dim"
+      >
+        <PanelLeftClose className="size-3.5" aria-hidden />
+      </Button>
     </div>
+  )
+}
+
+/** On the public demo, a tint that says so and leads to a copy of one's own. */
+function DemoBadge() {
+  const capabilities = useRuntimeCapabilities()
+  const { t } = useLingui()
+  if (!capabilities.read_only) return null
+  return (
+    <a
+      href={SITE_URL}
+      target="_blank"
+      rel="noreferrer"
+      // The screenshot script hides the badge by this, since the README's and the
+      // site's pictures are of the app rather than of the demo (scripts/screenshots.py).
+      data-demo-badge=""
+      title={t`This is the public demo · read-only: look at everything, change nothing. Get your own Blunderbase at blunderbase.org.`}
+      className="inline-flex flex-none items-center gap-[0.1875rem] rounded-sm bg-chip-info px-1.5 text-label font-medium text-info transition-colors hover:text-ink"
+    >
+      <Trans>Demo</Trans>
+      <ArrowUpRight className="size-3" aria-hidden />
+    </a>
   )
 }
 
@@ -1181,20 +1182,16 @@ function BrandRow({ onClose, onToggle }: { onClose?: () => void; onToggle?: () =
  * not "Search", because Games and Notes have their own filter fields on the same screen.
  * Folded, a magnifier.
  */
-function SearchField({ onOpen }: { onOpen?: () => void }) {
+function SearchField() {
   const collapsed = useCollapsed()
   const palette = useCommandPalette()
   const { t } = useLingui()
-  const open = () => {
-    onOpen?.()
-    palette.open()
-  }
   if (collapsed) {
     return (
       <Button
         variant="ghost"
         size="icon-sm"
-        onClick={open}
+        onClick={palette.open}
         aria-label={t`Search everything`}
         title={t`Search everything (⌘K)`}
         className="mx-auto mt-2 mb-1 flex-none text-dim"
@@ -1206,7 +1203,7 @@ function SearchField({ onOpen }: { onOpen?: () => void }) {
   return (
     <button
       type="button"
-      onClick={open}
+      onClick={palette.open}
       aria-label={t`Search everything`}
       title={t`Search everything (⌘K)`}
       className="mt-2 mb-1 flex h-control-sm w-full flex-none items-center gap-1.5 rounded-md border border-edge-input bg-field px-2 text-left text-data text-dim shadow-field transition-colors hover:border-edge-hover hover:text-body"
@@ -1224,29 +1221,18 @@ function SearchField({ onOpen }: { onOpen?: () => void }) {
 
 /**
  * Everything the rail holds, without the frame around it: brand, then the part that may
- * scroll (search and the destinations), then the foot. The desktop rail and the phone
- * drawer both render this, so a route added here appears in both.
+ * scroll (search and the destinations), then the foot.
  *
  * The middle is the only part that scrolls, and only when it must (Settings open, or many
  * collections pinned, on a window shorter than full HD): the brand row and the foot never
  * move, and the scrollbar is left visible, so there is always a sign that more is below.
  */
-function RailBody({
-  collapsed,
-  foldable,
-  onToggle,
-  onClose,
-}: {
-  collapsed: boolean
-  foldable: boolean
-  onToggle: () => void
-  onClose?: () => void
-}) {
+function RailBody({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const features = useFeatures()
   const overlay = useOverlayTitlebar()
   return (
     <>
-      <BrandRow onClose={onClose} onToggle={foldable ? onToggle : undefined} />
+      <BrandRow onToggle={onToggle} />
       <div
         data-testid="rail-middle"
         className={cn(
@@ -1255,10 +1241,10 @@ function RailBody({
         )}
       >
         {/* Folded under the Mac's traffic lights, the brand row has no room for its mark. */}
-        {collapsed && foldable && overlay ? (
+        {collapsed && overlay ? (
           <UnfoldButton onToggle={onToggle} className="mx-auto mt-2 flex-none" />
         ) : null}
-        <SearchField onOpen={onClose} />
+        <SearchField />
         <NavSections features={features} />
       </div>
       <NavFooter collapsed={collapsed} correspondence={features.correspondence} />
@@ -1310,34 +1296,35 @@ export function SideNav() {
           collapsed ? (overlay ? 'w-[4.5rem]' : 'w-[3.25rem]') : 'w-50',
         )}
       >
-        <RailBody collapsed={collapsed} foldable onToggle={toggle} />
+        <RailBody collapsed={collapsed} onToggle={toggle} />
       </nav>
     </Collapsed.Provider>
   )
 }
 
-const noop = () => {}
-
 /**
- * The rail on a phone: the same rail, in the same order, over the page instead of beside
- * it — brand and demo tint (with the close button), search, the destinations, then the foot
- * with the engine lines and Help. Never folded, so there is no fold control; the theme is
- * in the Help menu here as on a desktop.
+ * What More opens on a phone: the rail without the entries that are tabs, in the rail's order,
+ * then its foot with the engine lines and Help (and in that the theme and the manual).
+ *
+ * It comes up from the bottom because that is where the button is and where the thumb already
+ * rests; the drawer it replaces came from the left, with its rows at the far end of the
+ * window. No search field in it: the titlebar has the magnifier on every screen.
  *
  * Only in the tree while it is open, so nothing below `md` pays for a second copy of the
  * nav's queries and no test finds two of every link. `md:hidden` is the belt to that
- * brace — a window widened while the drawer is up gets the rail back and nothing on top of
+ * brace — a window widened while the sheet is up gets the rail back and nothing on top of
  * it, without a resize listener.
  *
- * Three ways out, because a drawer that traps you is worse than no drawer: the backdrop,
+ * Four ways out, because a sheet that traps you is worse than no sheet: the backdrop, the ×,
  * Escape, and following any link in it. The last watches the location rather than the
- * anchors, so the folded lists (saved filters, your lines) close it too.
+ * anchors, so the lists in it (saved filters, pinned collections) close it too.
  */
-export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function NavSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { pathname, search } = useLocation()
   const here = `${pathname}${search}`
   const wasHere = useRef(here)
   const panel = useRef<HTMLElement>(null)
+  const features = useFeatures()
   const { t } = useLingui()
 
   useEffect(() => {
@@ -1350,7 +1337,7 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
     if (!open) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      // A modal opened from the drawer is what Escape is for while it is up.
+      // A modal opened from the sheet is what Escape is for while it is up.
       if (document.querySelector('[aria-modal="true"]')) return
       onClose()
     }
@@ -1359,7 +1346,7 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
   }, [open, onClose])
 
   // Moving focus into the panel is what makes Escape and tabbing land here rather than
-  // back in the titlebar behind the backdrop.
+  // back in the page behind the backdrop.
   useEffect(() => {
     if (open) panel.current?.focus()
   }, [open])
@@ -1367,7 +1354,7 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-40 md:hidden">
+    <div className="fixed inset-0 z-40 flex flex-col justify-end md:hidden">
       <div
         aria-hidden
         data-testid="nav-backdrop"
@@ -1378,11 +1365,27 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
         ref={panel}
         tabIndex={-1}
         aria-label={t`Sections`}
-        className="relative flex h-full w-[17rem] max-w-[85vw] flex-col border-r border-edge-strong bg-panel shadow-[0_0_2rem_var(--bb-shadow)] outline-none select-none duration-200 animate-in slide-in-from-left pl-[env(safe-area-inset-left,0rem)]"
+        className="relative flex max-h-[85dvh] flex-col rounded-t-md border-t border-edge-strong bg-panel whitespace-nowrap shadow-[0_0_2rem_var(--bb-shadow)] outline-none select-none duration-200 animate-in slide-in-from-bottom"
       >
-        <Collapsed.Provider value={false}>
-          <RailBody collapsed={false} foldable={false} onToggle={noop} onClose={onClose} />
-        </Collapsed.Provider>
+        <div className="flex flex-none items-center gap-2 py-1 pr-2 pl-4">
+          <span className="flex-1 text-heading font-semibold text-ink">
+            <Trans context="tool bar">More</Trans>
+          </span>
+          <DemoBadge />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onClose}
+            aria-label={t`Close the navigation`}
+            className="text-dim"
+          >
+            <X className="size-4" aria-hidden />
+          </Button>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-px overflow-x-hidden overflow-y-auto overscroll-contain px-2 pb-2">
+          <NavSections features={features} sheet />
+        </div>
+        <NavFooter collapsed={false} correspondence={features.correspondence} />
       </nav>
     </div>
   )

@@ -1,5 +1,5 @@
 /**
- * Rewriting a note, and forgetting one — the two write paths, extracted so the boxes and
+ * Rewriting a note, and deleting one — the two write paths, extracted so the boxes and
  * the grid cannot drift apart.
  *
  * They were inside `NoteCard` while the card was the only way to read a note. The table
@@ -14,6 +14,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Check, Loader2, X } from 'lucide-react'
 
+import { DeleteNoteDialog } from '@/components/notes/DeleteNoteDialog'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useDeleteNote, useUpdateNote } from '@/lib/api/queries'
@@ -105,30 +106,16 @@ export function NoteEditor({ note, onDone, tagSuggestions = [] }: NoteEditorProp
   )
 }
 
-/**
- * The second click on a delete. A note is somebody's own thinking and there is no undo, so
- * the trash icon only ever arms this; nothing is destroyed by one press.
- */
-export function DeleteConfirm({ noteId, onCancel }: { noteId: number; onCancel: () => void }) {
+/** The app's question in front of deleting a note, open until the note is gone. */
+export function DeleteNote({ note, onClose }: { note: NoteResponse; onClose: () => void }) {
   const remove = useDeleteNote()
   return (
-    <div className="flex items-center gap-2 rounded-md border border-blunder/28 bg-blunder/5 px-2 py-1.5 max-md:flex-wrap max-md:gap-y-1.5">
-      <span className="text-label text-blunder">
-        <Trans>Forget this note for good?</Trans>
-      </span>
-      <span className="flex-1" />
-      <Button size="sm" variant="secondary" onClick={onCancel}>
-        <Trans>Keep it</Trans>
-      </Button>
-      <Button
-        size="sm"
-        variant="destructive"
-        disabled={remove.isPending}
-        onClick={() => remove.mutate(noteId)}
-      >
-        {remove.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-        <Trans>Forget it</Trans>
-      </Button>
-    </div>
+    <DeleteNoteDialog
+      text={note.text}
+      pending={remove.isPending}
+      error={remove.error}
+      onConfirm={() => remove.mutate(note.id, { onSuccess: onClose })}
+      onClose={onClose}
+    />
   )
 }

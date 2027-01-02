@@ -165,9 +165,9 @@ export interface BoardPanelProps {
   /**
    * The next (and previous) flagged move, as the cursor that stands on it, or null where
    * there is none that way.
-   * The same jump ↑/↓ make, and drawn as buttons at every width: getting to the
-   * blunder is what the page is opened for, and a keybinding with no affordance is a
-   * feature only the person who wrote it knows about.
+   * The same jump ↑/↓ make, and drawn as buttons wherever there is a keyboard to have them:
+   * getting to the blunder is what the page is opened for, and a keybinding with no affordance
+   * is a feature only the person who wrote it knows about. A phone has the list in its Eval tab.
    */
   nextFlagged?: number | null
   previousFlagged?: number | null
@@ -202,14 +202,11 @@ export interface BoardPanelProps {
    */
   onAnalyse?: () => void
   /**
-   * Write a note about the position on the board. The transport row is where it belongs: a
-   * note is about *this* position, and this is the row that says which position that is.
+   * Turn annotating the game on and off. The transport row is where it belongs: a note is about
+   * *this* position, and this is the row that says which position that is.
    */
   onNote?: () => void
-  /**
-   * Whether the game is being annotated, where that is a mode: the button is then its switch
-   * and is called Annotate. Left out, it is a way to the note box and called Note (the phone).
-   */
+  /** Whether the game is being annotated, which lights the switch. */
   noting?: boolean
   /**
    * What the studio hangs off this game beyond analysing it — "Add to library" for a model
@@ -224,10 +221,9 @@ export interface BoardPanelProps {
    */
   menu?: RowMenuItem[]
   /**
-   * The phone's arrangement: the bar is the tools alone, in a row of their own under the board.
+   * The phone's arrangement: the bar is a few tools and ‹ ›, with no jumps between mistakes, and
+   * what the board shows (flip, hints, settings) is behind ⋯.
    *
-   * The steps are not in it, since the page docks them at the foot of the window
-   * (`MobileGameView`'s `dock`), and what the board shows (flip, hints, settings) is behind ⋯.
    * On the desktop those ride the player rows flanking the board, which a phone does not have:
    * `MobileGameView` names both players in its own header and carries the two readouts there.
    */
@@ -665,19 +661,19 @@ export function BoardPanel({
           //   2.625  the titlebar (`AppShell`/`TopBar`)
           //   2.75   the phone header: players over result/ply/opening
           //   1      this panel's `max-md:py-2`, both ends
-          //   0.5    its one `gap-2`, board row → tools — the player rows are
-          //          `max-md:hidden` and a hidden flex child eats neither row nor gap,
-          //          which is why this sum is untouched by them
-          //   3      the tools at a finger's `h-tool`, without the strip's padding
+          //          (the player rows are `max-md:hidden`, and the tools are not in it)
           //   2.5    the tab strip
-          //   3.5    the steps docked at the foot of the window (`MobileGameView`'s `dock`)
           //   4.125  the floor left for the tab pane itself — two move rows and a bit
+          //   3.1875 the tools at the foot: a finger's `h-tool`, a rule and a hair over it
           //   -----
-          //   20     which is `calc(100dvh-20rem)`
+          //   16.1875, which is the `calc` below
           //
           // The floor was nine, and in Safari on an ordinary iPhone, whose bars leave 664
           // pixels, that drew the board at half the phone's width. Two rows are enough to
           // see where the game is; the squares are what a finger has to hit.
+          //
+          // `--note-box` is what the note box over the board takes beyond what it replaces
+          // (`MobileGameView`). That screen scrolls, so the board stops shrinking at 13rem.
           //
           // `dvh`, not `vh`: on iOS `vh` is the height with the address bar *hidden*, so a
           // `vh` cap over-feeds the board and eats the pane the moment the bar is showing.
@@ -691,7 +687,7 @@ export function BoardPanel({
             'min-w-0 flex-1',
             scrolls
               ? 'max-w-full'
-              : 'max-w-[min(100%,calc(100dvh-14.0625rem-var(--touch-extra,0rem)-var(--row-extra,0rem)))] max-md:max-w-[min(100%,calc(100dvh-20rem))]',
+              : 'max-w-[min(100%,calc(100dvh-14.0625rem-var(--touch-extra,0rem)-var(--row-extra,0rem)))] max-md:max-w-[min(100%,max(13rem,calc(100dvh-16.1875rem-var(--note-box,0rem))))]',
             previewDim && 'bb-preview-dim',
           )}
         >
@@ -729,9 +725,9 @@ export function BoardPanel({
         read: against the moves column, beside the list they are walking, and in the one corner
         of this bar that never moves as the group beside it grows and shrinks.
 
-        On a phone they leave it altogether. The page docks them at the foot of the window,
-        under the thumb of the hand that holds it, and the tools have this row to themselves
-        and share out its width (`flat`).
+        On a phone the bar is at the foot of the window (`dock`) and one line of a few things:
+        ‹ and › at the right, and only the tools pressed in most games beside them. The mistakes are the list in the Eval tab
+        there, and Practise… is behind ⋯.
 
         The bar wraps, and every child is `flex-none`. A desktop board column can be narrower
         than the bar wants — the column yields its width to the moves column's floor on a window
@@ -743,7 +739,7 @@ export function BoardPanel({
         takes the rest off the board. The steps wrap whole: a group split over two lines is
         worse than a group that moved.
       */}
-      <ToolBar ref={controls} data-testid="board-bar" flat={phone}>
+      <ToolBar ref={controls} data-testid="board-bar" dock>
         {readOnly || !onAnalyse ? null : (
           <AnalyseButton
             variant="tool"
@@ -768,16 +764,14 @@ export function BoardPanel({
             aria-pressed={noting}
             // The mode is worked from the board with the arrows and 1 to 6, and a button that
             // took the focus would wear its ring through all of it.
-            onMouseDown={noting === undefined ? undefined : (event) => event.preventDefault()}
-            title={
-              noting === undefined
-                ? t`Write a note about this position (N)`
-                : t`Annotate this game: symbols, comments and arrows (N)`
-            }
+            onMouseDown={(event) => event.preventDefault()}
+            title={t`Annotate this game: symbols, comments and arrows (N)`}
           >
             <PencilLine aria-hidden />
-            {noting === undefined ? (
-              <Trans comment="Button in the transport row that opens the note composer">Note</Trans>
+            {phone ? (
+              <Trans context="a phone’s tool bar, turns the note box on and off: one short word">
+                Note
+              </Trans>
             ) : (
               <Trans comment="Button that turns annotating the game on and off">Annotate</Trans>
             )}
@@ -822,21 +816,21 @@ export function BoardPanel({
           />
         ) : null}
 
-        {phone ? (
-          <MistakeJumps previous={previousFlagged} next={nextFlagged} onSeek={onSeek} />
-        ) : (
-          <div className="ml-auto flex flex-none items-center">
-            <MoveSteps
-              cursor={cursor}
-              plyCount={plyCount}
-              onSeek={onSeek}
-              onStep={onStep}
-              lineGoesOn={lineGoesOn}
-            />
-            <ToolRule />
-            <MistakeJumps previous={previousFlagged} next={nextFlagged} onSeek={onSeek} />
-          </div>
-        )}
+        <div className="ml-auto flex flex-none items-center max-md:flex-none">
+          <MoveSteps
+            cursor={cursor}
+            plyCount={plyCount}
+            onSeek={onSeek}
+            onStep={onStep}
+            lineGoesOn={lineGoesOn}
+          />
+          {phone ? null : (
+            <>
+              <ToolRule />
+              <MistakeJumps previous={previousFlagged} next={nextFlagged} onSeek={onSeek} />
+            </>
+          )}
+        </div>
       </ToolBar>
 
       {/* Never seen on a phone: ⋯ and the S key press it, and the dialog is its own. */}

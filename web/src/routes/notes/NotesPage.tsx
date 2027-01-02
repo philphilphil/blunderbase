@@ -35,6 +35,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { Download, FileDown, FileText, LayoutGrid, List, Loader2, Rows3, StickyNote } from 'lucide-react'
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { PageBody } from '@/components/shell/PageHeader'
@@ -143,6 +144,15 @@ export function NotesPage() {
     [filters, setFilters],
   )
 
+  // The same two exports as `ExportMenu`'s, behind the phone bar's ⋯. There is no place for a
+  // readout beside that, so a failure is a toast.
+  const phoneExport = useExportNotes({
+    onSuccess: (download) => saveDownload(download),
+    onError: (error) => toast.error(error.message),
+  })
+  const exportFromPhone = (format: NoteExportFormat) =>
+    phoneExport.mutate({ format, query: toNoteExportQuery(filters) })
+
   const list = view === 'sheet' ? SHEET : view === 'list' ? LIST : STREAM
 
   // One note in whichever view is open. The list draws rows in a `ul`; the other two draw
@@ -178,32 +188,39 @@ export function NotesPage() {
         breadcrumb={[{ label: t`Notes` }]}
         manual="guide/notes"
         actions={<ExportMenu filters={filters} disabled={total === 0} />}
+        phoneMenu={[
+          {
+            label: t`Export as Markdown`,
+            icon: FileText,
+            disabled: total === 0 || phoneExport.isPending,
+            onSelect: () => exportFromPhone('md'),
+          },
+          {
+            label: t`Export as PGN`,
+            icon: Download,
+            disabled: total === 0 || phoneExport.isPending,
+            onSelect: () => exportFromPhone('pgn'),
+          },
+        ]}
       />
 
       {/*
         The view selector leads the filter row rather than sitting in the titlebar's actions:
         it belongs to the list under it, not to the page's verbs. A hairline rule ends it, as
         after Games' Mine/Others/All, so the switch does not read as the first of the filters.
-        `basis-[20rem]` on the bar is what makes that behave on a phone — there is no room
-        for a 20rem filter bar beside the selector on a 375px screen, so the bar takes the
-        next line whole (and the rule, with nothing after it on its line, goes). Hung from
-        the top, so when the bar wraps the switch stays on the first line rather than
-        floating between the two.
       */}
-      <div data-tour="notes" className="flex flex-wrap items-start gap-2">
-        <ViewToggle
-          views={VIEWS}
-          value={view}
-          onChange={setNoteView}
-          label={t`How to show the notes`}
-        />
-        <span aria-hidden className="mt-1.5 h-4 w-px flex-none bg-hairline max-md:hidden" />
-        <NoteFilterBar
-          filters={filters}
-          onChange={setFilters}
-          className="min-w-0 flex-1 basis-[20rem]"
-        />
-      </div>
+      <NoteFilterBar
+        filters={filters}
+        onChange={setFilters}
+        leading={
+          <ViewToggle
+            views={VIEWS}
+            value={view}
+            onChange={setNoteView}
+            label={t`How to show the notes`}
+          />
+        }
+      />
 
       {notes.isPending ? (
         <div className={view === 'list' ? 'flex max-w-[93rem] flex-col gap-1' : list}>

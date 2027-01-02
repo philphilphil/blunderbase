@@ -24,6 +24,7 @@ import { Bookmark, FolderPlus } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+import { FilterStrip } from '@/components/filters/FilterStrip'
 import { Button } from '@/components/ui/button'
 import { CollectionSwatch } from '@/components/collections/CollectionChip'
 import { Input, SearchInput } from '@/components/ui/input'
@@ -33,6 +34,7 @@ import type { Collection, Color, StoredFilter, StoredFilterCreate, Whose } from 
 import { collectionPath, ruleFromFilters } from '@/lib/collections'
 import { presetOf, presetStart } from '@/lib/days'
 import { formatCount } from '@/lib/i18n/number'
+import { cn } from '@/lib/utils'
 
 import {
   clearGroup,
@@ -64,12 +66,14 @@ export interface FilterBarProps {
   trailing?: ReactNode
   /** The page's Clear button, first in the right-hand cluster while anything is set. */
   clear?: ReactNode
+  /** The phone's sort, last in the row that scrolls (`PhoneSort`). */
+  sort?: ReactNode
 }
 
 /** The two sides, title-cased the way the popover sets its options. */
 const COLOR_LABELS: Record<Color, MessageDescriptor> = { white: msg`White`, black: msg`Black` }
 
-export function FilterBar({ filters, onChange, trailing, clear }: FilterBarProps) {
+export function FilterBar({ filters, onChange, trailing, clear, sort }: FilterBarProps) {
   const { i18n } = useLingui()
   const collectionName = useCollectionNames()
 
@@ -98,51 +102,57 @@ export function FilterBar({ filters, onChange, trailing, clear }: FilterBarProps
 
   return (
     // `max-md:relative` is what a `FilterPopover` anchors its panel to on a phone; see the
-    // comment there. The pickers already wrap, which is all a narrow bar needs of them.
-    <div data-shot="games-filters" className="flex flex-wrap items-center gap-2 max-md:relative">
-      {/* In front of the pickers rather than among them, because it is not a filter that
-          narrows one cut of the library: it decides which library — the owner's own games
-          (the default, and the only ones any statistic counts), the games added from the
-          reference books, or both together. The rule after it says so: a page-level view
-          switch, then the filters. */}
-      <WhoseToggle
-        value={filters.whose ?? 'mine'}
-        onChange={(whose) => patch({ whose: whose === 'mine' ? undefined : whose })}
-      />
-      <span aria-hidden className="mx-0.5 h-4 w-px flex-none bg-hairline" />
+    // comment there.
+    <div
+      data-shot="games-filters"
+      className="flex flex-wrap items-center gap-2 [--strip-gutter:0.75rem] max-md:relative"
+    >
+      <FilterStrip>
+        {/* In front of the pickers rather than among them, because it is not a filter that
+            narrows one cut of the library: it decides which library — the owner's own games
+            (the default, and the only ones any statistic counts), the games added from the
+            reference books, or both together. The rule after it says so: a page-level view
+            switch, then the filters. */}
+        <WhoseToggle
+          value={filters.whose ?? 'mine'}
+          onChange={(whose) => patch({ whose: whose === 'mine' ? undefined : whose })}
+        />
+        <span aria-hidden className="mx-0.5 h-4 w-px flex-none bg-hairline" />
 
-      {FILTER_GROUPS.map((group) => (
-        <FilterPopover
-          key={group}
-          label={i18n._(GROUP_LABELS[group])}
-          value={groupSummary(group, filters, collectionName)}
-          onClear={() => change(clearGroup(latest.current, group))}
-          width={
-            group === 'date' ? DATE_PANEL_WIDTH : group === 'collection' ? '15rem' : '14.5rem'
-          }
-        >
-          {(close) =>
-            group === 'collection' ? (
-              <CollectionPanel
-                value={filters.collection}
-                onChange={(collection) => {
-                  // The panel counts every game in a collection, reference games too, so a
-                  // pick shows all of them, as a collection's own links do; a Whose the
-                  // owner set by hand is kept.
-                  patch(
-                    collection === undefined
-                      ? { collection }
-                      : { collection, whose: filters.whose ?? 'all' },
-                  )
-                  close()
-                }}
-              />
-            ) : (
-              <GroupPanel group={group} filters={filters} patch={patch} close={close} />
-            )
-          }
-        </FilterPopover>
-      ))}
+        {FILTER_GROUPS.map((group) => (
+          <FilterPopover
+            key={group}
+            label={i18n._(GROUP_LABELS[group])}
+            value={groupSummary(group, filters, collectionName)}
+            onClear={() => change(clearGroup(latest.current, group))}
+            width={
+              group === 'date' ? DATE_PANEL_WIDTH : group === 'collection' ? '15rem' : '14.5rem'
+            }
+          >
+            {(close) =>
+              group === 'collection' ? (
+                <CollectionPanel
+                  value={filters.collection}
+                  onChange={(collection) => {
+                    // The panel counts every game in a collection, reference games too, so a
+                    // pick shows all of them, as a collection's own links do; a Whose the
+                    // owner set by hand is kept.
+                    patch(
+                      collection === undefined
+                        ? { collection }
+                        : { collection, whose: filters.whose ?? 'all' },
+                    )
+                    close()
+                  }}
+                />
+              ) : (
+                <GroupPanel group={group} filters={filters} patch={patch} close={close} />
+              )
+            }
+          </FilterPopover>
+        ))}
+        {sort}
+      </FilterStrip>
 
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-md:w-full max-md:justify-start">
         {clear}
@@ -363,7 +373,8 @@ function SaveFilter({
   }
 
   return (
-    <div ref={host} className="relative max-md:static">
+    // On a phone it is not there until there is something to save: the search box gets its room.
+    <div ref={host} className={cn('relative max-md:static', !active && 'max-md:hidden')}>
       <Button
         type="button"
         variant="secondary"

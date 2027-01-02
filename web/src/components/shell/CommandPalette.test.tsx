@@ -91,7 +91,7 @@ function draw(
         <PageChromeProvider>
           <CommandPaletteProvider>
             <Where />
-            <TopBar onOpenNav={vi.fn()} />
+            <TopBar />
           </CommandPaletteProvider>
         </PageChromeProvider>
         </MemoryRouter>

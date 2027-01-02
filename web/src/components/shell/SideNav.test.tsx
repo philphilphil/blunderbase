@@ -14,7 +14,7 @@ import { paramsFromFilters } from '@/routes/games/filters'
 import { SHIPPED_FILTERS, storedFilter } from '@/routes/games/savedFilters.fixtures'
 
 import { PageChromeProvider, SetPageChrome } from './PageChrome'
-import { NavDrawer, SideNav } from './SideNav'
+import { NavSheet, SideNav } from './SideNav'
 
 const {
   useCollections,
@@ -1145,63 +1145,90 @@ describe('under the Mac’s overlay title bar', () => {
   })
 })
 
-/** The same nav in the shape it takes below `md`, and the `onClose` it is handed. */
-function drawDrawer({ open = true, path = '/' }: { open?: boolean; path?: string } = {}) {
+/** What More opens below `md`, and the `onClose` it is handed. */
+function drawSheet({
+  open = true,
+  path = '/',
+  demo = false,
+  settings,
+}: {
+  open?: boolean
+  path?: string
+  demo?: boolean
+  settings?: Record<string, number | null>
+} = {}) {
   stub('open', 0)
+  useCollections.mockReturnValue({ data: { collections: COLLECTIONS }, isPending: false })
+  if (settings) useAppSettings.mockReturnValue({ data: settings, isPending: false })
   const onClose = vi.fn()
   render(
-    <Shell>
+    <Shell demo={demo}>
       <MemoryRouter initialEntries={[path]}>
-        <NavDrawer open={open} onClose={onClose} />
+        <NavSheet open={open} onClose={onClose} />
       </MemoryRouter>
     </Shell>,
   )
   return onClose
 }
 
-describe('the phone drawer', () => {
+describe('the phone’s sheet', () => {
   it('is not in the tree at all while it is closed', () => {
-    drawDrawer({ open: false })
+    drawSheet({ open: false })
 
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Stats' })).not.toBeInTheDocument()
   })
 
-  it('carries the same list as the rail once it is open', () => {
-    drawDrawer()
-
-    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/')
-    expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/games')
-    expect(screen.getByRole('link', { name: 'Library' })).toHaveAttribute('href', '/library')
-    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
-  })
-
-  it('keeps the rail’s order, Help in its foot, and no fold or theme control', () => {
-    drawDrawer()
+  it('holds the rail’s entries that are not tabs, in its order, then Help', () => {
+    drawSheet({ settings: { repertoire_enabled: 1, correspondence_enabled: 1 } })
 
     const nav = screen.getByRole('navigation', { name: 'Sections' })
-    const brand = within(nav).getByRole('link', { name: 'Blunderbase' })
-    const search = within(nav).getByRole('button', { name: 'Search everything' })
-    const settings = within(nav).getByRole('link', { name: 'Settings' })
-    const help = within(nav).getByTestId('help')
-    expect(brand.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(search.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(settings.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    // A control that does nothing is never drawn: the drawer does not fold.
+    const names = ['Collections', 'Explorer', 'Repertoire', 'Stats', 'Correspondence', 'Library', 'Analysis', 'Settings']
+    const rows = names.map((name) => within(nav).getByRole('link', { name }))
+    const inOrder = [...rows, within(nav).getByTestId('help')]
+    for (const [index, node] of inOrder.slice(1).entries()) {
+      expect(
+        inOrder[index]!.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    }
+    for (const tab of ['Dashboard', 'Games', 'Board', 'Notes']) {
+      expect(within(nav).queryByRole('link', { name: tab })).not.toBeInTheDocument()
+    }
     expect(screen.queryByRole('button', { name: /Collapse the navigation/ })).not.toBeInTheDocument()
-    // Appearance is the Help menu's, here as on a desktop.
-    expect(screen.queryByRole('group', { name: 'Theme' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('radiogroup', { name: 'Appearance' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the pinned collections', () => {
+    drawSheet()
+
+    expect(screen.getByRole('link', { name: /League 2026/ })).toHaveAttribute(
+      'href',
+      pinnedCollectionHref(7),
+    )
+  })
+
+  it('has the saved filters on Games, and only there', () => {
+    drawSheet({ path: '/games' })
+    expect(screen.getByRole('link', { name: 'Blunders' })).toBeInTheDocument()
+
+    cleanup()
+    drawSheet({ path: '/notes' })
+    expect(screen.queryByRole('link', { name: 'Blunders' })).not.toBeInTheDocument()
+  })
+
+  it('says on the demo that it is one', () => {
+    drawSheet({ demo: true })
+
+    expect(screen.getByRole('link', { name: 'Demo' })).toBeInTheDocument()
   })
 
   it('unfolds the section it is opened in, the way the rail does', () => {
-    drawDrawer({ path: '/settings/general' })
+    drawSheet({ path: '/settings/general' })
 
     expect(screen.getByRole('link', { name: 'General' })).toBeInTheDocument()
   })
 
   it('closes on the backdrop', async () => {
-    const onClose = drawDrawer()
+    const onClose = drawSheet()
 
     await userEvent.click(screen.getByTestId('nav-backdrop'))
 
@@ -1209,7 +1236,7 @@ describe('the phone drawer', () => {
   })
 
   it('closes on its own button', async () => {
-    const onClose = drawDrawer()
+    const onClose = drawSheet()
 
     await userEvent.click(screen.getByRole('button', { name: 'Close the navigation' }))
 
@@ -1217,7 +1244,7 @@ describe('the phone drawer', () => {
   })
 
   it('closes on Escape', async () => {
-    const onClose = drawDrawer()
+    const onClose = drawSheet()
 
     await userEvent.keyboard('{Escape}')
 
@@ -1225,7 +1252,7 @@ describe('the phone drawer', () => {
   })
 
   it('leaves Escape to a question asked from it, and stays open', async () => {
-    const onClose = drawDrawer({ path: '/games' })
+    const onClose = drawSheet({ path: '/games' })
 
     await userEvent.click(
       screen.getByRole('button', { name: 'Forget the saved filter “Blunders”' }),
@@ -1237,9 +1264,9 @@ describe('the phone drawer', () => {
   })
 
   it('closes when a link in it is followed', async () => {
-    const onClose = drawDrawer()
+    const onClose = drawSheet()
 
-    await userEvent.click(screen.getByRole('link', { name: 'Games' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Stats' }))
 
     expect(onClose).toHaveBeenCalled()
   })

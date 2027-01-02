@@ -3537,8 +3537,9 @@ describe('the game view below md', () => {
     await user.keyboard('5')
     expect(written()).toEqual([])
 
-    await user.click(tab(/^Notes/))
-    await user.keyboard('5')
+    await user.click(screen.getByRole('button', { name: 'Note' }))
+    // Out of the text, where a 5 is a 5.
+    await user.keyboard('{Escape}5')
     await waitFor(() => expect(written()).toHaveLength(1))
     expect(written()[0]!.body).toMatchObject({ symbols: ['?'] })
   })
@@ -3665,7 +3666,7 @@ describe('the game view below md', () => {
     expect(within(screen.getByTestId('mobile-header')).getByText('ply 2/4')).toBeInTheDocument()
   })
 
-  it('stacks Maia over the engine, each with the width to itself', async () => {
+  it('stacks the engine over Maia, each with the width to itself', async () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByRole('tab', { name: 'Moves' })
@@ -3678,14 +3679,15 @@ describe('the game view below md', () => {
     expect(split).toHaveClass('max-md:grid-cols-1')
     expect(split).toHaveClass('grid-cols-[minmax(8.25rem,22%)_minmax(0,1fr)]')
     // Two panes divided by a rule, not two cards floating with a gap: the divider is on the
-    // engine pane's left edge and turns into a top edge where the two stack.
+    // engine pane's left edge and turns into a bottom edge where the two stack, the engine first.
     expect(split!.className).not.toContain('gap-')
     expect(screen.getByTestId('maia-engine-lines')).toHaveClass(
       'border-l',
-      'max-md:border-t',
+      'max-md:order-first',
+      'max-md:border-b',
       'max-md:border-l-0',
     )
-    // Maia first, the order the desktop reads them left to right.
+    // Side by side, Maia is on the left.
     expect(split!.firstElementChild).not.toBe(screen.getByTestId('maia-engine-lines'))
   })
 
@@ -3705,33 +3707,48 @@ describe('the game view below md', () => {
     expect(within(header).getByText('ply 1/4')).toBeInTheDocument()
   })
 
-  it('goes to the Notes tab and puts the keyboard in the composer', async () => {
+  it('has the note box over the board, clear of the keyboard, whichever tab is open', async () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByRole('tab', { name: 'Moves' })
-
-    // The composer only exists in the Notes tab, so the Note button in the transport row
-    // has to switch tabs before it can focus anything — and the focus has to wait for the
-    // tab to render.
     expect(screen.queryByTestId('note-composer')).not.toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: 'Note' }))
-    expect(tab(/^Notes/)).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByTestId('note-composer')).toBeInTheDocument()
+    const box = screen.getByTestId('note-composer')
+    expect(
+      box.compareDocumentPosition(screen.getByTestId('board')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    // Straight into the text, and the tab stays what it was.
     expect(document.getElementById(COMPOSER_TEXT_ID)).toHaveFocus()
+    expect(tab('Moves')).toHaveAttribute('aria-selected', 'true')
+    await user.click(tab(/^Notes/))
+    expect(screen.getAllByTestId('note-composer')).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'Stop annotating' }))
+    expect(screen.queryByTestId('note-composer')).not.toBeInTheDocument()
+    expect(screen.getByTestId('mobile-header')).toBeInTheDocument()
   })
 
-  it('jumps to a flagged move from the row under the board, with no keyboard to press', async () => {
+  it('has the steps in the bar under the board, and no jumps between mistakes', async () => {
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+
+    const bar = within(screen.getByTestId('board-bar'))
+    expect(bar.getByRole('button', { name: 'Previous' })).toBeInTheDocument()
+    expect(bar.getByRole('button', { name: 'Next' })).toBeInTheDocument()
+    // The Eval tab has the list of them.
+    expect(screen.queryByRole('button', { name: 'Next flagged move' })).not.toBeInTheDocument()
+  })
+
+  it('has Practise… behind the ⋯ rather than in the bar', async () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Scandinavian Defense')
 
-    await user.click(screen.getByRole('button', { name: 'Next flagged move' }))
-    // On the blunder itself, where ↓ goes too.
-    expect(screen.getByText('ply 2/4')).toBeInTheDocument()
-    // The steps are at the foot of the window, under whichever tab is open.
-    expect(screen.getByTestId('tool-dock')).toContainElement(
-      screen.getByRole('button', { name: 'Next' }),
-    )
+    expect(screen.queryByRole('button', { name: 'Practise…' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'More for this game' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Practise…' }))
+    expect(await screen.findByRole('dialog', { name: 'Practise from here' })).toBeInTheDocument()
   })
 })
 
@@ -4622,10 +4639,9 @@ describe('GamePage reached by a link to a note', () => {
     it.each([
       ['on a move', '/games/14?ply=4&note=10', OLDER.text],
       ['on the game entire', '/games/14?note=12', WHOLE.text],
-    ])('turns to the Notes tab for a note %s, without the keyboard', async (_what, link, words) => {
+    ])('opens the box on a note %s, without the keyboard', async (_what, link, words) => {
       renderPage(link)
-      await waitFor(() => expect(panel(/^Notes/)).toHaveAttribute('aria-selected', 'true'))
-      expect(text()).toHaveValue(words)
+      await waitFor(() => expect(text()).toHaveValue(words))
       expect(text()).not.toHaveFocus()
     })
 

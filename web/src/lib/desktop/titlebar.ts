@@ -14,7 +14,7 @@ import { useSyncExternalStore } from 'react'
  *   components spell it `pl-[4.5rem]` / `w-[4.5rem]` (Tailwind wants the literal class): the
  *   rail's brand row starts after it, the folded rail is that wide, and on a phone-width
  *   window (never reached at the shell's 900pt minimum, but cheap to get right) the
- *   titlebar's ☰ moves past it.
+ *   titlebar starts after it too.
  * - Dragging. The band is what the window is moved by: the titlebar and the brand row carry
  *   `data-tauri-drag-region="deep"`, which tauri's injected script reads — a press anywhere in
  *   the strip that is not on a button, link, field or other control moves the window, and a

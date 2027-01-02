@@ -1,8 +1,9 @@
 import { useLingui } from '@lingui/react/macro'
-import { ChevronLeft, ChevronRight, Menu, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { ActionMenu } from '@/components/ui/action-menu'
 import { Button } from '@/components/ui/button'
 import { dragRegion, useOverlayTitlebar } from '@/lib/desktop/titlebar'
 import { NARROW_QUERY, useIsMobile, useMediaQuery } from '@/lib/ui/media'
@@ -72,9 +73,8 @@ function Trail({ crumbs }: { crumbs: Crumb[] }) {
 }
 
 /**
- * The phone bar's way out of a detail page, in place of the ☰: `‹ Games`, naming where it
- * goes. Keeping both the ☰ and a back link squeezed the title to nothing, and the drawer is
- * one step away on the parent anyway. When the word no longer fits beside a title of at
+ * The phone bar's way out of a detail page, and of a screen with a board, which has no tab
+ * bar: `‹ Games`, naming where it goes. When the word no longer fits beside a title of at
  * least 6rem, it drops to the chevron alone and the name moves to its accessible label.
  */
 function BackLink({ back }: { back: PageBack }) {
@@ -95,8 +95,17 @@ function BackLink({ back }: { back: PageBack }) {
   }, [])
   useLayoutEffect(() => {
     const node = word.current
+    if (compact || !node) return
     // A measurement of the laid-out bar, which is only known after layout.
-    if (!compact && node && node.scrollWidth > node.clientWidth + 1) setCompactAt(at)
+    const measure = () => {
+      if (node.scrollWidth > node.clientWidth + 1) setCompactAt(at)
+    }
+    measure()
+    // And again when the word is squeezed: the title and the icons beside it arrive later than
+    // it does, with the page's own code and with their answers.
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
   }, [compact, at])
 
   return (
@@ -144,15 +153,16 @@ function BackLink({ back }: { back: PageBack }) {
  * their tooltips (`NARROW_QUERY` here, `max-xl:` in `QueueIndicator`): a page's commands are
  * read, while these stand in the same place on every screen.
  *
- * On a phone the bar spans the window (the rail is a drawer) and holds, in order: the ☰, or
- * on a detail page the back link that replaces it (`SetPageChrome`'s `back`); the title
- * alone, never under 6rem; the latest game's icon; the queue's figure (and Pause/Clear while
- * they apply); the engine switch without its word; and search as an icon,
- * since the rail's search field is behind the ☰. The page's actions stand in a row of their
- * own under the bar (`AppShell`'s `PhoneActions`).
+ * On a phone the bar spans the window (the rail is the tab bar at its foot) and holds, in
+ * order: the way back, where there is one (`SetPageChrome`'s `back`, or on a screen with a
+ * board the one it was opened from, `phoneNav`); the title alone, never under 6rem; the
+ * latest game's icon; the queue's figure (and Pause/Clear while they apply); the engine
+ * switch without its word; and search as an icon, since the rail's search field is not
+ * there. The page's actions stand in a row of their own under the bar (`AppShell`'s
+ * `PhoneActions`), or, where they are rare ones, behind a ⋯ at the bar's end (`phoneMenu`).
  *
  * The horizontal padding is `max(…)` of the safe-area inset, so a landscape iPhone's notch
- * does not sit on the ☰; away from a notch every inset is 0. The `env()` fallbacks are
+ * does not sit on the title; away from a notch every inset is 0. The `env()` fallbacks are
  * written `0rem` rather than `0px` because `lib/ui/scale.test.ts` bans a px length from a
  * Tailwind arbitrary value — at zero the two are the same length anyway.
  *
@@ -160,10 +170,11 @@ function BackLink({ back }: { back: PageBack }) {
  * it: the window is dragged by its empty stretches and its title, and zooms on a double
  * click, while every control in it stays a control (`lib/desktop/titlebar.ts`). From `md` it
  * starts at the rail's edge, clear of the traffic lights; a phone-width bar runs under them,
- * so its ☰ moves past.
+ * so it starts past them.
  */
-export function TopBar({ onOpenNav }: { onOpenNav: () => void }) {
-  const { breadcrumb, actions, back } = usePageChrome()
+export function TopBar({ wayBack = null }: { wayBack?: PageBack | null }) {
+  const { breadcrumb, actions, phoneMenu, back: pageBack } = usePageChrome()
+  const back = pageBack ?? wayBack
   const palette = useCommandPalette()
   const mobile = useIsMobile()
   const narrow = useMediaQuery(NARROW_QUERY)
@@ -180,19 +191,7 @@ export function TopBar({ onOpenNav }: { onOpenNav: () => void }) {
         overlay && 'max-md:pl-[4.5rem]',
       )}
     >
-      {back ? (
-        <BackLink back={back} />
-      ) : (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={onOpenNav}
-          aria-label={t`Open the navigation`}
-          className="-ml-1 md:hidden"
-        >
-          <Menu className="size-4" aria-hidden />
-        </Button>
-      )}
+      {back ? <BackLink back={back} /> : null}
       <Trail crumbs={breadcrumb} />
       {pageActions ? (
         <>
@@ -214,6 +213,9 @@ export function TopBar({ onOpenNav }: { onOpenNav: () => void }) {
       >
         <Search className="size-4" aria-hidden />
       </Button>
+      {mobile && phoneMenu ? (
+        <ActionMenu iconOnly ghost align="end" label={t`More`} items={phoneMenu} className="-mr-1" />
+      ) : null}
     </header>
   )
 }

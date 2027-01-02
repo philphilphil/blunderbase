@@ -7,8 +7,8 @@
  * that the games stay, because a list of games is what the row looks like.
  *
  * Drawn on the body rather than where it is asked for: the rail clips what overflows it and
- * keeps its text on one line, and the phone drawer slides, which would pin a fixed overlay
- * to the drawer instead of the window.
+ * keeps its text on one line, and the phone's sheet slides, which would pin a fixed overlay
+ * to the sheet instead of the window.
  */
 import { Trans } from '@lingui/react/macro'
 import { Trash2 } from 'lucide-react'

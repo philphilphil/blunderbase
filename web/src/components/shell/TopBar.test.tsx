@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -20,13 +19,14 @@ function draw({
   demo = false,
   actions,
   back,
+  wayBack,
 }: {
   crumbs?: boolean
   demo?: boolean
   actions?: ReactNode
   back?: { label: string; to: string }
+  wayBack?: { label: string; to: string }
 } = {}) {
-  const onOpenNav = vi.fn()
   const capabilities = demo
     ? { ...SERVER_CAPABILITIES, password_auth: false, mcp: false, remote_runners: false, read_only: true }
     : SERVER_CAPABILITIES
@@ -50,7 +50,7 @@ function draw({
                       back={back}
                     />
                   ) : null}
-                  <TopBar onOpenNav={onOpenNav} />
+                  <TopBar wayBack={wayBack} />
                 </CommandPaletteProvider>
               </PageChromeProvider>
             </MemoryRouter>
@@ -59,7 +59,6 @@ function draw({
       </TooltipProvider>
     </QueryClientProvider>,
   )
-  return onOpenNav
 }
 
 function matching(...queries: string[]) {
@@ -156,7 +155,7 @@ describe('the window’s title strip on a Mac', () => {
     delete document.documentElement.dataset.platform
   })
 
-  it('drags the window by the bar and moves the phone ☰ past the traffic lights', () => {
+  it('drags the window by the bar and starts a phone’s past the traffic lights', () => {
     document.documentElement.dataset.shell = 'desktop'
     document.documentElement.dataset.platform = 'macos'
     draw({ crumbs: true })
@@ -174,15 +173,19 @@ describe('the window’s title strip on a Mac', () => {
 })
 
 describe('the phone bar', () => {
-  it('opens the navigation from a button that only exists below md', async () => {
-    const onOpenNav = draw()
+  it('leads back to where a screen without the tab bar was opened from', () => {
+    asPhone()
+    draw({ wayBack: { label: 'Stats', to: '/stats' } })
 
-    const button = screen.getByRole('button', { name: 'Open the navigation' })
-    expect(button).toHaveClass('md:hidden')
+    expect(screen.getByRole('link', { name: 'Stats' })).toHaveAttribute('href', '/stats')
+  })
 
-    await userEvent.click(button)
+  it('prefers the way back the page names itself', () => {
+    asPhone()
+    draw({ back: { label: 'Games', to: '/games' }, wayBack: { label: 'Stats', to: '/stats' } })
 
-    expect(onOpenNav).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('link', { name: 'Games' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Stats' })).not.toBeInTheDocument()
   })
 
   it('keeps the search as an icon, and the switch without its word', () => {
@@ -201,13 +204,12 @@ describe('the phone bar', () => {
     expect(screen.queryByRole('button', { name: 'Sync all' })).not.toBeInTheDocument()
   })
 
-  it('leads a detail page with a way back that names its parent, instead of the ☰', () => {
+  it('leads a detail page with a way back that names its parent', () => {
     asPhone()
     draw({ back: { label: 'Games', to: '/games?collection=7&whose=all' } })
 
     const back = screen.getByRole('link', { name: 'Games' })
     expect(back).toHaveAttribute('href', '/games?collection=7&whose=all')
     expect(back).toHaveClass('md:hidden')
-    expect(screen.queryByRole('button', { name: 'Open the navigation' })).not.toBeInTheDocument()
   })
 })

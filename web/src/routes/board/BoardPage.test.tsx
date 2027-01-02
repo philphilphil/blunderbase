@@ -929,13 +929,20 @@ describe('annotating', () => {
     await waitFor(() => expect(screen.getByLabelText('Note text')).toHaveValue('an older one'))
   })
 
-  it('has the box in the Notes tab on a phone', async () => {
+  it('has the box over the board on a phone, whichever tab is open', async () => {
     windowIs(390)
     stubFetch({ '/api/live': PLAYED, '/api/positions/knowledge': NOTHING_KNOWN })
     renderPage(<BoardPage />)
-    await userEvent.click(await screen.findByRole('tab', { name: 'Notes' }))
-    expect(screen.getByTestId('note-composer')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Annotate' })).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Note' }))
+    expect(screen.getByLabelText('Note text')).toHaveFocus()
+    const box = screen.getByTestId('note-composer')
+    expect(
+      box.compareDocumentPosition(screen.getByTestId('board-column')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Moves' })).toHaveAttribute('aria-selected', 'true')
+    await userEvent.click(screen.getByRole('tab', { name: 'Notes' }))
+    expect(screen.getAllByTestId('note-composer')).toHaveLength(1)
   })
 })
 

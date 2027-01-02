@@ -19,6 +19,10 @@ names, only this one password. If you forget it, you can
    [switch them on](#switch-on-what-else-you-need).
 5. [Help](#where-to-find-help).
 
+On a phone, the main pages are in a bar at the bottom and the others under **More**. Wherever there is a
+board, its buttons and the arrows for the moves are there instead, and the arrow at the top left takes you
+back. Importing games and exporting are in the ⋯ menu at the top right.
+
 At the top of every page, the clock opens the game you played last. Next to it you see how many analyses
 are waiting, and you can pause or clear them.
 

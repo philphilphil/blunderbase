@@ -453,7 +453,7 @@ export function ExplorerPage() {
           />
 
           {/* The same bar as under the game: what is done on the left, the steps on the right. */}
-          <ToolBar sticky>
+          <ToolBar dock sticky>
             <Button variant="ghost" size="tool" onClick={() => setFlipped((current) => !current)}>
               <FlipVertical2 aria-hidden />
               <Trans>Flip</Trans>

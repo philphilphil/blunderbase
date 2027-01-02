@@ -74,14 +74,14 @@ export function TagEditor({
       {tags.map((tag) => (
         <span
           key={tag}
-          className="inline-flex h-5 items-center gap-1 rounded-sm border border-edge px-1.5 text-meta text-soft"
+          className="inline-flex h-5 items-center gap-1 rounded-sm border border-edge px-1.5 text-meta text-soft pointer-coarse:h-control-xs pointer-coarse:pr-0 pointer-coarse:text-label"
         >
           {tag}
           <button
             type="button"
             aria-label={t`Remove the tag ${tag}`}
             onClick={() => onChange(tags.filter((one) => one !== tag))}
-            className="text-faint transition-colors hover:text-blunder"
+            className="text-faint transition-colors hover:text-blunder pointer-coarse:size-control-xs"
           >
             ×
           </button>

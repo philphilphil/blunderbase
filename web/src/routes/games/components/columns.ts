@@ -122,23 +122,29 @@ export interface LaidColumn extends Column {
 
 /**
  * Sixteen columns do not fit on a 375px screen, so below `md` a row stops being a line of
- * a table and becomes a two-line card laid out on this grid:
+ * a table and becomes a card laid out on this grid, a player to a line:
  *
  * ```
- *   ┌───┬────────────┬─────┬────────────┬─────┬───────┐
- *   │ ☑ │ white      │ Elo │ black      │ Elo │   Res │   <- row 1
- *   │   ├────────────┴─────┴────────────┼─────┼───────┤
- *   │   │ date                          │worst│ flags │   <- row 2
- *   └───┴───────────────────────────────┴─────┴───────┘
+ *   ┌───┬─────────┬─────┬ ─ ─ ┬──────┬─────┐
+ *   │ ☑ │ ○ white │ Elo │     │ date │ Res │
+ *   │   │ ● black │ Elo │     │worst, flags│
+ *   └───┴─────────┴─────┴ ─ ─ ┴──────┴─────┘
  * ```
+ *
+ * Both names stood on one line first, which left each of them six letters ("alex_k…"), and a
+ * name is what a game is looked up by. Then the date and the flags had a third line, which
+ * was a game less to see (owner, 2027-01-02). The ratings follow the longer name, and what is
+ * between them and the right edge is the slack. The drop is drawn in the flags' cell there
+ * (`GameRow`), so that the two stand together however many flags there are; its own cell
+ * stays away, and its sort stays.
  *
  * The opening, the clock, the move count, the source, the analysis and the notes are the
  * six that go: they are the ones a phone can look up by opening the game, and dropping them
- * is what buys the two names a readable width. The header drops their sort with them, so a
+ * is what buys the two names a readable width. Their sort goes with them (`PhoneSort`), so a
  * phone sorts only by what it can see (and not by a column the owner hid; see `columnsFor`).
  */
 export const PHONE_CARD =
-  'max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto_auto]'
+  'max-md:grid max-md:grid-cols-[auto_minmax(0,max-content)_auto_minmax(1rem,1fr)_auto_auto] max-md:gap-x-2 max-md:gap-y-0.5 max-md:px-3 max-md:py-2'
 
 /**
  * One body row's height from `md` up. A class rather than the inline style it used to be:
@@ -157,20 +163,21 @@ export const ROW_HEIGHT = 'md:h-10'
 export const ROW_SUBGRID = 'md:col-span-full md:grid md:grid-cols-subgrid'
 
 /**
- * The six cells of the card's first line and the three of its second, in grid terms.
- * Spans are written as an end line rather than as `col-span-2` / `row-span-2`: those set
+ * The card's cells, in grid terms. The result has a floor of its widest (½–½) and the
+ * flags reach into the slack, which keeps 1rem for them beside a long name: so the dates line
+ * up from card to card, however many flags there are. Spans are written as an end line rather than as `col-span-2` / `row-span-2`: those set
  * the `grid-column` / `grid-row` shorthand, which would throw the start line away again.
  */
 const CARD = {
   select: 'max-md:col-start-1 max-md:row-start-1 max-md:row-end-3',
   white: 'max-md:col-start-2 max-md:row-start-1',
   white_rating: 'max-md:col-start-3 max-md:row-start-1',
-  black: 'max-md:col-start-4 max-md:row-start-1',
-  black_rating: 'max-md:col-start-5 max-md:row-start-1',
-  result: 'max-md:col-start-6 max-md:row-start-1',
-  date: 'max-md:col-start-2 max-md:col-end-5 max-md:row-start-2',
-  worst: 'max-md:col-start-5 max-md:row-start-2',
-  flags: 'max-md:col-start-6 max-md:row-start-2 max-md:justify-end',
+  black: 'max-md:col-start-2 max-md:row-start-2',
+  black_rating: 'max-md:col-start-3 max-md:row-start-2',
+  date: 'max-md:col-start-5 max-md:row-start-1 max-md:justify-end',
+  result: 'max-md:col-start-6 max-md:row-start-1 max-md:min-w-[3.5ch] max-md:text-right',
+  worst: 'max-md:hidden',
+  flags: 'max-md:col-start-4 max-md:col-end-7 max-md:row-start-2 max-md:justify-end',
 } as const
 
 /**
@@ -228,8 +235,8 @@ export const COLUMNS: Column[] = [
   // A game's collections, apart from its flags: flags are the engine's verdict, a
   // collection is the owner's filing, and one cell holding both read as one kind of thing.
   // Plain names, last by default (whichever column is last takes the spare width,
-  // `tracksFor`). The phone drops it and carries the chips on the date's line instead
-  // (`GameRow`).
+  // `tracksFor`). The phone drops it and has the collections' colours before the date
+  // instead (`GameRow`).
   { id: 'collections', label: msg`Collections`, size: 'md:min-w-24', cap: 'md:max-w-56', floorRem: 6, bar: 6, phone: null },
 ]
 
@@ -411,7 +418,7 @@ function layOut(
  * Analyse copy in its Flags slot and the chips on its date line live in cells the owner may
  * well have hidden on the desktop. So a hidden column with a card slot stays, drawn in the
  * card and hidden from `md` up (`cellClass`); one without a slot is left out. What the card
- * does follow is the sort: a hidden column's sort chip goes from the phone's strip too,
+ * does follow is the sort: a hidden column is no choice in the phone's sort either (`PhoneSort`),
  * because the sort falls back to the default (`sortHidden`).
  *
  * An arrangement that leaves nothing shown but the checkbox — every column hidden, or only

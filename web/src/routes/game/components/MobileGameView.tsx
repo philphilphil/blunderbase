@@ -2,12 +2,11 @@ import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ExternalLink } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 
 import { SideDot } from '@/components/badges/SideDot'
 import { RunStatusBadge, UnanalysedBadge } from '@/components/badges/RunBadge'
 import { buttonVariants } from '@/components/ui/button'
-import { ToolDock } from '@/components/ui/tool-bar'
 import type { Color, GameRunSummary, GameSummary, RunResponse } from '@/lib/api/types'
 import { formatScore, type Score } from '@/lib/chess/evaluation'
 import { cn } from '@/lib/utils'
@@ -89,10 +88,8 @@ export interface MobileGameViewProps {
   engineHidden?: boolean
   tab: MobileTab
   onTabChange: (tab: MobileTab) => void
-  /** `BoardPanel`, whole — eval bar, board and the tools under it. */
+  /** `BoardPanel`, whole — eval bar, board and the bar, which docks itself. */
   board: ReactNode
-  /** The steps through the moves (`MoveSteps`), at the foot of the window under every tab. */
-  dock: ReactNode
   /** `MoveList`, already told which of its two tabs to draw. */
   moveList: ReactNode
   evalGraph: ReactNode
@@ -105,10 +102,13 @@ export interface MobileGameViewProps {
    */
   notesTrack: ReactNode
   /**
-   * The note box. It stands at the top of the Notes tab, directly under the board it is about;
-   * retrying a mistake it stands under the round instead, where the Notes switch puts it.
+   * The note box, while there is one: over the board, clear of the keyboard. Retrying a mistake
+   * it stands under the round instead, where the Notes switch puts it. For a game that is not in
+   * the library it is the line that says so, at the top of the Notes tab.
    */
   composer: ReactNode
+  /** The game is being annotated, so `composer` is the box and goes over the board. */
+  annotating?: boolean
   /** `RetryBar`, while a round of Retry mistakes is on; its tab exists only with it. */
   retry?: ReactNode
 }
@@ -122,13 +122,17 @@ export interface MobileGameViewProps {
  * scrolled away the moment you looked at anything else, so every reading of a move meant
  * scrolling back up to see the position it was about.
  *
- * So the board is pinned and everything else is tabbed under it. The head — header, board,
- * tools — never moves; one strip owns the rest, and exactly one panel is on screen at a
+ * So the board is pinned and everything else is tabbed under it. The head — header and
+ * board — never moves; one strip owns the rest, and exactly one panel is on screen at a
  * time in a pane that scrolls inside itself. The page itself does not scroll at all: there
  * is nothing above or below the fold, because there is no fold.
  *
- * The steps are at the very bottom rather than under the board: they are pressed thirty times
- * a game, and the foot of the window is where the thumb of the hand holding the phone rests.
+ * Annotating is the one exception. The note box goes over the board, where the keyboard does not
+ * reach, and a phone has no height for it: the header gives way, the board gets smaller, and the
+ * tabs are below the window's edge, a scroll away. Box and board are what annotating needs.
+ *
+ * The tools and the steps are in `board` as well, and stand at the foot of the window, where the
+ * other screens have their tabs (`ToolBar`'s `dock`).
  *
  * The pieces are the same ones the desktop column renders — `GamePage` builds them once and
  * hands both layouts the same nodes — so an engine line, a note or a variation behaves
@@ -148,15 +152,20 @@ export function MobileGameView({
   tab,
   onTabChange,
   board,
-  dock,
   moveList,
   evalGraph,
   flaggedMoments,
   maiaPanel,
   notesTrack,
   composer,
+  annotating = false,
   retry,
 }: MobileGameViewProps) {
+  // The box opens at the top, which may have been scrolled away since.
+  const scroller = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (annotating && scroller.current) scroller.current.scrollTop = 0
+  }, [annotating])
   // The strip is told which tabs exist; which one is *shown* is the page's state, and it can
   // name a tab that has just gone (⇧E pressed while Engine was open). Resolved here rather
   // than pushed back up as a state change: the page's tab is still the reader's choice and
@@ -164,22 +173,34 @@ export function MobileGameView({
   const tabs = retry ? RETRY_TABS : engineHidden ? UNAIDED_TABS : MOBILE_TABS
   const shown: MobileTab = tabs.includes(tab) ? tab : 'moves'
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <CompactHeader
-        game={game}
-        best={best}
-        active={active}
-        pgn={pgn}
-        cursor={cursor}
-        plyCount={plyCount}
-        score={score}
-        engineHidden={engineHidden}
-      />
+    <div
+      ref={scroller}
+      className={cn(
+        'flex min-h-0 flex-1 flex-col',
+        // What the box takes beyond the header, the tabs and the pane, off the board's height
+        // (`BoardPanel`'s sum): about 12rem for 2.75, 2.5 and 4.125.
+        annotating ? 'overflow-y-auto [--note-box:2.625rem]' : 'overflow-hidden',
+      )}
+    >
+      {annotating ? (
+        composer
+      ) : (
+        <CompactHeader
+          game={game}
+          best={best}
+          active={active}
+          pgn={pgn}
+          cursor={cursor}
+          plyCount={plyCount}
+          score={score}
+          engineHidden={engineHidden}
+        />
+      )}
 
       {/*
         The pinned head. `flex-none`, so it keeps its natural height and the pane below is
-        what gives way — including when the tools wrap to a second line. The board caps itself against `100dvh` (`BoardPanel`), which is
-        what stops it eating the pane on a short phone.
+        what gives way. The board caps itself against `100dvh` (`BoardPanel`), which is what stops
+        it eating the pane on a short phone.
       */}
       <div className="flex-none px-2 py-2">{board}</div>
 
@@ -199,7 +220,13 @@ export function MobileGameView({
         current move in view, and wrapping it in a second one would leave the outer scrolled
         somewhere the inner knows nothing about.
       */}
-      <div data-testid="mobile-tab-pane" className="flex min-h-0 flex-1 flex-col">
+      <div
+        data-testid="mobile-tab-pane"
+        className={cn(
+          'flex flex-1 flex-col',
+          annotating ? 'min-h-[14rem]' : 'min-h-0',
+        )}
+      >
         {shown === 'eval' ? (
           /*
             The story of the game: the shape on top, the moves that made it underneath.
@@ -230,21 +257,17 @@ export function MobileGameView({
           </div>
         ) : shown === 'notes' ? (
           /*
-            The box first, then the desktop's notes track, in one scroller: the pane is a few
-            rows tall, and two of them scrolling separately would leave neither readable. The
-            Note button in the transport row switches to this tab and focuses the box
-            (`GamePage`). The box is the round's while there is one, so it is not here too.
+            The desktop's notes track. What is over it is only ever the line for a game that is
+            not in the library: the box is over the board, or the round's while there is one.
           */
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {retry ? null : composer}
+            {retry || annotating ? null : composer}
             {notesTrack}
           </div>
         ) : (
           moveList
         )}
       </div>
-
-      <ToolDock>{dock}</ToolDock>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -110,7 +110,7 @@ describe('GamesTable rows', () => {
     expect(screen.getByText('10+0')).toBeInTheDocument()
     // 70 plies is 35 whole moves; the worst moment gave away 80 percentage points.
     expect(screen.getByText('35')).toBeInTheDocument()
-    expect(screen.getByText('−80%')).toBeInTheDocument()
+    expect(screen.getAllByText('−80%')[0]!.closest('[data-col]')).toHaveAttribute('data-col', 'worst')
     expect(screen.getByText('Lichess')).toBeInTheDocument()
     // The card knows a pass is done, not what it stopped at, so the chip says just that —
     // under a header that is no longer sortable, since there is one pass to rank by.
@@ -286,7 +286,7 @@ describe('GameRow cells', () => {
     expect(cell).toHaveAttribute('role', 'cell')
     // The bin's line is a desktop layout only: on a phone the cell is a plain box in the
     // card's grid, and its inner span carries the cell's own layout as when it is not last.
-    expect(cell).toHaveClass('md:flex', 'max-md:col-start-6', 'max-md:row-start-2')
+    expect(cell).toHaveClass('md:flex', 'max-md:col-start-4', 'max-md:row-start-2')
     expect(cell).not.toHaveClass('flex')
     const inner = cell.firstElementChild!
     expect(inner).toHaveClass('flex', 'items-center', 'gap-1', 'overflow-hidden', 'max-md:justify-end')
@@ -363,7 +363,7 @@ describe('GamesTable layout', () => {
     const last = heads.at(-1)!
     expect(last).toHaveTextContent('Notes')
     expect(last.lastElementChild).toHaveAttribute('aria-hidden')
-    expect(last.lastElementChild).toHaveClass('size-6', 'max-md:hidden')
+    expect(last.lastElementChild).toHaveClass('size-6')
   })
 
   it('puts the whole clock in the Time cell’s title, since a long one is cut short', () => {
@@ -516,31 +516,20 @@ describe('GamesTable collection chips', () => {
     return { onOpen }
   }
 
-  it('shows the collections a game is in, as links that do not open the row', async () => {
-    const { onOpen } = withCollections([{ ...GAME, collections: [4, 3] } as GameCard])
+  it('shows the collections a game is in', () => {
+    withCollections([{ ...GAME, collections: [4, 3] } as GameCard])
     // One copy per breakpoint; jsdom has no media queries, so both are in the tree. The
     // Collections column says the names as plain text, in the list's order, comma-separated;
-    // the phone card's date line carries them as chips that link.
+    // the phone card has their colours before the date.
     expect(screen.getByText('45-45 League, Tough losses')).toBeInTheDocument()
-    const league = screen.getAllByRole('link', { name: /45-45 League/ })
-    expect(league).toHaveLength(1)
-    expect(league[0]).toHaveAttribute('href', '/games?collection=3&whose=all')
-    expect(screen.getAllByRole('link', { name: /Tough losses/ })).toHaveLength(1)
-    await userEvent.click(league[0]!)
-    expect(onOpen).not.toHaveBeenCalled()
-  })
-
-  it('leaves Enter on a chip to the chip rather than opening the game', async () => {
-    const { onOpen } = withCollections([{ ...GAME, collections: [3] } as GameCard])
-    const chip = screen.getAllByRole('link', { name: /45-45 League/ })[0]!
-    chip.focus()
-    await userEvent.keyboard('{Enter}')
-    expect(onOpen).not.toHaveBeenCalled()
+    const colours = screen.getByRole('img', { name: '45-45 League, Tough losses' })
+    expect(colours).toHaveClass('md:hidden')
+    expect(colours.children).toHaveLength(2)
   })
 
   it('draws nothing for a game in none', () => {
     withCollections([{ ...GAME, collections: [] } as GameCard])
-    expect(screen.queryByRole('link', { name: /League/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /League/ })).not.toBeInTheDocument()
   })
 
   it('gives collections a column of their own, last, after the flags and the notes', () => {
@@ -579,14 +568,65 @@ describe('GamesTable with one game imported with its engine held back', () => {
 
     // The column is still there — ⇧E is off — and the ordinary row reads as ever.
     expect(screen.getByRole('button', { name: /Worst/ })).toBeInTheDocument()
-    expect(screen.getAllByText('−80%')).toHaveLength(1)
+    // Twice: its own cell, and the phone card's copy beside the flags.
+    expect(screen.getAllByText('−80%')).toHaveLength(2)
+    expect(screen.getAllByText('−80%')[1]).toHaveClass('md:hidden')
     expect(screen.getAllByLabelText('1 blunder')).toHaveLength(1)
     // The held-back row says why it is quiet, in the cells the number and the flags would
     // be in: an empty Flags cell would read as a game without a mistake.
-    expect(
-      screen.getAllByRole('img', { name: 'Engine hidden on this game until you show it' }),
-    ).toHaveLength(2)
+    const eyes = screen.getAllByRole('img', {
+      name: 'Engine hidden on this game until you show it',
+    })
+    expect(eyes).toHaveLength(2)
     expect(screen.getByText('quietone')).toBeInTheDocument()
+    // On a phone's card the two stood side by side, so there Worst has no cell.
+    expect(eyes.filter((eye) => eye.closest('[data-col="worst"]'))).toHaveLength(1)
+    expect(eyes[0]!.closest('[data-col]')).toHaveClass('max-md:hidden')
+  })
+})
+
+describe('GamesTable scroll', () => {
+  function table(place: string) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } })
+    const draw = (at: string) => (
+      <QueryClientProvider client={client}>
+        <GamesTable
+          games={[GAME]}
+          place={at}
+          sort={DEFAULT_SORT}
+          onSortChange={vi.fn()}
+          selected={new Set()}
+          onToggle={vi.fn()}
+          onToggleAll={vi.fn()}
+          onOpen={vi.fn()}
+          onAnalyse={vi.fn()}
+          analysing={new Set()}
+          onDelete={vi.fn()}
+          status="success"
+          error={null}
+          onRetry={vi.fn()}
+          empty={null}
+        />
+      </QueryClientProvider>
+    )
+    const view = render(draw(place))
+    return { ...view, go: (at: string) => view.rerender(draw(at)) }
+  }
+  const frame = () => screen.getByRole('table', { name: 'Games' })
+
+  it('comes back to where the list was left, and starts any other at its top', () => {
+    const first = table('color=white')
+    fireEvent.scroll(frame(), { target: { scrollTop: 640 } })
+    first.unmount()
+
+    const second = table('color=white')
+    expect(frame().scrollTop).toBe(640)
+    second.go('color=white&page=2')
+    expect(frame().scrollTop).toBe(0)
+    second.unmount()
+
+    table('color=white')
+    expect(frame().scrollTop).toBe(0)
   })
 })
 

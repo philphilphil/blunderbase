@@ -1069,6 +1069,12 @@ cg-board square.bb-inaccuracy {
   opacity: 0.35;
 }
 
+/* A thumbnail's pieces never move, so they get no layer of their own (`MiniBoard`). */
+.bb-still .cg-wrap piece,
+.bb-still cg-board square.last-move {
+  will-change: auto;
+}
+
 /*
  * The standing arrows are drawn under the pieces (`below` in `Board`'s `toShapes`), in a
  * layer chessground's stylesheet gives no opacity at all — its 0.6 is on `.cg-shapes`, the

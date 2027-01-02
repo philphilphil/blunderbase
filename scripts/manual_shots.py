@@ -404,10 +404,10 @@ SHOTS: tuple[Shot, ...] = (
         "notes",
         "/notes",
         crop=('[data-tour="notes"]', Nth("[data-note-id]", 3)),
-        margin=(10, 10, 10, 10),
+        margin=(36, 10, 10, 10),
         viewport=(1240, 800),
         annotations=(
-            Marker(1, Named("radiogroup", "How to show the notes"), side="below"),
+            Marker(1, Named("radiogroup", "How to show the notes"), side="above"),
             Marker(2, Named("textbox", "Filter notes")),
             Marker(3, Nth(Named("button", "Rewrite this note"), 1), side="below"),
             Marker(4, Nth('[data-note-id] a[href*="/games/"]', 1), side="right"),

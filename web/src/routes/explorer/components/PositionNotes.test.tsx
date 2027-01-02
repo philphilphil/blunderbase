@@ -248,12 +248,18 @@ describe('PositionNotes', () => {
     expect(screen.getByText('the open games, when I want a fight')).toBeInTheDocument()
   })
 
-  it('forgets a note when asked explicitly', async () => {
+  it('deletes a note once the question is answered, and not before', async () => {
     stored = [note()]
     const user = userEvent.setup()
     draw()
 
     await user.click(await screen.findByLabelText('Delete this note'))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(writes).toEqual([])
+
+    await user.click(screen.getByLabelText('Delete this note'))
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText(/Nothing written about this position yet/)).toBeInTheDocument()
     expect(writes.map((write) => write.method)).toEqual(['DELETE'])
   })

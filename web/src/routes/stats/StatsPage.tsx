@@ -19,6 +19,7 @@ import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { CollectionSwatch } from '@/components/collections/CollectionChip'
+import { FilterStrip } from '@/components/filters/FilterStrip'
 import { SpeedPicker } from '@/components/filters/SpeedPicker'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { PageBody } from '@/components/shell/PageHeader'
@@ -151,8 +152,8 @@ export function StatsPage() {
    * over the native select ("Collection: All games"); it is only there once there is a
    * collection to pick. The pickers name themselves, so they carry no separate label.
    *
-   * A hairline rule stands between groups on a wide screen; on a phone the groups wrap and
-   * the rules go, since a rule at the start of a line would separate nothing.
+   * A hairline rule stands between groups. On a phone they are one row that scrolls sideways
+   * (`FilterStrip`), with the switch on a line of its own under it.
    *
    * "vs previous window" sits at the row's far end as a switch. It had been a pressed
    * button in the titlebar, where it read as a command beside Export CSV; it is a mode of
@@ -163,50 +164,55 @@ export function StatsPage() {
   const scope = (
     // `max-md:relative`: on a phone the Speed picker's panel spans this row rather than
     // hanging off the picker's edge (`FilterPopover`).
-    <div data-shot="stats-scope" className="flex flex-wrap items-center gap-x-2.5 gap-y-2 max-md:relative">
-      <Field label={t`Window`}>
-        <Segmented
-          label={t`Window`}
-          value={windowKey}
-          onChange={(window) => setScope({ window })}
-          options={DEFAULT_WINDOWS.map((key) => ({
-            value: key,
-            label: WINDOW_LABELS[key],
-          }))}
-        />
-      </Field>
-      <Rule />
-      <Field label={t`Colour`}>
-        <Segmented
-          label={t`Colour`}
-          value={color}
-          onChange={(color) => setScope({ color })}
-          options={[
-            { value: 'both', label: t`both` },
-            { value: 'white', label: t`white` },
-            { value: 'black', label: t`black` },
-          ]}
-        />
-      </Field>
-      <Rule />
-      <SpeedPicker speeds={SPEEDS} value={speeds} onChange={(speeds) => setScope({ speeds })} />
-      {collectionList?.length ? (
-        <>
-          <Rule />
-          <PickerSelect
-            label={t`Collection`}
-            value={inCollection ? String(inCollection.id) : ''}
-            set={inCollection !== null}
-            leading={inCollection ? <CollectionSwatch color={inCollection.color} /> : undefined}
-            onChange={(next) => setScope({ collection: next === '' ? null : Number(next) })}
-            options={[
-              { value: '', label: t`All games` },
-              ...collectionList.map((entry) => ({ value: String(entry.id), label: entry.name })),
-            ]}
-            className="max-w-[18rem]"
+    <div
+      data-shot="stats-scope"
+      className="flex flex-wrap items-center gap-x-2.5 gap-y-2 [--strip-gutter:1rem] max-md:relative"
+    >
+      <FilterStrip>
+        <Field label={t`Window`}>
+          <Segmented
+            label={t`Window`}
+            value={windowKey}
+            onChange={(window) => setScope({ window })}
+            options={DEFAULT_WINDOWS.map((key) => ({
+              value: key,
+              label: WINDOW_LABELS[key],
+            }))}
           />
-        </>
-      ) : null}
+        </Field>
+        <Rule />
+        <Field label={t`Colour`}>
+          <Segmented
+            label={t`Colour`}
+            value={color}
+            onChange={(color) => setScope({ color })}
+            options={[
+              { value: 'both', label: t`both` },
+              { value: 'white', label: t`white` },
+              { value: 'black', label: t`black` },
+            ]}
+          />
+        </Field>
+        <Rule />
+        <SpeedPicker speeds={SPEEDS} value={speeds} onChange={(speeds) => setScope({ speeds })} />
+        {collectionList?.length ? (
+          <>
+            <Rule />
+            <PickerSelect
+              label={t`Collection`}
+              value={inCollection ? String(inCollection.id) : ''}
+              set={inCollection !== null}
+              leading={inCollection ? <CollectionSwatch color={inCollection.color} /> : undefined}
+              onChange={(next) => setScope({ collection: next === '' ? null : Number(next) })}
+              options={[
+                { value: '', label: t`All games` },
+                ...collectionList.map((entry) => ({ value: String(entry.id), label: entry.name })),
+              ]}
+              className="max-w-[18rem]"
+            />
+          </>
+        ) : null}
+      </FilterStrip>
       <Switch
         label={t`vs previous window`}
         checked={compared}
@@ -229,6 +235,9 @@ export function StatsPage() {
       <SetPageChrome
         breadcrumb={[{ label: t`Stats` }]}
         manual="guide/stats"
+        phoneMenu={[
+          { label: t`Export CSV`, icon: FileDown, onSelect: download, disabled: !data },
+        ]}
         actions={
           // The bar's one command. No "…": it downloads at once and asks nothing.
           <Button
@@ -328,7 +337,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-/** The hairline between two groups of the scope row; gone on a phone, where they wrap. */
+/** The hairline between two groups of the scope row. */
 function Rule() {
-  return <span aria-hidden className="h-4 w-px flex-none bg-hairline max-md:hidden" />
+  return <span aria-hidden className="h-4 w-px flex-none bg-hairline" />
 }

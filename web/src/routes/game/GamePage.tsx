@@ -69,7 +69,6 @@ import type { TypedMove } from './moveInput'
 import { BoardPanel } from './components/BoardPanel'
 import { FoldedPane } from './components/FoldedPane'
 import { GameColumns } from './components/GameColumns'
-import { MoveSteps } from './components/Transport'
 import type { BookEntry, BookMove } from './components/BookPanel'
 import { ColumnSplitter } from './components/ColumnSplitter'
 import { EngineRevealButton } from './components/EngineRevealButton'
@@ -92,6 +91,7 @@ import { PracticeBar } from './components/PracticeBar'
 import { PracticeDialog } from './components/PracticeDialog'
 import { RemoveMovesDialog } from './components/RemoveMovesDialog'
 import { RetryBar } from './components/RetryBar'
+import type { RowMenuItem } from './components/RowMenu'
 import { StudioActions, useStudioMenu } from './components/StudioActions'
 import {
   bestRun,
@@ -397,8 +397,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   /**
    * Which panel the phone is showing. Page state, not persisted: a game is opened to look
    * at the game, and landing on the moves every time is the predictable thing. Held here
-   * rather than inside `MobileGameView` because it is not only the strip that moves it —
-   * writing a note switches to the Notes tab, which is where the composer lives.
+   * rather than inside `MobileGameView` because it is not only the strip that moves it: a
+   * round of Retry mistakes opens its own tab.
    */
   const [mobileTab, setMobileTab] = useState<MobileTab>('moves')
 
@@ -633,8 +633,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * the notes are still read where they always were: the Notes tab, the move list's marks and
    * the arrows on the board.
    *
-   * The desktop's alone. On the phone the box is in the Notes tab, which is already a place
-   * one goes to and leaves, and a round of Retry mistakes has its own switch.
+   * On a phone the box stands over the board, whichever tab is open: the keyboard covers the
+   * lower half of the window, and in the Notes tab it covered the box (owner, 2027-01-02). A
+   * round of Retry mistakes has its own switch.
    */
   const [annotating, setAnnotating] = useState(false)
   /**
@@ -647,7 +648,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     if (retrying && !retryNotes) return
     // The round's own tab carries the box while there is one.
     if (!retrying) setAnnotating(true)
-    if (mobile) setMobileTab(retrying ? 'retry' : 'notes')
+    if (mobile && retrying) setMobileTab('retry')
     if (oneStrip) setSingleTab('notes')
     focusBox()
   }, [focusBox, mobile, oneStrip, retrying, retryNotes])
@@ -1338,12 +1339,16 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * The mode's switch. It leaves the keyboard with the board, unlike `N`: going through a game
    * with the arrows and marking moves with 1 to 6 is what the mode is for. Off, the box forgets
    * that it was pointed at the game, or the board would hide this position's drawing.
+   *
+   * A phone has no keys for that, and somebody who opens the box there is about to type: so on
+   * it goes into the text, as `N` does (owner, 2027-01-02).
    */
   const toggleAnnotating = useCallback(() => {
+    if (mobile && !annotating) return writePositionNote()
     setAnnotating((on) => !on)
     setNoteScope('position')
     if (oneStrip) setSingleTab('notes')
-  }, [oneStrip, setNoteScope])
+  }, [annotating, mobile, oneStrip, setNoteScope, writePositionNote])
 
   /**
    * The pinned line a note here belongs to. Usually the row the board is walking; where that
@@ -1432,7 +1437,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
 
   /** Whether the note box is there: by the mode, and in a round by the round's own switch. */
   const noteBox =
-    !readOnly && (round === null ? mobile || annotating : writingRound && round.at !== null)
+    !readOnly && (round === null ? annotating : writingRound && round.at !== null)
   /**
    * `V`, `T` and `B` bring their tab up, out of a folded pane too, and pressed again while it is
    * in sight fold the pane away. In a narrow column the note box has the graph's place, and a
@@ -1477,14 +1482,14 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     canNote && !noteHeldBack && !aboutPlayed && !practiceGame && target.kind !== 'game'
   const notePlace = targetPlace(target)
   /**
-   * Where the touch switch for drawing was turned on. It ends with the move it was for, and on
-   * the phone with the tab its switch is on: a board that draws with no switch in sight is one
-   * whose pieces have stopped moving.
+   * Where the touch switch for drawing was turned on. It ends with the move it was for, and with
+   * the box its switch is on: a board that draws with no switch in sight is one whose pieces have
+   * stopped moving.
    */
   const [drawingAt, setDrawingAt] = useState<string | null>(null)
   const boxInSight =
     noteBox &&
-    (!mobile || mobileTab === (round ? 'retry' : 'notes')) &&
+    (!mobile || round === null || mobileTab === 'retry') &&
     (!oneStrip || singleTab === 'notes')
   const shownPlace = boxInSight && !noteHeldBack ? notePlace : null
   useEffect(() => {
@@ -1593,8 +1598,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
    * because this game reached its position belongs to another game; both are ignored.
    *
    * It is shown and not opened: the composer gets no focus, which on a phone would bring up
-   * the keyboard over the board somebody has just been sent. But a phone keeps its notes
-   * behind a tab, so the tab is turned to them unless the reader has already picked another.
+   * the keyboard over the board somebody has just been sent.
    */
   const landed = useRef<string | null>(null)
   useEffect(() => {
@@ -1619,9 +1623,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     setAnnotating(true)
     setPreferredNote(note.id)
     if (noteAnchor(note, persisted).kind === 'loose') setNoteScope('game')
-    if (mobile) setMobileTab((tab) => (tab === 'moves' ? 'notes' : tab))
     if (oneStrip) setSingleTab('notes')
-  }, [allNotes, linkedNote, mobile, notesLoading, oneStrip, persisted, positionTarget, setNoteScope])
+  }, [allNotes, linkedNote, notesLoading, oneStrip, persisted, positionTarget, setNoteScope])
 
   /**
    * A note in the Notes tab is a bookmark: jump to its ply, or into the line it pinned —
@@ -2433,7 +2436,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
             : backToQuestion
           : exploring
             ? exitLine
-            : annotating && round === null && !mobile
+            : annotating && round === null
               ? toggleAnnotating
               : undefined,
       playBest: concealed || asking ? undefined : playEngineBest,
@@ -2738,6 +2741,32 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       </Button>
     ) : undefined
 
+  const canPractise = !practiceGame && !retrying
+  /**
+   * What a phone has behind ⋯ and a desktop on the screen: Practise…, whose place in the bar the
+   * steps need more, and the switch from the title strip its Moves tab does without.
+   */
+  const phoneItems: RowMenuItem[] = []
+  if (mobile && canPractise) {
+    phoneItems.push({
+      id: 'practise',
+      label: <Trans>Practise…</Trans>,
+      onSelect: () => setPracticeOpen(true),
+    })
+  }
+  if (mobile && hasEvals) {
+    phoneItems.push({
+      id: 'move-figure',
+      label:
+        figure === 'eval' ? (
+          <Trans>Show the clock beside the moves</Trans>
+        ) : (
+          <Trans>Show the evaluation beside the moves</Trans>
+        ),
+      onSelect: () => moveFigure.set(figure === 'eval' ? 'clock' : 'eval'),
+    })
+  }
+
   const board = (
     <BoardPanel
       position={position}
@@ -2811,26 +2840,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // The button lives in the engine pane's title strip; the board row carries it only
       // while ⇧E has taken that pane off the screen, when asking is exactly what comes next.
       onAnalyse={analyseInRow ? analysisRequest.openDialog : undefined}
-      // The phone's Moves tab has no title strip, so the switch that stands there is in here.
-      menu={
-        mobile && hasEvals
-          ? [
-              {
-                id: 'move-figure',
-                label:
-                  figure === 'eval' ? (
-                    <Trans>Show the clock beside the moves</Trans>
-                  ) : (
-                    <Trans>Show the evaluation beside the moves</Trans>
-                  ),
-                onSelect: () => moveFigure.set(figure === 'eval' ? 'clock' : 'eval'),
-              },
-              ...toBoard,
-              ...copyPlain,
-              ...studioMenu.items,
-            ]
-          : [...toBoard, ...copyPlain, ...studioMenu.items]
-      }
+      menu={[...phoneItems, ...toBoard, ...copyPlain, ...studioMenu.items]}
       phone={mobile}
       // Held upright, the board leaves the strip of tabs under it some 14rem. In a low window it
       // has the height of its column, which scrolls to the bar.
@@ -2844,17 +2854,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       }
       // A note hangs off a game row, so there is nothing to write one against until the
       // model game has been added to the library.
-      // On the desktop it is the mode's own switch, and in a round the strip has that one.
-      onNote={
-        mobile
-          ? noteBox
-            ? focusComposer
-            : undefined
-          : !readOnly && round === null
-            ? toggleAnnotating
-            : undefined
-      }
-      noting={mobile ? undefined : annotating}
+      // In a round the strip has the switch.
+      onNote={!readOnly && round === null ? toggleAnnotating : undefined}
+      noting={annotating}
       // A note's drawing is on the board whether or not the box is up; what is drawn now stays
       // with the note only while it is. Neither while a question stands, nor in a practice
       // game, where an arrow is a thought about the next move and would keep the whole game
@@ -2870,8 +2872,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           {retryButton}
           {/* Practise… sits with the other things done to the position rather than with the
               transport: it starts a game, it does not move through this one. Gone while a
-              practice game is on — the strip carries Stop. */}
-          {practiceGame || retrying ? null : (
+              practice game is on — the strip carries Stop. On a phone it is behind ⋯. */}
+          {mobile || !canPractise ? null : (
             <Button
               variant="ghost"
               size="tool"
@@ -3100,7 +3102,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       onToggleSymbol={toggleMark}
       onDelete={forgetNote}
       onClose={blurComposer}
-      onDone={!mobile && round === null ? toggleAnnotating : undefined}
+      onDone={round === null ? toggleAnnotating : undefined}
       opensUp={!mobile && !oneStrip}
       canDraw={noteOnBoard}
       drawing={drawingAt === notePlace}
@@ -3171,7 +3173,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       tab={single ?singleTab : notesTab}
       onTabChange={single ?setSingleTab : setNotesTab}
       onCollapse={sideFoldable ?() => setPaneCollapsed('notes', true) : undefined}
-      // On the phone the whole tab scrolls, the box and this under it (`MobileGameView`).
+      // On the phone it is the whole tab that scrolls (`MobileGameView`).
       className={mobile ? 'flex-none' : undefined}
     />
   )
@@ -3411,22 +3413,13 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
               board
             )
           }
-          dock={
-            <MoveSteps
-              cursor={cursor}
-              plyCount={plyCount}
-              onSeek={seek}
-              onStep={step}
-              lineGoesOn={asking && offQuestion ? lineGoesOn : undefined}
-              docked
-            />
-          }
           moveList={moveList}
           evalGraph={evalGraph}
           flaggedMoments={flaggedMoments}
           maiaPanel={maiaPanel}
           notesTrack={notesTrack}
           composer={composer}
+          annotating={noteBox && round === null}
           retry={retryBar}
         />
       </PlyOffsetContext>

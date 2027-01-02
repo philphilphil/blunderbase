@@ -15,8 +15,12 @@ directory are local snapshots pulled 2026-08-25.
     `ghost`, and on is `bg-selected`. This is the one place for a ghost button with a word.
   - What the board *shows* (flip, hints, type a move, settings) is not in it. Those are icons in
     the player's row over the board, and on a phone the head of the **More** menu.
-  - On a phone the tools are a row of their own and the steps are docked at the foot of the
-    window (`ToolDock`), under the thumb.
+  - On a phone it stands at the foot of the window on every screen with a board, in the tab
+    bar's place and look (`dock`, owner, 2027-01-02), so the thumb always finds the controls at
+    the same edge. It is the same one line, with less in it: no jumps to either end, no jumps
+    between mistakes (the Eval tab lists them), and Practise… behind **More**. ‹ and › are wider
+    there and keep their place at the right while the tools stretch. They had a bar of their own
+    there first, under this one; two bars took too much room.
   - It is one line, checked in German from a 1280px window up. Where a column is narrow the tools
     move closer together first, and then the jumps to either end go (`Home` and `End` do them).
 
@@ -55,8 +59,10 @@ directory are local snapshots pulled 2026-08-25.
   - **Annotate** under the board (`N`) turns it on and off, and it is off when a game is
     opened. It stood at the top of the column permanently first; the owner wanted the table's
     rows back while only reading, and the box below the moves, where opening it moves nothing
-    above. This replaces the one-line composer docked under the move table (#45). On the
-    phone the Notes tab is the mode.
+    above. This replaces the one-line composer docked under the move table (#45). On a
+    phone it is the same switch, and the box is over the board, whatever tab is open: in the
+    Notes tab the keyboard covered it (owner, 2027-01-02). The header gives way to it, and the
+    board is as large as leaves the bar in the window.
   - While it is there it is whole, and about the move on the board. It saves itself, so nothing
     in it has to be opened or closed.
   - One strip over the text has the six marks and the signs the owner pinned. Each has the same
@@ -351,10 +357,31 @@ one press from the other. Selection lives in the URL (`?engine=`, `?machine=`). 
     (Engines, Analysis, Correspondence, so Engines and Analysis sit together), then
     AI / MCP; seven rows had wanted grouping (`prototypes/settings-menu.html`), five in
     that order do not. On a phone the bar spans
-    the window with ☰ (or a `‹ Parent` back link on a detail page, `SetPageChrome`'s
-    `back`), the title, the switch without its word, and search as an icon; the page's
-    actions stand in a row under it (`PhoneActions`); the drawer is the rail in the same
-    order, without the fold control.
+    the window with a `‹ Parent` back link on a detail page (`SetPageChrome`'s `back`), the
+    title, the switch without its word, and search as an icon; the page's actions stand in a
+    row under it (`PhoneActions`).
+  - **The tab bar on a phone** (owner, 2027-01-02). The rail was a drawer behind a ☰; now
+    Dashboard, Games, Board and Notes are tabs at the foot of the window (`TabBar`), and
+    More opens the rest of the rail as a sheet from the bottom (`NavSheet`), lit while the
+    screen is one of those. Flat, in the chrome's colour, the place you are on in accent
+    text. A screen with a board has its own tools there instead of the tabs, since the board
+    is sized by the height left over; its title bar leads back to the screen it was opened from (`phoneNav`).
+  - **Filters on a phone** (owner, 2027-01-02) are one row that scrolls sideways on every
+    screen that has them (`components/filters/FilterStrip.tsx`: Games, Notes, Stats, the
+    Explorer and the Repertoire), with Clear, Save and the search box on the line under it.
+    On Games the sort is the last thing in that row (`PhoneSort`), in place of the heads.
+  - **The games list on a phone** (owner, 2027-01-02) is a card per game of two lines, one per
+    player, with the date and the result after the first and the drop and the flags after the
+    second (`PHONE_CARD`; three lines were tried and were too tall). 50 to a page, which scrolls; "Fit" is a window's page, and no size
+    is offered. The footer is the range and the pager, or the commands while rows are ticked.
+    A list come back to stands where it was left.
+  - **A page's rare commands on a phone** (import, export) are behind a ⋯ at the bar's end
+    (`SetPageChrome`'s `phoneMenu`: Games, Notes, Stats). What a page is for keeps its row of
+    buttons under the bar.
+  - **A note under a finger** (owner, 2027-01-02: "buttons are tiny") has one bar of tools
+    along its foot, icon over word like the bar under a board (`NoteTools`), for the icons in
+    its head and the links in its foot. In the phone's list a row is one button, and the note
+    it opens has the tools.
   - **One "you are here", on the leaf** (clarity). The rail marks the deepest current
     place, and only it: `bg-nav-current` with `text-accent-teal font-medium` and an accent
     icon. Its parent (Library over Import, Games over a saved cut)

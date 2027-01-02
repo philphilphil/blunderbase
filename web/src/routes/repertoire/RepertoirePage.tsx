@@ -416,7 +416,7 @@ export function RepertoirePage() {
           />
 
           {/* The explorer's own bar, so the two screens are walked alike. */}
-          <ToolBar sticky>
+          <ToolBar dock sticky>
             <Button variant="ghost" size="tool" onClick={() => setFlipped((was) => !was)}>
               <FlipVertical2 aria-hidden />
               <Trans>Flip</Trans>
