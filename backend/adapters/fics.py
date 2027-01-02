@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 import chess.pgn
 import httpx
 
-from backend.adapters import is_full_archive, pgn_import
+from backend.adapters import RateLimitedError, is_full_archive, pgn_import
 from backend.db.enums import Platform, Source
 from backend.services import accounts
 from backend.services.import_service import (
@@ -34,6 +34,7 @@ from backend.services.import_service import (
     ParsedGame,
     ProgressHook,
     account_cursor,
+    announced_wait,
     ingest_games,
 )
 
@@ -190,7 +191,7 @@ def run(
             max_games=max_games,
             state=state,
             headers=headers,
-            sleep=sleep,
+            sleep=announced_wait(job, progress, sleep),
         )
         result = ingest_games(
             session,
@@ -606,6 +607,8 @@ def _send_with_retry(
             retry = response.headers.get("Retry-After")
             sleep(float(retry) if retry and retry.isdigit() else RETRY_SECONDS)
     assert response is not None
+    if response.status_code == httpx.codes.TOO_MANY_REQUESTS:
+        raise RateLimitedError("fics", MAX_ATTEMPTS)
     response.raise_for_status()
     return response
 

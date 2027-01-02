@@ -23,7 +23,7 @@ import chess
 import chess.pgn
 import httpx
 
-from backend.adapters import is_full_archive
+from backend.adapters import RateLimitedError, is_full_archive
 from backend.db.enums import Platform, Result, Source, Speed
 from backend.services import accounts
 from backend.services.import_service import (
@@ -34,6 +34,7 @@ from backend.services.import_service import (
     ParsedGame,
     ProgressHook,
     account_cursor,
+    announced_wait,
     ingest_games,
     latest_unfinished,
 )
@@ -78,10 +79,6 @@ class LichessError(RuntimeError):
 
 class UnknownPlayerError(LichessError):
     """Lichess has no such user."""
-
-
-class RateLimitedError(LichessError):
-    """Lichess kept answering 429 after the retries were spent."""
 
 
 @dataclass(slots=True)
@@ -198,6 +195,7 @@ def run(
     since_ms = resolve_since(session, player, since)
     cursor = Cursor(since_ms or 0)
     unfinished = Unfinished()
+    wait = announced_wait(job, progress, sleep)
     owned = client is None
     http = client if client is not None else httpx.Client(timeout=TIMEOUT, headers=HEADERS)
     try:
@@ -209,7 +207,7 @@ def run(
             speeds=speeds,
             rated=rated,
             token=token,
-            sleep=sleep,
+            sleep=wait,
         )
         # The request goes out here, before a new account is written: a mistyped name is a
         # 404 and has to fail the job without leaving an account behind that the schedule
@@ -245,7 +243,7 @@ def run(
                 ),
                 speeds=speeds,
                 token=token,
-                sleep=sleep,
+                sleep=wait,
             ),
         )
 
@@ -405,9 +403,7 @@ def _lines(
             if response.status_code == httpx.codes.TOO_MANY_REQUESTS:
                 response.read()
                 if attempt == MAX_ATTEMPTS:
-                    raise RateLimitedError(
-                        f"lichess is rate limiting this import; gave up after {attempt} attempts"
-                    )
+                    raise RateLimitedError("lichess", attempt)
                 sleep(retry_delay(response.headers))
                 continue
             if response.status_code == httpx.codes.NOT_FOUND and not_found is not None:

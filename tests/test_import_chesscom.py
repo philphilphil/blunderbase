@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections.abc import Callable, Iterator
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -67,6 +68,8 @@ def sync(api: FakeApi) -> Callable[..., Any]:
     """Run a chess.com import against the fake API with its own client."""
 
     def run(session: Session, **options: Any) -> Any:
+        # A day in the newest month the fixture lists, whatever day the test runs on.
+        options.setdefault("today", date(2026, 2, 20))
         with api.client() as client:
             return import_service.run_import(
                 session, "chesscom", username="blunderbase", client=client, **options
@@ -436,18 +439,66 @@ def test_a_rate_limited_request_is_tried_again(
     session: Session,
     sync: Callable[..., Any],
     api: FakeApi,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    waited: list[int] = []
-    monkeypatch.setattr(chesscom.time, "sleep", waited.append)
+    waited: list[float] = []
+    events: list[dict[str, Any]] = []
     api.queue(FEBRUARY, httpx.Response(429, headers={"retry-after": "2"}))
 
-    job = sync(session)
+    job = sync(session, sleep=waited.append, progress=events.append)
 
     assert waited == [2]
     assert api.urls.count(FEBRUARY) == 2
     assert job.status is JobStatus.DONE
     assert job.games_imported == 4
+    # Whoever is watching hears how long the wait is, and then that it is over.
+    waits = [event for event in events if event["event"] == import_service.EVENT_IMPORT_WAITING]
+    assert [(event["job_id"], event["source"], event["seconds"]) for event in waits] == [
+        (job.id, "chesscom", 2),
+        (job.id, "chesscom", 0),
+    ]
+
+
+def test_a_rate_limit_that_never_clears_fails_the_job_by_name(
+    session: Session, sync: Callable[..., Any], api: FakeApi
+) -> None:
+    api.queue(ARCHIVES, *(httpx.Response(429) for _ in range(chesscom.MAX_ATTEMPTS)))
+
+    job = sync(session, sleep=lambda _: None)
+
+    assert job.status is JobStatus.FAILED
+    # The browser reads this prefix (`syncFailure.ts`).
+    assert (job.message or "").startswith("RateLimitedError: chess.com is rate limiting")
+
+
+def test_a_new_month_is_read_before_the_list_of_months_has_it(
+    session: Session, sync: Callable[..., Any], api: FakeApi
+) -> None:
+    """The list is a cached copy, hours old at times, so it can lack the month being played."""
+    listed = api.site[ARCHIVES]
+    api.site[ARCHIVES] = {"archives": [DECEMBER, JANUARY]}
+
+    job = sync(session)
+
+    assert api.urls == [ARCHIVES, DECEMBER, JANUARY, FEBRUARY]
+    assert job.games_imported == 4
+    # Left in the month before, whose own copy may be just as old.
+    assert job.cursor == f"{JANUARY}|2"
+
+    api.site[ARCHIVES] = listed
+    job = sync(session)
+
+    assert (job.games_imported, job.cursor) == (0, f"{FEBRUARY}|3")
+    assert _count(session, Game) == 4
+
+
+def test_a_month_nothing_was_played_in_is_not_a_failure(
+    session: Session, sync: Callable[..., Any], api: FakeApi
+) -> None:
+    job = sync(session, today=date(2026, 3, 1))
+
+    assert api.urls[-1] == f"{BASE}/2026/03"
+    assert job.status is JobStatus.DONE
+    assert job.cursor == f"{FEBRUARY}|3"
 
 
 def test_a_name_typed_with_capitals_reads_the_lowercase_archives(
@@ -509,6 +560,10 @@ def test_the_source_id_falls_back_to_the_archive_uuid() -> None:
     assert chesscom.source_id({"url": "https://www.chess.com/game/live/42"}) == "42"
     assert chesscom.source_id({"url": "https://www.chess.com/live", "uuid": "abc"}) == "abc"
     assert chesscom.source_id({}) is None
+    # A page named by its UUID is not game 4.
+    uuid = "4d51db30-0596-11f2-ab81-c3d7e201000f"
+    page = f"https://www.chess.com/game/live/{uuid}"
+    assert chesscom.source_id({"url": page, "uuid": uuid}) == uuid
 
 
 def test_thematic_game_without_json_eco_falls_back_to_pgn_ecourl() -> None:

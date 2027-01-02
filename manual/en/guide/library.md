@@ -32,7 +32,8 @@ With **Connect Lichess**, a game shows up here seconds after it ends. This only 
 in with at Lichess, and only after you have synced it once. The same connection opens the
 [Lichess reference databases](explorer.md#connect-lichess).
 
-Chess.com and FICS do not offer this. Use **Sync automatically** for them.
+Chess.com and FICS do not offer this. Use **Sync automatically** for them. Chess.com also releases finished
+games with a delay, so a game you just played may only arrive with a later sync.
 
 ### Import a PGN file
 
@@ -42,6 +43,7 @@ people's games are analysed too, but do not count in your statistics.
 ### Read the sync history
 
 It lists every import. If games failed, the arrow in front of the row shows which ones and why.
+If a site is limiting requests, the sync waits and tries again. When it gives up, sync again a few minutes later.
 
 ## Manage
 

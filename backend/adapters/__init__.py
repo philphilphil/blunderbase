@@ -10,6 +10,20 @@ from __future__ import annotations
 FULL_ARCHIVE = frozenset({"all", "full", "archive"})
 
 
+class RateLimitedError(RuntimeError):
+    """A source kept asking this client to slow down after the retries were spent.
+
+    One class for every source, because the job row stores a failure as `<class>: <text>`
+    and the browser reads this name off it to say the same thing in the reader's language
+    (`web/src/routes/import/syncFailure.ts`).
+    """
+
+    def __init__(self, source: str, attempts: int) -> None:
+        super().__init__(
+            f"{source} is rate limiting this import; gave up after {attempts} attempts"
+        )
+
+
 def is_full_archive(value: object | None) -> bool:
     """Whether a `since` value asks for the whole archive rather than for a resume point."""
     if value is None:

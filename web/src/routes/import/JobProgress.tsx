@@ -8,6 +8,8 @@ import { Progress } from '@/components/ui/progress'
 import { useCancelImport } from '@/lib/api/queries'
 import { cn } from '@/lib/utils'
 
+import { syncFailure } from './syncFailure'
+import { PLATFORM_LABEL, type Syncable } from './syncRequest'
 import type { SourceProgress } from './useImportProgress'
 
 /** How many per-game failures the inline block shows before it defers to the history. */
@@ -18,7 +20,10 @@ function label(
   stopping: boolean,
 ): { text: MessageDescriptor; tone: string } {
   if (progress.running) {
-    return { text: stopping ? msg`Stopping` : msg`Syncing`, tone: 'text-soft' }
+    if (stopping) return { text: msg`Stopping`, tone: 'text-soft' }
+    if (!progress.waiting) return { text: msg`Syncing`, tone: 'text-soft' }
+    const platform = PLATFORM_LABEL[progress.source as Syncable] ?? progress.source
+    return { text: msg`Waiting for ${platform}`, tone: 'text-soft' }
   }
   if (progress.status === 'failed') return { text: msg`Sync failed`, tone: 'text-blunder' }
   if (progress.status === 'cancelled') return { text: msg`Stopped`, tone: 'text-mistake' }
@@ -54,6 +59,9 @@ export function progressChrome(progress: SourceProgress | undefined): string {
  * because a run in flight is the only thing there is to stop. It takes effect between two
  * games, so the label says "Stopping" until the finished frame arrives; what is already in
  * the library stays, and the next run skips past it.
+ *
+ * A source that asks for a pause can hold a sync still for minutes, so the label names who is
+ * being waited for; "Syncing" over counts that do not move reads as a hang.
  */
 export function JobProgress({
   progress,
@@ -82,6 +90,7 @@ export function JobProgress({
           : 'bg-good'
   const extra = progress.failures.length - SHOWN_FAILURES
   const { imported, skipped, blocked, failed } = progress
+  const failure = syncFailure(progress.source, progress.message)
 
   return (
     <div className={cn('flex flex-col gap-2 border-t border-hairline pt-2.5', className)}>
@@ -149,7 +158,9 @@ export function JobProgress({
       ) : null}
 
       {progress.status === 'failed' && progress.message ? (
-        <p className="font-mono text-label text-blunder">{progress.message}</p>
+        <p className={cn('text-label text-blunder', !failure && 'font-mono')}>
+          {failure ? i18n._(failure) : progress.message}
+        </p>
       ) : null}
 
       {progress.failures.length > 0 ? (

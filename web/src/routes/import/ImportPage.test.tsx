@@ -315,6 +315,26 @@ describe('ImportPage', () => {
     expect(boxOf('fics')).toBeNull()
   })
 
+  it('says in a connected Chess.com box alone that new games come with a delay', async () => {
+    stubFetch({
+      '/api/import/jobs': { jobs: [], total: 0, limit: 25, offset: 0 },
+      '/api/stats/profile': {
+        ...PROFILE,
+        accounts: [
+          ...PROFILE.accounts,
+          { id: 2, platform: 'chesscom', username: 'phib', is_owner: true, games: 3 },
+        ],
+      },
+      '/api/games': { games: [], total: 18, limit: 1, offset: 0 },
+      '/api/import/schedule': { minutes: null, disabled_sources: [] },
+    })
+
+    renderPage(<ImportPage />)
+
+    const note = await screen.findByText(/Chess\.com releases new games with a delay/)
+    expect(note.closest('[data-source]')).toHaveAttribute('data-source', 'chesscom')
+  })
+
   it('says why Sync all cannot be pressed when nothing is connected', async () => {
     stubFetch({
       '/api/import/jobs': { jobs: [], total: 0, limit: 25, offset: 0 },
@@ -645,6 +665,33 @@ describe('ImportPage', () => {
       const box = document.querySelector<HTMLElement>(`[data-source="${other}"]`)!
       expect(within(box).queryByText('3 imported')).not.toBeInTheDocument()
     }
+  })
+
+  it('says who a sync is waiting for, and why it gave up, in plain words', async () => {
+    const message = 'RateLimitedError: chess.com is rate limiting this import; gave up after 3 attempts'
+    stubFetch({
+      '/api/import/jobs': {
+        jobs: [{ ...JOB, id: 8, source: 'chesscom', status: 'failed', message }],
+        total: 1,
+        limit: 25,
+        offset: 0,
+      },
+      '/api/stats/profile': PROFILE,
+      '/api/games': { games: [], total: 15, limit: 1, offset: 0 },
+    })
+    renderPage(<ImportPage />)
+    const plain = 'Chess.com is limiting requests. Try again in a few minutes.'
+    expect(await screen.findByText(plain)).toBeInTheDocument()
+
+    const at = '2026-08-26T00:50:19Z'
+    deliver({ event: 'import.started', job_id: 9, source: 'chesscom', at })
+    deliver({ event: 'import.waiting', job_id: 9, source: 'chesscom', seconds: 60, at })
+    const box = document.querySelector<HTMLElement>('[data-source="chesscom"]')!
+    expect(await within(box).findByText('Waiting for Chess.com')).toBeInTheDocument()
+
+    deliver({ event: 'import.finished', job_id: 9, source: 'chesscom', status: 'failed', message, at })
+    expect(await within(box).findByText(plain)).toBeInTheDocument()
+    expect(within(box).queryByText('Waiting for Chess.com')).not.toBeInTheDocument()
   })
 
   it('stops a running sync and waits for the run to say it stopped', async () => {

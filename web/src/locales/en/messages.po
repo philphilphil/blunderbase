@@ -8469,6 +8469,10 @@ msgstr "Sync"
 msgid "Connect"
 msgstr "Connect"
 
+#: src/routes/import/AccountCard.tsx
+msgid "Chess.com releases new games with a delay. If one is missing, sync again later."
+msgstr "Chess.com releases new games with a delay. If one is missing, sync again later."
+
 #: src/routes/import/AutoSyncControl.tsx
 msgid "Sync automatically"
 msgstr "Sync automatically"
@@ -8540,6 +8544,10 @@ msgstr "Allow again"
 #: src/routes/import/JobProgress.tsx
 msgid "Stopping"
 msgstr "Stopping"
+
+#: src/routes/import/JobProgress.tsx
+msgid "Waiting for {platform}"
+msgstr "Waiting for {platform}"
 
 #: src/routes/import/JobProgress.tsx
 msgid "Sync failed"
@@ -8904,6 +8912,10 @@ msgstr "{mins}m {secs}s"
 #: src/routes/import/format.ts
 msgid "{secs}s"
 msgstr "{secs}s"
+
+#: src/routes/import/syncFailure.ts
+msgid "{platform} is limiting requests. Try again in a few minutes."
+msgstr "{platform} is limiting requests. Try again in a few minutes."
 
 #: src/routes/mcp/ClaudeApp.tsx
 msgid "Claude app"

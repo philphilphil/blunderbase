@@ -34,7 +34,9 @@ Mit **Mit Lichess verbinden** ist eine Partie wenige Sekunden nach ihrem Ende hi
 mit dem du dich bei Lichess anmeldest, und erst, wenn du es einmal synchronisiert hast. Dieselbe Verbindung
 öffnet auch die [Referenzdatenbanken von Lichess](explorer.md#connect-lichess).
 
-Chess.com und FICS bieten das nicht an. Nimm für sie **Automatisch synchronisieren**.
+Chess.com und FICS bieten das nicht an. Nimm für sie **Automatisch synchronisieren**. Chess.com gibt beendete
+Partien außerdem erst mit Verzögerung heraus; eine eben gespielte kommt also vielleicht erst bei einer
+späteren Synchronisierung.
 
 ### Eine PGN-Datei importieren { #import-a-pgn-file }
 
@@ -44,6 +46,8 @@ Fremde Partien werden auch analysiert, zählen aber nicht in deinen Statistiken.
 ### Der Synchronisierungsverlauf { #read-the-sync-history }
 
 Er listet jeden Import auf. Sind Partien fehlgeschlagen, zeigt der Pfeil vor der Zeile, welche und warum.
+Begrenzt eine Seite gerade die Anfragen, wartet die Synchronisierung und versucht es noch einmal. Gibt sie auf,
+synchronisiere ein paar Minuten später erneut.
 
 ## Verwalten { #manage }
 

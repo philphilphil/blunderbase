@@ -7,6 +7,10 @@ only skips the months before it. The cursor is therefore that archive's URL plus
 games of it have already been read — `<archive url>|<count>` — and the count is only an
 optimisation: whatever is read twice is caught by the pipeline's dedup on the source ID.
 
+Everything comes through a cache in front of the API. The open month is minutes behind, but
+the list of months can be hours behind, and would hide the first games of a new month for
+that long, so the current month is asked for whether the list has it yet or not.
+
 The API asks every client to identify itself in the User-Agent header, and answers 403 to
 one that does not, so every request here carries one.
 """
@@ -16,7 +20,7 @@ from __future__ import annotations
 import io
 import re
 import time
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any
@@ -25,7 +29,7 @@ from urllib.parse import quote
 import chess.pgn
 import httpx
 
-from backend.adapters import is_full_archive, pgn_import
+from backend.adapters import RateLimitedError, is_full_archive, pgn_import
 from backend.db.enums import Platform, Result, Source, Speed
 from backend.services import accounts
 from backend.services.import_service import (
@@ -35,6 +39,7 @@ from backend.services.import_service import (
     ParsedGame,
     ProgressHook,
     account_cursor,
+    announced_wait,
     ingest_games,
 )
 
@@ -44,6 +49,7 @@ if TYPE_CHECKING:
     from backend.db.models import ImportJob
 
 ARCHIVES_URL = "https://api.chess.com/pub/player/{username}/games/archives"
+ARCHIVE_URL = "https://api.chess.com/pub/player/{username}/games/{year:04d}/{month:02d}"
 USER_AGENT = "Blunderbase/0.1 (personal chess database; import adapter)"
 TIMEOUT = httpx.Timeout(connect=10.0, read=60.0, write=60.0, pool=60.0)
 
@@ -72,7 +78,8 @@ DRAW_RESULTS = frozenset(
 )
 
 USERNAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
-GAME_ID = re.compile(r"/game/(?:live|daily)/(\d+)")
+# The whole number, never the digits a UUID starts with (see `pgn_import.CHESSCOM_ID`).
+GAME_ID = re.compile(r"/game/(?:live|daily)/(\d+)(?![\w-])")
 ARCHIVE_MONTH = re.compile(r"/(\d{4})/(\d{2})/?$")
 MONTH_TEXT = re.compile(r"^(\d{4})[-/](\d{1,2})$")
 
@@ -123,6 +130,8 @@ def run(
     client: httpx.Client | None = None,
     progress: ProgressHook | None = None,
     analyze: bool = True,
+    today: date | None = None,
+    sleep: Callable[[float], None] = time.sleep,
     **options: Any,
 ) -> ImportResult:
     """Sync one chess.com account: every archive from the cursor's month to the newest.
@@ -152,6 +161,7 @@ def run(
         session.commit()
 
     headers = request_headers(user_agent)
+    wait = announced_wait(job, progress, sleep)
     owned = client is None
     http = client if client is not None else httpx.Client(timeout=TIMEOUT, headers=headers)
     try:
@@ -159,7 +169,7 @@ def run(
         # the job without leaving an owner account behind that the schedule would sync, and
         # fail, for ever.
         try:
-            listed = fetch_archives(http, name, headers=headers)
+            listed = fetch_archives(http, name, headers=headers, sleep=wait)
         except UnknownPlayerError:
             accounts.forget_unconfirmed(session, Platform.CHESSCOM, name)
             raise
@@ -169,7 +179,10 @@ def run(
         job.account_id = accounts.register_account(session, Platform.CHESSCOM, name).id
         index = AccountIndex.load(session)
 
-        archives = select_archives(listed, cursor_url=archive_url, month=month)
+        current = current_archive(name, today or datetime.now(UTC).date())
+        unlisted = current if current not in listed else None
+        known_months = listed if unlisted is None else [*listed, unlisted]
+        archives = select_archives(known_months, cursor_url=archive_url, month=month)
         resumed = bool(archives) and archives[0] == archive_url
         start = offset if resumed else 0
         reached = ArchiveCursor(archive_url, offset) if resumed else ArchiveCursor()
@@ -182,6 +195,8 @@ def run(
                 offset=start,
                 max_games=max_games,
                 headers=headers,
+                unlisted=unlisted,
+                sleep=wait,
             ),
             progress=progress,
             accounts=index,
@@ -196,8 +211,19 @@ def run(
     return result
 
 
+def current_archive(username: str, today: date) -> str:
+    """The URL of the month being played, spelled the way the archive list spells it."""
+    return ARCHIVE_URL.format(
+        username=quote(username.lower()), year=today.year, month=today.month
+    )
+
+
 def fetch_archives(
-    client: httpx.Client, username: str, *, headers: dict[str, str] | None = None
+    client: httpx.Client,
+    username: str,
+    *,
+    headers: dict[str, str] | None = None,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> list[str]:
     """Every monthly archive URL chess.com has for a player, oldest first.
 
@@ -205,7 +231,7 @@ def fetch_archives(
     any capital with a 301 to the lowercase path, and that redirect is not followed.
     """
     url = ARCHIVES_URL.format(username=quote(username.lower()))
-    response = _get(client, url, headers)
+    response = _get(client, url, headers, sleep)
     if response.status_code == 404:
         raise UnknownPlayerError(f"chess.com has no player {username!r}")
     response.raise_for_status()
@@ -217,10 +243,14 @@ def fetch_archives(
 
 
 def fetch_archive(
-    client: httpx.Client, url: str, *, headers: dict[str, str] | None = None
+    client: httpx.Client,
+    url: str,
+    *,
+    headers: dict[str, str] | None = None,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> list[dict[str, Any]]:
-    """One month of games, oldest first. A month the API has forgotten reads as empty."""
-    response = _get(client, url, headers)
+    """One month of games, oldest first. A month the API does not have reads as empty."""
+    response = _get(client, url, headers, sleep)
     if response.status_code == 404:
         return []
     response.raise_for_status()
@@ -258,24 +288,30 @@ def stream_games(
     offset: int = 0,
     max_games: int | None = None,
     headers: dict[str, str] | None = None,
+    unlisted: str | None = None,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> Iterator[ParsedGame | ImportFailure]:
     """Fetch the archives in order and yield their games, one failure per unreadable one.
 
     Every item carries where it sits — `<archive>|<number>` — as its cursor, which the
     caller's `ArchiveCursor` moves onto once the game has settled, so a run stopped by a
     limit half-way through a month resumes there.
+
+    Games of the `unlisted` month carry none. While the list of months is an old copy, the
+    copy of the month before may be too, and a cursor that had moved on would never come
+    back for that month's last games.
     """
     produced = 0
     for index, url in enumerate(archives):
         if max_games is not None and produced >= max_games:
             return
-        games = fetch_archive(client, url, headers=headers)
+        games = fetch_archive(client, url, headers=headers, sleep=sleep)
         start = offset if index == 0 else 0
         for number, payload in enumerate(games[start:], start=start + 1):
             if max_games is not None and produced >= max_games:
                 return
             produced += 1
-            marker = f"{url}{CURSOR_SEPARATOR}{number}"
+            marker = None if url == unlisted else f"{url}{CURSOR_SEPARATOR}{number}"
             try:
                 item: ParsedGame | ImportFailure = parse_game(payload)
             except Exception as exc:
@@ -453,15 +489,22 @@ def rating(value: Any) -> int | None:
         return None
 
 
-def _get(client: httpx.Client, url: str, headers: dict[str, str] | None = None) -> httpx.Response:
+def _get(
+    client: httpx.Client,
+    url: str,
+    headers: dict[str, str] | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> httpx.Response:
     """One GET, retried while chess.com is asking the client to wait."""
     sent = headers if headers is not None else request_headers()
     response = client.get(url, headers=sent)
     for _ in range(MAX_ATTEMPTS - 1):
         if response.status_code not in RETRY_STATUSES:
             return response
-        time.sleep(retry_after(response))
+        sleep(retry_after(response))
         response = client.get(url, headers=sent)
+    if response.status_code == httpx.codes.TOO_MANY_REQUESTS:
+        raise RateLimitedError("chess.com", MAX_ATTEMPTS)
     return response
 
 

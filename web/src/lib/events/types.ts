@@ -20,6 +20,7 @@ import type {
 export const EVENT_NAMES = [
   'ping',
   'import.started',
+  'import.waiting',
   'import.game',
   'import.finished',
   'analysis.queued',
@@ -68,6 +69,13 @@ export interface ImportStartedEvent extends ImportBase {
   at: string
 }
 
+export interface ImportWaitingEvent extends ImportBase {
+  event: 'import.waiting'
+  /** How long the source asked the sync to hold off; 0 once the wait is over. */
+  seconds: number
+  at: string
+}
+
 export interface ImportGameEvent extends ImportBase {
   event: 'import.game'
   ref: string
@@ -94,7 +102,11 @@ export interface ImportFinishedEvent extends ImportBase {
   at: string
 }
 
-export type ImportEvent = ImportStartedEvent | ImportGameEvent | ImportFinishedEvent
+export type ImportEvent =
+  | ImportStartedEvent
+  | ImportWaitingEvent
+  | ImportGameEvent
+  | ImportFinishedEvent
 
 interface AnalysisBase {
   run_id: number
