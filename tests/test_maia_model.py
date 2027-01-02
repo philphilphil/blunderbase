@@ -276,6 +276,35 @@ def test_it_is_refused_where_the_games_are_analysed_elsewhere(
     assert not app_settings.get_maia_enabled(session)
 
 
+def test_a_runner_that_is_switched_off_still_counts(
+    settings: Settings, session: Session, hub: respx.MockRouter
+) -> None:
+    """A Maia set up while the computer sleeps would block every analysis once it is back."""
+    runner = Runner(name="gaming-pc", token_hash="x", connected=True)
+    session.add(runner)
+    session.commit()
+    search = _engine(session)
+    maia = _engine(session, name="maia-pc", kind=EngineKind.MAIA)
+    search.runner_id = maia.runner_id = runner.id
+    session.commit()
+    engines.set_role_engine(session, EngineRole.ANALYSIS, search.id)
+    engines.set_role_engine(session, EngineRole.HUMAN, maia.id)
+    app_settings.set_value(session, app_settings.MAIA_ENABLED, 1)
+    connected = maia_model.status(session)
+    assert connected["other_engine"] is not None
+
+    engines.disable_runner_engines(session, runner.id)
+    session.expire_all()
+    away = maia_model.status(session)
+    assert (away["other_engine"], away["elsewhere"]) == (
+        connected["other_engine"],
+        {"name": "gaming-pc", "browser": False},
+    )
+    with pytest.raises(maia_model.MaiaElsewhereError):
+        maia_model.set_up(session, settings, "small")
+    assert app_settings.get_role_engine_id(session, EngineRole.HUMAN) == maia.id
+
+
 def test_the_time_per_game_follows_the_levels(
     session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:

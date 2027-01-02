@@ -3,6 +3,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { CorrespondenceTreeNode } from '@/lib/api/types'
+
 import { NotesPane } from './NotesPane'
 
 const DRAWN = {
@@ -79,5 +81,60 @@ describe('NotesPane', () => {
     }
 
     await waitFor(() => expect(writes).toEqual([{ text: '' }]))
+  })
+
+  // Turning a tablet builds the screen anew, and takes the box away under the caret.
+  describe('taken out of the page while something is being written', () => {
+    const NODE = { id: 4, fen: '8/8/8/4k3/8/8/8/4K3 w - - 0 1', comment: 'old' }
+    const onComment = vi.fn()
+
+    function pane(comment: string, key: string) {
+      return (
+        <QueryClientProvider client={client}>
+          <NotesPane
+            key={key}
+            gameId={7}
+            node={{ ...NODE, comment } as unknown as CorrespondenceTreeNode}
+            tab="position"
+            onTabChange={vi.fn()}
+            onComment={onComment}
+            commentPending={false}
+          />
+        </QueryClientProvider>
+      )
+    }
+    let client: QueryClient
+    const box = () => screen.getByRole('textbox', { name: 'Comment on the move' })
+
+    beforeEach(() => {
+      stored = [DRAWN]
+      onComment.mockClear()
+      client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    })
+
+    it('saves the comment, and shows it in the box that takes over', async () => {
+      const user = userEvent.setup()
+      const { rerender } = render(pane('old', 'wide'))
+      await user.clear(box())
+      await user.type(box(), 'new')
+      rerender(pane('old', 'narrow'))
+      expect(onComment.mock.calls).toEqual([[4, 'new']])
+
+      // The save is back: leaving the new box must not write the old words again.
+      rerender(pane('new', 'narrow'))
+      expect(box()).toHaveValue('new')
+      await user.click(box())
+      await user.tab()
+      expect(onComment).toHaveBeenCalledTimes(1)
+    })
+
+    it('saves the note', async () => {
+      const user = userEvent.setup()
+      const { rerender } = render(pane('old', 'wide'))
+      await user.click(await screen.findByRole('button', { name: 'Edit this note' }))
+      await user.type(screen.getByRole('textbox', { name: 'Note text' }), ' b')
+      rerender(pane('old', 'narrow'))
+      await waitFor(() => expect(writes).toEqual([{ text: 'the plan b' }]))
+    })
   })
 })

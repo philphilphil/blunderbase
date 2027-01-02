@@ -163,5 +163,6 @@ to the queue.
 ## One run, one machine
 
 An analysis with human moves needs the search engine and [Maia](engines.md#maia) on the same machine. If
-yours are on different ones, Blunderbase refuses it. [Put a Maia next to the engine](engines.md#maia-on-another-machine)
+yours are on different ones, new games are analysed without human moves, and **Analyse** is refused if
+it includes them. [Put a Maia next to the engine](engines.md#maia-on-another-machine)
 and give it the **Human moves** role, or leave that role empty.

@@ -75,15 +75,18 @@ export function LatestGame() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon-sm" asChild className="relative flex-none">
+        <Button variant="ghost" size="icon-sm" asChild className="flex-none">
           <Link to={`/games/${game.id}`} aria-label={label}>
-            <History className="size-4" aria-hidden />
-            {fresh ? (
-              <span
-                className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-accent-teal"
-                aria-hidden
-              />
-            ) : null}
+            {/* The dot hangs on the icon, not on the button, which is larger under a finger. */}
+            <span className="relative">
+              <History className="size-4" aria-hidden />
+              {fresh ? (
+                <span
+                  className="absolute -top-1 -right-1 size-2 rounded-full bg-accent-teal"
+                  aria-hidden
+                />
+              ) : null}
+            </span>
           </Link>
         </Button>
       </TooltipTrigger>

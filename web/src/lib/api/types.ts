@@ -1772,7 +1772,8 @@ export const ENGINE_ROLES: readonly EngineRoleName[] = ['analysis', 'human']
  * "that engine can run this second". Unconfigured is not a fault — a deployment that has
  * not chosen a human-move model has one fewer column, not a broken role — while configured
  * and unavailable is one, and `reason` then names the engine and what is wrong with it in
- * the same words a failed run would use.
+ * the same words a failed run would use. `apart` is a Maia that works but is on another
+ * machine than the analysis engine, so analyses go without it.
  */
 export interface EngineRoleStatus {
   role: EngineRoleName
@@ -1781,6 +1782,7 @@ export interface EngineRoleStatus {
   available: boolean
   configured: boolean
   reason?: string | null
+  apart?: boolean
 }
 
 /** `GET /engines/roles` / `PUT /engines/roles` — one status per role, in `ENGINE_ROLES` order. */

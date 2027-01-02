@@ -316,6 +316,22 @@ describe('the reader’s drawings', () => {
     expect(shapes()).toEqual([])
   })
 
+  it('finds the square under a press after the board was pushed down the page', () => {
+    const { state } = setup()
+    fireEvent.mouseDown(squares(), { ...at('e2'), button: 0, buttons: 1 })
+    fireEvent.mouseUp(document, at('e2'))
+    fireEvent.mouseDown(squares(), { ...at('e2'), button: 0, buttons: 1 })
+    fireEvent.mouseUp(document, at('e2'))
+
+    vi.mocked(Element.prototype.getBoundingClientRect).mockReturnValue(
+      new DOMRect(0, 200, 800, 800),
+    )
+    const pressed = { clientX: at('e2').clientX, clientY: at('e2').clientY + 200 }
+    fireEvent.mouseDown(squares(), { ...pressed, button: 0, buttons: 1 })
+    expect(state().selected).toBe('e2')
+    fireEvent.mouseUp(document, pressed)
+  })
+
   describe('with `drawing` on', () => {
     const LEFT = { button: 0, buttons: 1 }
 

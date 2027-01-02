@@ -146,9 +146,12 @@ def _elsewhere(session: Session) -> dict[str, Any] | None:
 
     A run's search and its Maia pass happen in one process (`engines.stranded_maia`), so a
     Maia here would be of no use there, and every analysis would be refused over it.
+
+    A runner that is switched off counts all the same. Its engines serve no role until it is
+    back, and by then a Maia set up here would stand in the way of every analysis.
     """
-    engine = engines_service.engine_for_role(session, EngineRole.ANALYSIS)
-    if engine is None or engine.runner_id is None:
+    engine = _on_a_runner(session, EngineRole.ANALYSIS)
+    if engine is None:
         return None
     runner = session.get(Runner, engine.runner_id)
     return {
@@ -157,9 +160,29 @@ def _elsewhere(session: Session) -> dict[str, Any] | None:
     }
 
 
+def _on_a_runner(session: Session, role: EngineRole) -> Engine | None:
+    """The engine assigned to this role where it lives on a runner, connected or not."""
+    engine_id = app_settings_service.get_role_engine_id(session, role)
+    engine = None if engine_id is None else session.get(Engine, engine_id)
+    return None if engine is None or engine.runner_id is None else engine
+
+
+def _human(session: Session) -> Engine | None:
+    """The Maia in use, or the one that is again once the runner it shares with the analysis
+    is back. A Maia left on any other runner that is gone does not count: it is of no use."""
+    human = engines_service.engine_for_role(session, EngineRole.HUMAN)
+    if human is not None or not app_settings_service.get_maia_enabled(session):
+        return human
+    away = _on_a_runner(session, EngineRole.HUMAN)
+    analysis = _on_a_runner(session, EngineRole.ANALYSIS)
+    if away is None or analysis is None or away.runner_id != analysis.runner_id:
+        return None
+    return away
+
+
 def status(session: Session) -> dict[str, Any]:
     """What there is to choose from, what is in use, and how the download is getting on."""
-    human = engines_service.engine_for_role(session, EngineRole.HUMAN)
+    human = _human(session)
     if human is not None and human.runner_id is None:
         # One that is gone from this disk leaves the role free to be set up again.
         if not engines_service.binary_present(human.path):

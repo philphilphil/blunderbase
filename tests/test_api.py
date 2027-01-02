@@ -1542,6 +1542,7 @@ def test_the_roles_read_carries_the_analysis_and_human_moves_beside_it(
         "available": False,
         "configured": False,
         "reason": "no engine is assigned to human moves",
+        "apart": False,
     }
 
 

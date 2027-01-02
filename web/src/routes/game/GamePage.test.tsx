@@ -4776,6 +4776,29 @@ describe('GamePage reached by a link to a note', () => {
       expect(screen.getByTestId('maia-panel')).not.toHaveTextContent('All levels')
     })
 
+    it('keeps the note box in sight when the window is turned upright', async () => {
+      const user = userEvent.setup()
+      let upright = false
+      const turned = new Set<(event: { matches: boolean }) => void>()
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        get matches() {
+          return upright && query === STACKED_QUERY
+        },
+        media: query,
+        addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => turned.add(listener),
+        removeEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => turned.delete(listener),
+      }))
+      renderPage('/games/14')
+      await screen.findByText('Scandinavian Defense')
+      await user.click(screen.getByRole('button', { name: 'Annotate' }))
+      expect(screen.getByTestId('note-composer')).toBeInTheDocument()
+
+      upright = true
+      act(() => turned.forEach((listener) => listener({ matches: false })))
+      expect(screen.getByRole('tab', { name: /^Notes/ })).toHaveAttribute('aria-selected', 'true')
+      expect(screen.getByTestId('note-composer')).toBeInTheDocument()
+    })
+
     it('opens the tab of the key where one strip has them all, and leaves the folds alone', async () => {
       const user = userEvent.setup()
       setMaiaCompare(false)

@@ -184,7 +184,16 @@ function RolePicker({
       </NativeSelect>
       {error ? (
         <p className="text-label leading-[1.5] text-blunder">{error.message}</p>
-      ) : status.available ? null : tone === 'broken' && assigned !== null && !missing ? (
+      ) : status.available ? (
+        status.apart ? (
+          <p className="text-label leading-[1.5] text-mistake">
+            <Trans>
+              {engineName} is not on the same machine as the analysis engine, so new games get no
+              human moves.
+            </Trans>
+          </p>
+        ) : null
+      ) : tone === 'broken' && assigned !== null && !missing ? (
         <p className="text-label leading-[1.5] text-mistake">
           <Trans>
             {engineName} cannot run.{' '}

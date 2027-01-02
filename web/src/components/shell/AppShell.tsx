@@ -52,6 +52,9 @@ const TOAST_CLASSES = {
   info: 'border-info/30',
 }
 
+/** On a phone, clear of the tab bar or the tools in its place. */
+const PHONE_TOAST_OFFSET = { bottom: 'calc(4rem + env(safe-area-inset-bottom, 0rem))' }
+
 /**
  * A page's own buttons on a phone. The titlebar is the page's heading and carries them from
  * `md` up (`SetPageChrome`'s `actions`), but at 375px it has no room left beside the way
@@ -104,6 +107,7 @@ function PhoneActions() {
  */
 export function AppShell() {
   const capabilities = useRuntimeCapabilities()
+  const mobile = useIsMobile()
   const { t, i18n } = useLingui()
   // If a browser runner is installed in this browser, this is where it comes back: the
   // shell is what a signed-in tab mounts, and the link has to be alive on every page rather
@@ -257,8 +261,9 @@ export function AppShell() {
           <Toaster
             position="bottom-right"
             gap={8}
-            // On a phone, clear of the tab bar or the tools in its place.
-            mobileOffset={{ bottom: 'calc(4rem + env(safe-area-inset-bottom, 0rem))' }}
+            // Both, because sonner calls a window narrow only below 600px and the bar is there up to `md`.
+            offset={mobile ? PHONE_TOAST_OFFSET : undefined}
+            mobileOffset={PHONE_TOAST_OFFSET}
             toastOptions={{ unstyled: true, classNames: TOAST_CLASSES }}
           />
         </ShortcutsOverlayProvider>

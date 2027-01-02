@@ -689,7 +689,9 @@ stale sweep collects.
 **One run, one machine.** A run's evaluation and its human-move passes share a process, so
 both engines have to be on one host. There is no field in an analysis request that could
 say "this Stockfish and that Maia", so a search engine on a host with no Maia is refused at
-enqueue when the deployment's only Maia is somewhere else, naming both machines. The rule
+enqueue when the deployment's only Maia is somewhere else, naming both machines. Only a
+run somebody asked for is refused: an import, a backfill or a queued selection runs without
+its Maia pass instead, and the Engines page says so (`RoleStatus.apart`). The rule
 is about a run with *two* passes: `maia` is settled before the check, and a run queued
 without one has a single pass and a single host, so it is never refused for this. A
 deployment with no Maia at all is unaffected either way — the pass simply does not happen,

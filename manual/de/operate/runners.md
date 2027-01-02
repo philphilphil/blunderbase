@@ -168,5 +168,6 @@ fertig wurde, kommt zurück in die Warteschlange.
 ## Ein Durchlauf, eine Maschine { #one-run-one-machine }
 
 Eine Analyse mit menschlichen Zügen braucht die Suchengine und [Maia](engines.md#maia) auf derselben
-Maschine. Liegen sie auf verschiedenen, lehnt Blunderbase sie ab. [Leg Maia neben die Engine](engines.md#maia-on-another-machine)
+Maschine. Liegen sie auf verschiedenen, werden neue Partien ohne menschliche Züge analysiert, und
+**Analysieren** wird abgelehnt, wenn sie dazugehören. [Leg Maia neben die Engine](engines.md#maia-on-another-machine)
 und gib ihr die Rolle **Menschliche Züge**, oder lass diese Rolle leer.

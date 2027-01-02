@@ -385,6 +385,22 @@ export function Board({
     onMove,
   ])
 
+  // chessground remembers where the board stands on the page until a scroll or a resize, and a
+  // board can move without either: the phone's note box opens above it and pushes it down.
+  // Forgotten at every press, or the press would land on the squares where the board used to
+  // be. Declared before the stroke below, which reads the place.
+  useEffect(() => {
+    const node = host.current
+    if (!node) return
+    const forget = () => api.current?.state.dom.bounds.clear()
+    node.addEventListener('touchstart', forget, { capture: true, passive: true })
+    node.addEventListener('mousedown', forget, { capture: true })
+    return () => {
+      node.removeEventListener('touchstart', forget, { capture: true })
+      node.removeEventListener('mousedown', forget, { capture: true })
+    }
+  }, [])
+
   // The plain gesture as a stroke. Caught on the way down, before chessground's own listener
   // on the squares can pick the piece up; from here on its document listeners follow the
   // stroke and finish it, exactly as they do a right-drag. Bound by hand because React's

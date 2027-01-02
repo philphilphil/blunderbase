@@ -165,12 +165,28 @@ function CommentBox({
 }) {
   const { t } = useLingui()
   const [text, setText] = useState(node.comment)
-  const [filledFor, setFilledFor] = useState(node.id)
-  if (filledFor !== node.id) {
-    setFilledFor(node.id)
-    setText(node.comment)
+  const [filled, setFilled] = useState({ id: node.id, comment: node.comment })
+  if (filled.id !== node.id || filled.comment !== node.comment) {
+    setFilled({ id: node.id, comment: node.comment })
+    // A comment that arrives late fills a box nobody has typed in: the box that replaced this
+    // one (below) is drawn before its save is back, and would write the old words over it.
+    if (filled.id !== node.id || text.trim() === filled.comment.trim()) setText(node.comment)
   }
   const dirty = text.trim() !== node.comment.trim()
+
+  // Turning a tablet or narrowing the window mounts this pane anew, which takes the box out of
+  // the page without a blur. So leaving saves as well, unless the blur already did.
+  const sent = useRef<string | null>(null)
+  const commit = () => {
+    if (readOnly || !dirty || sent.current === text) return
+    sent.current = text
+    onSave(text.trim())
+  }
+  const leave = useRef(commit)
+  useEffect(() => {
+    leave.current = commit
+  })
+  useEffect(() => () => leave.current(), [])
 
   // Finished means the tree is read-only, and the service answers a comment on it with a
   // 409 — so the box is not offered at all. What was written while the game ran still
@@ -199,7 +215,11 @@ function CommentBox({
         rows={2}
         disabled={pending}
         onChange={(event) => setText(event.target.value)}
-        onBlur={() => dirty && onSave(text.trim())}
+        onBlur={() => {
+          // A blur always tries again: the save before it may have failed.
+          sent.current = null
+          commit()
+        }}
         onKeyDown={(event) => {
           if (commitsOnEnter(event)) {
             event.preventDefault()
@@ -286,6 +306,15 @@ export function NotesPane({
       save.mutateAsync(tab === 'position' ? { text, fen: fen ?? undefined } : { text, game_id: gameId }),
     )
   }
+
+  // As with the comment above: a pane taken out of the page saves what is half written in it.
+  const leave = useRef<() => void>(() => {})
+  useEffect(() => {
+    leave.current = () => {
+      if (draft) commit(draft)
+    }
+  })
+  useEffect(() => () => leave.current(), [])
 
   const tabs: { key: NotesTab; label: string; count: number }[] = [
     { key: 'position', label: t`This position`, count: position.data?.length ?? 0 },

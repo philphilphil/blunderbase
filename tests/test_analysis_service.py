@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import sys
 from datetime import timedelta
 from typing import Any
 
@@ -25,7 +26,7 @@ from backend.db.enums import (
     RunStatus,
     Source,
 )
-from backend.db.models import AnalysisRun, Engine, Game, MoveEval
+from backend.db.models import AnalysisRun, Engine, Game, MoveEval, Runner
 from backend.db.types import utcnow
 from backend.services import analysis, app_settings, explorer, stats
 from backend.services import engines as engines_service
@@ -1365,6 +1366,58 @@ def test_a_run_that_asks_for_no_maia_has_nothing_to_strand(session: Session) -> 
 
     assert run.status is RunStatus.QUEUED
     assert run.maia is False
+
+
+def test_the_queues_own_passes_go_without_a_maia_they_cannot_reach(session: Session) -> None:
+    """Nobody is there to read a refusal, so the games keep their evaluation at least."""
+    _engine(session, name="maia", kind=EngineKind.MAIA)
+    remote = _remote_engine(session, "sf-remote")
+    first, second = _game(session, plies=4), _game(session, plies=6)
+
+    batch, refused = analysis.request_analysis_batch(session, [first.id])
+    backfill = analysis.enqueue_missing(session)
+
+    assert refused == []
+    assert [(run.game_id, run.engine_id, run.maia) for run in [*batch, *backfill]] == [
+        (first.id, remote.id, False),
+        (second.id, remote.id, False),
+    ]
+
+
+def test_a_retried_import_pass_goes_without_a_maia_it_cannot_reach(session: Session) -> None:
+    _engine(session, name="maia", kind=EngineKind.MAIA)
+    remote = _remote_engine(session, "sf-remote")
+    for plies, priority in ((4, analysis.IMPORT_PRIORITY), (6, analysis.REQUESTED_PRIORITY)):
+        session.add(
+            AnalysisRun(
+                game_id=_game(session, plies=plies).id,
+                engine_id=remote.id,
+                status=RunStatus.FAILED,
+                nodes=1000,
+                multipv=1,
+                priority=priority,
+                maia=True,
+            )
+        )
+    session.commit()
+
+    assert analysis.retry_failed(session) == {"queued": 1, "skipped": 1}
+    retried = session.scalars(
+        select(AnalysisRun).where(AnalysisRun.status == RunStatus.QUEUED)
+    ).one()
+    assert (retried.priority, retried.maia) == (analysis.IMPORT_PRIORITY, False)
+
+
+def test_the_human_role_says_when_its_maia_is_on_another_machine(session: Session) -> None:
+    maia = _remote_engine(session, "maia-remote", kind=EngineKind.MAIA)
+    assert engines_service.role_status(session, EngineRole.HUMAN).apart is False
+
+    _engine(session, name="stockfish", path=sys.executable)
+    session.get(Runner, maia.runner_id).connected = True
+    session.commit()
+
+    assert engines_service.role_status(session, EngineRole.HUMAN).apart is True
+    assert engines_service.role_status(session, EngineRole.ANALYSIS).apart is False
 
 
 def test_a_host_with_its_own_maia_is_not_mixed(session: Session) -> None:

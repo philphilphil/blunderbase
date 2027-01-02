@@ -179,7 +179,7 @@ export function TableFooter({
   const paging = selectedCount > 0 ? fits : NOTHING_TICKED
 
   return (
-    <div data-shot="table-footer" className="@container flex h-[2.875rem] flex-none items-center gap-3 border-t border-hairline bg-panel px-5 max-md:h-auto max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1.5 max-md:px-3 max-md:py-2.5">
+    <div data-shot="table-footer" className="@container relative flex h-[2.875rem] flex-none items-center gap-3 border-t border-hairline bg-panel px-5 max-md:h-auto max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1.5 max-md:px-3 max-md:py-2.5">
       {selectedCount > 0 ? (
         <>
           <span className="flex-none text-data font-medium tabular text-ink">
@@ -341,6 +341,9 @@ export function TableFooter({
  * The trigger is drawn as an `ActionMenu`'s (a face ending in ⌄, sunk to `raised` while
  * open, never blue), but the panel is a checklist rather than a list of commands: a tick
  * says where the games stand as well as changing it, which a menu item cannot.
+ *
+ * Below `md` the panel hangs on the footer rather than on the button (`FilterPopover` does the
+ * same): the button stands mid-row there, and a panel opening at it would run off the screen.
  */
 function AddTo({ games, onNew }: { games: readonly ChecklistGame[]; onNew?: () => void }) {
   const { t } = useLingui()
@@ -364,7 +367,7 @@ function AddTo({ games, onNew }: { games: readonly ChecklistGame[]; onNew?: () =
   }, [open])
 
   return (
-    <div ref={host} className="relative flex-none">
+    <div ref={host} className="relative flex-none max-md:static">
       <Button
         type="button"
         size="sm"
@@ -381,7 +384,7 @@ function AddTo({ games, onNew }: { games: readonly ChecklistGame[]; onNew?: () =
         <div
           role="dialog"
           aria-label={t`Add to a collection`}
-          className="bb-pop-in absolute bottom-[calc(100%+0.375rem)] left-0 z-30 rounded-lg border border-edge bg-elevated p-1 shadow-[0_1.125rem_2.5rem_-1.125rem_var(--bb-shadow)]"
+          className="bb-pop-in absolute bottom-[calc(100%+0.375rem)] left-0 z-30 max-md:left-3 max-md:max-w-[calc(100%-1.5rem)] rounded-lg border border-edge bg-elevated p-1 shadow-[0_1.125rem_2.5rem_-1.125rem_var(--bb-shadow)]"
         >
           <CollectionChecklist
             games={games}

@@ -274,6 +274,30 @@ describe('EnginesPage — what runs what', () => {
     expect(screen.getByLabelText('not set up')).toBeInTheDocument()
   })
 
+  it('says when Maia is on another machine than the analysis engine', async () => {
+    stubFetch({
+      '/api/engines': [STOCKFISH, MAIA],
+      '/api/engines/roles': roles(
+        role({
+          role: 'human',
+          engine_id: 2,
+          engine_name: 'maia3',
+          available: true,
+          configured: true,
+          reason: null,
+          apart: true,
+        }),
+      ),
+      '/api/engines/probe': PROBE,
+      '/api/runners/status': runnersStatus(),
+    })
+    renderPage()
+
+    expect(
+      await screen.findByText(/maia3 is not on the same machine as the analysis engine/),
+    ).toBeInTheDocument()
+  })
+
   it('reports a model that is switched off as a fault, unlike one nobody chose', async () => {
     stubFetch({
       '/api/engines': [STOCKFISH, { ...MAIA, enabled: false }],

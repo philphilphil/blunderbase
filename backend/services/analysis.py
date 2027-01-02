@@ -479,12 +479,21 @@ def _run_defaults(
     `maia` is settled before the one-host rule is applied, and that order is the whole
     point: the rule is about a run whose two passes would land on two machines, and a run
     that asks for no human-move pass has only one place to be.
+
+    The rule refuses a run somebody asked for, who is there to read why. The queue's own
+    passes (import priority, and nobody said whether they want Maia) go without Maia
+    instead: a refusal there left every new game without any analysis, and only the log knew.
+    The Engines page says it (`RoleStatus.apart`), and a fill adds the levels later.
     """
     nodes, depth, seconds = _limits(session, nodes=nodes, depth=depth, seconds=seconds)
     engine = _resolve_engine(session, engine_id)
     wants_maia = maia if maia is not None else app_settings_service.get_maia_on_analysis(session)
     if wants_maia:
-        _require_one_host(session, engine)
+        unasked = maia is None and priority == IMPORT_PRIORITY
+        if unasked and engines_service.stranded_maia(session, engine) is not None:
+            wants_maia = False
+        else:
+            _require_one_host(session, engine)
     return _RunDefaults(
         engine_id=engine.id,
         nodes=nodes,
@@ -1562,12 +1571,18 @@ def retry_failed(session: Session, run_ids: Sequence[int] | None = None) -> dict
                 session, EngineRole.ANALYSIS
             )
             engine = role_engine
-        # The one-host rule, as at any enqueue — but per run, since each names its own engine,
-        # and as a skip rather than a refusal of the whole press.
-        wants_maia = maia_enabled and bool(run.maia or run.maia_only)
-        if engine is None or (wants_maia and engines_service.stranded_maia(session, engine)):
+        if engine is None:
             skipped += 1
             continue
+        # The one-host rule, as at any enqueue — but per run, since each names its own engine,
+        # and as a skip rather than a refusal of the whole press. The queue's own pass drops
+        # its Maia half instead, as `_run_defaults` does.
+        wants_maia = maia_enabled and bool(run.maia or run.maia_only)
+        if wants_maia and engines_service.stranded_maia(session, engine) is not None:
+            if run.maia_only or run.priority != IMPORT_PRIORITY:
+                skipped += 1
+                continue
+            wants_maia = False
         queued.append(
             AnalysisRun(
                 game_id=run.game_id,

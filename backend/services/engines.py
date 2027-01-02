@@ -188,6 +188,9 @@ class RoleStatus:
     human-move model has one fewer column, not a broken role — while configured and
     unavailable is one, and it always names the engine that was chosen and what is wrong
     with it.
+
+    `apart` is for the human-move role alone: its model works, but the analysis role's engine
+    is on another machine, so no analysis reaches it (`stranded_maia`).
     """
 
     role: EngineRole
@@ -196,6 +199,7 @@ class RoleStatus:
     available: bool = False
     configured: bool = False
     reason: str | None = None
+    apart: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -205,6 +209,7 @@ class RoleStatus:
             "available": self.available,
             "configured": self.configured,
             "reason": self.reason,
+            "apart": self.apart,
         }
 
 
@@ -833,11 +838,24 @@ def role_status(session: Session, role: EngineRole) -> RoleStatus:
             return replace(
                 status, reason=f"{engine.label!r} runs on {where}, which is not connected"
             )
-        return replace(status, available=True)
+        return replace(status, available=True, apart=_apart(session, engine))
     missing = missing_binary_reason(engine.label, engine.kind, engine.path)
     if missing is not None:
         return replace(status, reason=missing)
-    return replace(status, available=True)
+    return replace(status, available=True, apart=_apart(session, engine))
+
+
+def _apart(session: Session, engine: Engine) -> bool:
+    """Whether this is a Maia on another machine than the engine that analyses the games.
+
+    The assigned engine, serving or not: a runner that is away for the night is still where
+    the games are analysed.
+    """
+    if engine.kind is not EngineKind.MAIA:
+        return False
+    engine_id = app_settings_service.get_role_engine_id(session, EngineRole.ANALYSIS)
+    search = None if engine_id is None else session.get(Engine, engine_id)
+    return search is not None and search.runner_id != engine.runner_id
 
 
 def missing_binary_reason(label: str, kind: EngineKind, path: str) -> str | None:

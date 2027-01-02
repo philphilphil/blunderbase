@@ -1438,6 +1438,13 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   /** Whether the note box is there: by the mode, and in a round by the round's own switch. */
   const noteBox =
     !readOnly && (round === null ? annotating : writingRound && round.at !== null)
+  // Turned or narrowed until everything is behind one strip, an open note box goes along to the
+  // notes: on any other tab Annotate would be lit with no box to be seen.
+  const [hadOneStrip, setHadOneStrip] = useState(oneStrip)
+  if (hadOneStrip !== oneStrip) {
+    setHadOneStrip(oneStrip)
+    if (oneStrip && noteBox) setSingleTab('notes')
+  }
   /**
    * `V`, `T` and `B` bring their tab up, out of a folded pane too, and pressed again while it is
    * in sight fold the pane away. In a narrow column the note box has the graph's place, and a

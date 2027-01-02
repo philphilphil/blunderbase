@@ -5779,6 +5779,10 @@ msgid "engine {assigned}"
 msgstr "engine {assigned}"
 
 #: src/routes/engines/RolesForm.tsx
+msgid "{engineName} is not on the same machine as the analysis engine, so new games get no human moves."
+msgstr "{engineName} is not on the same machine as the analysis engine, so new games get no human moves."
+
+#: src/routes/engines/RolesForm.tsx
 msgid "{engineName} cannot run. <0>See why on the engine</0>"
 msgstr "{engineName} cannot run. <0>See why on the engine</0>"
 

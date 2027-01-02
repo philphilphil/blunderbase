@@ -973,9 +973,9 @@ def enqueue_import_analysis(session: Session, game: Game) -> AnalysisRun | None:
     engine list is empty, and a run pointing at nothing would only fail later. The commit
     is left to `ingest_games`, which owns the transaction this game is being written in.
 
-    A configuration `request_analysis` refuses — a search engine and a Maia model on two
-    different machines — is the same story: the games still import, and the refusal is
-    logged rather than raised. An owner who asks for a pass by hand is told exactly why.
+    A search engine and a Maia model on two different machines cost the game its human moves
+    and nothing else (`analysis._run_defaults`). Anything `request_analysis` still refuses is
+    logged rather than raised, because the games have to import all the same.
     """
     engine = analysis_role_engine(session)
     if engine is None:

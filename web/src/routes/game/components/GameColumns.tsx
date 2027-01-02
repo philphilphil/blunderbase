@@ -128,6 +128,8 @@ export function GameColumns({
         data-testid="moves-column"
         className={cn(
           'grid min-h-0',
+          // A round of Retry mistakes is as tall as a phone on its side: the column scrolls then.
+          single === 'tabs' && above > 0 && 'overflow-y-auto',
           under ? 'min-w-0' : 'min-w-[min(20rem,48%)]',
           !under &&
             width === null &&
@@ -140,7 +142,12 @@ export function GameColumns({
             : folded === 'track'
               ? 'minmax(0,1fr) 2rem'
               : `${folded === 'moves' ? 2 : movesTrack}rem minmax(0,1fr)`,
-          gridTemplateRows: `${'auto '.repeat(above)}minmax(0,1fr)${' auto'.repeat(below)}`,
+          // `max-content` where the column scrolls: an `auto` row gives way first, and the bar in
+          // it would be drawn through the tabs.
+          gridTemplateRows:
+            single === 'tabs' && above > 0
+              ? `${'max-content '.repeat(above)}minmax(12rem,1fr)`
+              : `${'auto '.repeat(above)}minmax(0,1fr)${' auto'.repeat(below)}`,
           ...(under || width === null ? {} : { flexBasis: `${width}rem` }),
         }}
       >

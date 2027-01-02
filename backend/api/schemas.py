@@ -1630,6 +1630,7 @@ class RoleStatusResponse(BaseModel):
 
     `configured` separates "the owner has not chosen an engine for this", which is a shape
     and not a fault, from "they chose one and it cannot run", which always names it.
+    `apart` is a Maia that works but is on another machine than the analysis engine.
     """
 
     role: EngineRole
@@ -1638,6 +1639,7 @@ class RoleStatusResponse(BaseModel):
     available: bool = False
     configured: bool = False
     reason: str | None = None
+    apart: bool = False
 
 
 class EngineRoles(Input):
