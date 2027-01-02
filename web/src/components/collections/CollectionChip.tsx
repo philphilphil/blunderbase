@@ -110,6 +110,35 @@ export function CollectionChips({
 }
 
 /**
+ * A game's collections as their colours alone, for the phone's game card, where a name would
+ * take the line from the date beside it. Said in words to a screen reader and on hover.
+ */
+export function CollectionSwatches({
+  ids,
+  className,
+}: {
+  ids: readonly number[] | null | undefined
+  className?: string
+}) {
+  const { data } = useCollections()
+  const shown = data?.collections.filter((collection) => ids?.includes(collection.id)) ?? []
+  if (!shown.length) return null
+  const names = shown.map((collection) => collection.name).join(', ')
+  return (
+    <span
+      role="img"
+      aria-label={names}
+      title={names}
+      className={cn('inline-flex flex-none items-center gap-1', className)}
+    >
+      {shown.map((collection) => (
+        <CollectionSwatch key={collection.id} color={collection.color} />
+      ))}
+    </span>
+  )
+}
+
+/**
  * The collection's colour as a small solid square — a card on the Collections screen, a
  * checklist row, the filter chip, a command palette entry.
  */

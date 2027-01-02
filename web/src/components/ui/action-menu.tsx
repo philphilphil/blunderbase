@@ -45,6 +45,7 @@ export function ActionMenu({
   items,
   icon: TriggerIcon,
   iconOnly = false,
+  ghost = false,
   tool,
   side = 'bottom',
   align = 'start',
@@ -60,6 +61,8 @@ export function ActionMenu({
   /** Drawn before a labelled trigger's words, as on every labelled command ("Export ⌄"). */
   icon?: LucideIcon
   iconOnly?: boolean
+  /** No face: among bare icons, as in a phone's title bar. */
+  ghost?: boolean
   /** In a `ToolBar`: the ⋯ drawn as one of its tools, with this word under it. */
   tool?: ReactNode
   /** `top` where the trigger is the last thing in its column (the board row). */
@@ -160,7 +163,7 @@ export function ActionMenu({
     <div ref={wrap} data-tour={tour} className={cn('relative inline-flex flex-none', className)}>
       <Button
         ref={trigger}
-        variant={tool ? 'ghost' : 'secondary'}
+        variant={tool || ghost ? 'ghost' : 'secondary'}
         size={tool ? 'tool' : iconOnly ? (size === 'xs' ? 'icon-xs' : 'icon-sm') : size}
         aria-haspopup="menu"
         aria-expanded={open}

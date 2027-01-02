@@ -27,16 +27,16 @@
  * skeleton's) is a subgrid level of its own, or it would be one grid item in the first
  * track with every row squeezed inside it.
  *
- * Below `md` the rows fold into cards (`GameRow`) and the header stops being a ruler over
- * them: it wraps into a strip of sort chips, one per column shown from md up that the card
- * also has, and the grid is a plain column of them. The table keeps its own scroller there too rather than
+ * Below `md` the rows fold into cards (`GameRow`) in a plain column, and there is no header:
+ * the sort is in the filter row (`PhoneSort`), and selecting the whole page in the bar's ⋯.
+ * The table keeps its own scroller there too rather than
  * handing the page one — it is the only thing on the screen that scrolls, and the filter
  * bar above and the selection footer below are worth more pinned than scrolled past.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { RotateCw } from 'lucide-react'
 import type * as React from 'react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -63,8 +63,13 @@ import { GameRow } from './GameRow'
 /** The keys that move along the rows. Home and End reach past whatever has focus. */
 const STEP_KEYS = ['ArrowDown', 'ArrowUp', 'Home', 'End']
 
+/** Where the list was scrolled to when it was last left, and which list that was. */
+let left: { place: string; top: number } | null = null
+
 export interface GamesTableProps {
   games: GameCard[]
+  /** Which list this is: the address's filters, sort and page. */
+  place?: string
   sort: Sort
   onSortChange: (next: Sort) => void
   selected: Set<number>
@@ -89,6 +94,7 @@ export interface GamesTableProps {
 
 export function GamesTable({
   games,
+  place = '',
   sort,
   onSortChange,
   selected,
@@ -132,6 +138,24 @@ export function GamesTable({
     onScroll: measureOverflow,
     moreRight,
   } = useMoreRight<HTMLDivElement>(`${games.length}:${status}:${tracks}`, head)
+  // Another page, sort or filter starts at its top, and a list come back to (from a game, from
+  // another tab) stands where it was left. It matters where the page is longer than the
+  // window, which on a phone it always is.
+  const scrolledTo = useRef(0)
+  const shown = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const node = frame.current
+    if (!node || status !== 'success' || shown.current === place) return
+    const back = shown.current === null && left?.place === place
+    shown.current = place
+    node.scrollTop = scrolledTo.current = back ? left!.top : 0
+  }, [frame, place, status])
+  useEffect(
+    () => () => {
+      if (shown.current !== null) left = { place: shown.current, top: scrolledTo.current }
+    },
+    [],
+  )
   const report = useRef(onCapacityChange)
   useEffect(() => {
     report.current = onCapacityChange
@@ -146,7 +170,7 @@ export function GamesTable({
   //
   // The same measurement sets the scroller's top scroll padding to the header's height, so
   // a row the arrow keys bring into view lands below the sticky header rather than under
-  // it. Measured, not assumed: the phone's chip strip wraps to as many lines as it needs.
+  // it. Measured, not assumed: a phone has no header at all.
   useEffect(() => {
     const node = frame.current
     const header = head.current
@@ -224,7 +248,10 @@ export function GamesTable({
       ref={frame}
       role="table"
       aria-label={t`Games`}
-      onScroll={measureOverflow}
+      onScroll={(event) => {
+        scrolledTo.current = event.currentTarget.scrollTop
+        measureOverflow()
+      }}
       style={{ scrollPaddingTop: scrollPad }}
       className={cn(
         'flex min-h-0 flex-1 flex-col overflow-auto',
@@ -247,15 +274,10 @@ export function GamesTable({
         <div
           ref={head}
           role="row"
-          // The six chips and the checkbox measure ~260px of text; at `gap-x-3` the gaps
-          // took the strip to 346px, which is exactly a 375px screen's content width, and
-          // `Worst` fell off the end on its own. `gap-x-2` leaves about 30px in hand while
-          // the padding stays at `px-3`, so the chips still line up with the cards below.
-          className="sticky top-0 z-10 border-b border-hairline bg-panel px-5 text-meta font-medium tracking-[.06em] text-dim uppercase select-none md:col-span-full md:grid md:h-[2.125rem] md:grid-cols-subgrid md:items-center max-md:flex max-md:flex-none max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:gap-y-1.5 max-md:px-3 max-md:py-2"
+          className="sticky top-0 z-10 border-b border-hairline bg-panel px-5 text-meta font-medium tracking-[.06em] text-dim uppercase select-none max-md:hidden md:col-span-full md:grid md:h-[2.125rem] md:grid-cols-subgrid md:items-center"
         >
           {columns.map((col) => {
-            // A column the owner hid has no head: from `md` up it has no track to stand
-            // over, and on a phone no sort chip, since the sort falls back with it.
+            // A column the owner hid has no head, having no track to stand over.
             if (!col.wide) return null
             const active = col.sort === sort.key
             if (col.id === 'select') {
@@ -304,9 +326,6 @@ export function GamesTable({
                 className={cn(
                   cellClass(col),
                   'flex items-center',
-                  // Only a sort earns a place in the phone's chip strip: `Flags` has none,
-                  // and a bare label there would read as a control that does nothing.
-                  !col.sort && 'max-md:hidden',
                   col.last ? 'gap-2' : align,
                 )}
               >
@@ -316,7 +335,7 @@ export function GamesTable({
                   // over its figures rather than over the bin.
                   <>
                     <span className={cn('flex flex-1 items-center', align)}>{label}</span>
-                    <span aria-hidden className="size-6 flex-none max-md:hidden" />
+                    <span aria-hidden className="size-6 flex-none" />
                   </>
                 ) : (
                   label
@@ -398,7 +417,6 @@ function LoadingRows({ columns, rows = 14 }: { columns: LaidColumn[]; rows?: num
             ROW_SUBGRID,
             ROW_HEIGHT,
             PHONE_CARD,
-            'max-md:gap-x-2 max-md:gap-y-1 max-md:px-3 max-md:py-2',
           )}
         >
           {columns.map((col) => (

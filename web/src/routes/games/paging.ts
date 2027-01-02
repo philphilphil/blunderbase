@@ -22,6 +22,9 @@ export const DEFAULT_PAGE_SIZE: PageSizeChoice = 'fit'
 /** Where "fit" starts, before the table has measured anything (jsdom never does). */
 export const FALLBACK_FIT_ROWS = 25
 
+/** Every page's length on a phone, where the list scrolls and the size is not offered. */
+export const PHONE_ROWS = 50
+
 function storage(): Storage | null {
   try {
     return window.localStorage

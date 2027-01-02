@@ -6,6 +6,12 @@
  * same chessground as the big board (`./Board`) rather than a second renderer — the pieces,
  * the theme and the last-move highlight then cannot drift apart — with only the chrome the
  * full-size board carries taken off.
+ *
+ * Two of them are about scrolling. Chessground gives every piece a graphics layer, ready to be
+ * moved, and the notes screen has up to 120 boards: 2,700 layers, which a phone could not
+ * scroll smoothly. Nothing moves here, so the pieces have none (`bb-still`), and a board out of
+ * sight is not drawn at all (`content-visibility`). `aspect-square` is what keeps its place
+ * then, so the page is as tall as before and nothing jumps.
  */
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
@@ -46,7 +52,10 @@ export function MiniBoard({
       style={{ width: size }}
       role="img"
       aria-label={label ?? t`Chess position`}
-      className={cn('flex-none overflow-hidden rounded-md border border-line', className)}
+      className={cn(
+        'bb-still aspect-square flex-none overflow-hidden rounded-md border border-line [content-visibility:auto]',
+        className,
+      )}
     >
       <Board
         fen={fen}

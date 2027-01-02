@@ -30,7 +30,7 @@
  */
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Download, Pencil, X } from 'lucide-react'
+import { Download, ListChecks, Pencil, X } from 'lucide-react'
 import type * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -50,6 +50,7 @@ import { SOURCE_STYLES } from '@/lib/chess/classification'
 import { membershipOf } from '@/lib/collections'
 import { useRowContextMenu } from '@/lib/desktop/nativeMenu'
 import { useLibraryPlace } from '@/lib/libraryPlace'
+import { useIsMobile } from '@/lib/ui/media'
 import { isTyping } from '@/lib/ui/shortcuts'
 
 import { CollectionDialog } from './components/CollectionDialog'
@@ -57,6 +58,7 @@ import { hasSortColumn, sortHidden } from './components/columns'
 import { DeleteGamesDialog } from './components/DeleteGamesDialog'
 import { DebouncedInput, FilterBar } from './components/FilterBar'
 import { GamesTable } from './components/GamesTable'
+import { PhoneSort } from './components/PhoneSort'
 import { TableFooter } from './components/TableFooter'
 import {
   filterCount,
@@ -69,6 +71,7 @@ import {
 import { rememberTrail } from './gameTrail'
 import {
   FALLBACK_FIT_ROWS,
+  PHONE_ROWS,
   pageFromParams,
   readPageSize,
   resolvePageSize,
@@ -125,8 +128,8 @@ export function GamesPage() {
    * with nothing on screen saying so and no header left to change it back. It falls back to
    * the default while the column is gone (`sortHidden`), and at every width alike: the
    * phone follows the desktop's choice rather than the breakpoint, so dragging a window
-   * across `md` never re-sorts the list, and the hidden column's sort chip is gone from the
-   * phone's strip too. If Date itself is hidden, the default order stands with no head
+   * across `md` never re-sorts the list, and the hidden column is gone from the phone's
+   * sort too (`PhoneSort`). If Date itself is hidden, the default order stands with no head
    * marked.
    *
    * Derived rather than written back over `sort`: the address keeps the reader's own sort,
@@ -142,7 +145,11 @@ export function GamesPage() {
   const readSort = sortHidden(columns, sort.key) ? DEFAULT_SORT : sort
   const sortWaits = !resolved && sort.key !== DEFAULT_SORT.key && hasSortColumn(sort.key)
 
-  const rowsPerPage = resolvePageSize(pageSize, fitRows)
+  // "Fit" is for a window read without scrolling. A phone has room for four games, and 750
+  // pages of four is no way to go through a library with a thumb: there it is a page to scroll,
+  // of one length, since the footer has no room to offer another (`TableFooter`).
+  const phone = useIsMobile()
+  const rowsPerPage = phone ? PHONE_ROWS : resolvePageSize(pageSize, fitRows)
   const library = useGameLibrary({
     filters,
     sort: readSort,
@@ -530,13 +537,35 @@ export function GamesPage() {
       <SetPageChrome
         breadcrumb={place.crumbs}
         manual="guide/games"
+        phoneMenu={[
+          {
+            label: t`Import games`,
+            icon: Download,
+            onSelect: () => navigate('/library/import'),
+          },
+          ...(shownCollection
+            ? [
+                {
+                  label: t`Edit collection…`,
+                  icon: Pencil,
+                  onSelect: () => setEditingCollection(true),
+                },
+              ]
+            : []),
+          // The table's own box for this is in its header, which a phone does not draw.
+          {
+            label: t`Select every game on this page`,
+            icon: ListChecks,
+            disabled: rows.length === 0,
+            onSelect: toggleAll,
+          },
+        ]}
         actions={
           <>
             {shownCollection ? (
               // Two buttons with their words leave no room for the collection's name in a
               // narrow bar, so there both are their icons, and the pencil stays one a little
-              // longer. On a phone the page's buttons have a row of their own (`AppShell`),
-              // and the words are back.
+              // longer. On a phone both are in the bar's ⋯ (`phoneMenu`).
               <Button
                 size="sm"
                 variant="secondary"
@@ -571,6 +600,7 @@ export function GamesPage() {
         <FilterBar
           filters={filters}
           onChange={setFilters}
+          sort={<PhoneSort columns={columns} sort={readSort} onChange={setSort} />}
           clear={
             active > 0 ? (
               <Button type="button" size="sm" variant="secondary" onClick={() => setFilters({})}>
@@ -580,8 +610,8 @@ export function GamesPage() {
             ) : null
           }
           trailing={
-            // On a phone it takes the rest of its own line: shrinking a box you type an
-            // opponent's name into is the wrong half to give up. The placeholder says what
+            // On a phone it takes what Save filter leaves of the line, and a line of its own
+            // once there are more commands than that. The placeholder says what
             // it searches, so it never reads as the rail's "Search everything".
             <DebouncedInput
               id={SEARCH_ID}
@@ -594,7 +624,7 @@ export function GamesPage() {
               onKeyDown={(event) => {
                 if (event.key === 'Escape') event.currentTarget.blur()
               }}
-              wrapperClassName="w-[18rem] max-md:w-auto max-md:min-w-[11rem] max-md:flex-1"
+              wrapperClassName="w-[18rem] max-md:w-auto max-md:min-w-[8.5rem] max-md:flex-1"
             />
           }
         />
@@ -602,6 +632,7 @@ export function GamesPage() {
 
       <GamesTable
         games={rows}
+        place={params.toString()}
         sort={readSort}
         onSortChange={setSort}
         selected={selectedVisible}

@@ -176,6 +176,7 @@ msgstr "From {moveName} to the end of the game."
 #: src/components/analysis/AnalyseDialog.tsx
 #: src/components/analysis/useEngineSetup.tsx
 #: src/components/board/OpenOnBoard.tsx
+#: src/components/notes/DeleteNoteDialog.tsx
 #: src/lib/desktop/PgnDropOverlay.tsx
 #: src/routes/auth/ChangePasswordDialog.tsx
 #: src/routes/board/PromotionChooser.tsx
@@ -594,9 +595,12 @@ msgstr "Glyphs"
 #: src/components/board/BoardSettings.tsx
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
+#: src/components/shell/TabBar.tsx
+#: src/components/shell/phoneNav.ts
 #: src/routes/board/BoardPage.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 #: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/notes/components/NoteTools.tsx
 #: src/routes/notes/filters.ts
 msgid "Board"
 msgstr "Board"
@@ -697,10 +701,8 @@ msgstr "On the Board now"
 msgid "Changed since it was saved in a note."
 msgstr "Changed since it was saved in a note."
 
-#. Button in the transport row that opens the note composer
 #: src/components/board/OpenOnBoard.tsx
 #: src/routes/explorer/components/MoveTreeTable.tsx
-#: src/routes/game/components/BoardPanel.tsx
 #: src/routes/notes/components/NoteEditor.tsx
 #: src/routes/notes/components/NoteRow.tsx
 msgid "Note"
@@ -859,6 +861,7 @@ msgstr "Classical"
 #. Rail foot: correspondence searches running, beside in-use/slots
 #: src/components/filters/SpeedPicker.tsx
 #: src/components/shell/SideNav.tsx
+#: src/components/shell/phoneNav.ts
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 #: src/routes/correspondence/CorrespondencePage.tsx
 #: src/routes/dashboard/RatingCard.tsx
@@ -950,22 +953,38 @@ msgid "Lichess could not complete the sign-in. Try again."
 msgstr "Lichess could not complete the sign-in. Try again."
 
 #: src/components/notes/CopyNoteLink.tsx
-#: src/routes/game/GamePage.tsx
-#: src/routes/game/components/PgnButton.tsx
-msgid "No clipboard to copy to"
-msgstr "No clipboard to copy to"
-
-#: src/components/notes/CopyNoteLink.tsx
+#: src/routes/notes/components/NoteTools.tsx
 msgid "Link copied"
 msgstr "Link copied"
 
 #: src/components/notes/CopyNoteLink.tsx
+#: src/routes/game/GamePage.tsx
+#: src/routes/game/components/PgnButton.tsx
+#: src/routes/notes/components/NoteTools.tsx
+msgid "No clipboard to copy to"
+msgstr "No clipboard to copy to"
+
+#: src/components/notes/CopyNoteLink.tsx
+#: src/routes/notes/components/NoteTools.tsx
 msgid "Copy link to this note"
 msgstr "Copy link to this note"
 
 #: src/components/notes/CopyNoteLink.tsx
 msgid "The link is not ready yet"
 msgstr "The link is not ready yet"
+
+#: src/components/notes/DeleteNoteDialog.tsx
+msgid "Delete this note?"
+msgstr "Delete this note?"
+
+#: src/components/notes/DeleteNoteDialog.tsx
+msgid "Its symbols and arrows go with it. There is no undo."
+msgstr "Its symbols and arrows go with it. There is no undo."
+
+#: src/components/notes/DeleteNoteDialog.tsx
+#: src/routes/notes/components/NoteTools.tsx
+msgid "Delete"
+msgstr "Delete"
 
 #: src/components/notes/shapeSummary.ts
 msgid "{arrows, plural, one {# arrow} other {# arrows}}"
@@ -1098,6 +1117,8 @@ msgstr "Pages"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
+#: src/components/shell/TabBar.tsx
+#: src/components/shell/phoneNav.ts
 #: src/lib/libraryPlace.ts
 #: src/lib/ui/shortcuts.ts
 #: src/routes/board/BoardPage.tsx
@@ -1125,6 +1146,8 @@ msgstr "Openings"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
+#: src/components/shell/TabBar.tsx
+#: src/components/shell/phoneNav.ts
 #: src/lib/ui/shortcuts.ts
 #: src/routes/board/BoardPage.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
@@ -1138,6 +1161,8 @@ msgstr "Notes"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
+#: src/components/shell/TabBar.tsx
+#: src/components/shell/phoneNav.ts
 #: src/lib/ui/shortcuts.ts
 #: src/routes/dashboard/DashboardPage.tsx
 msgid "Dashboard"
@@ -1153,6 +1178,7 @@ msgstr "every game you have imported"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
+#: src/components/shell/phoneNav.ts
 #: src/lib/libraryPlace.ts
 #: src/lib/ui/shortcuts.ts
 #: src/routes/collections/CollectionsPage.tsx
@@ -1168,9 +1194,11 @@ msgstr "the groups you keep, and how each went"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
+#: src/components/shell/phoneNav.ts
 #: src/lib/ui/shortcuts.ts
 #: src/routes/explorer/ExplorerPage.tsx
 #: src/routes/game/GamePage.tsx
+#: src/routes/notes/components/NoteTools.tsx
 msgid "Explorer"
 msgstr "Explorer"
 
@@ -1180,6 +1208,7 @@ msgstr "your games, the reference books and model games"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
+#: src/components/shell/phoneNav.ts
 #: src/routes/board/BoardPage.tsx
 #: src/routes/repertoire/RepertoirePage.tsx
 #: src/routes/settings/FeaturesSettings.tsx
@@ -1192,6 +1221,7 @@ msgstr "the openings you mean to play, one tree per colour"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
+#: src/components/shell/phoneNav.ts
 #: src/lib/ui/shortcuts.ts
 #: src/routes/collections/CollectionsPage.tsx
 #: src/routes/game/GamePage.tsx
@@ -1214,6 +1244,7 @@ msgstr "an analysis board: play, paste a FEN or PGN"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
+#: src/components/shell/phoneNav.ts
 #: src/routes/import/ImportPage.tsx
 #: src/routes/import/LibraryManagePage.tsx
 msgid "Library"
@@ -1225,6 +1256,7 @@ msgstr "import, export and reset"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
+#: src/components/shell/phoneNav.ts
 #: src/routes/analysis/AnalysisPage.tsx
 #: src/routes/games/components/columns.ts
 #: src/routes/games/filters.ts
@@ -1238,6 +1270,7 @@ msgstr "coverage, backfills and what they cost"
 
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
+#: src/components/shell/phoneNav.ts
 #: src/routes/engines/DemoEngines.tsx
 #: src/routes/engines/EnginesPage.tsx
 #: src/routes/mcp/McpPage.tsx
@@ -1705,20 +1738,16 @@ msgid "Expand the navigation"
 msgstr "Expand the navigation"
 
 #: src/components/shell/SideNav.tsx
+msgid "Collapse the navigation"
+msgstr "Collapse the navigation"
+
+#: src/components/shell/SideNav.tsx
 msgid "This is the public demo · read-only: look at everything, change nothing. Get your own Blunderbase at blunderbase.org."
 msgstr "This is the public demo · read-only: look at everything, change nothing. Get your own Blunderbase at blunderbase.org."
 
 #: src/components/shell/SideNav.tsx
 msgid "Demo"
 msgstr "Demo"
-
-#: src/components/shell/SideNav.tsx
-msgid "Close the navigation"
-msgstr "Close the navigation"
-
-#: src/components/shell/SideNav.tsx
-msgid "Collapse the navigation"
-msgstr "Collapse the navigation"
 
 #: src/components/shell/SideNav.tsx
 #: src/components/shell/TopBar.tsx
@@ -1728,6 +1757,22 @@ msgstr "Search everything (⌘K)"
 #: src/components/shell/SideNav.tsx
 msgid "Sections"
 msgstr "Sections"
+
+#: src/components/shell/SideNav.tsx
+#: src/components/shell/TabBar.tsx
+#: src/routes/game/components/RowMenu.tsx
+#: src/routes/notes/components/NoteTools.tsx
+msgctxt "tool bar"
+msgid "More"
+msgstr "More"
+
+#: src/components/shell/SideNav.tsx
+msgid "Close the navigation"
+msgstr "Close the navigation"
+
+#: src/components/shell/TabBar.tsx
+msgid "Tab bar"
+msgstr "Tab bar"
 
 #: src/components/shell/ThemeToggle.tsx
 msgid "Dark"
@@ -1759,8 +1804,16 @@ msgid "Back to {0}"
 msgstr "Back to {0}"
 
 #: src/components/shell/TopBar.tsx
-msgid "Open the navigation"
-msgstr "Open the navigation"
+#: src/routes/notes/components/NoteTools.tsx
+msgid "More"
+msgstr "More"
+
+#: src/components/shell/phoneNav.ts
+#: src/routes/correspondence/CorrespondencePage.tsx
+#: src/routes/notes/components/NoteTools.tsx
+#: src/routes/notes/filters.ts
+msgid "Game"
+msgstr "Game"
 
 #: src/components/tour/TourCoachmark.tsx
 msgid "{position} of {total}"
@@ -3017,6 +3070,12 @@ msgstr "Reset"
 msgid "Annotate this position: comments and arrows (N)"
 msgstr "Annotate this position: comments and arrows (N)"
 
+#: src/routes/board/BoardPage.tsx
+#: src/routes/game/components/BoardPanel.tsx
+msgctxt "a phone’s tool bar, turns the note box on and off: one short word"
+msgid "Note"
+msgstr "Note"
+
 #. Button that turns annotating the game on and off
 #. Button that turns annotating the game on and off
 #: src/routes/board/BoardPage.tsx
@@ -3493,11 +3552,6 @@ msgstr "move {0}, White to play"
 #: src/routes/correspondence/CorrespondencePage.tsx
 msgid "move {0}, Black to play"
 msgstr "move {0}, Black to play"
-
-#: src/routes/correspondence/CorrespondencePage.tsx
-#: src/routes/notes/filters.ts
-msgid "Game"
-msgstr "Game"
 
 #: src/routes/correspondence/CorrespondencePage.tsx
 #: src/routes/engines/EngineDetail.tsx
@@ -4202,6 +4256,9 @@ msgstr "Edit this note"
 #: src/routes/correspondence/components/NotesPane.tsx
 #: src/routes/explorer/components/PositionNotes.tsx
 #: src/routes/game/components/NoteComposer.tsx
+#: src/routes/notes/components/NoteItem.tsx
+#: src/routes/notes/components/NoteRow.tsx
+#: src/routes/notes/components/NoteTools.tsx
 msgid "Delete this note"
 msgstr "Delete this note"
 
@@ -6344,16 +6401,16 @@ msgid "Retry"
 msgstr "Retry"
 
 #: src/routes/game/GamePage.tsx
+msgid "Practise…"
+msgstr "Practise…"
+
+#: src/routes/game/GamePage.tsx
 msgid "Show the clock beside the moves"
 msgstr "Show the clock beside the moves"
 
 #: src/routes/game/GamePage.tsx
 msgid "Show the evaluation beside the moves"
 msgstr "Show the evaluation beside the moves"
-
-#: src/routes/game/GamePage.tsx
-msgid "Practise…"
-msgstr "Practise…"
 
 #: src/routes/game/GamePage.tsx
 msgid "Play this position out against the computer (P)"
@@ -6460,10 +6517,6 @@ msgstr "Show the hints"
 #: src/routes/game/components/BoardPanel.tsx
 msgid "Board settings…"
 msgstr "Board settings…"
-
-#: src/routes/game/components/BoardPanel.tsx
-msgid "Write a note about this position (N)"
-msgstr "Write a note about this position (N)"
 
 #: src/routes/game/components/BoardPanel.tsx
 msgid "Annotate this game: symbols, comments and arrows (N)"
@@ -7487,11 +7540,6 @@ msgstr "{leftOut, plural, one {Retry the one mistake} other {Retry the # mistake
 msgid "More for this game"
 msgstr "More for this game"
 
-#: src/routes/game/components/RowMenu.tsx
-msgctxt "tool bar"
-msgid "More"
-msgstr "More"
-
 #: src/routes/game/components/StudioActions.tsx
 msgid "Collections…"
 msgstr "Collections…"
@@ -7814,6 +7862,11 @@ msgid "Edit collection…"
 msgstr "Edit collection…"
 
 #: src/routes/games/GamesPage.tsx
+#: src/routes/games/components/GamesTable.tsx
+msgid "Select every game on this page"
+msgstr "Select every game on this page"
+
+#: src/routes/games/GamesPage.tsx
 #: src/routes/notes/components/NoteFilterBar.tsx
 msgid "Clear {active}"
 msgstr "Clear {active}"
@@ -7947,7 +8000,6 @@ msgid "Delete {collectionName}? Its games stay in your library, in every other c
 msgstr "Delete {collectionName}? Its games stay in your library, in every other collection and in Stats."
 
 #: src/routes/games/components/CollectionDialog.tsx
-#: src/routes/notes/components/NoteEditor.tsx
 msgid "Keep it"
 msgstr "Keep it"
 
@@ -8262,12 +8314,17 @@ msgid "Delete this game"
 msgstr "Delete this game"
 
 #: src/routes/games/components/GamesTable.tsx
-msgid "Select every game on this page"
-msgstr "Select every game on this page"
-
-#: src/routes/games/components/GamesTable.tsx
 msgid "Could not load the library"
 msgstr "Could not load the library"
+
+#: src/routes/games/components/PhoneSort.tsx
+#: src/routes/stats/BlundersPage.tsx
+msgid "Sort"
+msgstr "Sort"
+
+#: src/routes/games/components/PhoneSort.tsx
+msgid "Reverse the order"
+msgstr "Reverse the order"
 
 #: src/routes/games/components/TableFooter.tsx
 msgid "{selected} selected"
@@ -9055,6 +9112,15 @@ msgid "Only a key minted here connects an MCP client; your password cannot be us
 msgstr "Only a key minted here connects an MCP client; your password cannot be used."
 
 #: src/routes/notes/NotesPage.tsx
+msgid "Export as Markdown"
+msgstr "Export as Markdown"
+
+#: src/routes/notes/NotesPage.tsx
+#: src/routes/repertoire/PgnTransfer.tsx
+msgid "Export as PGN"
+msgstr "Export as PGN"
+
+#: src/routes/notes/NotesPage.tsx
 msgid "How to show the notes"
 msgstr "How to show the notes"
 
@@ -9133,14 +9199,6 @@ msgstr "This note's tags"
 #: src/routes/notes/components/NoteEditor.tsx
 msgid "A note needs some words to be saved"
 msgstr "A note needs some words to be saved"
-
-#: src/routes/notes/components/NoteEditor.tsx
-msgid "Forget this note for good?"
-msgstr "Forget this note for good?"
-
-#: src/routes/notes/components/NoteEditor.tsx
-msgid "Forget it"
-msgstr "Forget it"
 
 #: src/routes/notes/components/NoteFilterBar.tsx
 msgid "Filter notes"
@@ -9232,15 +9290,12 @@ msgstr "written from live"
 
 #: src/routes/notes/components/NoteItem.tsx
 #: src/routes/notes/components/NoteRow.tsx
+#: src/routes/notes/components/NoteTools.tsx
 msgid "Rewrite this note"
 msgstr "Rewrite this note"
 
 #: src/routes/notes/components/NoteItem.tsx
-#: src/routes/notes/components/NoteRow.tsx
-msgid "Forget this note"
-msgstr "Forget this note"
-
-#: src/routes/notes/components/NoteItem.tsx
+#: src/routes/notes/components/NoteTools.tsx
 msgid "Open this position in the opening explorer"
 msgstr "Open this position in the opening explorer"
 
@@ -9287,10 +9342,12 @@ msgid "In the opening explorer"
 msgstr "In the opening explorer"
 
 #: src/routes/notes/components/NoteItem.tsx
+#: src/routes/notes/components/NoteTools.tsx
 msgid "Open the Board as it was, with every line on it"
 msgstr "Open the Board as it was, with every line on it"
 
 #: src/routes/notes/components/NoteItem.tsx
+#: src/routes/notes/components/NoteTools.tsx
 msgid "Open this position on the Board"
 msgstr "Open this position on the Board"
 
@@ -9318,6 +9375,7 @@ msgid "Open this note"
 msgstr "Open this note"
 
 #: src/routes/notes/components/NoteRow.tsx
+#: src/routes/notes/components/NoteTools.tsx
 msgid "Open where this note was written"
 msgstr "Open where this note was written"
 
@@ -9325,6 +9383,15 @@ msgstr "Open where this note was written"
 #: src/routes/notes/components/NoteRow.tsx
 msgid "Show only notes on games against {0}"
 msgstr "Show only notes on games against {0}"
+
+#: src/routes/notes/components/NoteTools.tsx
+msgid "This note"
+msgstr "This note"
+
+#: src/routes/notes/components/NoteTools.tsx
+msgctxt "tool bar"
+msgid "Edit"
+msgstr "Edit"
 
 #: src/routes/notes/components/TagChip.tsx
 msgid "Show only notes tagged {tag}"
@@ -9670,10 +9737,6 @@ msgstr "The file could not be read."
 #: src/routes/repertoire/PgnTransfer.tsx
 msgid "Export this repertoire as a PGN file, or replace it from one"
 msgstr "Export this repertoire as a PGN file, or replace it from one"
-
-#: src/routes/repertoire/PgnTransfer.tsx
-msgid "Export as PGN"
-msgstr "Export as PGN"
 
 #: src/routes/repertoire/PgnTransfer.tsx
 msgid "Import from PGN…"
@@ -10152,10 +10215,6 @@ msgid "{total, plural, one {# blunder} other {# blunders}}"
 msgstr "{total, plural, one {# blunder} other {# blunders}}"
 
 #: src/routes/stats/BlundersPage.tsx
-msgid "Sort"
-msgstr "Sort"
-
-#: src/routes/stats/BlundersPage.tsx
 msgctxt "sort order of a list of blunders"
 msgid "Worst"
 msgstr "Worst"
@@ -10217,12 +10276,12 @@ msgid "All time has nothing before it to compare against"
 msgstr "All time has nothing before it to compare against"
 
 #: src/routes/stats/StatsPage.tsx
-msgid "Nothing is counted yet, so there is nothing to export"
-msgstr "Nothing is counted yet, so there is nothing to export"
-
-#: src/routes/stats/StatsPage.tsx
 msgid "Export CSV"
 msgstr "Export CSV"
+
+#: src/routes/stats/StatsPage.tsx
+msgid "Nothing is counted yet, so there is nothing to export"
+msgstr "Nothing is counted yet, so there is nothing to export"
 
 #: src/routes/stats/StatsPage.tsx
 msgid "No games match these filters."

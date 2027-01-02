@@ -9,9 +9,10 @@
 3. Flip the board, hints on or off, type a move, [board settings](settings.md#set-up-the-board).
 4. Where you are, in half-moves, and the evaluation.
 5. [Annotate](#write-a-note), [retry your mistakes](#retry-your-mistakes),
-   [practise](#practise-from-a-position). The rest is behind **⋯**, on a phone also what is under 3.
+   [practise](#practise-from-a-position). The rest is behind **⋯**, on a phone also
+   **Practise…** and what is under 3.
 6. Step through the moves: `←` `→`, or swipe left and right on a touch screen.
-7. Jump to the previous or next mistake: `↑` `↓`.
+7. Jump to the previous or next mistake: `↑` `↓`. On a phone the **Eval** tab lists them.
 
 Drag the line beside the board to share out the room; a double-click resets it. Where the right side gets
 narrow, its panels take turns behind tabs. Folding in the menu on the left makes room too. The small arrow
@@ -145,8 +146,8 @@ evaluation is hidden while you play; `H` shows it. Pin the line if you want to k
 3. Tags, to find it by later.
 4. All notes in this game.
 
-**Annotate** (`N`) opens the box for the move on the board. To send a note to somebody, see
-[Share a note](notes.md#share-a-note).
+**Annotate** (`N`) opens the box for the move on the board. On a phone the button is called **Note**,
+and the box is above the board. To send a note to somebody, see [Share a note](notes.md#share-a-note).
 
 ### Symbols
 

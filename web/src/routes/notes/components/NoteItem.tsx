@@ -12,7 +12,7 @@
  *
  * One component rather than two because the two differ only in the arrangement of the same
  * parts and must never differ in anything else: the same provenance, the same tags, the same
- * editor, the same two-press delete. A note that could be rewritten in one view and not the
+ * editor, the same question before a delete. A note that could be rewritten in one view and not the
  * other would be a bug with a layout for a cause.
  *
  * **The foot is where the note came from and where else it applies**, which is the part a
@@ -24,6 +24,10 @@
  * opens the explorer rooted there to show how they went). The third link takes it to the Board:
  * a note saved from there brings back every line that was on it. The variation a note hangs off
  * sits there too, for the same reason: it is about the note, not in it.
+ *
+ * **Under a finger** the head's icons and the foot's links are one bar of tools along the
+ * card's foot (`NoteTools`), and the facts those links carried stay as plain text. By the
+ * pointer and not the width, as all touch sizes go (docs/design/README.md, "Touch").
  *
  * A note written on a model game rather than one of the owner's says so beside its scope:
  * the same sentence means something different when the game is not theirs.
@@ -51,6 +55,7 @@ import { useNotation } from '@/lib/chess/notationPrefs'
 import { useRowContextMenu } from '@/lib/desktop/nativeMenu'
 import { useDateFormat, writeDateTime } from '@/lib/i18n/dateFormat'
 import { relative } from '@/lib/mcp/status'
+import { TOUCH_QUERY, useMediaQuery } from '@/lib/ui/media'
 import { cn } from '@/lib/utils'
 
 import {
@@ -64,7 +69,8 @@ import {
   scopeOf,
   wordless,
 } from '../presentation'
-import { DeleteConfirm, NoteEditor } from './NoteEditor'
+import { DeleteNote, NoteEditor } from './NoteEditor'
+import { NoteTools } from './NoteTools'
 import { TagChip } from './TagChip'
 
 const SOURCE_LABELS: Record<string, MessageDescriptor> = {
@@ -90,6 +96,8 @@ export interface NoteItemProps {
   highlighted?: boolean
   /** Arrive in the editor: the list's pencil opens a row already being rewritten. */
   startEditing?: boolean
+  /** No frame of its own: opened in a phone's list, where the row above it is its head. */
+  bare?: boolean
   /** Every tag in use, for the editor's completion. */
   tagSuggestions?: string[]
   /** Clicking a tag chip filters the list by it. */
@@ -101,6 +109,7 @@ export function NoteItem({
   layout,
   highlighted = false,
   startEditing = false,
+  bare = false,
   tagSuggestions = [],
   onTagClick,
 }: NoteItemProps) {
@@ -108,7 +117,7 @@ export function NoteItem({
   const navigate = useNavigate()
   const dateFormat = useDateFormat()
   const [editing, setEditing] = useState(startEditing)
-  const [confirming, setConfirming] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const host = useRef<HTMLElement>(null)
 
   // The deep link lands on a page that is already scrolled wherever it was; the note it
@@ -125,9 +134,10 @@ export function NoteItem({
   const notate = useNotation()
   const move = originLabel(note, notate)
   const sheet = layout === 'sheet'
+  const touch = useMediaQuery(TOUCH_QUERY)
 
   // The note's right-click menu in the desktop app: the pencil and the bin from its head,
-  // and the two links from its foot. The bin's command opens the same two-press confirm.
+  // and the two links from its foot. The bin's command asks the same question.
   // Neither tool is offered while the note is being rewritten, when the head hides them too;
   // a right-click in the editor itself keeps the webview's Cut / Copy / Paste.
   const origin = gameHref(note)
@@ -135,7 +145,7 @@ export function NoteItem({
   const explorer = explorerHref(note.fen)
   const menu = useRowContextMenu<null>(() => [
     editing ? null : { label: t`Rewrite this note`, run: () => setEditing(true) },
-    editing ? null : { label: t`Forget this note`, run: () => setConfirming(true) },
+    editing ? null : { label: t`Delete this note`, run: () => setDeleting(true) },
     'separator',
     origin
       ? { label: move ? t`Open ${from} at ${move}` : t`Open ${from}`, run: () => navigate(origin) }
@@ -190,43 +200,41 @@ export function NoteItem({
             The negative margin keeps their 24px target from growing the line; `ml-auto`
             keeps them at the right edge when a narrow card wraps them. The link stays while
             the note is being rewritten: it leads to the note, not to its words. */}
-        <span className="-my-1 ml-auto flex items-center empty:hidden">
-          <CopyNoteLink
-            note={note}
-            place="notes"
-            variant="ghost"
-            size="icon-xs"
-            className="text-dim"
-          />
-          {editing ? null : (
-            <>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => setEditing(true)}
-                aria-label={t`Rewrite this note`}
-                title={t`Rewrite this note`}
-                className="text-dim"
-              >
-                <Pencil className="size-3.5" aria-hidden />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => setConfirming((was) => !was)}
-                aria-label={t`Forget this note`}
-                aria-expanded={confirming}
-                title={t`Forget this note`}
-                className={cn(
-                  'hover:not-disabled:text-blunder',
-                  confirming ? 'text-blunder' : 'text-dim',
-                )}
-              >
-                <Trash2 className="size-3.5" aria-hidden />
-              </Button>
-            </>
-          )}
-        </span>
+        {touch ? null : (
+          <span className="-my-1 ml-auto flex items-center empty:hidden">
+            <CopyNoteLink
+              note={note}
+              place="notes"
+              variant="ghost"
+              size="icon-xs"
+              className="text-dim"
+            />
+            {editing ? null : (
+              <>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => setEditing(true)}
+                  aria-label={t`Rewrite this note`}
+                  title={t`Rewrite this note`}
+                  className="text-dim"
+                >
+                  <Pencil className="size-3.5" aria-hidden />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => setDeleting(true)}
+                  aria-label={t`Delete this note`}
+                  title={t`Delete this note`}
+                  className="text-dim hover:not-disabled:text-blunder"
+                >
+                  <Trash2 className="size-3.5" aria-hidden />
+                </Button>
+              </>
+            )}
+          </span>
+        )}
       </div>
     ),
 
@@ -252,19 +260,29 @@ export function NoteItem({
 
     tags:
       !editing && note.tags.length ? (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1 pointer-coarse:gap-1.5">
           {note.tags.map((tag) => (
             <TagChip key={tag} tag={tag} onClick={onTagClick} />
           ))}
         </div>
       ) : null,
 
-    foot: <Provenance note={note} move={move} />,
+    foot: <Provenance note={note} move={move} plain={touch} />,
 
-    confirm: confirming ? (
-      <DeleteConfirm noteId={note.id} onCancel={() => setConfirming(false)} />
-    ) : null,
+    /** A dialog over the page, so it is no part of either arrangement. */
+    question: deleting ? <DeleteNote note={note} onClose={() => setDeleting(false)} /> : null,
   }
+
+  // A finger's tools, in the place of the head's and the foot's. They give way to the editor,
+  // which has its own two buttons.
+  const tools =
+    touch && !editing ? (
+      <NoteTools
+        note={note}
+        onRewrite={() => setEditing(true)}
+        onDelete={() => setDeleting(true)}
+      />
+    ) : null
 
   const board = note.fen ? (
     <MiniBoard
@@ -274,7 +292,9 @@ export function NoteItem({
       // `MiniBoard` sets its width inline, so the responsive case has to be part of the
       // value rather than a class over it. In the sheet the board is the tile's whole width
       // and the width comes from the grid, so it is handed 100%.
-      size={sheet ? '100%' : 'min(11rem, 24vw)'}
+      size={sheet ? '100%' : 'min(11rem, 28vw)'}
+      // Beside a longer text its frame would stretch to the text's height, mostly empty.
+      className="self-start"
     />
   ) : sheet ? (
     // A tile with no position would otherwise be a hole in the pattern. It says what it is
@@ -302,7 +322,8 @@ export function NoteItem({
         {parts.body}
         {parts.tags}
         {parts.foot}
-        {parts.confirm}
+        {tools}
+        {parts.question}
       </article>
     )
   }
@@ -319,19 +340,42 @@ export function NoteItem({
         // reworked to get rid of. The panel is the same one the sheet's tiles wear — the
         // two views are one object in two arrangements, not two objects.
         'flex gap-3 rounded-lg border bg-panel px-3 py-2.5 transition-shadow',
+        touch && 'flex-col gap-2 pb-1',
         highlighted
           ? 'border-accent-teal/45 shadow-[0_0_0_0.0625rem_var(--bb-accent)]'
-          : 'border-line',
+          : bare
+            ? 'border-transparent bg-transparent'
+            : 'border-line',
       )}
     >
-      {board}
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        {parts.heads}
-        {parts.body}
-        {parts.tags}
-        {parts.foot}
-        {parts.confirm}
-      </div>
+      {touch ? (
+        // For a finger only the words stand beside the board. What is pressed or typed into
+        // has the card's whole width: the editor in a phone's half of one is four words wide.
+        <>
+          <div className="flex gap-3">
+            {board}
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              {parts.heads}
+              {editing ? null : parts.body}
+              {parts.tags}
+              {parts.foot}
+            </div>
+          </div>
+          {editing ? <div className="flex flex-col gap-2 pb-1.5">{parts.body}</div> : null}
+          {tools}
+        </>
+      ) : (
+        <>
+          {board}
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            {parts.heads}
+            {parts.body}
+            {parts.tags}
+            {parts.foot}
+          </div>
+        </>
+      )}
+      {parts.question}
     </article>
   )
 }
@@ -349,8 +393,19 @@ export function NoteItem({
  * Both are quiet links (`TextLink tone="quiet"`): soft text and a faint `›` that turn
  * accent only under the pointer. They repeat on every card, and two blue lines per card
  * made the stream blue and out-shouted the notes themselves.
+ *
+ * `plain` is the card under a finger, where the bar below has the ways out (`NoteTools`): the
+ * same facts as text, since a link's height of line is not one to hit.
  */
-function Provenance({ note, move }: { note: NoteResponse; move: string | null }) {
+function Provenance({
+  note,
+  move,
+  plain,
+}: {
+  note: NoteResponse
+  move: string | null
+  plain: boolean
+}) {
   const { t } = useLingui()
   const origin = gameHref(note)
   const from = typeof note.game_id === 'number' ? gameLabel(note.game, note.game_id) : null
@@ -360,6 +415,25 @@ function Provenance({ note, move }: { note: NoteResponse; move: string | null })
   const line = note.line ? lineText(note.line, notate) : null
 
   if (!line && !origin && !explorer) return null
+
+  const written = move ? (
+    <Trans>
+      Written on <span className="font-mono tabular">{move}</span> in {from}
+    </Trans>
+  ) : (
+    <Trans>Written in {from}</Trans>
+  )
+
+  if (plain) {
+    if (!line && !origin && !reach) return null
+    return (
+      <div className="flex flex-col gap-0.5 text-label text-dim">
+        {line ? <p className="font-mono">{line}</p> : null}
+        {origin ? <p>{written}</p> : null}
+        {reach ? <p>{reach}</p> : null}
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-1 border-t border-line pt-1.5 text-label">
@@ -377,15 +451,7 @@ function Provenance({ note, move }: { note: NoteResponse; move: string | null })
             className="min-w-0 gap-1.5"
           >
             <Library className="size-3 flex-none text-dim" aria-hidden />
-            <span className="truncate">
-              {move ? (
-                <Trans>
-                  Written on <span className="font-mono tabular">{move}</span> in {from}
-                </Trans>
-              ) : (
-                <Trans>Written in {from}</Trans>
-              )}
-            </span>
+            <span className="truncate">{written}</span>
           </TextLink>
         ) : null}
         {explorer ? (

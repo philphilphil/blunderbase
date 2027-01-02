@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from 'react'
 
+import type { ActionMenuItem } from '@/components/ui/action-menu'
+
 const APP_TITLE = 'Blunderbase'
 
 /** Extract plain text from a breadcrumb label so `document.title` never prints `[object Object]`. */
@@ -48,9 +50,9 @@ export interface Crumb {
 }
 
 /**
- * The phone bar's way out of a detail page: `‹ Games` in place of the ☰, naming the page it
- * returns to (the game page's list, a correspondence game's list). Top-level pages and the
- * Stats reports leave it unset and keep the ☰.
+ * The phone bar's way out of a detail page: `‹ Games`, naming the page it returns to (the
+ * game page's list, a correspondence game's list). Top-level pages leave it unset; the ones
+ * with a board, which have no tab bar, get the screen they were opened from (`phoneNav`).
  */
 export interface PageBack {
   label: string
@@ -61,6 +63,12 @@ export interface PageChromeValue {
   breadcrumb: Crumb[]
   /** The page's own buttons, right-aligned in the titlebar before the Hide engine switch. */
   actions: ReactNode
+  /**
+   * The same commands for a phone, behind one ⋯ in the bar. For a page whose commands are rare
+   * (import, export): in a row of their own they took a seventh of the window from the list.
+   * A page that sets none keeps the row (`AppShell`'s `PhoneActions`).
+   */
+  phoneMenu: readonly ActionMenuItem[] | null
   /** Set by a detail page; see `PageBack`. */
   back: PageBack | null
   /**
@@ -81,6 +89,7 @@ export function PageChromeProvider({ children }: { children: ReactNode }) {
   const [value, setValue] = useState<PageChromeValue>({
     breadcrumb: [],
     actions: null,
+    phoneMenu: null,
     back: null,
     manual: null,
   })
@@ -108,8 +117,8 @@ function useChromeStore(): ChromeStore {
 
 /** What the titlebar should render right now. Used by the shell, not by pages. */
 export function usePageChrome(): PageChromeValue {
-  const { breadcrumb, actions, back, manual } = useChromeStore()
-  return { breadcrumb, actions, back, manual }
+  const { breadcrumb, actions, phoneMenu, back, manual } = useChromeStore()
+  return { breadcrumb, actions, phoneMenu, back, manual }
 }
 
 /**
@@ -125,7 +134,8 @@ export function usePageChrome(): PageChromeValue {
  * ```
  *
  * The last crumb is the title (`text-heading`); the ones before it are places with a `to`.
- * `actions` stand right-aligned in the bar from `md` and in a row under it on a phone.
+ * `actions` stand right-aligned in the bar from `md` and in a row under it on a phone, or,
+ * with a `phoneMenu`, behind the bar's ⋯ there.
  * `back` is only for a detail page, and only the phone bar draws it.
  *
  * Renders nothing; the shell reads it out of context.
@@ -133,11 +143,13 @@ export function usePageChrome(): PageChromeValue {
 export function SetPageChrome({
   breadcrumb,
   actions,
+  phoneMenu,
   back,
   manual,
 }: {
   breadcrumb?: Crumb[]
   actions?: ReactNode
+  phoneMenu?: readonly ActionMenuItem[]
   back?: PageBack
   manual?: string
 }) {
@@ -156,12 +168,13 @@ export function SetPageChrome({
     set({
       breadcrumb: breadcrumb ?? [],
       actions: actions ?? null,
+      phoneMenu: phoneMenu ?? null,
       back: back ?? null,
       manual: manual ?? null,
     })
-    return () => set({ breadcrumb: [], actions: null, back: null, manual: null })
+    return () => set({ breadcrumb: [], actions: null, phoneMenu: null, back: null, manual: null })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature, actions, manual])
+  }, [signature, actions, phoneMenu, manual])
 
   return null
 }

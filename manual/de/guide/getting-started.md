@@ -19,6 +19,10 @@ Kommandozeile [ein neues](../operate/cli.md#set-password). Die Desktop-App brauc
    [sie einschaltest](#switch-on-what-else-you-need).
 5. [Hilfe](#where-to-find-help).
 
+Auf dem Handy liegen die wichtigsten Seiten in einer Leiste am unteren Rand, die übrigen unter **Mehr**. Wo
+ein Brett zu sehen ist, stehen dort stattdessen seine Schaltflächen und die Pfeile für die Züge; zurück geht
+es mit dem Pfeil oben links. Partien importieren und exportieren kannst du über das Menü ⋯ oben rechts.
+
 Oben auf jeder Seite öffnet die Uhr die Partie, die du zuletzt gespielt hast. Daneben siehst du, wie viele
 Analysen noch warten, und kannst sie anhalten oder verwerfen.
 

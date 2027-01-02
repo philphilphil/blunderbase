@@ -21,7 +21,7 @@ it as a note.
 
 ## Annotate a position
 
-**Annotate** (`N`) opens the box under the moves for the position on the board, as [in a game](game.md#write-a-note).
+**Annotate** (`N`) opens the box for the position on the board, as [in a game](game.md#write-a-note).
 It saves by itself. While one of your games is on the Board you also have the symbols there, and everything you
 note shows in that game too.
 

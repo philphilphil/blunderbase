@@ -31,6 +31,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
+import { DeleteNoteDialog } from '@/components/notes/DeleteNoteDialog'
 import { Readout } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -246,6 +247,7 @@ export function NotesPane({
   const update = useUpdateNote()
   const remove = useDeleteNote()
   const [draft, setDraft] = useState<Draft>(null)
+  const [deleting, setDeleting] = useState<{ id: number; text: string } | null>(null)
 
   const abandoned = useRef(false)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
@@ -379,10 +381,20 @@ export function NotesPane({
                 abandoned.current = false
                 setDraft({ id: note.id, text: note.text, saved: note.text, keeps: hasMarks(note) })
               }}
-              onDelete={() => remove.mutate(note.id)}
+              onDelete={() => setDeleting(note)}
             />
           ),
         )}
+        {deleting ? (
+          <DeleteNoteDialog
+            text={deleting.text}
+            onConfirm={() => {
+              remove.mutate(deleting.id)
+              setDeleting(null)
+            }}
+            onClose={() => setDeleting(null)}
+          />
+        ) : null}
         {draft?.id === null ? (
           <Composer
             value={draft.text}

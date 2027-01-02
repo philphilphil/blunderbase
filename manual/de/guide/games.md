@@ -27,9 +27,10 @@ Das Suchfeld (`/`) findet Spielernamen, Eröffnungen und ECO-Codes. Eine Stellun
 
 ## Einen Filter speichern { #save-a-filter }
 
-**Filter speichern …** legt den aktuellen Filter in der Seitenleiste unter **Partien** ab. Er zeigt immer
-die Partien, die gerade passen. Soll eine Auswahl so bleiben, wie du sie zusammengestellt hast, nimm eine
-[Sammlung](collections.md). Zum Umbenennen entfernst du den Filter und speicherst ihn neu.
+**Filter speichern …** legt den aktuellen Filter in der Seitenleiste unter **Partien** ab; auf dem Handy
+steht er bei den Partien unter **Mehr**. Er zeigt immer die Partien, die gerade passen. Soll eine Auswahl so
+bleiben, wie du sie zusammengestellt hast, nimm eine [Sammlung](collections.md). Zum Umbenennen entfernst du
+den Filter und speicherst ihn neu.
 
 ## Spalten auswählen und anordnen { #choose-and-arrange-the-columns }
 
@@ -38,10 +39,10 @@ Bibliothek gespeichert und gilt deshalb an jedem Computer.
 
 ## Sortieren und blättern { #sort-and-page }
 
-Ein Klick auf eine Spaltenüberschrift sortiert die ganze Liste, nicht nur die sichtbare Seite.
-**Verlust** ist die größte Gewinnchance, die du mit einem einzigen Zug verschenkt hast; danach sortiert,
-stehen deine teuersten Fehler oben. Über **Notizen** findest du die Partien, zu denen du etwas
-geschrieben hast.
+Ein Klick auf eine Spaltenüberschrift sortiert die ganze Liste, nicht nur die sichtbare Seite; auf dem Handy
+steht **Sortierung** am Ende der Filter, und eine Seite hat immer 50 Partien. **Verlust** ist die größte
+Gewinnchance, die du mit einem einzigen Zug verschenkt hast; danach sortiert, stehen deine teuersten Fehler
+oben. Über **Notizen** findest du die Partien, zu denen du etwas geschrieben hast.
 
 ## Die Liste ohne Engine lesen { #read-the-list-without-the-engine }
 

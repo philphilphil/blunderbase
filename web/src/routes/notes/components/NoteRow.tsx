@@ -11,12 +11,16 @@
  * **A row opens in place** into the whole note, drawn by `NoteItem` in the full view's shape,
  * because a view you can only read from is a view you leave (see `NotesPage`). The pencil
  * and the bin are on the closed row as well: with them only inside the note, the list looked
- * like the one view that could not rewrite or forget. The pencil opens the note already
+ * like the one view that could not rewrite or delete. The pencil opens the note already
  * being rewritten, the bin asks under the row, and an open row leaves both to the note, so
  * there is never a second set beside the first. The note a link named arrives open.
  *
  * The opponent and the tags are buttons that narrow the list, the same as a tag chip does
  * in the other two views — a row is where you notice the name, so it is where you click it.
+ *
+ * **On a phone the row is one button** that opens the note, and the tools, the tags and the
+ * opponent are in what it opens: seven targets in a strip the height of one finger were seven
+ * ways to miss (owner, 2027-01-02).
  *
  * The columns are one template (`LIST_COLUMNS`) shared by the header and every row, which is
  * what keeps them aligned across the date rules that split the list into sections. Where the
@@ -39,11 +43,12 @@ import { useNotation } from '@/lib/chess/notationPrefs'
 import { useRowContextMenu } from '@/lib/desktop/nativeMenu'
 import { useDateFormat, writeDateTime } from '@/lib/i18n/dateFormat'
 import { relative } from '@/lib/mcp/status'
+import { useIsMobile } from '@/lib/ui/media'
 import { cn } from '@/lib/utils'
 import { formatGameDate, formatResult, outcomeTone } from '@/routes/games/format'
 
 import { gameLabel, noteHref, oneLine, originLabel, SCOPE_BADGES, scopeOf } from '../presentation'
-import { DeleteConfirm } from './NoteEditor'
+import { DeleteNote } from './NoteEditor'
 import { NoteItem } from './NoteItem'
 import { TagChip } from './TagChip'
 
@@ -132,16 +137,14 @@ export function NoteRow({
   const [open, setOpen] = useState(highlighted)
   /** Opened by the pencil, so the note starts out being rewritten. */
   const [rewriting, setRewriting] = useState(false)
-  const [confirming, setConfirming] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const toggle = () => {
     setOpen((was) => !was)
     setRewriting(false)
-    setConfirming(false)
   }
   const rewrite = () => {
     setOpen(true)
     setRewriting(true)
-    setConfirming(false)
   }
   // And opens when a link names it later, too: ⌘K or a row's ↗ on a note with no game goes
   // to `/notes?note=12` without remounting the rows, so the first render is not the only
@@ -149,10 +152,7 @@ export function NoteRow({
   const [wasHighlighted, setWasHighlighted] = useState(highlighted)
   if (highlighted !== wasHighlighted) {
     setWasHighlighted(highlighted)
-    if (highlighted) {
-      setOpen(true)
-      setConfirming(false)
-    }
+    if (highlighted) setOpen(true)
   }
 
   const scope = scopeOf(note)
@@ -161,18 +161,19 @@ export function NoteRow({
   const game = note.game
   const when = writeDateTime(new Date(note.created_at), dateFormat)
   const own = useNoteSymbols().data?.own
+  const phone = useIsMobile()
   const line = oneLine(note, 400, own)
   // A note without words already says its drawings in the line itself.
   const worded = note.text.trim() !== ''
   const drawn = worded ? shapeSummary(note.shapes) : null
 
   // The row's right-click menu in the desktop app: what the row itself offers — open it in
-  // place, rewrite, forget, go where it was written, narrow to the opponent. An open row
-  // leaves rewriting and forgetting to the note, which has a menu of its own (`NoteItem`).
+  // place, rewrite, delete, go where it was written, narrow to the opponent. An open row
+  // leaves rewriting and deleting to the note, which has a menu of its own (`NoteItem`).
   const menu = useRowContextMenu<null>(() => [
     { label: open ? t`Close this note` : t`Open this note`, run: toggle },
     open ? null : { label: t`Rewrite this note`, run: rewrite },
-    open ? null : { label: t`Forget this note`, run: () => setConfirming(true) },
+    open ? null : { label: t`Delete this note`, run: () => setDeleting(true) },
     { label: t`Open where this note was written`, run: () => navigate(noteHref(note)) },
     game?.opponent && onOpponentClick
       ? {
@@ -181,6 +182,65 @@ export function NoteRow({
         }
       : null,
   ])
+
+  if (phone) {
+    return (
+      <li data-note-row={note.id} className="border-b border-line last:border-b-0">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={toggle}
+          className={cn(
+            ROW,
+            'flex w-full items-center gap-2.5 px-3 py-2.5 text-left',
+            open && 'bg-raised/40',
+          )}
+        >
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className={cn('truncate text-data', worded ? 'text-body-2' : 'text-dim')}>
+              {line}
+            </span>
+            <span className="flex min-w-0 items-center gap-1.5 text-label text-dim">
+              {move ? (
+                <span className="flex-none font-mono tabular text-soft-2">{move}</span>
+              ) : (
+                <span className="flex-none">{i18n._(SCOPE_BADGES[scope])}</span>
+              )}
+              <SymbolMarks symbols={note.symbols} max={3} />
+              <span className="min-w-0 truncate">
+                {game?.opponent ??
+                  (typeof note.game_id === 'number' ? gameLabel(game, note.game_id) : null)}
+              </span>
+              {game ? (
+                <span
+                  className={cn('flex-none font-mono font-semibold tabular', outcomeTone(game.outcome))}
+                >
+                  {formatResult(game.result)}
+                </span>
+              ) : null}
+              <span className="ml-auto flex-none font-mono tabular">{relative(note.created_at)}</span>
+            </span>
+          </span>
+          <ChevronRight
+            className={cn('size-4 flex-none text-faint transition-transform', open && 'rotate-90')}
+            aria-hidden
+          />
+        </button>
+        {open ? (
+          <div className="bg-raised/40">
+            <NoteItem
+              note={note}
+              layout="stream"
+              bare
+              highlighted={highlighted}
+              tagSuggestions={tagSuggestions}
+              onTagClick={onTagClick}
+            />
+          </div>
+        ) : null}
+      </li>
+    )
+  }
 
   return (
     <li data-note-row={note.id} className="border-b border-line last:border-b-0">
@@ -222,7 +282,7 @@ export function NoteRow({
           </button>
           {drawn ? <span className="flex-none text-label text-dim">{drawn}</span> : null}
           {note.tags.length ? (
-            <span className="flex h-5 max-w-[45%] flex-none flex-wrap gap-1 overflow-hidden">
+            <span className="flex h-5 max-w-[45%] flex-none flex-wrap gap-1 overflow-hidden pointer-coarse:h-control-xs">
               {note.tags.map((tag) => (
                 <TagChip key={tag} tag={tag} onClick={onTagClick} />
               ))}
@@ -297,14 +357,10 @@ export function NoteRow({
               <Button
                 variant="ghost"
                 size="icon-xs"
-                onClick={() => setConfirming((was) => !was)}
-                aria-label={t`Forget this note`}
-                aria-expanded={confirming}
-                title={t`Forget this note`}
-                className={cn(
-                  'hover:not-disabled:text-blunder',
-                  confirming ? 'text-blunder' : 'text-dim',
-                )}
+                onClick={() => setDeleting(true)}
+                aria-label={t`Delete this note`}
+                title={t`Delete this note`}
+                className="text-dim hover:not-disabled:text-blunder"
               >
                 <Trash2 className="size-3.5" aria-hidden />
               </Button>
@@ -322,11 +378,7 @@ export function NoteRow({
         </span>
       </div>
 
-      {confirming && !open ? (
-        <div className="px-3 pb-2">
-          <DeleteConfirm noteId={note.id} onCancel={() => setConfirming(false)} />
-        </div>
-      ) : null}
+      {deleting ? <DeleteNote note={note} onClose={() => setDeleting(false)} /> : null}
 
       {open ? (
         <div className="px-3 pt-0.5 pb-2.5 @[50rem]:pl-[5.75rem]">

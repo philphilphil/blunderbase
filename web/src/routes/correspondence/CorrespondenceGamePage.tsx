@@ -445,8 +445,83 @@ function CorrespondenceGameView() {
       ? 'black'
       : 'white'
 
+  /** The bar under every board, here as the pane's own ruled strip, edge to edge. On a phone it is
+   *  at the foot of the window under all four tabs, since the tree and the notes are walked too. */
+  const bar = (
+    <ToolBar dock sticky className="flex-none rounded-none border-t border-line px-2">
+      <Button
+        type="button"
+        variant="ghost"
+        size="tool"
+        aria-label={t`Flip the board`}
+        title={t`Flip the board`}
+        onClick={() => setFlipped((was) => !was)}
+      >
+        <FlipVertical2 aria-hidden />
+        <Trans>Flip</Trans>
+      </Button>
+      <span className="ml-2 font-mono text-meta text-dim">
+        {preview.caption ?? (node.uci ? `${notate(node.san ?? node.uci)} · ${t`ply ${node.ply}`}` : t`start`)}
+      </span>
+      {/* The board's own verdict on the position, where the caption is: a mate or a draw
+          by rule is a fact about the node, and the notes pane below is about the owner's
+          writing on it. */}
+      {node.flags?.checkmate ? (
+        <span className="font-mono text-meta text-blunder">
+          · <Trans>checkmate</Trans>
+        </span>
+      ) : node.flags?.stalemate ? (
+        <span className="font-mono text-meta text-mistake">
+          · <Trans>stalemate</Trans>
+        </span>
+      ) : node.flags?.threefold ? (
+        <span className="font-mono text-meta text-mistake">
+          · <Trans>threefold</Trans>
+        </span>
+      ) : node.flags?.fifty_move ? (
+        <span className="font-mono text-meta text-mistake">
+          · <Trans>fifty-move draw</Trans>
+        </span>
+      ) : null}
+      <ToolSteps label={t`Move navigation`}>
+        <ToolStep
+          minor
+          keep
+          aria-label={t`Back to the start`}
+          title={t`Back to the start`}
+          onClick={() => select(tree.id)}
+        >
+          <ChevronsLeft aria-hidden />
+        </ToolStep>
+        <ToolStep
+          aria-label={t`Previous move`}
+          title={t`Previous move (←)`}
+          onClick={() => select(nextSelection(index, node.id, 'ArrowLeft'))}
+        >
+          <ChevronLeft aria-hidden />
+        </ToolStep>
+        <ToolStep
+          aria-label={t`Next move`}
+          title={t`Next move (→)`}
+          onClick={() => select(nextSelection(index, node.id, 'ArrowRight'))}
+        >
+          <ChevronRight aria-hidden />
+        </ToolStep>
+        <ToolStep
+          minor
+          keep
+          aria-label={t`End of this line`}
+          title={t`End of this line`}
+          onClick={() => select(mainlineFrom(node).at(-1)?.id ?? node.id)}
+        >
+          <ChevronsRight aria-hidden />
+        </ToolStep>
+      </ToolSteps>
+    </ToolBar>
+  )
+
   const boardColumn = (
-    // A phone scrolls a board that is taller than what the header leaves, with the bar staying put.
+    // A phone scrolls a board that is taller than what the header leaves.
     <div
       className={cn(
         'flex min-h-0 flex-col bg-surface',
@@ -489,77 +564,7 @@ function CorrespondenceGameView() {
           />
         </div>
       </div>
-      {/* The bar under every board, here as the pane's own ruled strip, edge to edge. */}
-      <ToolBar sticky className="flex-none rounded-none border-t border-line px-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="tool"
-          aria-label={t`Flip the board`}
-          title={t`Flip the board`}
-          onClick={() => setFlipped((was) => !was)}
-        >
-          <FlipVertical2 aria-hidden />
-          <Trans>Flip</Trans>
-        </Button>
-        <span className="ml-2 font-mono text-meta text-dim">
-          {preview.caption ?? (node.uci ? `${notate(node.san ?? node.uci)} · ${t`ply ${node.ply}`}` : t`start`)}
-        </span>
-        {/* The board's own verdict on the position, where the caption is: a mate or a draw
-            by rule is a fact about the node, and the notes pane below is about the owner's
-            writing on it. */}
-        {node.flags?.checkmate ? (
-          <span className="font-mono text-meta text-blunder">
-            · <Trans>checkmate</Trans>
-          </span>
-        ) : node.flags?.stalemate ? (
-          <span className="font-mono text-meta text-mistake">
-            · <Trans>stalemate</Trans>
-          </span>
-        ) : node.flags?.threefold ? (
-          <span className="font-mono text-meta text-mistake">
-            · <Trans>threefold</Trans>
-          </span>
-        ) : node.flags?.fifty_move ? (
-          <span className="font-mono text-meta text-mistake">
-            · <Trans>fifty-move draw</Trans>
-          </span>
-        ) : null}
-        <ToolSteps label={t`Move navigation`}>
-          <ToolStep
-            minor
-            keep
-            aria-label={t`Back to the start`}
-            title={t`Back to the start`}
-            onClick={() => select(tree.id)}
-          >
-            <ChevronsLeft aria-hidden />
-          </ToolStep>
-          <ToolStep
-            aria-label={t`Previous move`}
-            title={t`Previous move (←)`}
-            onClick={() => select(nextSelection(index, node.id, 'ArrowLeft'))}
-          >
-            <ChevronLeft aria-hidden />
-          </ToolStep>
-          <ToolStep
-            aria-label={t`Next move`}
-            title={t`Next move (→)`}
-            onClick={() => select(nextSelection(index, node.id, 'ArrowRight'))}
-          >
-            <ChevronRight aria-hidden />
-          </ToolStep>
-          <ToolStep
-            minor
-            keep
-            aria-label={t`End of this line`}
-            title={t`End of this line`}
-            onClick={() => select(mainlineFrom(node).at(-1)?.id ?? node.id)}
-          >
-            <ChevronsRight aria-hidden />
-          </ToolStep>
-        </ToolSteps>
-      </ToolBar>
+      {mobile ? null : bar}
     </div>
   )
 
@@ -770,6 +775,7 @@ function CorrespondenceGameView() {
         {shownPane === 'engines' ? enginesColumn : null}
         {shownPane === 'notes' ? notesColumn : null}
       </div>
+      {mobile ? bar : null}
     </div>
   )
 

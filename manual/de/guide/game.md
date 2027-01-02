@@ -11,9 +11,9 @@
 4. Wo du stehst, in Halbzügen, und die Bewertung.
 5. [Kommentieren](#write-a-note), [Fehler verbessern](#retry-your-mistakes),
    [üben](#practise-from-a-position). Alles Weitere steckt hinter **⋯**, auf dem Handy
-   auch das aus Punkt 3.
+   auch **Üben …** und das aus Punkt 3.
 6. Zug für Zug durch die Partie: `←` `→`, oder auf einem Touchscreen nach links und rechts wischen.
-7. Zum vorigen oder nächsten Fehler: `↑` `↓`.
+7. Zum vorigen oder nächsten Fehler: `↑` `↓`. Auf dem Handy stehen sie im Tab **Bewertung**.
 
 An der Linie neben dem Brett ziehst du dir den Platz zurecht, ein Doppelklick setzt sie zurück. Wird die
 rechte Seite schmal, wechseln sich die Felder dort in Tabs ab. Platz schaffst du auch, indem du links das
@@ -155,8 +155,9 @@ spielst, ist die Bewertung verborgen; `H` zeigt sie. Willst du die Züge behalte
 3. Tags, über die du die Notiz später findest.
 4. Alle Notizen in dieser Partie.
 
-**Kommentieren** (`N`) öffnet das Feld für den Zug auf dem Brett. Wie du eine Notiz weitergibst, steht
-unter [Eine Notiz teilen](notes.md#share-a-note).
+**Kommentieren** (`N`) öffnet das Feld für den Zug auf dem Brett. Auf dem Handy heißt die Schaltfläche
+**Notiz**, und das Feld steht über dem Brett. Wie du eine Notiz weitergibst, steht unter
+[Eine Notiz teilen](notes.md#share-a-note).
 
 ### Symbole { #symbols }
 

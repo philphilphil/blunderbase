@@ -22,7 +22,7 @@ gespeichert ist, wirst du vorher gefragt und kannst es als Notiz speichern.
 
 ## Eine Stellung kommentieren { #annotate-a-position }
 
-**Kommentieren** (`N`) öffnet unter den Zügen das Feld für die Stellung auf dem Brett, wie
+**Kommentieren** (`N`) öffnet das Feld für die Stellung auf dem Brett, wie
 [in einer Partie](game.md#write-a-note). Es speichert von selbst. Liegt eine deiner Partien auf dem Brett, hast du
 dort auch die Symbole, und alles, was du notierst, steht auch in der Partie.
 

@@ -37,9 +37,10 @@ import { memo } from 'react'
 
 import { preloadRoute } from '@/app/lazyRoutes'
 import { ClassificationBadge } from '@/components/badges/ClassificationBadge'
-import { CollectionChips } from '@/components/collections/CollectionChip'
+import { CollectionSwatches } from '@/components/collections/CollectionChip'
 import { SourceBadge } from '@/components/badges/SourceBadge'
 import { RunBadge } from '@/components/badges/RunBadge'
+import { SideDot } from '@/components/badges/SideDot'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ROW, ROW_SELECTED } from '@/components/ui/row'
@@ -120,6 +121,12 @@ function nameClass({ ownerSide, selected }: CellContext, side: 'white' | 'black'
   )
 }
 
+/** Which side a name is, on the phone's card, where no column head says it. */
+const CARD_SIDE = {
+  white: <SideDot side="white" size="sm" className="mr-1.5 align-middle md:hidden" />,
+  black: <SideDot side="black" size="sm" className="mr-1.5 align-middle md:hidden" />,
+}
+
 /** One renderer per column id; the row draws whichever of them its column list names. */
 const CELLS: Record<CellId, (ctx: CellContext) => CellParts> = {
   select: ({ game, selected, onToggle, words }) => ({
@@ -147,9 +154,9 @@ const CELLS: Record<CellId, (ctx: CellContext) => CellParts> = {
     ),
     body: (
       <>
-        {formatGameDate(game.played_at, dateFormat)}
-        {/* The phone card's copy of the chips (see the Collections cell for why there are two). */}
-        {inCollections ? <CollectionChips ids={game.collections} className="md:hidden" /> : null}
+        {/* The phone card's copy of the Collections cell: their colours, before the date. */}
+        {inCollections ? <CollectionSwatches ids={game.collections} className="md:hidden" /> : null}
+        <span className="whitespace-nowrap">{formatGameDate(game.played_at, dateFormat)}</span>
       </>
     ),
   }),
@@ -157,7 +164,12 @@ const CELLS: Record<CellId, (ctx: CellContext) => CellParts> = {
   white: (ctx) => ({
     className: nameClass(ctx, 'white'),
     title: ctx.game.white ?? undefined,
-    body: ctx.game.white ?? '—',
+    body: (
+      <>
+        {CARD_SIDE.white}
+        {ctx.game.white ?? '—'}
+      </>
+    ),
   }),
 
   white_rating: ({ game }) => ({
@@ -168,7 +180,12 @@ const CELLS: Record<CellId, (ctx: CellContext) => CellParts> = {
   black: (ctx) => ({
     className: nameClass(ctx, 'black'),
     title: ctx.game.black ?? undefined,
-    body: ctx.game.black ?? '—',
+    body: (
+      <>
+        {CARD_SIDE.black}
+        {ctx.game.black ?? '—'}
+      </>
+    ),
   }),
 
   black_rating: ({ game }) => ({
@@ -268,15 +285,23 @@ const CELLS: Record<CellId, (ctx: CellContext) => CellParts> = {
           <EyeOff className="size-3.5" aria-hidden />
         </span>
       ) : analysis ? (
-        flagCounts(game).map((flag) => (
-          <ClassificationBadge
-            key={flag.glyph}
-            glyph={flag.glyph}
-            count={flag.count}
-            size="sm"
-            className="shrink-0 px-[0.3125rem]"
-          />
-        ))
+        <>
+          {/* The phone card's copy of Worst, which has no cell there (`PHONE_CARD`). */}
+          {worstDrop(game) === null ? null : (
+            <span className={cn('mr-1 font-mono tabular md:hidden', dropTone(worstDrop(game)))}>
+              {formatDrop(worstDrop(game))}
+            </span>
+          )}
+          {flagCounts(game).map((flag) => (
+            <ClassificationBadge
+              key={flag.glyph}
+              glyph={flag.glyph}
+              count={flag.count}
+              size="sm"
+              className="shrink-0 px-[0.3125rem]"
+            />
+          ))}
+        </>
       ) : (
         // The phone card's copy: it has no Analysis column, and this is its one slot on the
         // second line (see the Analysis cell).
@@ -294,7 +319,7 @@ const CELLS: Record<CellId, (ctx: CellContext) => CellParts> = {
   }),
 
   // The desktop copy of the game's collections, as names. The phone card has no column for
-  // it, so there the chips ride on the date's line, which spans most of the card.
+  // it, so there their colours stand before the date.
   collections: ({ game, inCollections, collectionNames }) => ({
     className: 'flex items-center gap-2 text-soft',
     body: inCollections ? (
@@ -310,7 +335,7 @@ const CELLS: Record<CellId, (ctx: CellContext) => CellParts> = {
  * span is the cell — its place, and from `md` up a flex line holding the content and the
  * bin — and the inner span carries the content's own layout, exactly as it would if the
  * column were not last. So a cell's look never depends on where it falls: Flags keeps its
- * badges in its own flex box, the date keeps its chips, and on a phone (where the bin is
+ * badges in its own flex box, the date keeps its swatches, and on a phone (where the bin is
  * hidden and the outer span is a plain box) the card renders as it always does. The inner
  * span takes the phone slot's classes too: their placement half is inert on a span that is
  * not a grid item, and their alignment half (Flags' `justify-end`) is only something the
@@ -514,7 +539,6 @@ export const GameRow = memo(function GameRow({
         ROW_SUBGRID,
         ROW_HEIGHT,
         PHONE_CARD,
-        'max-md:gap-x-2 max-md:gap-y-1 max-md:px-3 max-md:py-2',
         ROW,
         selected && ROW_SELECTED,
       )}

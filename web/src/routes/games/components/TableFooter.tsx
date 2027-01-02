@@ -21,9 +21,10 @@
  * action. The filled one is in the confirmation, which is also why its label ends in "…".
  * `size="sm"` is 28px inside the 46px line, which leaves the strip its breathing room.
  *
- * Below `md` the 46px line becomes as many lines as it needs. Nothing here shortens on a
- * phone: "Queue analysis" is what the button does, and a second line costs less than
- * guessing which word the owner would still recognise it by. From `md` it is one line that
+ * Below `md` it is one line with nothing ticked, the range and the pager: the hint and Rows
+ * had made it three, a fifth of a phone (owner, 2027-01-02), and the page there is one length
+ * that scrolls (`PHONE_ROWS`). With rows ticked the commands take the paging's place and wrap
+ * with their words, since "Queue analysis" is what the button does. From `md` it is one line that
  * must not break, so with rows ticked it gives things up as it narrows (`FITS`).
  *
  * "Add to" comes first among the actions because it is the one a selection is most often
@@ -190,7 +191,7 @@ export function TableFooter({
             variant="secondary"
             onClick={onClearSelection}
             title={t`Clear selection`}
-            className={fits.clear}
+            className={cn('max-md:icon-only', fits.clear)}
           >
             <X aria-hidden />
             <span>
@@ -265,7 +266,7 @@ export function TableFooter({
           </Button>
         </>
       ) : (
-        <span className="min-w-0 truncate text-label text-dim">
+        <span className="min-w-0 truncate text-label text-dim max-md:hidden">
           {inCollection ? (
             <Trans>
               Select rows to remove them from this collection, queue analysis, or delete them.
@@ -293,8 +294,7 @@ export function TableFooter({
         One line at a fixed height on a desktop, because the table under "Fit" measures its
         room against it and a footer that wrapped when rows were selected would page the
         selection away. So where the games area is narrow — a laptop with the rail open, or
-        German labels — things leave it instead (`FITS`). The phone wraps (`max-md:`) and
-        keeps them all.
+        German labels — things leave it instead (`FITS`).
       */}
       <PickerSelect
         label={t`Rows`}
@@ -305,7 +305,7 @@ export function TableFooter({
           label: option === 'fit' ? t`Fit (${fitRows})` : String(option),
         }))}
         onChange={(value) => onPageSizeChange(value === 'fit' ? 'fit' : Number(value))}
-        className={cn('flex-none', paging.rows)}
+        className={cn('flex-none max-md:hidden', paging.rows)}
       />
 
       <Pager
@@ -314,10 +314,16 @@ export function TableFooter({
         pages={pageCount}
         onPrev={() => onPageChange(page - 1)}
         onNext={() => onPageChange(page + 1)}
-        className={cn('flex-none', paging.pager)}
+        className={cn('flex-none max-md:ml-auto', selectedCount > 0 && 'max-md:hidden', paging.pager)}
       />
 
-      <span className={cn('flex-none font-mono text-label tabular text-dim', paging.range)}>
+      <span
+        className={cn(
+          'flex-none font-mono text-label tabular text-dim max-md:order-first',
+          selectedCount > 0 && 'max-md:hidden',
+          paging.range,
+        )}
+      >
         <Trans>
           {firstRow}–{lastRow} of {games}
         </Trans>

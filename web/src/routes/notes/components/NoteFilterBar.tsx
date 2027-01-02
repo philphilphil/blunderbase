@@ -7,15 +7,17 @@
  * with: a note is prose, and prose is searched, not faceted. It is the page's own search
  * field (a sunk field with a leading magnifier and the scoped "Filter notes…"), so it never
  * reads as the rail's "Search everything", and it ends the row, as Games' does: view |
- * filters … text. On a phone it leads instead, at full width — prose is what this screen is
- * searched by, so it is the last thing to give up width.
+ * filters … text. On a phone, as there, the view and the pickers are one row that scrolls
+ * sideways (`FilterStrip`), and the box has the line under it.
  */
 import type { I18n, MessageDescriptor } from '@lingui/core'
 import { Trans, useLingui } from '@lingui/react/macro'
+import { X } from 'lucide-react'
+import type { ReactNode } from 'react'
 
+import { FilterStrip } from '@/components/filters/FilterStrip'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
 import { useNoteSymbols, useNoteTags } from '@/lib/api/queries'
 import { NOTE_SCOPES, NOTE_SOURCES } from '@/lib/api/types'
 import { symbolMeaning } from '@/lib/chess/noteSymbols'
@@ -48,11 +50,11 @@ import {
 export interface NoteFilterBarProps {
   filters: NoteFilters
   onChange: (next: NoteFilters) => void
-  /** The page places the bar in a row beside the view selector; this is its share of it. */
-  className?: string
+  /** The page's view selector, which leads the row as Mine / Others / All leads Games'. */
+  leading: ReactNode
 }
 
-export function NoteFilterBar({ filters, onChange, className }: NoteFilterBarProps) {
+export function NoteFilterBar({ filters, onChange, leading }: NoteFilterBarProps) {
   const { t, i18n } = useLingui()
   const active = filterCount(filters)
   // No signs anywhere is nothing to narrow by; one filtered by keeps its chip to be undone.
@@ -65,7 +67,40 @@ export function NoteFilterBar({ filters, onChange, className }: NoteFilterBarPro
     // `max-md:relative` anchors the pickers' panels to the bar instead of to the picker they
     // hang off, which is the only way a 250px panel stays on a 375px screen; see
     // `FilterPopover`.
-    <div className={cn('flex flex-wrap items-center gap-[0.4375rem] max-md:relative', className)}>
+    <div
+      data-tour="notes"
+      className="flex flex-wrap items-center gap-[0.4375rem] [--strip-gutter:1rem] max-md:relative"
+    >
+      <FilterStrip>
+        {leading}
+        <span aria-hidden className="mx-0.5 h-4 w-px flex-none bg-hairline" />
+        {groups.map((group) => (
+          <FilterPopover
+            key={group}
+            label={i18n._(GROUP_LABELS[group])}
+            value={groupSummary(group, filters)}
+            onClear={() => onChange(clearGroup(filters, group))}
+            width={group === 'date' ? DATE_PANEL_WIDTH : '14.5rem'}
+          >
+            {(close) => (
+              <GroupPanel
+                group={group}
+                filters={filters}
+                patch={patch}
+                onChange={onChange}
+                close={close}
+              />
+            )}
+          </FilterPopover>
+        ))}
+      </FilterStrip>
+
+      {active > 0 ? (
+        <Button type="button" size="sm" variant="secondary" onClick={() => onChange({})}>
+          <X aria-hidden />
+          <Trans>Clear {active}</Trans>
+        </Button>
+      ) : null}
       {/* It gives up width (down to 8rem) before it gives up the line, so the row stays one
           line at 1440. */}
       <DebouncedInput
@@ -73,34 +108,8 @@ export function NoteFilterBar({ filters, onChange, className }: NoteFilterBarPro
         placeholder={t`Filter notes…`}
         value={filters.text ?? ''}
         onCommit={(value) => patch({ text: value || undefined })}
-        wrapperClassName="order-last ml-auto max-w-[11rem] min-w-[8rem] flex-1 basis-[8rem] max-md:order-first max-md:ml-0 max-md:max-w-none max-md:basis-full"
+        wrapperClassName="ml-auto max-w-[11rem] min-w-[8rem] flex-1 basis-[8rem] max-md:max-w-none"
       />
-
-      {groups.map((group) => (
-        <FilterPopover
-          key={group}
-          label={i18n._(GROUP_LABELS[group])}
-          value={groupSummary(group, filters)}
-          onClear={() => onChange(clearGroup(filters, group))}
-          width={group === 'date' ? DATE_PANEL_WIDTH : '14.5rem'}
-        >
-          {(close) => (
-            <GroupPanel
-              group={group}
-              filters={filters}
-              patch={patch}
-              onChange={onChange}
-              close={close}
-            />
-          )}
-        </FilterPopover>
-      ))}
-
-      {active > 0 ? (
-        <Button variant="link" size="xs" onClick={() => onChange({})} className="px-1">
-          <Trans>Clear {active}</Trans>
-        </Button>
-      ) : null}
     </div>
   )
 }

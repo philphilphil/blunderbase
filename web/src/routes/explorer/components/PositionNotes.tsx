@@ -55,6 +55,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import { DeleteNoteDialog } from '@/components/notes/DeleteNoteDialog'
 import { Readout } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { TextLink } from '@/components/ui/text-link'
@@ -90,6 +91,7 @@ export function PositionNotes({ fen }: { fen: string }) {
   const update = useUpdateNote()
   const remove = useDeleteNote()
   const [draft, setDraft] = useState<Draft>(null)
+  const [deleting, setDeleting] = useState<{ id: number; text: string } | null>(null)
   const [flash, setFlash] = useState(0)
 
   // Escape closes the box by unmounting it, which the browser also reports as a blur; this
@@ -190,10 +192,20 @@ export function PositionNotes({ fen }: { fen: string }) {
               onEdit={() =>
                 open({ id: note.id, text: note.text, saved: note.text, keeps: hasMarks(note) })
               }
-              onDelete={() => remove.mutate(note.id)}
+              onDelete={() => setDeleting(note)}
             />
           ),
         )}
+        {deleting ? (
+          <DeleteNoteDialog
+            text={deleting.text}
+            onConfirm={() => {
+              remove.mutate(deleting.id)
+              setDeleting(null)
+            }}
+            onClose={() => setDeleting(null)}
+          />
+        ) : null}
 
         {draft?.id === null ? (
           <Composer

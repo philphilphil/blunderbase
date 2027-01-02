@@ -1,10 +1,9 @@
 /**
  * Walking the game: the four steps, and the jumps between its mistakes.
  *
- * Two pieces rather than one because a phone puts them in two places. On a desktop and a tablet
- * both end the bar under the board. On a phone the steps are docked at the foot of the window,
- * where the thumb of the hand holding it already is (`MobileGameView`'s `dock`), and the jumps
- * stay with the tools.
+ * Two pieces rather than one because a phone has only the first. Everywhere else both end the bar
+ * under the board. A phone's bar has no room for the jumps beside ‹ and ›, and the list under the
+ * curve in its Eval tab goes to every mistake (`FlaggedMoments`).
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Flag } from 'lucide-react'
@@ -20,8 +19,6 @@ export interface MoveStepsProps {
   onStep?: (delta: number) => void
   /** See `BoardPanelProps.lineGoesOn`. */
   lineGoesOn?: boolean
-  /** In a phone's `ToolDock`, where the four share out its width. */
-  docked?: boolean
 }
 
 /** The key is in the tooltip and not in the name: a screen reader reads a button. */
@@ -31,7 +28,6 @@ export function MoveSteps({
   onSeek,
   onStep,
   lineGoesOn,
-  docked,
 }: MoveStepsProps) {
   const { t } = useLingui()
   const walk = lineGoesOn === undefined ? undefined : onStep
@@ -41,7 +37,7 @@ export function MoveSteps({
   const next = t`Next`
   const last = t`Last`
   return (
-    <ToolSteps label={t`Move navigation`} docked={docked}>
+    <ToolSteps label={t`Move navigation`}>
       <ToolStep
         minor
         aria-label={first}

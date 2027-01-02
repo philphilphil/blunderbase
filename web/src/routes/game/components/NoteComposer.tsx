@@ -10,6 +10,7 @@ import {
 } from 'react'
 
 import { CopyNoteLink } from '@/components/notes/CopyNoteLink'
+import { DeleteNoteDialog } from '@/components/notes/DeleteNoteDialog'
 import { shapeSummary } from '@/components/notes/shapeSummary'
 import { Button } from '@/components/ui/button'
 import { FIELD } from '@/components/ui/input'
@@ -62,7 +63,7 @@ export interface NoteComposerProps {
   onClose: () => void
   /** The note here is still being read: nothing is typed over what may be there. */
   waiting?: boolean
-  /** Leave annotating: the box goes. Absent where it is not a mode's (the phone, a round). */
+  /** Leave annotating: the box goes. Absent where it is not a mode's (a round). */
   onDone?: () => void
   /** Open the symbols and the tags upwards: low in a column there is no room below. */
   opensUp?: boolean
@@ -100,7 +101,8 @@ function sameTags(left: readonly string[], right: readonly string[]): boolean {
  * The annotation box: what the reader has to say about the move on the board.
  *
  * It stands under the moves while a game is being annotated, and is always whole; in a column
- * with room for one pane it has the graph's place meanwhile. It used to be one line docked at the
+ * with room for one pane it has the graph's place meanwhile, and on a phone it is over the board,
+ * clear of the keyboard. It used to be one line docked at the
  * foot of the move table that opened over it (#45), which kept the table tall and made writing
  * something you went looking for; the owner asked for the box to be the place annotating
  * happens, with the signs every chess program has (2026-12-27). So the marks are on it, one
@@ -158,6 +160,7 @@ export function NoteComposer({
   const [draft, setDraft] = useState('')
   const [tagging, setTagging] = useState(false)
   const [picking, setPicking] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const box = useRef<HTMLElement>(null)
   const textRef = useRef<HTMLTextAreaElement>(null)
 
@@ -307,7 +310,8 @@ export function NoteComposer({
       onBlur={(event) => {
         const next = event.relatedTarget
         if (next instanceof Node && event.currentTarget.contains(next)) return
-        if (dirty) save()
+        // Nor is the question whether to delete it: saved now, it would be written to be deleted.
+        if (dirty && !deleting) save()
       }}
     >
       {/* What it is about, the marks, and the way to the rest: one row where there is room.
@@ -420,9 +424,9 @@ export function NoteComposer({
         aria-label={t`Note text`}
         // Two lines and a fixed height: every line here is a row off the move table, and a box
         // that grew with its text would push the moves about while somebody types. A longer
-        // note scrolls, and reads whole in the Notes tab. The phone has no table under it.
+        // note scrolls, and reads whole in the Notes tab. On a phone they come off the board.
         // In a narrow column the box has the graph's height and the text what is left of it.
-        className="h-[3.25rem] max-md:h-[4.5rem] flex-[1_0_auto] resize-none px-2.5 py-1.5 text-lead text-ink"
+        className="h-[3.25rem] flex-[1_0_auto] resize-none px-2.5 py-1.5 text-lead text-ink"
       />
 
       {content.error ? (
@@ -543,14 +547,7 @@ export function NoteComposer({
             type="button"
             variant="ghost"
             size="icon-xs"
-            onClick={() => {
-              setText('')
-              setTags([])
-              setDraft('')
-              setStored({ text: '', tags: [] })
-              textRef.current?.focus()
-              onDelete()
-            }}
+            onClick={() => setDeleting(true)}
             aria-label={t`Delete this note`}
             title={t`Delete this note, with its symbols and arrows`}
             className="text-soft hover:not-disabled:text-blunder"
@@ -577,6 +574,22 @@ export function NoteComposer({
             // 25rem is the graph, this box and the page's two header rows.
             opensUp ? 'bottom-full mb-1.5 max-h-[min(30rem,100dvh-25rem)]' : 'top-full mt-1.5',
           )}
+        />
+      ) : null}
+
+      {deleting ? (
+        <DeleteNoteDialog
+          text={text}
+          onConfirm={() => {
+            setDeleting(false)
+            setText('')
+            setTags([])
+            setDraft('')
+            setStored({ text: '', tags: [] })
+            textRef.current?.focus()
+            onDelete?.()
+          }}
+          onClose={() => setDeleting(false)}
         />
       ) : null}
     </section>

@@ -375,8 +375,8 @@ export function MaiaPanel({
         // a SAN, a percentage and a delta chip in a row, are about 8.25rem (it was 9rem while
         // a compare toggle shared the strip) — so in a narrow column the engine's lines wrap
         // a row sooner rather than Maia's becoming ellipses. Below `md` a quarter of a phone is
-        // 90 pixels, so the split is dropped and the two panes stack, Maia first, which is
-        // the order they are read in on a desktop.
+        // 90 pixels, so the split is dropped and the two panes stack, the engine
+        // first: a phone shows a few rows of this tab, and they are its lines (owner, 2027-01-02).
         //
         // No fixed height: the panes size to their content, and the grid stretches them to
         // the taller of the two so they still read as one band. The cap is a ceiling, not a
@@ -470,7 +470,8 @@ export function MaiaPanel({
           data-testid="maia-engine-lines"
           className={cn(
             'flex min-w-0 flex-col overflow-hidden',
-            split && 'border-l border-edge-strong max-md:border-t max-md:border-l-0',
+            split &&
+              'border-l border-edge-strong max-md:order-first max-md:border-b max-md:border-l-0',
           )}
         >
           {/* A container, so the readouts on the strip can give way by the strip's own

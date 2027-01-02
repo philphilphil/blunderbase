@@ -29,6 +29,7 @@ import { MoveTimePlot, TimeTallies } from './MoveTimeGraph'
 import { FoldButton } from './FoldedPane'
 import { TAB_ROW } from './paneTabs'
 import { PaneTab, PaneTabList } from './PaneTabList'
+import { TALLIES, TALLY, TALLY_FIGURE, TALLY_NAME } from './tallies'
 
 const AXIS = 50
 const CURVE = 'var(--bb-text-2)'
@@ -489,6 +490,12 @@ const TALLY_QUANTITIES: Record<TallyField, (count: number) => MessageDescriptor>
 /** Spoken worst-first; visual row-major order produces the two requested columns. */
 const TALLY_A11Y: readonly TallyField[] = ['blunder', 'mistake', 'inaccuracy']
 const TALLY_LAYOUT: readonly TallyField[] = ['blunder', 'inaccuracy', 'mistake']
+/** On a phone a player is one line, so there the order is the spoken one. */
+const PHONE_ORDER: Record<TallyField, string> = {
+  blunder: 'max-md:order-1',
+  mistake: 'max-md:order-2',
+  inaccuracy: 'max-md:order-3',
+}
 
 /**
  * What the pointer is over: which move, and what the engine made of the position after it.
@@ -541,7 +548,7 @@ function PlayerTallies({
   return (
     <div
       data-testid="player-summaries"
-      className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 [grid-area:tallies] md:flex-col md:flex-nowrap md:items-stretch md:justify-center md:gap-2.5"
+      className={cn(TALLIES, 'max-md:grid-cols-[minmax(0,1fr)_repeat(4,auto_auto)]')}
     >
       {TALLY_SIDES.map((side) => (
         <PlayerTally
@@ -595,9 +602,9 @@ function PlayerTally({
     <div
       role="group"
       aria-label={t`${name}: ${counts}, ${acplProse}`}
-      className="flex min-w-0 flex-col items-center gap-[0.15625rem] text-label"
+      className={TALLY}
     >
-      <span className="flex min-w-0 max-w-full items-center gap-1.5">
+      <span className={TALLY_NAME}>
         <SideDot side={side} size="sm" />
         <span className="min-w-0 truncate text-body-3">{name}</span>
       </span>
@@ -609,7 +616,7 @@ function PlayerTally({
         thing the reader has been clicking on all game. ACPL keeps its four letters: it is
         the one figure with no mark of its own, and it is already the compact form.
       */}
-      <span className="grid grid-cols-[auto_1fr_auto_1fr] items-baseline gap-x-[0.3125rem] gap-y-[0.09375rem]">
+      <span className="contents">
         {TALLY_LAYOUT.map((field) => (
           <Fragment key={field}>
             {/*
@@ -620,17 +627,26 @@ function PlayerTally({
             */}
             <span
               title={quantity(field)}
-              className={cn('text-right font-mono font-semibold tabular', GLYPHS[field].textClass)}
+              className={cn(
+                TALLY_FIGURE,
+                'font-semibold tabular',
+                PHONE_ORDER[field],
+                GLYPHS[field].textClass,
+              )}
             >
               {row[field]}
             </span>
-            <span className={cn('font-mono font-bold opacity-75', GLYPHS[field].textClass)}>
+            <span
+              className={cn('font-mono font-bold opacity-75', PHONE_ORDER[field], GLYPHS[field].textClass)}
+            >
               {GLYPHS[field].glyph}
             </span>
           </Fragment>
         ))}
-        <span className="text-right font-mono text-data text-body">{row.acpl ?? '—'}</span>
-        <span title={t`Average centipawn loss`} className="font-mono text-dim">
+        <span className={cn(TALLY_FIGURE, 'text-data text-body max-md:order-4')}>
+          {row.acpl ?? '—'}
+        </span>
+        <span title={t`Average centipawn loss`} className="font-mono text-dim max-md:order-4">
           <Trans comment="Abbreviation of “average centipawn loss”, beside the number itself">
             ACPL
           </Trans>
