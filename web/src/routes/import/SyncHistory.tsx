@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils'
 import { pageRange } from '@/routes/games/paging'
 
 import { duration, stamp } from './format'
+import { syncFailure } from './syncFailure'
 
 const STATUS: Record<JobStatus, { label: MessageDescriptor; tone: StatusDotTone; text: string }> = {
   queued: { label: msg`Queued`, tone: 'waiting', text: 'text-body' },
@@ -115,7 +116,7 @@ export function SyncHistory({
   pageSize: number
   onPageChange: (page: number) => void
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const dateFormat = useDateFormat()
   const [open, setOpen] = useState<number | null>(null)
   // The deleted column earns its width only on a library where something was deleted, and
@@ -215,6 +216,7 @@ export function SyncHistory({
             // Why it failed, or the path of a file imported from the command line. Any other
             // message is the account's name, short enough to stand beside the state.
             const line = failed || job.source === 'pgn' ? job.message : null
+            const plain = failed ? syncFailure(job.source, job.message) : null
             // The two rows are one entry, so the pointer on either lights both.
             const lit = expanded ? undefined : 'group-hover/sync:bg-raised'
             return (
@@ -282,11 +284,12 @@ export function SyncHistory({
                           the columns scroll sideways, the sentence is still read in one piece. */}
                       <div
                         className={cn(
-                          'sticky left-9.5 max-w-[calc(100cqw-3.25rem)] font-mono text-label wrap-anywhere',
+                          'sticky left-9.5 max-w-[calc(100cqw-3.25rem)] text-label wrap-anywhere',
                           failed ? 'text-blunder' : 'text-dim',
+                          !plain && 'font-mono',
                         )}
                       >
-                        {line}
+                        {plain ? i18n._(plain) : line}
                       </div>
                     </TableCell>
                   </TableRow>

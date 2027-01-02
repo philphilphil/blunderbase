@@ -187,12 +187,13 @@ Each game is its own transaction, so a sync that dies half-way keeps what it got
 job's counters and error list are rewritten after every game.
 
 `progress` is an optional `Callable[[dict], None]`; `run_import` passes it to the adapter,
-which forwards it to `ingest_games`. Three event shapes, which the `/events` WebSocket
+which forwards it to `ingest_games`. Four event shapes, which the `/events` WebSocket
 will forward as they are:
 
 | `event` | when | fields beyond `event`, `job_id`, `source` |
 |---|---|---|
 | `import.started` | job opened | `at` |
+| `import.waiting` | the source asked for a pause, and again when it is over | `seconds` (0 when over), `at` |
 | `import.game` | per game | `ref`, `status` (`imported`/`skipped`/`failed`), `game_id`, `error`, `seen`, `imported`, `skipped`, `failed` |
 | `import.finished` | job closed | `status` (`done`/`failed`), `seen`, `imported`, `skipped`, `failed`, `message`, `at` |
 

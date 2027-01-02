@@ -7,12 +7,13 @@ import type {
   AnalysisRunEvent,
   ImportFinishedEvent,
 } from '@/lib/events/types'
+import { syncFailure } from '@/routes/import/syncFailure'
 
 import { hasNativeBridge, sendNativeNotification, setNativeProgress } from './nativeBridge'
 
 /** OS notifications and Dock/taskbar progress for work that outlives the current page. */
 export function NativeFeedback() {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const clearProgress = useRef<ReturnType<typeof setTimeout> | null>(null)
   const activeImports = useRef(0)
   const activeAnalyses = useRef(new Map<number, { done: number; total: number | null }>())
@@ -91,9 +92,11 @@ export function NativeFeedback() {
     // failure still speaks, whatever it counted.
     if (!failed && imported === 0) return
     const counted = t`${imported} imported, ${skipped} already in the Library.`
+    const plain = syncFailure(finishedImport.source, finishedImport.message)
+    const reason = plain ? i18n._(plain) : finishedImport.message
     void sendNativeNotification(
       failed ? t`Import failed` : stopped ? t`Import stopped` : t`Import complete`,
-      failed ? finishedImport.message || t`Open Blunderbase for details.` : counted,
+      failed ? reason || t`Open Blunderbase for details.` : counted,
     )
   })
   useEventListener('analysis.running', (event) => {

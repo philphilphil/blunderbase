@@ -23,6 +23,8 @@ export interface SourceProgress {
   jobId: number | null
   /** Between `import.started` and `import.finished`. */
   running: boolean
+  /** The source asked for a pause and the sync is sitting it out. */
+  waiting: boolean
   seen: number
   imported: number
   skipped: number
@@ -53,6 +55,7 @@ function blank(source: Source, jobId: number | null): SourceProgress {
     source,
     jobId,
     running: true,
+    waiting: false,
     seen: 0,
     imported: 0,
     skipped: 0,
@@ -94,6 +97,12 @@ export function reduceImportProgress(
     case 'import.started':
       return { ...state, [source]: blank(source, jobId) }
 
+    case 'import.waiting': {
+      const current = state[source] ?? blank(source, jobId)
+      const waiting = Number(frame.seconds ?? 0) > 0
+      return { ...state, [source]: { ...current, jobId: jobId ?? current.jobId, waiting } }
+    }
+
     case 'import.game': {
       const current = state[source] ?? blank(source, jobId)
       const ref = typeof frame.ref === 'string' ? frame.ref : null
@@ -116,6 +125,7 @@ export function reduceImportProgress(
           ...current,
           jobId: jobId ?? current.jobId,
           running: false,
+          waiting: false,
           status: (frame.status as JobStatus | undefined) ?? null,
           message: typeof frame.message === 'string' ? frame.message : null,
           finishedAt: typeof frame.at === 'string' ? frame.at : null,
@@ -133,6 +143,7 @@ export function reduceImportProgress(
 export function useImportProgress(): ImportProgressState {
   const [state, dispatch] = useReducer(reduceImportProgress, {})
   useEventListener('import.started', dispatch)
+  useEventListener('import.waiting', dispatch)
   useEventListener('import.game', dispatch)
   useEventListener('import.finished', dispatch)
   return state

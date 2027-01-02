@@ -18,7 +18,9 @@
  * nothing to include, and a ticked box said otherwise). The one thing it grows is the sync in
  * flight, in the box that is doing it rather than in a block appended under the grid — and,
  * on Lichess alone, the sign-in line (`LichessLive`), because Lichess is the one source that
- * can tell us a game ended.
+ * can tell us a game ended. Chess.com gets one line in the same place for the opposite reason:
+ * its public API hands out a finished game only some time later, and a sync that answers
+ * "0 new" right after a game otherwise reads as Blunderbase having missed it.
  */
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
@@ -221,6 +223,11 @@ export function AccountCard({
       {progress ? <JobProgress progress={progress} /> : null}
 
       {source === 'lichess' ? <LichessLive /> : null}
+      {source === 'chesscom' && account ? (
+        <p className="border-t border-edge pt-2 text-label leading-relaxed text-dim">
+          <Trans>Chess.com releases new games with a delay. If one is missing, sync again later.</Trans>
+        </p>
+      ) : null}
     </div>
   )
 }

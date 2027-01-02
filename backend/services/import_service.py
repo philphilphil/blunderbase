@@ -161,10 +161,12 @@ class IngestOutcome:
 
 
 # A progress subscriber: the WebSocket layer, a CLI printer, a test recorder. It is called
-# once per game and once each at the start and the end of a job; see the EVENT_* shapes.
+# once per game, once each at the start and the end of a job, and around every wait the source
+# asks for; see the EVENT_* shapes.
 ProgressHook = Callable[[dict[str, Any]], None]
 
 EVENT_IMPORT_STARTED = "import.started"
+EVENT_IMPORT_WAITING = "import.waiting"
 EVENT_IMPORT_GAME = "import.game"
 EVENT_IMPORT_FINISHED = "import.finished"
 
@@ -918,6 +920,34 @@ def import_one(
     )
     _emit(progress, _finished_event(job))
     return outcome
+
+
+def announced_wait(
+    job: ImportJob, progress: ProgressHook | None, sleep: Callable[[float], None]
+) -> Callable[[float], None]:
+    """`sleep`, told to whoever is watching the job: what an adapter waits for its source with.
+
+    A rate-limited sync can stand still for minutes, and without a word it looks stuck. The
+    frame says for how long; a second one with 0 seconds says the wait is over, because the
+    next game may be a long request away or never come.
+    """
+    fields = _job_fields(job)
+
+    def wait(seconds: float) -> None:
+        for remaining in (seconds, 0):
+            _emit(
+                progress,
+                {
+                    "event": EVENT_IMPORT_WAITING,
+                    **fields,
+                    "seconds": remaining,
+                    "at": _stamp(),
+                },
+            )
+            if remaining:
+                sleep(remaining)
+
+    return wait
 
 
 def _finished_event(job: ImportJob) -> dict[str, Any]:

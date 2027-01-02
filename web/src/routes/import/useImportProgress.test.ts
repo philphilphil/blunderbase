@@ -49,6 +49,18 @@ describe('reduceImportProgress', () => {
     expect(state.lichess).toMatchObject({ seen: 2, imported: 2, lastRef: 'def456', running: true })
   })
 
+  it('is waiting from the frame that says how long until the one that says it is over', () => {
+    const waiting = (seconds: number): AnyEvent => ({
+      event: 'import.waiting',
+      job_id: 7,
+      source: 'lichess',
+      seconds,
+      at: '2026-08-26T00:50:20Z',
+    })
+    expect(fold([started, waiting(60)]).lichess).toMatchObject({ waiting: true, running: true })
+    expect(fold([started, waiting(60), waiting(0)]).lichess?.waiting).toBe(false)
+  })
+
   it('collects the games that failed, with the reason', () => {
     const state = fold([
       started,

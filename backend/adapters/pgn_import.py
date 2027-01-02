@@ -52,7 +52,10 @@ ESTIMATED_MOVES = 40
 # Nine digits at most, so whatever a file or a filter carries still fits an integer column.
 CLOCK_PATTERN = re.compile(r"^(\d{1,9})(?:\+(\d{1,9}))?$")
 LICHESS_ID = re.compile(r"lichess\.org/(\w{8})")
-CHESSCOM_ID = re.compile(r"chess\.com/game/(?:live|daily)/(\d+)")
+# The whole number or nothing: chess.com's API now writes a UUID into `Link`, and the digits
+# one happens to start with are shared by unrelated games. Such a game goes without an ID, so
+# the content hash finds it again however an earlier file named it.
+CHESSCOM_ID = re.compile(r"chess\.com/game/(?:live|daily)/(\d+)(?![\w-])")
 OPENING_NAME_LENGTH = 128
 
 # How a PGN's bytes become text. A PGN is often not UTF-8: the standard's own charset is

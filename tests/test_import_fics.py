@@ -113,6 +113,14 @@ def sync(session: Session, database: FakeDatabase, **options: Any) -> ImportJob:
         )
 
 
+def test_a_rate_limit_that_never_clears_fails_the_job_by_name(session: Session) -> None:
+    job = sync(session, FakeDatabase(lambda _: httpx.Response(429)), since="2026-01-02")
+
+    assert job.status is JobStatus.FAILED
+    # The browser reads this prefix (`syncFailure.ts`).
+    assert (job.message or "").startswith("RateLimitedError: fics is rate limiting")
+
+
 def test_a_yearly_export_is_stored_as_fics_games_owned_by_the_connected_account(
     session: Session,
 ) -> None:
