@@ -177,7 +177,7 @@ nothing, the web app falls back to the ECO tags on the owner's own games.
 
 `docs/screenshots/` holds the pictures the README and blunderbase.org show, one file per
 theme (`game-dark.png`, `game-light.png`); `scripts/site.sh` copies them into the site, so
-they live in one place. The desktop ones are taken by `make screenshots`:
+they live in one place. They are taken by `make screenshots`:
 
 ```bash
 make screenshots                # every scene, both themes, into docs/screenshots/
@@ -187,8 +187,9 @@ make screenshots only=notes     # one scene
 It builds the web app first (`pnpm build`), then serves it and `data/demo.db` (built by
 `make data/demo.db` if missing) from the API process on
 a free port, so a running `make run` is not disturbed, and drives a headless Chromium at
-1920×1080 and a device scale of 2 — 3840×2160, the size the pages declare. The scenes are
-the table at the top of `scripts/screenshots.py`. The game screen, the hidden-engine game
+1920×1080 and a device scale of 2 — 3840×2160, the size the pages declare. The `phone-`
+scenes are the same web app in a touch browser of 402×874 at a scale of 3, which is
+1206×2622. The scenes are the table at the top of `scripts/screenshots.py`. The game screen, the hidden-engine game
 screen and the game screen with Annotate on always open on the same demo game at the same ply (`GAME_MOVES`, `GAME_PLY` in the
 script). The game is found by its first moves, since a rebuilt demo numbers its games
 afresh; a demo that does not have it makes the script stop and say so rather than shoot
@@ -197,9 +198,7 @@ line the most demo games share. The notes page shows what `backend/services/demo
 (`NOTE_TEXTS`, `_notes`); rebuild the demo (`rm data/demo.db`) after changing it.
 
 Look at every picture before committing it: the script waits for the network and a
-moment for the board to settle, but it cannot tell a good position from a dull one. The
-phone screenshots are taken by hand in the iOS simulator (`make ios-run`, then
-`make ios-shot out=docs/screenshots/ios-game-dark.png`), at 1206×2622.
+moment for the board to settle, but it cannot tell a good position from a dull one.
 
 ## Cutting a release
 

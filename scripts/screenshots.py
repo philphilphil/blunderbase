@@ -3,9 +3,10 @@
     uv run --with playwright==1.63.0 python scripts/screenshots.py [--out DIR] [--only NAME ...]
 
 `make screenshots` is the same with the defaults. Every scene is shot twice, `<name>-dark.png`
-and `<name>-light.png`, at 1920×1080 CSS pixels and a device scale of 2 — 3840×2160, the
-size the pages declare on their `<img>` tags — into `docs/screenshots/`, where the README
-reads them and `scripts/site.sh` copies them from.
+and `<name>-light.png`, into `docs/screenshots/`, where the README reads them and
+`scripts/site.sh` copies them from. They are the size the pages declare on their `<img>` tags:
+1920×1080 CSS pixels at a device scale of 2, which is 3840×2160, and for the `phone-` scenes
+402×874 at a scale of 3, which is 1206×2622 and an iPhone's screen.
 
 Why the demo and not the owner's library: its names, ratings and notes are already
 anonymised (`blunderbase demo create`), it refuses every write so a shot can never change
@@ -15,8 +16,8 @@ of its own, so it runs beside `make run` instead of replacing it the way `make r
 does.
 
 The scenes are a table below rather than clicks recorded somewhere else, and the game
-screen always opens on the same game and ply (`GAME_MOVES`, `GAME_PLY`). The phone
-shots are not here; they come from the iOS simulator (`make ios-run`, then `make ios-shot`).
+screen always opens on the same game and ply (`GAME_MOVES`, `GAME_PLY`). A phone scene is the
+same web app in a browser that says it is a phone: a narrow window and a touch screen.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import socket
 import sqlite3
 import subprocess
@@ -47,12 +49,17 @@ DIST = ROOT / "web" / "dist"
 OUT = ROOT / "docs" / "screenshots"
 VIEWPORT = {"width": 1920, "height": 1080}
 SCALE = 2
+PHONE_VIEWPORT = {"width": 402, "height": 874}
+PHONE_SCALE = 3
 # What the app keeps in the browser, set before the first script runs: the theme, the
 # tour marked as seen (the demo keeps that in localStorage, `lib/tour/demoSeen.ts`) and the
 # Hide engine switch (`lib/ui/engineVisibility.ts`), which a scene may turn on.
 THEME_KEY = "blunderbase.theme"
 TOUR_KEY = "blunderbase.tourSeen"
 ENGINE_HIDDEN_KEY = "blunderbase.engineHidden"
+# The newest game this browser has opened (`components/shell/LatestGame.tsx`). A phone has it,
+# so that its crowded title bar goes without the dot that marks a new one.
+LATEST_SEEN_KEY = "bb.latestGameSeen"
 # Long enough for chessground's move animation and the charts' first transition, which
 # finish after the network has gone quiet.
 SETTLE_MS = 1200
@@ -102,6 +109,10 @@ class Scene:
     ready: str = "main"
     # A button to press first, by its name, for what no address opens.
     press: str | None = None
+    # A tab to open first, by the start of its name: the game's tabs carry a count after it.
+    tab: str | None = None
+    # Shot as a phone shows it.
+    phone: bool = False
 
 
 SCENES: tuple[Scene, ...] = (
@@ -123,6 +134,15 @@ SCENES: tuple[Scene, ...] = (
     Scene("dashboard", lambda h: "/"),
     Scene("games", lambda h: "/games"),
     Scene("stats", lambda h: "/stats"),
+    Scene("phone-games", lambda h: "/games", phone=True),
+    Scene("phone-game", lambda h: f"/games/{h.game_id}?ply={h.ply}", ready=".cg-wrap", phone=True),
+    Scene(
+        "phone-eval",
+        lambda h: f"/games/{h.game_id}?ply={h.ply}",
+        ready=".cg-wrap",
+        tab="Eval",
+        phone=True,
+    ),
 )
 
 
@@ -181,6 +201,12 @@ def serve(port: int, program: list[str], env: dict[str, str]) -> subprocess.Pope
     raise RuntimeError("the server did not answer /health within a minute")
 
 
+def latest_game(port: int) -> int:
+    """The game the title bar's latest-game button opens, asked for the way it asks."""
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/games?limit=1") as answer:
+        return json.load(answer)["games"][0]["id"]
+
+
 def stop(server: subprocess.Popen) -> None:
     server.terminate()
     try:
@@ -203,10 +229,14 @@ def shoot(page: Page, url: str, scene: Scene, target: Path) -> None:
     page.add_style_tag(content=HIDE_DEMO_BADGE)
     if scene.press:
         page.get_by_role("button", name=scene.press, exact=True).click()
+    if scene.tab:
+        page.get_by_role("tab", name=re.compile(rf"^{scene.tab}\b")).click()
     page.evaluate("document.fonts.ready")
     page.wait_for_timeout(SETTLE_MS)
     # The pointer rests off the page, so no hover state or tooltip is in the picture.
-    page.mouse.move(0, VIEWPORT["height"] - 1)
+    # A phone has none, and moving it there would be what puts one on the page.
+    if not scene.phone:
+        page.mouse.move(0, VIEWPORT["height"] - 1)
     page.screenshot(path=str(target))
 
 
@@ -237,14 +267,19 @@ def main() -> int:
     port = free_port()
     server = serve_demo(port)
     try:
+        latest = latest_game(port)
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             for theme in themes:
                 for scene in scenes:
                     storage = {THEME_KEY: theme, TOUR_KEY: "true", **scene.storage}
+                    if scene.phone:
+                        storage[LATEST_SEEN_KEY] = str(latest)
                     context = browser.new_context(
-                        viewport=VIEWPORT,
-                        device_scale_factor=SCALE,
+                        viewport=PHONE_VIEWPORT if scene.phone else VIEWPORT,
+                        device_scale_factor=PHONE_SCALE if scene.phone else SCALE,
+                        is_mobile=scene.phone,
+                        has_touch=scene.phone,
                         color_scheme=theme,
                         locale="en-GB",
                     )

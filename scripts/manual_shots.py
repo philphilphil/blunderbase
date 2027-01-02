@@ -114,8 +114,9 @@ SHOTS: tuple[Shot, ...] = (
         # One row of the worst moments, of the two there are.
         crop=(TITLE_BAR, Nth('[data-shot="worst-moment"]')),
         columns="#main-content",
-        viewport=(1240, 600),
-        grow=PAGE,
+        # Tall enough for the crop and no taller than wide, so not grown: an upright window of
+        # this width shows a single column (`stacked` in index.css).
+        viewport=(1240, 1100),
         annotations=(
             Box(SYNC_ALL),
             Marker(1, SYNC_ALL, side="below", align="end"),

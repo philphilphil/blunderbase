@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blunderbase - kostenlose Open-Source-Schachdatenbank für deine Partien</title>
-<meta name="description" content="Blunderbase ist eine kostenlose Open-Source-Schachdatenbank für deine eigenen Partien. Notizen hängen an der Stellung und kommen in jeder Partie wieder, die sie erreicht, und Stockfish und Maia analysieren jede Partie von Lichess, Chess.com, FICS oder aus PGN-Dateien, ausgeblendet, bis du fragst. Desktop-App für macOS und Windows, Docker-Image, iOS-Begleit-App.">
+<meta name="description" content="Blunderbase ist eine kostenlose Open-Source-Schachdatenbank für deine eigenen Partien. Notizen hängen an der Stellung und kommen in jeder Partie wieder, die sie erreicht, und Stockfish und Maia analysieren jede Partie von Lichess, Chess.com, FICS oder aus PGN-Dateien, ausgeblendet, bis du fragst. Desktop-App für macOS und Windows, Docker-Image, fürs Handy optimiert.">
 <link rel="canonical" href="https://blunderbase.org/de/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Blunderbase">
@@ -32,7 +32,7 @@
   "inLanguage": ["de", "en"],
   "applicationCategory": "GameApplication",
   "applicationSubCategory": "Schachdatenbank",
-  "operatingSystem": "macOS, Windows, Linux (Docker), iOS",
+  "operatingSystem": "macOS, Windows, Linux (Docker)",
   "softwareVersion": "__BB_VERSION__",
   "downloadUrl": "https://github.com/philphilphil/blunderbase/releases/latest",
   "installUrl": "https://blunderbase.org/manual/de/operate/install/",
@@ -50,6 +50,7 @@
     "Eröffnungsexplorer mit Siegquoten über deine eigenen Partien",
     "Statistiken nach Eröffnung, Farbe, Bedenkzeit und Partiephase",
     "MCP-Server für deinen eigenen KI-Assistenten",
+    "Fürs Handy optimiert: läuft im Browser und lässt sich auf den Home-Bildschirm legen",
     "Selbst gehostet mit Docker oder als Desktop-App für macOS und Windows"
   ]
 }
@@ -157,6 +158,8 @@
   nav a { color: var(--dim); font-size: 0.8125rem; padding: 0.3rem 0.6rem; border-radius: 0.25rem; display: inline-flex; align-items: center; gap: 0.375rem; }
   nav a:hover { color: var(--text); background: var(--raised); }
   nav svg { width: 1rem; height: 1rem; }
+  /* a phone has no room for all of them; these three are the buttons right under the title, and one flag is enough to switch */
+  @media (max-width: 40rem) { nav a[href="#download"], nav a[href^="https://demo."], nav a[href^="https://github."], .lang a[aria-current] { display: none; } nav a { padding: 0.3rem 0.5rem; } }
   /* the theme switch: an icon button in the nav's idiom, sun in the dark, moon in the light */
   #theme {
     display: inline-flex; align-items: center; justify-content: center;
@@ -275,13 +278,17 @@
     .feature.flip figure { order: 0; }
   }
 
-  /* the phone row: the companion beside the words about it */
+  /* the phone row: the web app on a phone beside the words about it */
   .phone-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2.5rem; align-items: center; }
   .phones { display: flex; gap: 1rem; justify-content: center; }
   .phone { width: clamp(7.5rem, 16vw, 11.5rem); border-radius: 1.25rem; border: 1px solid var(--edge-strong); overflow: hidden; background: var(--surface); box-shadow: 0 1.5rem 3rem -1.5rem var(--shadow); }
   .phone img { width: 100%; }
   .phone-row p { margin: 0 0 0.875rem; color: var(--muted); font-size: 0.9375rem; max-width: 46ch; }
-  @media (max-width: 44rem) { .phone-row { grid-template-columns: 1fr; } .phones { order: 2; } }
+  @media (max-width: 44rem) {
+    .phone-row { grid-template-columns: minmax(0, 1fr); }
+    .phones { gap: 0.625rem; }
+    button.phone { flex: 0 1 11.5rem; min-width: 0; border-radius: 0.875rem; }
+  }
 
   /* the feature list, two columns of checks, in the README's words */
   .features { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 0.125rem 2.5rem; }
@@ -362,7 +369,7 @@
       <a class="btn" href="https://demo.blunderbase.org">Demo ausprobieren</a>
       <a class="btn" href="https://github.com/philphilphil/blunderbase">Auf GitHub ansehen</a>
     </div>
-    <p class="platforms"><span>macOS</span><span>Windows</span><span>Docker</span><span>iOS-Begleit-App</span></p>
+    <p class="platforms"><span>macOS</span><span>Windows</span><span>Docker</span><span>Mobil optimiert</span></p>
   </div>
 
   <figure class="hero-shot">
@@ -438,22 +445,22 @@
     </div>
     <p class="fine">
       Für die Analyse braucht es eine Engine. Im Docker-Image ist Stockfish enthalten. Die Desktop-App nutzt Stockfish auf deinem Rechner,
-      die WebAssembly-Version im Browser oder einen externen Runner. Maia ist in jedem Fall ein separater Download, und
-      ohne Maia bleibt die Einblendung der menschlichen Züge leer.
+      die WebAssembly-Version im Browser oder einen externen Runner. Maia lädst du in den
+      Einstellungen mit einem Klick herunter; bis dahin bleibt die Einblendung der menschlichen Züge leer.
     </p>
   </section>
 
   <section id="phone">
-    <h2>Auf dem Handy</h2>
+    <h2>Fürs Handy optimiert</h2>
     <div class="phone-row">
       <div>
-        <p>Die iOS-Begleit-App verbindet sich mit einer Blunderbase, die du selbst betreibst. Partienliste, Partiebildschirm mit Bewertungsverlauf und Zügen, Notizen und eine laufende Engine-Analyse, die auf dem Server rechnet statt auf dem Handy, damit die Zahlen zu denen im Browser passen.</p>
-        <p>Noch nicht im App Store. Sie läuft über TestFlight: <a href="https://github.com/philphilphil/blunderbase/issues">öffne ein Issue auf GitHub</a> und frag nach einer Einladung. Android steht auf der Roadmap.</p>
+        <p>Öffne die Blunderbase auf deinem Server im Browser deines Handys. Die wichtigsten Seiten erreichst du unten am Bildschirm, am Brett liegen Werkzeuge und Zugpfeile direkt am Daumen, und mit einem Wisch gehst du durch die Partie.</p>
+        <p>Ganz ohne App Store: <a href="/manual/de/guide/getting-started/#install-it-as-an-app">Leg sie auf den Home-Bildschirm</a>, und sie öffnet sich wie jede andere App. Tablets haben ihr eigenes Layout. Probier es aus und <a href="https://demo.blunderbase.org">öffne die Demo</a> auf dem Handy.</p>
       </div>
       <div class="phones">
-        <button type="button" class="phone"><img class="themed" data-dark="/assets/ios-games-dark.png" data-light="/assets/ios-games-light.png" alt="Die Partienliste der Begleit-App auf einem iPhone, mit Filtern und einer Sparkline der groben Patzer pro Partie." width="1206" height="2622" loading="lazy"></button>
-        <button type="button" class="phone"><img class="themed" data-dark="/assets/ios-game-dark.png" data-light="/assets/ios-game-light.png" alt="Der Partiebildschirm der Begleit-App auf einem iPhone: das Brett mit der eingezeichneten Engine-Variante, darunter die Zugliste." width="1206" height="2622" loading="lazy"></button>
-        <button type="button" class="phone"><img class="themed" data-dark="/assets/ios-eval-dark.png" data-light="/assets/ios-eval-light.png" alt="Derselbe Partiebildschirm im Tab „Eval“: der Bewertungsverlauf unter dem Brett, mit markierten groben Patzern." width="1206" height="2622" loading="lazy"></button>
+        <button type="button" class="phone"><img class="themed" data-dark="/assets/phone-games-dark.png" data-light="/assets/phone-games-light.png" alt="Die Partienliste auf dem Handy: zwei Zeilen je Partie mit Spielern, Ergebnis und schwächstem Zug, oben die Filter, unten die Leiste mit den Seiten." width="1206" height="2622" loading="lazy"></button>
+        <button type="button" class="phone"><img class="themed" data-dark="/assets/phone-game-dark.png" data-light="/assets/phone-game-light.png" alt="Der Partiebildschirm auf dem Handy: das Brett mit der eingezeichneten Engine-Variante, darunter die Zugliste, ganz unten Werkzeuge und Zugpfeile." width="1206" height="2622" loading="lazy"></button>
+        <button type="button" class="phone"><img class="themed" data-dark="/assets/phone-eval-dark.png" data-light="/assets/phone-eval-light.png" alt="Dieselbe Partie im Tab „Eval“: der Bewertungsverlauf unter dem Brett, mit markierten groben Patzern." width="1206" height="2622" loading="lazy"></button>
       </div>
     </div>
   </section>

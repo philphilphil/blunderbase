@@ -1,6 +1,6 @@
 # Blunderbase
 
-> Blunderbase is a free and open-source personal chess database (AGPL-3.0). It imports your own games from Lichess, Chess.com, FICS and PGN files, analyses every one with Stockfish and Maia, and keeps notes, stats and an opening explorer over them. It runs on your own machine: a desktop app for macOS and Windows, or a Docker image for a server, with an iOS companion app that connects to a server install.
+> Blunderbase is a free and open-source personal chess database (AGPL-3.0). It imports your own games from Lichess, Chess.com, FICS and PGN files, analyses every one with Stockfish and Maia, and keeps notes, stats and an opening explorer over them. It runs on your own machine: a desktop app for macOS and Windows, or a Docker image for a server, whose web app is optimized for phones and tablets and installs to the home screen.
 
 Blunderbase is a database of the games you play, not a collection of master games like ChessBase, SCID or the Lichess database. No account with Blunderbase is needed and nothing is sent to a Blunderbase service; the library is one SQLite file on your own disk.
 
